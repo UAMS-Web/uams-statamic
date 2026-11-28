@@ -195,10 +195,17 @@
 	{{# Body classes mirror WordPress body_class(): keep the load-bearing
 		page-template-* classes (the theme SCSS keys off them) and add context hooks
 		for the template, the collection/taxonomy, and singular vs listing. #}}
+	{{# The template-* class and the listing and singular flags read the template the response
+		renders (`current_template`, i.e. `$entry->template()`), so an entry that inherits its
+		collection's default gets them too (UAMS-Web/uams-statamic#1634, as #1629 did for the
+		Find-a-Doc sheet). The landing flag, and with it the page-template-* classes, keeps reading
+		the stored `template`: reading the rendered one would switch every clinical show page to
+		the landing layout, which is a separate decision. #}}
+	{{ $rendered_template = current_template ? current_template : template }}
 	{{ $is_landing = ( $landing_page_templates | in_array(template) ) }}
-	{{ $body_template_class = template ? ( 'template-' + ( template | replace('/', '-') ) ) : null }}
+	{{ $body_template_class = $rendered_template ? ( 'template-' + ( $rendered_template | replace('/', '-') ) ) : null }}
 	{{ $body_type_class = collection ? ( 'collection-' + collection ) : ( taxonomy ? ( 'taxonomy-' + taxonomy ) : null ) }}
-	{{ $is_listing = ( template && ( template | ends_with('/index') ) ) }}
+	{{ $is_listing = ( $rendered_template && ( $rendered_template | ends_with('/index') ) ) }}
 	{{ $is_singular = ( ( collection || taxonomy ) && !$is_listing ) }}
 
 	{{# Marketing-landing nav suppression (UAMS-Web/uams-statamic-archive#1173). On a marketing-landing entry,
