@@ -12715,16 +12715,16 @@
         },
         {
             "name": "uams-web/aether-people",
-            "version": "v0.6.0",
+            "version": "v0.6.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-people.git",
-                "reference": "99f9a0290ec6d9f23e0f8095dce78b4c87a26812"
+                "reference": "96cfb82d4573a466976c6666e86e95f7600e4821"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/99f9a0290ec6d9f23e0f8095dce78b4c87a26812",
-                "reference": "99f9a0290ec6d9f23e0f8095dce78b4c87a26812",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/96cfb82d4573a466976c6666e86e95f7600e4821",
+                "reference": "96cfb82d4573a466976c6666e86e95f7600e4821",
                 "shasum": ""
             },
             "require": {
@@ -12789,8 +12789,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-people/issues",
                 "source": "https://github.com/UAMS-Web/aether-people"
             },
-            "time": "2026-11-28T14:30:47+00:00",
-            "published-time": "2026-11-28T14:31:39+00:00"
+            "time": "2026-11-28T16:47:14+00:00",
+            "published-time": "2026-11-28T16:47:40+00:00"
         },
         {
             "name": "uams-web/aether-redirects",
