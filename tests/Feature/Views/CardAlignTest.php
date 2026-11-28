@@ -82,15 +82,11 @@ it('passes the alignment from every list that used to carry the list class', fun
     'news block' => ['page_builder/_uamsweb_block_news.antlers.html', '<div class="card card-align-left">', 1],
 ]);
 
-it('styles the card class at the specificity of the list rule, directly after it', function (): void {
+it('styles the card class at the specificity of the list rule it replaced, and the list rule is gone', function (): void {
     $scss = File::get(resource_path('scss/bootstrap/uams_2020/uams-supporting/layout.scss'));
 
-    $listRule = strpos($scss, "    &.card-list-left {\n        .card {\n            text-align: left;");
-    $cardRule = strpos($scss, "    .card.card-align-left {\n        text-align: left;");
-
-    expect($listRule)->toBeInt()
-        ->and($cardRule)->toBeInt()
-        ->and(is_int($listRule) && is_int($cardRule) && $cardRule > $listRule)->toBeTrue();
+    expect($scss)->toContain("    .card.card-align-left {\n        text-align: left;")
+        ->and(str_contains($scss, '.card-list-left'))->toBeFalse();
 });
 
 it('adds the alignment class to a card item only when card_align is left', function (): void {
