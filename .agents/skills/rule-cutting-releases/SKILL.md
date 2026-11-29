@@ -24,7 +24,11 @@ This repo went **15 months (v0.8.7 → HEAD, ~250 PRs) with no release at all**,
 
 3. **The version line is the repository's decision, recorded with its other decisions, not this rule's.** This rule only fixes when a tag is cut on whatever line the repository is on.
 
-   **Stay in 0.x until Launch.** `1.0.0` is Launch; every release before it is a `--prerelease`. The minor/patch semantics, the breaking-change classes, and the rationale (an app, not a library, in `uams-statamic`; an internal migration tool, not a general-purpose library, in `aether-wordpress-importer`) are recorded in [`docs/DECISIONS.md`](../../../docs/DECISIONS.md).
+   **Whether a release is published as a pre-release is the repository's decision too, recorded in the same place, and the default is a full release.** A repository that has recorded nothing publishes every release without `--prerelease`, `0.x` included. A repository opts in only by recording it, and only where its code runs on no production site. The flag does not change what Composer resolves; it changes whether GitHub can mark a release as the latest.
+
+   **Stay in 0.x until Launch.** `1.0.0` is Launch. The minor/patch semantics, the breaking-change classes, and the rationale (an app, not a library, in `uams-statamic`; an internal migration tool, not a general-purpose library, in `aether-wordpress-importer`) are recorded in [`docs/DECISIONS.md`](../../../docs/DECISIONS.md).
+
+   Every release before Launch is a `--prerelease` here.
 
 4. **Mechanics are not this rule's job.** *How* to write the notes, generate the body, tag, and publish lives in the [`writing-release-notes`](../writing-release-notes/SKILL.md) skill. This rule is only the *when*.
 
