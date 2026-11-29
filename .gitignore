@@ -89,6 +89,9 @@ yarn-error.log
 # uams-web/aether-geography published assets (#1614)
 /public/vendor/aether-geography
 
+# uams-web/aether-calculators published assets (#1621)
+/public/vendor/aether-calculators
+
 # uams-web/aether-enums and uams-web/aether-fieldtypes published assets (#995)
 /public/vendor/aether-enums
 /public/vendor/aether-fieldtypes
