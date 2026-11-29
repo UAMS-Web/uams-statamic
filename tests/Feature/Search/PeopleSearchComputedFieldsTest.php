@@ -8,7 +8,7 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 /**
- * The person-name fields the `people` and `clinical_providers` search indexes
+ * The person-name fields the `people` search index
  * search are computed values, registered by `uams-web/aether-people` since the
  * people code moved there (#696). The index config names them as plain field
  * handles, so a registrar that stopped registering one would leave the index
@@ -51,5 +51,4 @@ it('registers every computed name field the index searches', function (string $i
         ->and($computed)->not->toContain('title');
 })->with([
     'people' => ['people', 'people'],
-    'clinical providers' => ['clinical_providers', 'clinical_providers'],
 ]);

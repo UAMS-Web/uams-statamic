@@ -67,11 +67,13 @@ it('retires the shared ontology-list partial with no block left referencing it',
     }
 });
 
-it('aligns each Find-a-Doc filter to its clinical_* collection, with no pre-rename short name left (#1353)', function () {
-    // Each block wrapper passes the `clinical_*` collection handle it renders to the
-    // filter — realigned from the pre-rename short names (UAMS-Web/uams-statamic-archive#973 / UAMS-Web/uams-statamic-archive#957 / UAMS-Web/uams-statamic-archive#1054).
+it('aligns each Find-a-Doc filter to its collection, with no pre-rename short name left (#1353)', function () {
+    // Each block wrapper passes the collection handle it renders to the filter — realigned
+    // from the pre-rename short names (UAMS-Web/uams-statamic-archive#973 / UAMS-Web/uams-statamic-archive#957 / UAMS-Web/uams-statamic-archive#1054).
+    // The providers block passes `people` since `uams-web/aether-people` v0.7.1
+    // (UAMS-Web/aether-people#181, UAMS-Web/uams-statamic#1645).
     $wrappers = [
-        '_uamsweb_block_fad_providers' => 'clinical_providers',
+        '_uamsweb_block_fad_providers' => 'people',
         '_uamsweb_block_fad_locations' => 'clinical_locations',
         '_uamsweb_block_fad_clinical_resources' => 'clinical_resources',
     ];
@@ -79,17 +81,20 @@ it('aligns each Find-a-Doc filter to its clinical_* collection, with no pre-rena
         expect(fadOntologyRead($block.'.antlers.html'))->toContain('fad_filter_collection="'.$handle.'"');
     }
 
-    // The filter partial's `switch` discriminators use the same `clinical_*` handles,
+    // The filter partial's `switch` discriminators use the same handles,
     // so each block still surfaces exactly its intended facet fields.
     $filter = fadOntologyRead('components/_block_fad_filter.antlers.html');
-    foreach (['clinical_providers', 'clinical_locations', 'clinical_expertise', 'clinical_resources'] as $handle) {
+    foreach (['people', 'clinical_locations', 'clinical_expertise', 'clinical_resources'] as $handle) {
         expect($filter)->toContain("fad_filter_collection == '".$handle."'");
     }
 
-    // No pre-rename short-name value survives in the wrappers or the filter switch —
-    // guarding the wrapper value and the switch literals from drifting apart again.
+    // No pre-rename short-name value, and no `clinical_providers` key from before v0.7.1,
+    // survives in the wrappers or the filter switch — guarding the wrapper value and the
+    // switch literals from drifting apart again.
     $combined = $filter.implode('', array_map(fn (string $b): string => fadOntologyRead($b.'.antlers.html'), array_keys($wrappers)));
     foreach ([
+        'fad_filter_collection="clinical_providers"',
+        "== 'clinical_providers'",
         'fad_filter_collection="providers"',
         'fad_filter_collection="locations"',
         'fad_filter_collection="clinical-resource"',

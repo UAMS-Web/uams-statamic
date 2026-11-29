@@ -54,38 +54,6 @@ it('registers recognition list taxonomy augmented terms without error', function
     expect(throwableFrom(fn () => (new RecognitionListTaxonomyAugmentedRegistrar)->register()))->toBeNull();
 });
 
-it('strips pubmed_information from each publication select set on provider entry saving', function () {
-    // Mock a clinical_providers collection entry carrying virtual PubMed fields
-    $entry = Mockery::mock(Entry::class);
-    $entry->shouldReceive('collectionHandle')
-        ->andReturn('clinical_providers');
-    $entry->shouldReceive('get')
-        ->with(
-            'research_publication_select',
-            []
-        )
-        ->andReturn([
-            [
-                'id' => 'a',
-                'pubmed_information' => 'virtual',
-            ],
-        ]);
-    $entry->shouldReceive('set')
-        ->once()
-        ->with(
-            'research_publication_select',
-            [
-                [
-                    'id' => 'a',
-                ],
-            ]
-        );
-
-    // Dispatch the entry saving listener to strip virtual publication fields
-    $listener = new StripProviderPeopleVirtualFieldsOnEntrySaving;
-    $listener->handle(new EntrySaving($entry));
-});
-
 it('strips virtual activity computeds from people certification sets on entry saving', function () {
     // Mock a people collection entry carrying virtual certification computeds
     $entry = Mockery::mock(Entry::class);
