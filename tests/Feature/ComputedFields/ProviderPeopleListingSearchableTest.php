@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Facilities\FacilityInheritedAddressService;
 use App\Services\Locations\LocationInheritedAddressService;
 use Illuminate\Support\Carbon;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -12,6 +11,7 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
 use Statamic\Stache\Repositories\EntryRepository as StacheEntryRepository;
 use Tests\TestCase;
+use UAMSWeb\Aether\Campus\Services\FacilityInheritedAddressService;
 use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ProviderPeopleListingComputedValues;
 use UAMSWeb\Aether\People\Support\ClinicalProviderProfileEligibility;
 

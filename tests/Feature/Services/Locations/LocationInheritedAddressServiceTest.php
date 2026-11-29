@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Facilities\FacilityInheritedAddressService;
 use App\Services\Locations\LocationInheritedAddressService;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
@@ -13,6 +12,7 @@ use Statamic\Fields\LabeledValue;
 use Statamic\Fields\Value;
 use Statamic\Structures\Page;
 use Tests\TestCase;
+use UAMSWeb\Aether\Campus\Services\FacilityInheritedAddressService;
 use UAMSWeb\Aether\People\Contracts\LocationRegions;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
