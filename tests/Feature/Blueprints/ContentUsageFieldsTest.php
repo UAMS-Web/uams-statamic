@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Statamic\Facades\Collection;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 
@@ -46,11 +47,25 @@ function contentUsageField(string $handle): ?array
     return null;
 }
 
-/** Whether a blueprint imports the given fieldset in any of its tab sections. */
+/**
+ * Whether a collection's entry blueprint imports the given fieldset in any of its tab sections.
+ *
+ * The blueprint is read through its collection, so one an add-on serves (the
+ * `calculators` blueprint from `uams-web/aether-calculators`, #1621) is read from
+ * where the site loads it rather than from a host path.
+ *
+ * @param  string  $blueprintPath  `<collection>/<blueprint>`.
+ */
 function blueprintImportsFieldset(string $blueprintPath, string $fieldset): bool
 {
+    [$collectionHandle, $blueprintHandle] = explode('/', $blueprintPath, 2);
+
+    $blueprint = Collection::findByHandle($collectionHandle)?->entryBlueprint($blueprintHandle);
+
+    expect($blueprint)->not->toBeNull();
+
     /** @var array<string, mixed> $parsed */
-    $parsed = Yaml::parseFile(resource_path("blueprints/collections/{$blueprintPath}.yaml"));
+    $parsed = $blueprint->contents();
 
     /** @var array<int, array<string, mixed>> $tabs */
     $tabs = $parsed['tabs'] ?? [];
