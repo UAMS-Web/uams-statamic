@@ -250,8 +250,8 @@ it('namespaces the filter control ids + query namespace per block instance (#148
         ->toContain('id="module-aaa-provider-title-ajax-filter"')
         ->toContain('id="module-aaa-provider_expertise"')
         ->toContain('for="module-aaa-provider_expertise"')
-        ->toContain('id="module-aaa-clinical_providers_region"')
-        ->toContain('id="module-aaa-clinical_providers_clear"')
+        ->toContain('id="module-aaa-people_region"')
+        ->toContain('id="module-aaa-people_clear"')
         // ...and none of the other instance's ids.
         ->and($blockA)->not->toContain('module-bbb');
 

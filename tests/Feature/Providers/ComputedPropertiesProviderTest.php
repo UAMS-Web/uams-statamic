@@ -420,7 +420,9 @@ it('registers posts reading metrics computed fields', function (): void {
     $registrar->register();
 });
 
-it('registers provider-style computed fields for provider and people collections', function (): void {
+it('registers provider-style computed fields for the people collection', function (): void {
+    // `uams-web/aether-people` v0.7.1 registers these on `people` only; the retired
+    // `clinical_providers` collection, which holds no entries, no longer gets them (#1645).
     $fieldHandles = [
         'display_name_full',
         'display_name_full_with_prefix',
@@ -440,14 +442,12 @@ it('registers provider-style computed fields for provider and people collections
         'searchable',
     ];
 
-    foreach (['clinical_providers', 'people'] as $collectionHandle) {
-        $callbacks = Collection::getComputedCallbacks($collectionHandle);
+    $callbacks = Collection::getComputedCallbacks('people');
 
-        foreach ($fieldHandles as $fieldHandle) {
-            expect($callbacks->has($fieldHandle))->toBeTrue(
-                "{$collectionHandle} collection should register {$fieldHandle} computed field"
-            );
-        }
+    foreach ($fieldHandles as $fieldHandle) {
+        expect($callbacks->has($fieldHandle))->toBeTrue(
+            "people collection should register {$fieldHandle} computed field"
+        );
     }
 });
 
