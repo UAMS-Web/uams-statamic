@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Statamic\Facades\Collection;
+use Statamic\Fields\Blueprint;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 
@@ -62,7 +63,10 @@ function blueprintImportsFieldset(string $blueprintPath, string $fieldset): bool
 
     $blueprint = Collection::findByHandle($collectionHandle)?->entryBlueprint($blueprintHandle);
 
-    expect($blueprint)->not->toBeNull();
+    // A collection or blueprint that does not exist imports nothing, which fails the test
+    if (! $blueprint instanceof Blueprint) {
+        return false;
+    }
 
     /** @var array<string, mixed> $parsed */
     $parsed = $blueprint->contents();
