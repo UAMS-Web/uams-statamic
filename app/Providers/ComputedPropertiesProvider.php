@@ -31,7 +31,6 @@ use App\Services\ComputedFields\Registration\PostsReverseReferenceComputedsRegis
 use App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar;
 use App\Services\ComputedFields\Registration\RecognitionListTaxonomyAugmentedRegistrar;
 use App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar;
-use App\Services\ComputedFields\Registration\SideBySideAlignmentComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SpecialInterestInverseComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SubsiteContentPageHubComputedsRegistrar;
@@ -164,11 +163,6 @@ class ComputedPropertiesProvider extends ServiceProvider
         // Register the classifieds `is_expired` computed (UAMS-Web/uams-statamic-archive#2096), sharing one
         // definition of expiry with the board index's `live_classifieds` scope
         $this->app->make(ClassifiedsComputedsRegistrar::class)->register();
-
-        // Register the Side-by-Side block auto-alternating alignment map so the
-        // page-builder block can flip image sides down a run without editors
-        // hand-alternating
-        $this->app->make(SideBySideAlignmentComputedsRegistrar::class)->register();
 
         // Register the provider-spotlight computeds (UAMS-Web/uams-statamic-archive#1425): the fallback intro
         // prose, the auto excerpt, and the precedence-resolved featured image,

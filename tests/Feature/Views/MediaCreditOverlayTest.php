@@ -40,7 +40,7 @@ function normalizeOverlayHtml(string $html): string
  */
 function mediaCreditOverlayFragment(string $relPath, string $guard): string
 {
-    $source = (string) file_get_contents(resource_path("views/$relPath"));
+    $source = (string) file_get_contents(siteOrPageBuilderResourcePath("views/$relPath"));
 
     $start = strpos($source, $guard);
     expect($start)->not->toBeFalse("overlay guard not found in $relPath");
@@ -276,7 +276,7 @@ it('renders the per-slide Hero overlay credit from the slide image when toggled 
 // ---------------------------------------------------------------------------
 
 it('wires the media-credit overlay and shared partial into every background-image surface', function (string $relPath): void {
-    $source = (string) file_get_contents(resource_path("views/$relPath"));
+    $source = (string) file_get_contents(siteOrPageBuilderResourcePath("views/$relPath"));
 
     expect($source)->toContain('<p class="media-credit-overlay">');
     expect($source)->toContain('partial:typography/media_credit');
@@ -295,7 +295,7 @@ it('wires the media-credit overlay and shared partial into every background-imag
 // ---------------------------------------------------------------------------
 
 it('adds an opt-in (default-off) display_media_credit toggle to every surface fieldset', function (string $fieldset): void {
-    $source = (string) file_get_contents(resource_path("fieldsets/$fieldset.yaml"));
+    $source = (string) file_get_contents(siteOrPageBuilderResourcePath("fieldsets/$fieldset.yaml"));
 
     expect($source)->toContain('handle: display_media_credit');
     // The toggle must default OFF — background-image credits are opt-in.

@@ -28,7 +28,7 @@ uses(TestCase::class);
 function galleryBlockPartial(): string
 {
     /** @var non-empty-string $path */
-    $path = realpath(__DIR__.'/../../../resources/views/page_builder/_uamsweb_block_gallery.antlers.html');
+    $path = realpath(__DIR__.'/../../../vendor/uams-web/aether-page-builder/resources/views/page_builder/_uamsweb_block_gallery.antlers.html');
 
     return (string) file_get_contents($path);
 }

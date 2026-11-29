@@ -62,7 +62,7 @@ it('keeps a caller card_class after the alignment class on the location card', f
 });
 
 it('passes the alignment from every list that used to carry the list class', function (string $view, string $call, int $count): void {
-    $source = File::get(resource_path("views/{$view}"));
+    $source = File::get(siteOrPageBuilderResourcePath("views/{$view}"));
 
     expect(substr_count($source, $call))->toBe($count)
         ->and($source)->not->toContain('card-list-left');
@@ -111,7 +111,7 @@ it('renders a card list without an alignment class, whatever card_list_position 
 ]);
 
 it('left-aligns the cards of every card list caller through the card item', function (string $view, int $count): void {
-    $source = File::get(resource_path("views/{$view}"));
+    $source = File::get(siteOrPageBuilderResourcePath("views/{$view}"));
 
     // Control: the scan reads a view that renders a card item.
     expect($source)->toContain('partial:page_builder/components/card_item')

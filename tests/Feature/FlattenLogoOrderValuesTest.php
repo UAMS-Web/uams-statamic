@@ -73,7 +73,7 @@ it('ignores entries in other collections', function (): void {
 });
 
 it('sorts the Logo List block by the flattened order handle', function (): void {
-    $block = File::get(resource_path('views/page_builder/_uamsweb_block_logo_list.antlers.html'));
+    $block = File::get(base_path('vendor/uams-web/aether-page-builder/resources/views/page_builder/_uamsweb_block_logo_list.antlers.html'));
 
     expect($block)->toContain("\$sort_by = 'order_value__' + sort_key");
 });

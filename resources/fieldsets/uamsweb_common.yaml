@@ -101,28 +101,28 @@ fields:
               icon: audio-file
               fields:
                 -
-                  import: uamsweb_set_audio
+                  import: aether-page-builder::uamsweb_set_audio
             calculator:
               display: Calculator
               instructions: 'Embed an interactive calculator entry.'
               icon: money-cashier-calculator
               fields:
                 -
-                  import: uamsweb_set_calculator
+                  import: aether-page-builder::uamsweb_set_calculator
             file:
               display: File
               instructions: 'Add a downloadable file from the Files asset container.'
               icon: download-arrow-down
               fields:
                 -
-                  import: uamsweb_set_file
+                  import: aether-page-builder::uamsweb_set_file
             form:
               display: Form
               instructions: 'Add a form to embed on the front end.'
               icon: form-drop-down-menu
               fields:
                 -
-                  import: uamsweb_set_form
+                  import: aether-page-builder::uamsweb_set_form
             map:
               display: Map
               instructions: 'Embed an interactive map at a coordinate.'
@@ -147,14 +147,14 @@ fields:
               icon: text-formatting-quotation
               fields:
                 -
-                  import: uamsweb_set_pull_quote
+                  import: aether-page-builder::uamsweb_set_pull_quote
             table:
               display: Table
               instructions: 'Add a data table with headers, rows and columns.'
               icon: layout-grid-dots
               fields:
                 -
-                  import: uamsweb_set_table
+                  import: aether-page-builder::uamsweb_set_table
         image_video:
           display: 'Image and Video'
           instructions: 'Sets with images or embeddable videos (YouTube, Vimeo, or Box.com direct links for HTML5 video).'
@@ -166,49 +166,49 @@ fields:
               icon: media-image-picture-orientation
               fields:
                 -
-                  import: uamsweb_set_image
+                  import: aether-page-builder::uamsweb_set_image
             portrait:
               display: Portrait
               instructions: 'Add a single vertical portrait with an optional caption.'
               icon: user-avatar
               fields:
                 -
-                  import: uamsweb_set_portrait
+                  import: aether-page-builder::uamsweb_set_portrait
             portrait_wide:
               display: 'Wide Portrait'
               instructions: 'Add a single wide portrait with an optional caption.'
               icon: user-avatar
               fields:
                 -
-                  import: uamsweb_set_portrait_wide
+                  import: aether-page-builder::uamsweb_set_portrait_wide
             gallery:
               display: 'Image Gallery'
               instructions: 'Add a gallery of images with an optional description.'
               icon: media-image-picture-gallery
               fields:
                 -
-                  import: uamsweb_set_gallery
+                  import: aether-page-builder::uamsweb_set_gallery
             youtube:
               display: 'YouTube Video'
               instructions: 'Add a YouTube video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.'
               icon: media-webcam-video
               fields:
                 -
-                  import: uamsweb_set_video_youtube
+                  import: aether-page-builder::uamsweb_set_video_youtube
             vimeo:
               display: 'Vimeo Video'
               instructions: 'Add a Vimeo video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.'
               icon: media-webcam-video
               fields:
                 -
-                  import: uamsweb_set_video_vimeo
+                  import: aether-page-builder::uamsweb_set_video_vimeo
             box:
               display: 'Box.com Video'
               instructions: 'Add a Box.com direct-link video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.'
               icon: media-webcam-video
               fields:
                 -
-                  import: uamsweb_set_video_box
+                  import: aether-page-builder::uamsweb_set_video_box
         reusable_content:
           display: 'Reusable Content'
           instructions: 'Sets with reusable content.'
@@ -220,7 +220,7 @@ fields:
               icon: content-book-open
               fields:
                 -
-                  import: uamsweb_set_reusable_content_basic_page
+                  import: aether-page-builder::uamsweb_set_reusable_content_basic_page
   -
     handle: bard_simple
     field:

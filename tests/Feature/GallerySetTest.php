@@ -17,7 +17,7 @@ uses(TestCase::class);
  * @command  php artisan test --compact tests/Feature/GallerySetTest.php
  */
 it('renders every image via the responsive picture component with no cap', function (): void {
-    $set = File::get(resource_path('views/sets/_gallery.antlers.html'));
+    $set = File::get(base_path('vendor/uams-web/aether-page-builder/resources/views/sets/_gallery.antlers.html'));
 
     expect($set)
         // The placeholder's hard-coded 6-image cap is gone.
@@ -29,7 +29,7 @@ it('renders every image via the responsive picture component with no cap', funct
 });
 
 it('wires the accessible Alpine lightbox', function (): void {
-    $set = File::get(resource_path('views/sets/_gallery.antlers.html'));
+    $set = File::get(base_path('vendor/uams-web/aether-page-builder/resources/views/sets/_gallery.antlers.html'));
 
     expect($set)
         ->toContain('x-data="galleryLightbox"')
@@ -60,7 +60,7 @@ it('registers the lightbox component before Alpine starts', function (): void {
 
 it('adds a columns option to the gallery set', function (): void {
     /** @var array<string, mixed> $fieldset */
-    $fieldset = Yaml::parseFile(resource_path('fieldsets/uamsweb_set_gallery.yaml'));
+    $fieldset = Yaml::parseFile(base_path('vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_gallery.yaml'));
 
     /** @var list<array<string, mixed>> $galleryFields */
     $galleryFields = $fieldset['fields'];

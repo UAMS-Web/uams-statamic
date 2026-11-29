@@ -53,13 +53,20 @@ uses(StacheIsolatedTestCase::class);
 const PAGE_BUILDER_RENDER_EXCLUSIONS = [];
 
 /**
- * Every page-builder set partial file, keyed by basename.
+ * Every page-builder set partial file the site serves, keyed by basename.
+ *
+ * The partials ship in `uams-web/aether-page-builder` (#1615), and a host copy shadows
+ * the add-on's, so the add-on's files are read first and any host file replaces its twin.
  *
  * @return array<string, string>
  */
 function pageBuilderSetPartials(): array
 {
-    $files = glob(resource_path('views/page_builder/_*.antlers.html')) ?: [];
+    // Gather the add-on's partials, then the host's, so a host override wins
+    $files = [
+        ...(glob(base_path('vendor/uams-web/aether-page-builder/resources/views/page_builder/_*.antlers.html')) ?: []),
+        ...(glob(resource_path('views/page_builder/_*.antlers.html')) ?: []),
+    ];
     $map = [];
     foreach ($files as $file) {
         $map[basename((string) $file)] = (string) $file;
