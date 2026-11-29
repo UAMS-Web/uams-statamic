@@ -82,7 +82,7 @@ function geographicLocationPickers(): array
 
     // The two creative-work fields, the person's work location, and the audience's area
     $fieldsets = [
-        'uamsweb_creativework_location' => ['geographic_location', 'geographic_location_content'],
+        'aether-geography::uamsweb_creativework_location' => ['geographic_location', 'geographic_location_content'],
         'aether-people::uamsweb_common_people' => ['work_location'],
     ];
 
