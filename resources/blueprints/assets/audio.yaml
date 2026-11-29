@@ -99,7 +99,7 @@ tabs:
         fields:
           -
             handle: geographic_location
-            field: uamsweb_creativework_location.geographic_location
+            field: aether-geography::uamsweb_creativework_location.geographic_location
             config:
               localizable: false
               instructions: 'e.g., where a audio was recorded and/or edited'
@@ -107,7 +107,7 @@ tabs:
                 - required
           -
             handle: geographic_location_content
-            field: uamsweb_creativework_location.geographic_location_content
+            field: aether-geography::uamsweb_creativework_location.geographic_location_content
             config:
               localizable: false
               validate:

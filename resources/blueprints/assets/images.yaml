@@ -54,7 +54,7 @@ tabs:
         fields:
           -
             handle: geographic_location
-            field: uamsweb_creativework_location.geographic_location
+            field: aether-geography::uamsweb_creativework_location.geographic_location
             config:
               instructions: 'e.g., where a photo was taken'
               max_items: 1

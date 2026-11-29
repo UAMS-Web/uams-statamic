@@ -63,7 +63,7 @@ fields:
       localizable: false
   -
     handle: geographic_location
-    field: uamsweb_creativework_location.geographic_location
+    field: aether-geography::uamsweb_creativework_location.geographic_location
     config:
       localizable: false
       instructions: 'e.g., where a video segment was recorded and/or edited'
@@ -74,7 +74,7 @@ fields:
         - little-rock
   -
     handle: geographic_location_content
-    field: uamsweb_creativework_location.geographic_location_content
+    field: aether-geography::uamsweb_creativework_location.geographic_location_content
     config:
       localizable: false
       validate:
