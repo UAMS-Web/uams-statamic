@@ -1,13 +1,14 @@
 name: CI
 
-# SCRATCH BRANCH ONLY (UAMS-Web/uams-statamic#1255, question 1). Never merged.
-# Splits the cost of the mutation plugin's initial run on ubuntu-latest into
-# test execution and coverage collection, by running the same full suite,
-# serially, twice on identical runners:
-#   - exec: PCOV loaded but disabled (pcov.enabled=0), no coverage report.
-#   - pcov: PCOV enabled and `--coverage-php`, the argument pest-plugin-mutate
-#     adds for its initial run (Plugins/Mutate.php handleArguments, v5.0.2).
-# The difference between the two wall times is the coverage cost.
+# SCRATCH BRANCH ONLY (UAMS-Web/uams-statamic#1255, second dispatch). Never merged.
+# The first dispatch (run 45238753471) timed the full suite serially with PCOV
+# off (JIT on) and with PCOV on and `--coverage-php` (PCOV disables the JIT).
+# This one adds two arms:
+#   - nojit: PCOV off and the JIT off, no coverage. Against the first run's
+#     exec arm it isolates the JIT; against its pcov arm, coverage collection.
+#   - pcov-parallel: a coverage report as one shared job could make it: the
+#     non-serial tests under --parallel, then the serial group, both with PCOV
+#     on and --coverage-php. Each step is timed.
 
 on:
   workflow_dispatch:
@@ -27,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: [exec, pcov]
+        arm: [nojit, pcov-parallel]
     steps:
       - uses: actions/checkout@v7
 
@@ -89,22 +90,31 @@ jobs:
           nproc
 
       # Bounded below the job limit so the progress log survives a long arm.
-      - name: Run the full suite serially (${{ matrix.arm }})
+      - name: Run the timed steps (${{ matrix.arm }})
         run: |
           set -o pipefail
-          if [ "${{ matrix.arm }}" = exec ]; then
-            CMD=(php -d pcov.enabled=0 vendor/bin/pest --log-junit junit.xml)
-          else
-            CMD=(php -d pcov.enabled=1 vendor/bin/pest --coverage-php=coverage.php --log-junit junit.xml)
-          fi
-          echo "arm=${{ matrix.arm }} cmd=${CMD[*]}"
-          start=$(date +%s); echo "start=$(date -u +%FT%TZ)"
+          : > timing.txt
           rc=0
-          timeout 20400 "${CMD[@]}" > suite.log 2>&1 || rc=$?
-          end=$(date +%s)
-          echo "end=$(date -u +%FT%TZ) rc=$rc wall=$((end - start))s" | tee timing.txt
-          sed -r 's/\x1b\[[0-9;]*m//g' suite.log | grep -E 'Tests:|Duration:' | tee -a timing.txt || true
-          ls -l coverage.php 2>/dev/null | tee -a timing.txt || echo "no coverage.php" | tee -a timing.txt
+          step() {
+            local name=$1; shift
+            echo "step=$name cmd=$*" | tee -a timing.txt
+            local start end r=0
+            start=$(date +%s); echo "step=$name start=$(date -u +%FT%TZ)" | tee -a timing.txt
+            timeout 20400 "$@" > "suite-$name.log" 2>&1 || r=$?
+            end=$(date +%s)
+            echo "step=$name end=$(date -u +%FT%TZ) rc=$r wall=$((end - start))s" | tee -a timing.txt
+            sed -r 's/\x1b\[[0-9;]*m//g' "suite-$name.log" | grep -E 'Tests:|Duration:' | tee -a timing.txt || true
+            head -3 "suite-$name.log" | tee -a timing.txt
+            [ "$r" -eq 0 ] || rc=$r
+          }
+          if [ "${{ matrix.arm }}" = nojit ]; then
+            step serial-nojit php -d pcov.enabled=0 -d opcache.jit=disable vendor/bin/pest --log-junit junit-serial-nojit.xml
+          else
+            step parallel php -d pcov.enabled=1 vendor/bin/pest --parallel --exclude-group=serial --coverage-php=coverage-parallel.php --log-junit junit-parallel.xml
+            step serial-group php -d pcov.enabled=1 vendor/bin/pest --group=serial --coverage-php=coverage-serial.php --log-junit junit-serial-group.xml
+          fi
+          nproc | tee -a timing.txt
+          ls -l coverage-*.php 2>/dev/null | tee -a timing.txt || echo "no coverage report" | tee -a timing.txt
           exit "$rc"
 
       - name: Upload timing artifacts
@@ -114,8 +124,8 @@ jobs:
           name: initial-run-${{ matrix.arm }}
           path: |
             timing.txt
-            suite.log
-            junit.xml
+            suite-*.log
+            junit-*.xml
           if-no-files-found: warn
 
       - name: Clear route cache
