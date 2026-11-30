@@ -594,7 +594,7 @@ Every PR ends with a `## Test plan` GitHub task list. Conventions:
   after a deploy, so it is a `## Follow-up` item, per the boundary above.
 - When the PR has a companion at all (a submodule pointer, a fixtures bump, a sibling-repo PR, or a release the consumer needs), include a `[ ]` item for the gated follow-through **when it is a precondition checked before this pull request merges** (the bump the head must carry); a step that can only happen after the merge goes under `## Follow-up` instead. Note CI is expected-red until the companion merges **when the branch depends on it**; when it does not, say so explicitly, because then nothing goes red and the item is the only thing left holding the bump. See **Companion PRs and merge order** above.
 
-The canonical gate line here is the template's: `- [ ] Local CI green (\`node scripts/local-ci.mjs --branch <branch>\`).`
+Remote CI runs on every pull request here, so the required checks are the record that the gate passed, and the plan carries no local CI line. A plan item names only a check the required checks do not run (a host-app run, a browser check, a manual step), with its result.
 
 ## Tone and voice
 
