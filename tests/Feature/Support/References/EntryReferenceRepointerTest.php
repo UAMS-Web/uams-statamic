@@ -488,6 +488,10 @@ it('rewrites every inline link in a string, to each survivor', function (): void
  * Without the JIT compiler, no match can be tried inside a backtrack limit of zero, so
  * `preg_replace()` returns null with PREG_BACKTRACK_LIMIT_ERROR.
  *
+ * PHP caches each compiled pattern, JIT code included, by its pattern string, so a
+ * pattern an earlier case compiled with the JIT on still matches here. A case that
+ * forces a failure therefore uses ids no other case in this file matches on (#1658).
+ *
  * @template T
  *
  * @param  Closure(): T  $callback
@@ -558,20 +562,22 @@ it('keeps the text of a failed match in an item whose other reference still re-p
     /** @var LegacyMockInterface $log */
     $log = Log::spy();
 
-    $body = sprintf('[a](statamic://entry::%s)', REPOINT_LOSER);
+    // An id no other case matches on, so no pattern for it is cached with the JIT on
+    $loser = 'failing-7777';
+    $body = sprintf('[a](statamic://entry::%s)', $loser);
 
     // The whole-string id needs no pattern, so it still re-points while every match fails
     $result = repointWithFailingMatches(fn (): mixed => new ReflectionMethod(EntryReferenceRepointer::class, 'rewriteValue')->invoke(
         new EntryReferenceRepointer,
-        ['person' => REPOINT_LOSER, 'body' => $body],
-        [REPOINT_LOSER => REPOINT_SURVIVOR]
+        ['person' => $loser, 'body' => $body],
+        [$loser => REPOINT_SURVIVOR]
     ));
 
     expect($result)->toBe([['person' => REPOINT_SURVIVOR, 'body' => $body], 1]);
 
     $log->shouldHaveReceived('warning')->once()->with(
         'Left a string unchanged because matching its inline entry link failed.',
-        ['id' => REPOINT_LOSER, 'error' => 'Backtrack limit exhausted']
+        ['id' => $loser, 'error' => 'Backtrack limit exhausted']
     );
 });
 
