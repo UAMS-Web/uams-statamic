@@ -46,7 +46,7 @@ uses(TestCase::class);
 function galleryBlockRenderSource(): string
 {
     return (string) file_get_contents(
-        (string) realpath(__DIR__.'/../../../resources/views/page_builder/_uamsweb_block_gallery.antlers.html')
+        (string) realpath(__DIR__.'/../../../vendor/uams-web/aether-page-builder/resources/views/page_builder/_uamsweb_block_gallery.antlers.html')
     );
 }
 

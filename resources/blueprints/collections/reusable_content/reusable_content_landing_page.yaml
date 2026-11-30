@@ -14,7 +14,7 @@ tabs:
               validate:
                 - required
           -
-            import: page_builder
+            import: aether-page-builder::page_builder
   sidebar:
     display: Sidebar
     sections:

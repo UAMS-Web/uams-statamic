@@ -30,7 +30,7 @@ function renderAudioSet(array $data): string
 it('registers the Audio Bard set against the shared segment fieldset', function (): void {
     // The set fieldset imports the Audio Post segment fields (no drift).
     /** @var array{fields: list<array<string, mixed>>} $fieldset */
-    $fieldset = Yaml::parseFile(resource_path('fieldsets/uamsweb_set_audio.yaml'));
+    $fieldset = Yaml::parseFile(base_path('vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_audio.yaml'));
     expect(collect($fieldset['fields'])->pluck('import')->all())
         ->toContain('uamsweb_audio_segment_local_file');
 

@@ -9,14 +9,12 @@ use App\Services\ComputedFields\Registration\AugmentedAssetComputedPipelinesRegi
 use App\Services\ComputedFields\Registration\ClassifiedsComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ClinicalExpertiseCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ClinicalExpertiseStructureComputedsRegistrar;
+use App\Services\ComputedFields\Registration\ClinicalLocationsInheritedParkingComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ClinicalLocationsStructureComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ClinicalResourcesProviderSpotlightComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ContentUsageComputedsRegistrar;
 use App\Services\ComputedFields\Registration\DepartmentHubPeopleComputedsRegistrar;
 use App\Services\ComputedFields\Registration\DocumentTitleComputedsRegistrar;
-use App\Services\ComputedFields\Registration\FacilitiesInheritedAddressComputedsRegistrar;
-use App\Services\ComputedFields\Registration\FacilitiesInheritedParkingComputedsRegistrar;
-use App\Services\ComputedFields\Registration\FacilitiesReverseReferenceComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ImpliedOntologyCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\IptcDigitalSourceCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\KnowledgeBaseCollectionComputedsRegistrar;
@@ -31,7 +29,6 @@ use App\Services\ComputedFields\Registration\PostsReverseReferenceComputedsRegis
 use App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar;
 use App\Services\ComputedFields\Registration\RecognitionListTaxonomyAugmentedRegistrar;
 use App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar;
-use App\Services\ComputedFields\Registration\SideBySideAlignmentComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SpecialInterestInverseComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SubsiteContentPageHubComputedsRegistrar;
@@ -110,22 +107,18 @@ class ComputedPropertiesProvider extends ServiceProvider
         // ancestor signal from the universal OrphanedAncestorResolver (UAMS-Web/uams-statamic-archive#1455).
         $this->app->make(SitemapInclusionComputedsRegistrar::class)->register();
 
-        // Register facilities own-or-inherited street address computed
-        $this->app->make(FacilitiesInheritedAddressComputedsRegistrar::class)->register();
+        // The facilities address, parking and reverse-reference computeds are registered by
+        // uams-web/aether-campus (UAMS-Web/uams-statamic#1613)
         $this->app->make(OrganizationTitleComputedsRegistrar::class)->register();
 
-        // Register facilities and locations own-or-inherited parking computeds
-        $this->app->make(FacilitiesInheritedParkingComputedsRegistrar::class)->register();
+        // Register clinical_locations own-or-inherited parking computeds; the add-on registers facilities only
+        $this->app->make(ClinicalLocationsInheritedParkingComputedsRegistrar::class)->register();
 
         // The same computed handle on clinical_locations, resolving a different chain (UAMS-Web/uams-statamic-archive#1269)
         $this->app->make(LocationsInheritedAddressComputedsRegistrar::class)->register();
 
         // Register the clinical_locations own-or-inherited photo gallery (UAMS-Web/uams-statamic#1578)
         $this->app->make(LocationsInheritedGalleryComputedsRegistrar::class)->register();
-
-        // Register facilities reverse-reference computeds (UAMS-Web/uams-statamic-archive#1372): the areas that
-        // name this facility for parking + the locations contained within it
-        $this->app->make(FacilitiesReverseReferenceComputedsRegistrar::class)->register();
 
         // Register clinical_locations structure-tree parent computeds (UAMS-Web/uams-statamic-archive#1465): the
         // parent location's name + URL for the directory card's "Part of {parent}" subtitle
@@ -164,11 +157,6 @@ class ComputedPropertiesProvider extends ServiceProvider
         // Register the classifieds `is_expired` computed (UAMS-Web/uams-statamic-archive#2096), sharing one
         // definition of expiry with the board index's `live_classifieds` scope
         $this->app->make(ClassifiedsComputedsRegistrar::class)->register();
-
-        // Register the Side-by-Side block auto-alternating alignment map so the
-        // page-builder block can flip image sides down a run without editors
-        // hand-alternating
-        $this->app->make(SideBySideAlignmentComputedsRegistrar::class)->register();
 
         // Register the provider-spotlight computeds (UAMS-Web/uams-statamic-archive#1425): the fallback intro
         // prose, the auto excerpt, and the precedence-resolved featured image,

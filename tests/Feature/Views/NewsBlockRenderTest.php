@@ -47,7 +47,7 @@ afterEach(fn () => ConfigurableNewsItemsTag::reset());
 /** The News block template source. */
 function newsBlockPartialSource(): string
 {
-    $path = realpath(__DIR__.'/../../../resources/views/page_builder/_uamsweb_block_news.antlers.html');
+    $path = realpath(__DIR__.'/../../../vendor/uams-web/aether-page-builder/resources/views/page_builder/_uamsweb_block_news.antlers.html');
 
     if ($path === false) {
         return '';

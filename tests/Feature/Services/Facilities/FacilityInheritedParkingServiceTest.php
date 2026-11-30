@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Facilities\FacilityInheritedParkingService;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Statamic\Entries\Entry;
@@ -10,13 +9,19 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
 use Statamic\Structures\Page;
 use Tests\TestCase;
+use UAMSWeb\Aether\Campus\Services\FacilityInheritedParkingService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
 /**
  * Unit tests for `FacilityInheritedParkingService`.
  *
- * @covers \App\Services\Facilities\FacilityInheritedParkingService
+ * @covers \UAMSWeb\Aether\Campus\Services\FacilityInheritedParkingService
+ *
+ * The service moved to `uams-web/aether-campus` (UAMS-Web/uams-statamic#1613). These
+ * stay in the site because the add-on's own suite lacks four of them: the array-shaped and
+ * empty array-shaped parking facility reference, the integer entity id, and the blueprint
+ * with no handle.
  *
  * Mutation-clean (UAMS-Web/uams-statamic#898). Three annotations in the service mark
  * the equivalent mutants: the `=> true` value of the `isset`-keyed seen-set, and the two

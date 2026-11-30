@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fbfec4c00bd068f4d6eaa8c3b7c67c03",
+    "content-hash": "299c1563e852dfbe3565c3e7b0d1b70d",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12332,6 +12332,81 @@
             "published-time": "2026-11-29T03:09:36+00:00"
         },
         {
+            "name": "uams-web/aether-campus",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-campus.git",
+                "reference": "57d77e5ab64f5f6c544e96c5212513c4816fd120"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-campus/zipball/57d77e5ab64f5f6c544e96c5212513c4816fd120",
+                "reference": "57d77e5ab64f5f6c544e96c5212513c4816fd120",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.35"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "phpstan/phpstan-mockery": "^2.0",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.1.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWeb\\Aether\\Campus\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "Aether Campus",
+                    "description": "Facilities, buildings and parking, with address and parking resolvers."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\Campus\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "Facilities, buildings and parking for Statamic, with address and parking resolvers.",
+            "homepage": "https://github.com/UAMS-Web/aether-campus",
+            "keywords": [
+                "statamic",
+                "statamic-addon"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-campus/issues",
+                "source": "https://github.com/UAMS-Web/aether-campus"
+            },
+            "time": "2026-11-29T02:35:54+00:00",
+            "published-time": "2026-11-29T02:36:40+00:00"
+        },
+        {
             "name": "uams-web/aether-enums",
             "version": "v0.2.1",
             "source": {
@@ -12407,16 +12482,16 @@
         },
         {
             "name": "uams-web/aether-fieldtypes",
-            "version": "v0.4.0",
+            "version": "v0.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-fieldtypes.git",
-                "reference": "2a6932a599b5baccacb8154826a5be2237ad0450"
+                "reference": "a78bc97f6a6b40ad7d11c3a94ea6e63210769d7c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-fieldtypes/zipball/2a6932a599b5baccacb8154826a5be2237ad0450",
-                "reference": "2a6932a599b5baccacb8154826a5be2237ad0450",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-fieldtypes/zipball/a78bc97f6a6b40ad7d11c3a94ea6e63210769d7c",
+                "reference": "a78bc97f6a6b40ad7d11c3a94ea6e63210769d7c",
                 "shasum": ""
             },
             "require": {
@@ -12485,7 +12560,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-fieldtypes/issues",
                 "source": "https://github.com/UAMS-Web/aether-fieldtypes"
             },
-            "time": "2026-11-24T23:16:54+00:00"
+            "time": "2026-11-29T21:02:19+00:00",
+            "published-time": "2026-11-29T21:07:43+00:00"
         },
         {
             "name": "uams-web/aether-form-settings",
@@ -12864,24 +12940,100 @@
             "time": "2026-11-12T21:42:55+00:00"
         },
         {
-            "name": "uams-web/aether-people",
-            "version": "v0.7.1",
+            "name": "uams-web/aether-page-builder",
+            "version": "v0.1.0",
             "source": {
                 "type": "git",
-                "url": "https://github.com/UAMS-Web/aether-people.git",
-                "reference": "859b003b31ebc0b198feea2b0e311d5cf6707678"
+                "url": "https://github.com/UAMS-Web/aether-page-builder.git",
+                "reference": "5096c0afbef1cdded231492e0c238a16aa579e39"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/859b003b31ebc0b198feea2b0e311d5cf6707678",
-                "reference": "859b003b31ebc0b198feea2b0e311d5cf6707678",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/5096c0afbef1cdded231492e0c238a16aa579e39",
+                "reference": "5096c0afbef1cdded231492e0c238a16aa579e39",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.4",
                 "statamic/cms": "^6.35",
-                "uams-web/aether-enums": "^0.1.0 || ^0.2.0",
                 "uams-web/aether-fieldtypes": ">=0.1 <1.0"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.1.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWeb\\Aether\\PageBuilder\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "Aether Page Builder",
+                    "description": "The page builder shared by the UAMS Aether Statamic add-ons."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\PageBuilder\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "The page builder shared by the UAMS Aether Statamic add-ons.",
+            "homepage": "https://github.com/UAMS-Web/aether-page-builder",
+            "keywords": [
+                "statamic",
+                "statamic-addon"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-page-builder/issues",
+                "source": "https://github.com/UAMS-Web/aether-page-builder"
+            },
+            "time": "2026-11-29T00:20:49+00:00",
+            "published-time": "2026-11-29T02:02:13+00:00"
+        },
+        {
+            "name": "uams-web/aether-people",
+            "version": "v0.8.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-people.git",
+                "reference": "4ea0a2ebbbda30f3d0419cf9f08e039611f33040"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/4ea0a2ebbbda30f3d0419cf9f08e039611f33040",
+                "reference": "4ea0a2ebbbda30f3d0419cf9f08e039611f33040",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.35",
+                "uams-web/aether-enums": ">=0.1 <1.0",
+                "uams-web/aether-fieldtypes": ">=0.1 <1.0",
+                "uams-web/aether-page-builder": ">=0.1 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -12939,8 +13091,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-people/issues",
                 "source": "https://github.com/UAMS-Web/aether-people"
             },
-            "time": "2026-11-28T21:53:28+00:00",
-            "published-time": "2026-11-28T21:54:23+00:00"
+            "time": "2026-11-29T14:15:44+00:00",
+            "published-time": "2026-11-29T14:16:05+00:00"
         },
         {
             "name": "uams-web/aether-redirects",

@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Services\ComputedFields\Registration\LocationsInheritedAddressComputedsRegistrar;
-use App\Services\Facilities\FacilityInheritedAddressService;
 use App\Services\Locations\LocationInheritedAddressService;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use Statamic\Fields\Blueprint;
 use Tests\TestCase;
+use UAMSWeb\Aether\Campus\Services\FacilityInheritedAddressService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 

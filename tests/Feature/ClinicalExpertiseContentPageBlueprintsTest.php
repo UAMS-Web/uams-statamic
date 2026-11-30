@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Statamic\Facades\Blink;
 use Statamic\Facades\Blueprint;
 use Statamic\Fields\Field;
+use Statamic\Fieldtypes\Replicator;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -52,7 +53,9 @@ it('builds landing_page from the pages/landing_page fieldsets, rendered through 
     $pageBuilder = $bp->field('page_builder');
     /** @var Field $template */
     $template = $bp->field('template');
-    expect($pageBuilder->type())->toBe('replicator');
+    // The page builder is the add-on's Replicator subclass (#1615)
+    expect($pageBuilder->type())->toBe('aether_page_builder')
+        ->and($pageBuilder->fieldtype())->toBeInstanceOf(Replicator::class);
     expect($template->defaultValue())->toBe('pages/page_landing');
 });
 

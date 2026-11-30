@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Facilities\FacilityInheritedAddressService;
 use App\Services\Locations\LocationInheritedAddressService;
 use App\Services\Locations\LocationInheritedGalleryService;
 use Illuminate\Support\Collection;
@@ -15,6 +14,7 @@ use Statamic\Fields\Blueprint;
 use Statamic\Fields\Value;
 use Statamic\Structures\Page;
 use Tests\TestCase;
+use UAMSWeb\Aether\Campus\Services\FacilityInheritedAddressService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 

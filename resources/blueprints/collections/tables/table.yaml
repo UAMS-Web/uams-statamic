@@ -20,7 +20,7 @@ tabs:
               localizable: false
           -
             handle: description
-            field: uamsweb_common_block.description_bard
+            field: aether-page-builder::uamsweb_common_block.description_bard
             config:
               display: 'Table Description'
               localizable: false
