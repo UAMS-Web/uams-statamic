@@ -901,8 +901,6 @@
         "Tests\\Unit\\Scopes\\PostsInPostCategoryScopeTest": 0.0098,
         "Tests\\Unit\\Scopes\\ProfessionalAndLeadershipDevelopmentActivitiesTermTypeTest": 0.0093,
         "Tests\\Unit\\Scopes\\RecognitionListMembershipScopeTest": 0.0031,
-        "Tests\\Unit\\Scopes\\ReusableContentBasicPageOnlyScopeTest": 0.0006,
-        "Tests\\Unit\\Scopes\\ReusableContentLandingPageOnlyScopeTest": 0.0005,
         "Tests\\Unit\\Scopes\\SpecialtyTaxonomyTermTypeTest": 0.0256,
         "Tests\\Unit\\Scopes\\TopLevelPostCategoriesScopeTest": 0.0074,
         "Tests\\Unit\\Scopes\\ValidArticleParentScopeTest": 0.0004,
