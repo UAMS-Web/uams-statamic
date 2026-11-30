@@ -238,7 +238,7 @@ beforeEach(function (): void {
     /** @var Statamic\Fields\Blueprint $blueprint */
     $blueprint = Blueprint::make();
     $blueprint->setContents(['tabs' => ['main' => ['sections' => [[
-        'fields' => [['import' => 'uamsweb_block_image_side_by_side']],
+        'fields' => [['import' => 'aether-page-builder::uamsweb_block_image_side_by_side']],
     ]]]]]);
     $blueprint->setHandle(SXS_VISIBILITY_COLLECTION);
     $blueprint->setNamespace('collections.'.SXS_VISIBILITY_COLLECTION);
