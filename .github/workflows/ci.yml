@@ -2051,6 +2051,14 @@ jobs:
   # - `mutate: false`. A mutation run executes the suite to find the covering
   #   tests, so it needs those submodules too. The `mutate` job above keeps the
   #   tooling smoke, which runs one Unit test and needs none of them.
+  #
+  # `mutate-shared-coverage: true` (#1662) is on, but has no effect while `mutate` is
+  # false. Once the mutation job is turned on, a scheduled or dispatched full pass
+  # runs the suite under coverage once, in the chain's `mutate-coverage` job, and
+  # every shard loads that report instead of running the suite itself (#1255). Pull
+  # request and push runs are unchanged. Loading the report needs
+  # `uams-web/patches-pest-plugin-mutate` 1.6 or later.
+  #
   # The optional jobs (encoding-guard, vitest, vite-build, mutation-smoke) stay
   # off: the `encoding-guard`, `js`, `build` and `mutate` jobs above run this
   # repository's own commands for them.
@@ -2070,10 +2078,11 @@ jobs:
   checks:
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     if: vars.RUN_REMOTE_CI != 'false'
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.18.0
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.19.2
     with:
       pest: false
       mutate: false
+      mutate-shared-coverage: true
       changed-tests: true
       changed-tests-paths: tests/Unit
       # PARITY-END

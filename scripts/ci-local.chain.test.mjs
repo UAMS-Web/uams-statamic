@@ -184,6 +184,21 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         }
     })
 
+    it('turns on the shared coverage report for a full mutation pass (#1662)', () => {
+        // A full pass runs the suite under coverage once and every shard loads the report (#1255).
+        // Without the input, each shard runs the whole suite serially before it mutates anything.
+        const checks = jobText(workflow, 'checks')
+        const on = (text) => /^ {6}mutate-shared-coverage: true$/m.test(text)
+        expect(on(checks)).toBe(true)
+
+        // The chain declares the input from v0.19.0, but v0.19.0 is invalid YAML, so the pin is v0.19.1 or later.
+        const [minor, patch] = checks.match(/ci\.yml@v0\.(\d+)\.(\d+)$/m).slice(1).map(Number)
+        expect(minor > 19 || (minor === 19 && patch >= 1)).toBe(true)
+
+        // Control: the same check fails on a call without the input.
+        expect(on(checks.replace(/^ {6}mutate-shared-coverage: true\n/m, ''))).toBe(false)
+    })
+
     it('lists in the `checks` comment the chain jobs that run for the inputs this caller passes (#749)', () => {
         // The chain runs mutate-ignore only when `mutate` or `mutate-ignore` is true, so a
         // comment naming it among the jobs that run describes a check nobody gets.
