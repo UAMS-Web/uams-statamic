@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Support\Multisite\DepartmentHubResolver;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use UAMSWeb\Aether\People\Organizations\DepartmentHubResolver;
 
 /**
  * Report opt-in Departmental News Hub sites whose `schema_subject` is

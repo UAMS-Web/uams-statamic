@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Services\ComputedFields\DepartmentHub\DepartmentHubPeopleComputedValues;
 use App\Services\Posts\NewsSpringboardService;
-use App\Support\Multisite\DepartmentHubResolver;
 use Illuminate\Support\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Site;
@@ -15,6 +13,8 @@ use Statamic\Sites\Site as SiteModel;
 use Statamic\Tags\Context;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\People\ComputedFields\DepartmentHub\DepartmentHubPeopleComputedValues;
+use UAMSWeb\Aether\People\Organizations\DepartmentHubResolver;
 
 /**
  * Provides the {{ department_hub }} tag backing the Departmental News Hub template

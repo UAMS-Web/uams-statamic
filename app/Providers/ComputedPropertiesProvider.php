@@ -13,21 +13,17 @@ use App\Services\ComputedFields\Registration\ClinicalLocationsInheritedParkingCo
 use App\Services\ComputedFields\Registration\ClinicalLocationsStructureComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ClinicalResourcesProviderSpotlightComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ContentUsageComputedsRegistrar;
-use App\Services\ComputedFields\Registration\DepartmentHubPeopleComputedsRegistrar;
 use App\Services\ComputedFields\Registration\DocumentTitleComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ImpliedOntologyCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\IptcDigitalSourceCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\KnowledgeBaseCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\LocationsInheritedAddressComputedsRegistrar;
 use App\Services\ComputedFields\Registration\LocationsInheritedGalleryComputedsRegistrar;
-use App\Services\ComputedFields\Registration\OrganizationsReverseReferenceComputedsRegistrar;
-use App\Services\ComputedFields\Registration\OrganizationTitleComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleOnlyCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleReverseReferenceComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PostsReadingMetricsCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PostsReverseReferenceComputedsRegistrar;
 use App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar;
-use App\Services\ComputedFields\Registration\RecognitionListTaxonomyAugmentedRegistrar;
 use App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SpecialInterestInverseComputedsRegistrar;
@@ -40,7 +36,6 @@ use Illuminate\Support\ServiceProvider;
  * classes in registration order.
  *
  * @see AugmentedAssetComputedPipelinesRegistrar
- * @see RecognitionListTaxonomyAugmentedRegistrar
  * @see KnowledgeBaseCollectionComputedsRegistrar
  * @see PostsReadingMetricsCollectionComputedsRegistrar
  * @see RoleTitleMirroredComputedsRegistrar
@@ -57,9 +52,6 @@ class ComputedPropertiesProvider extends ServiceProvider
     {
         // Register logos and credit-text asset augmented pipeline hooks
         $this->app->make(AugmentedAssetComputedPipelinesRegistrar::class)->register();
-
-        // Register recognition list taxonomy augmented term routing
-        $this->app->make(RecognitionListTaxonomyAugmentedRegistrar::class)->register();
 
         // Register knowledge_bases structural and ancestor-inherited computeds
         $this->app->make(KnowledgeBaseCollectionComputedsRegistrar::class)->register();
@@ -108,8 +100,9 @@ class ComputedPropertiesProvider extends ServiceProvider
         $this->app->make(SitemapInclusionComputedsRegistrar::class)->register();
 
         // The facilities address, parking and reverse-reference computeds are registered by
-        // uams-web/aether-campus (UAMS-Web/uams-statamic#1613)
-        $this->app->make(OrganizationTitleComputedsRegistrar::class)->register();
+        // uams-web/aether-campus (UAMS-Web/uams-statamic#1613). The organizations title,
+        // organizations reverse-reference, department hub people and recognition list
+        // taxonomy registrars are registered by uams-web/aether-people (UAMS-Web/uams-statamic#1611)
 
         // Register clinical_locations own-or-inherited parking computeds; the add-on registers facilities only
         $this->app->make(ClinicalLocationsInheritedParkingComputedsRegistrar::class)->register();
@@ -128,18 +121,9 @@ class ComputedPropertiesProvider extends ServiceProvider
         // parent Area of Expertise's name + URL for the index card's "Part of {parent}" subtitle
         $this->app->make(ClinicalExpertiseStructureComputedsRegistrar::class)->register();
 
-        // Register organizations reverse-reference computeds (UAMS-Web/uams-statamic-archive#1373): the members of
-        // this service line + the current residents / fellows of this academic department
-        $this->app->make(OrganizationsReverseReferenceComputedsRegistrar::class)->register();
-
         // Register people reverse-reference computeds (UAMS-Web/uams-statamic-archive#1374): the content crediting
         // this person in a creator role + the clinical-provider record that wraps them
         $this->app->make(PeopleReverseReferenceComputedsRegistrar::class)->register();
-
-        // Register the Departmental News Hub people-zone computeds (UAMS-Web/uams-statamic-archive#1557):
-        // department_leadership / department_people on organizations, derived on
-        // read from job_title via the configurable org-role → role-set mapping
-        $this->app->make(DepartmentHubPeopleComputedsRegistrar::class)->register();
 
         // Register posts reverse-reference computed (UAMS-Web/uams-statamic-archive#1419): the posts that reference
         // this post via their related_posts override (read-only inverse; UAMS-Web/uams-statamic-archive#1155 rejected sync)

@@ -6,6 +6,7 @@ namespace App\Services\ComputedFields\Reverse;
 
 use Statamic\Entries\Entry;
 use Statamic\Entries\EntryCollection;
+use UAMSWeb\Aether\People\ComputedFields\Reverse\ReverseEntryReferenceResolver;
 
 /**
  * The reverse-reference computed for the `posts` collection (UAMS-Web/uams-statamic-archive#1419).

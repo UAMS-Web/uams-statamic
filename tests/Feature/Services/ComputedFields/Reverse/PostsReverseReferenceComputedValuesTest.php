@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Services\ComputedFields\Reverse\PostsReverseReferenceComputedValues;
-use App\Services\ComputedFields\Reverse\ReverseEntryReferenceResolver;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Entries\EntryCollection;
 use Tests\TestCase;
+use UAMSWeb\Aether\People\ComputedFields\Reverse\ReverseEntryReferenceResolver;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
