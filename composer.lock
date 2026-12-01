@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5aa485abceac454f4d53362ea0680e19",
+    "content-hash": "ee0aee4f9cee3950622b9096d1fd35e7",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -13096,16 +13096,16 @@
         },
         {
             "name": "uams-web/aether-redirects",
-            "version": "v0.5.0",
+            "version": "v0.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-redirects.git",
-                "reference": "86f5bf64dc4a976b5acd77368685ca5be18cf4ea"
+                "reference": "ef18a13c8ac8f2e9f810dcf7ba4c11604e6f45e7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-redirects/zipball/86f5bf64dc4a976b5acd77368685ca5be18cf4ea",
-                "reference": "86f5bf64dc4a976b5acd77368685ca5be18cf4ea",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-redirects/zipball/ef18a13c8ac8f2e9f810dcf7ba4c11604e6f45e7",
+                "reference": "ef18a13c8ac8f2e9f810dcf7ba4c11604e6f45e7",
                 "shasum": ""
             },
             "require": {
@@ -13125,7 +13125,8 @@
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "rector/rector": "^2.7",
                 "uams-web/patches-orchestra-testbench-core": "^1.1",
-                "uams-web/patches-pest-plugin-mutate": "^1.4"
+                "uams-web/patches-pest-plugin-mutate": "^1.4",
+                "uams-web/patches-statamic-cms": "^1.3"
             },
             "type": "statamic-addon",
             "extra": {
@@ -13169,7 +13170,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-redirects/issues",
                 "source": "https://github.com/UAMS-Web/aether-redirects"
             },
-            "time": "2026-11-15T14:04:42+00:00"
+            "time": "2026-11-30T21:02:05+00:00",
+            "published-time": "2026-11-30T21:21:36+00:00"
         },
         {
             "name": "uams-web/aether-reusable-content",
