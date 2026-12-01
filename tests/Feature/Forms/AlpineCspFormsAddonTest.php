@@ -95,7 +95,7 @@ it('wires both public-form entry points to the csp driver', function (): void {
     ];
 
     foreach ($entryPoints as $entryPoint) {
-        $template = File::get(resource_path($entryPoint));
+        $template = File::get(siteOrPageBuilderResourcePath($entryPoint));
 
         expect($template)->toContain('js="alpine_csp"');
         expect($template)->not->toContain('js="alpine"');

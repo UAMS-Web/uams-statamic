@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Support\Statamic\Taxonomies\AugmentedRecognitionListsSeriesTerm;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Statamic\Taxonomies\AugmentedTerm;
 use Statamic\Taxonomies\LocalizedTerm;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\People\Support\Taxonomies\AugmentedRecognitionListsSeriesTerm;
 
 uses(StacheIsolatedTestCase::class);
 
@@ -18,6 +18,11 @@ uses(StacheIsolatedTestCase::class);
  *
  * The registrar runs when the app boots, so these tests augment real terms on a throwaway
  * Stache.
+ *
+ * Since `uams-web/aether-people` v0.8.0 (UAMS-Web/aether-people#183, required from
+ * UAMS-Web/uams-statamic#1615) the add-on registers the same hook after the site's, so a
+ * series term augments through the add-on's identical class. Deleting the site copy is
+ * UAMS-Web/uams-statamic#1656.
  *
  * Mutation: 3 of 3 killed, no annotated equivalents (UAMS-Web/uams-statamic-archive#3023), run serial, `--covered-only`,
  * and scoped with `--path` and `--class`.

@@ -779,8 +779,13 @@ describe('the sharded pest job in ci.yml (#387)', () => {
         expect(windowsShapeFailures(pest, report)).toEqual([])
 
         // The committed fallback a Windows shard reads when the cache has no Windows entry.
+        // It must be substantially populated. That is measured against the Linux fallback,
+        // not a fixed count, so deleting test classes (which drops their timings from both
+        // files) does not trip it.
         const fallback = JSON.parse(readFileSync(join(repoRoot, '.github', 'pest-shards.windows-latest.json'), 'utf8'))
-        expect(Object.keys(fallback.timings).length).toBeGreaterThan(1000)
+        const linux = JSON.parse(readFileSync(join(repoRoot, '.github', 'pest-shards.json'), 'utf8'))
+        expect(Object.keys(linux.timings).length).toBeGreaterThan(0)
+        expect(Object.keys(fallback.timings).length).toBeGreaterThanOrEqual(Math.ceil(Object.keys(linux.timings).length * 0.9))
         expect(pest).toContain('            committed=".github/pest-shards.$MATRIX_OS.json"\n')
     })
 

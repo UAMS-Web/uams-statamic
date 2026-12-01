@@ -54,7 +54,7 @@ uses(TestCase::class);
 function logoListBlockRenderSource(): string
 {
     return (string) file_get_contents(
-        (string) realpath(__DIR__.'/../../../resources/views/page_builder/_uamsweb_block_logo_list.antlers.html')
+        (string) realpath(__DIR__.'/../../../vendor/uams-web/aether-page-builder/resources/views/page_builder/_uamsweb_block_logo_list.antlers.html')
     );
 }
 
@@ -138,7 +138,7 @@ function importedLogoListFields(array $overrides = []): array
  */
 function augmentedLogoListFields(array $overrides = []): array
 {
-    $fieldset = Fieldset::find('uamsweb_block_logo_list');
+    $fieldset = Fieldset::find('aether-page-builder::uamsweb_block_logo_list');
 
     if ($fieldset === null) {
         throw new RuntimeException('The uamsweb_block_logo_list fieldset is missing.');

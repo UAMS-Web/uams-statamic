@@ -84,8 +84,79 @@ function servedResourcePath(string $siteRelative): string
         }
     }
 
+    // A page-builder file that moved into the page-builder add-on (#1615)
+    $pageBuilderPath = aetherPageBuilderResourcePathOrNull($relative);
+
+    if ($pageBuilderPath !== null) {
+        return $pageBuilderPath;
+    }
+
     // Fall back to aether-people, which throws when it has no such file either
     return aetherPeopleResourcePath($relative);
+}
+
+/**
+ * Return the `uams-web/aether-page-builder` copy of a former site resource, or null.
+ *
+ * The add-on serves its files at the same path relative to `resources/` the site used,
+ * so no directory is renamed (#1615).
+ *
+ * @param  string  $siteRelative  The file's former site path, relative to `resources/`
+ *                                (with or without that prefix).
+ * @return string|null The absolute path of the add-on's copy, or null when it ships none.
+ */
+function aetherPageBuilderResourcePathOrNull(string $siteRelative): ?string
+{
+    // Drop the leading `resources/` a caller may have kept
+    $relative = preg_replace('#^resources/#', '', $siteRelative) ?? $siteRelative;
+
+    // Build the path inside the installed add-on
+    $path = base_path('vendor/uams-web/aether-page-builder/resources/'.$relative);
+
+    return is_file($path) ? $path : null;
+}
+
+/**
+ * Resolve a file that moved into `uams-web/aether-page-builder` (#1615) to the add-on's copy.
+ *
+ * @param  string  $siteRelative  The file's former site path, such as
+ *                                `fieldsets/uamsweb_set_video_box.yaml`.
+ * @return string The absolute path of the add-on's copy.
+ */
+function aetherPageBuilderResourcePath(string $siteRelative): string
+{
+    // Fail loudly rather than let a caller read a missing file as empty
+    $path = aetherPageBuilderResourcePathOrNull($siteRelative);
+
+    if ($path === null) {
+        throw new RuntimeException(sprintf('No aether-page-builder file for %s.', $siteRelative));
+    }
+
+    return $path;
+}
+
+/**
+ * Resolve a resource the site serves from either the site or the page-builder add-on.
+ *
+ * The site's copy shadows the add-on's, and the call throws when neither has the file.
+ *
+ * @param  string  $siteRelative  The path relative to `resources/` (with or without that prefix).
+ * @return string The absolute path of the file the site serves.
+ */
+function siteOrPageBuilderResourcePath(string $siteRelative): string
+{
+    // Drop the leading `resources/` a caller may have kept
+    $relative = preg_replace('#^resources/#', '', $siteRelative) ?? $siteRelative;
+
+    // Prefer the site's own copy, which shadows the add-on's
+    $sitePath = resource_path($relative);
+
+    if (is_file($sitePath)) {
+        return $sitePath;
+    }
+
+    // Otherwise the add-on's copy, which throws when it is missing too
+    return aetherPageBuilderResourcePath($relative);
 }
 
 /**

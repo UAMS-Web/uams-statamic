@@ -7,6 +7,7 @@ namespace App\Services\ComputedFields\Registration;
 use App\Services\Locations\LocationInheritedAddressService;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
+use UAMSWeb\Aether\Campus\Computeds\Registration\FacilitiesInheritedAddressComputedsRegistrar;
 
 /**
  * Registers the `clinical_locations` computeds exposing each location's effective

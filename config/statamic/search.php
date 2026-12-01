@@ -198,15 +198,6 @@ return [
             ],
         ],
 
-        'calculators' => [
-            'driver' => 'local',
-            'searchables' => 'collection:calculators',
-            'fields' => [
-                'title',
-                'note',
-            ],
-        ],
-
         // Taxonomy Terms
 
         'audiences' => [

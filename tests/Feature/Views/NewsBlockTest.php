@@ -33,7 +33,7 @@ uses(TestCase::class);
 function newsBlockFieldset(): array
 {
     /** @var array<string, mixed> $fieldset */
-    $fieldset = Yaml::parseFile((string) realpath(__DIR__.'/../../../resources/fieldsets/uamsweb_block_news.yaml'));
+    $fieldset = Yaml::parseFile((string) realpath(__DIR__.'/../../../vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_news.yaml'));
 
     return $fieldset;
 }
@@ -60,7 +60,7 @@ function newsBlockFields(): array
 /** The News block template source. */
 function newsBlockTemplate(): string
 {
-    return (string) file_get_contents((string) realpath(__DIR__.'/../../../resources/views/page_builder/_uamsweb_block_news.antlers.html'));
+    return (string) file_get_contents((string) realpath(__DIR__.'/../../../vendor/uams-web/aether-page-builder/resources/views/page_builder/_uamsweb_block_news.antlers.html'));
 }
 
 // ---------------------------------------------------------------------------

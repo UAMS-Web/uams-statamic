@@ -28,7 +28,7 @@ beforeEach(fn () => Blink::flush());
 function overlayNewSetFields(): array
 {
     /** @var non-empty-string $path */
-    $path = realpath(__DIR__.'/../../../resources/fieldsets/uamsweb_block_overlay.yaml');
+    $path = realpath(__DIR__.'/../../../vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_overlay.yaml');
 
     /** @var array{fields: array{0: array{field: array{sets: array{new_set_group: array{sets: array{new_set: array{fields: list<array{handle: string}>}}}}}}}} $fieldset */
     $fieldset = Yaml::parseFile($path);
@@ -70,7 +70,7 @@ function renderOverlay(array $items): string
     $render++;
 
     /** @var non-empty-string $partialPath */
-    $partialPath = realpath(__DIR__.'/../../../resources/views/page_builder/_uamsweb_block_overlay.antlers.html');
+    $partialPath = realpath(__DIR__.'/../../../vendor/uams-web/aether-page-builder/resources/views/page_builder/_uamsweb_block_overlay.antlers.html');
     $source = file_get_contents($partialPath)
         ."\n{{# render-{$render} #}}";
 

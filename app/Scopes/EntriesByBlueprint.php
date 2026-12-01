@@ -8,8 +8,10 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Statamic\Facades\Blueprint;
 use Statamic\Fields\Blueprint as FieldsBlueprint;
+use Statamic\Providers\AppServiceProvider as StatamicAppServiceProvider;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
+use Statamic\Statamic;
 
 /**
  * Entry query scope that filters entries by their blueprint handle.
@@ -88,12 +90,45 @@ class EntriesByBlueprint extends Scope
      * application booting (UAMS-Web/uams-statamic#1515). Deferring the aliases
      * to `booted()` reads the blueprints after every provider has registered;
      * when the application has already booted, the callback runs at once.
+     *
+     * Since `uams-web/aether-campus` serves the `facilities` blueprints
+     * (UAMS-Web/uams-statamic#1613), that is not late enough on its own: an
+     * add-on adds its blueprint namespace in `bootAddon()`, which Statamic runs
+     * from its own booted callbacks, after this one. Reading then finds no
+     * `facilities` blueprint and Blink-caches the empty listing for the rest of
+     * the request, which drops the facility aliases and leaves a facility entry
+     * with no blueprint. So while Statamic's booted callbacks are still to run,
+     * the aliases wait for them; see {@see self::bindAliasesOnceStatamicBoots()}.
      */
     public static function register(): void
     {
         self::bind([static::$handle]);
 
-        app()->booted(static fn () => self::bind(static::aliases()));
+        app()->booted(static fn () => self::bindAliasesOnceStatamicBoots());
+    }
+
+    /**
+     * Bind the blueprint aliases once every add-on has added its blueprint namespace.
+     *
+     * Statamic's booted callbacks, which boot the add-ons, run from a booted
+     * callback of its own provider. When that provider is loaded and has not run
+     * them yet, queue the aliases behind them; otherwise, when they have run or
+     * there is no Statamic provider to run them, bind the aliases now.
+     */
+    private static function bindAliasesOnceStatamicBoots(): void
+    {
+        // Wait for the add-ons when Statamic has still to boot them
+        if (
+            ! Statamic::hasBooted()
+            && app()->providerIsLoaded(StatamicAppServiceProvider::class)
+        ) {
+            Statamic::booted(static fn () => self::bind(static::aliases()));
+
+            return;
+        }
+
+        // Bind at once when nothing is left to wait for
+        self::bind(static::aliases());
     }
 
     /**

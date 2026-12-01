@@ -17,7 +17,7 @@ uses(TestCase::class);
  */
 it('offers None / 16:9 / 4:3 / 1:1 crop ratios on the Image set', function (): void {
     /** @var array<string, mixed> $fieldset */
-    $fieldset = Yaml::parseFile(resource_path('fieldsets/uamsweb_set_image.yaml'));
+    $fieldset = Yaml::parseFile(base_path('vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_image.yaml'));
 
     /** @var list<array<string, mixed>> $fields */
     $fields = $fieldset['fields'];
@@ -34,7 +34,7 @@ it('offers None / 16:9 / 4:3 / 1:1 crop ratios on the Image set', function (): v
 });
 
 it('passes the selected ratio to the focal-crop picture component', function (): void {
-    $set = File::get(resource_path('views/sets/_image.antlers.html'));
+    $set = File::get(base_path('vendor/uams-web/aether-page-builder/resources/views/sets/_image.antlers.html'));
 
     expect($set)->toContain(':aspect_ratio="crop"');
 });

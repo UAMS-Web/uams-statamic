@@ -50,7 +50,7 @@ it('renders transcript and valid VideoObject JSON-LD honoring the author caption
 
 it('gates the full-segment rendering on embed_mode in every platform wrapper', function (): void {
     foreach (['_youtube', '_vimeo', '_box'] as $wrapper) {
-        $source = File::get(resource_path("views/sets/{$wrapper}.antlers.html"));
+        $source = File::get(siteOrPageBuilderResourcePath("views/sets/{$wrapper}.antlers.html"));
 
         expect($source)
             ->toContain("{{ if embed_mode == 'full' }}")

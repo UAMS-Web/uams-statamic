@@ -18,7 +18,7 @@ uses(TestCase::class);
  */
 it('gives the CTA Bar body field brevity instructions naming the alternative blocks', function (): void {
     /** @var array{fields: array<int, array<string, mixed>>} $fieldset */
-    $fieldset = Yaml::parse(File::get(resource_path('fieldsets/uamsweb_block_cta.yaml')));
+    $fieldset = Yaml::parse(File::get(base_path('vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_cta.yaml')));
 
     /** @var array{config?: array<string, mixed>} $body */
     $body = collect($fieldset['fields'])->firstWhere('handle', 'body');

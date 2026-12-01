@@ -29,7 +29,6 @@ use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
 use App\Listeners\SyncAreaOfExpertiseSectionSearchIndex;
 use App\Listeners\SyncEntryPublishedStatus;
-use App\Listeners\ValidateCalculatorEntry;
 use App\Listeners\ValidateClinicalExpertiseEntry;
 use App\Listeners\ValidateClinicalExpertiseTree;
 use App\Listeners\ValidateClinicalLocationsEntry;
@@ -83,18 +82,16 @@ class EventServiceProvider extends BaseServiceProvider
         // Store current entry for {{ disambiguate_title }} when id is null (new entries);
         // validate knowledge base entries when saving;
         // validate clinical expertise (Areas of Expertise) entries when saving
-        // (parent-blueprint rules; unbounded depth);
-        // validate calculator entries when saving (primary uniqueness,
-        // sub-handle reference rules, handle collisions). The people listeners
+        // (parent-blueprint rules; unbounded depth). The people listeners
         // (editing scope, Workday-managed fields, the computed fields' virtual
-        // values) are registered by `uams-web/aether-people` (#696).
+        // values) are registered by `uams-web/aether-people` (#696), and the
+        // calculator entry validation by `uams-web/aether-calculators` (#1621).
         EntrySaving::class => [
             SetCurrentEntryForTitleFormat::class,
             ValidateKnowledgeBaseEntry::class,
             ValidateClinicalExpertiseEntry::class,
             ValidateClinicalLocationsEntry::class,
             ValidateSpecialInterestsScope::class,
-            ValidateCalculatorEntry::class,
             FlattenLogoOrderValues::class,
             SyncEntryPublishedStatus::class,
             MirrorSpotlightFeaturedProviderRelationships::class,

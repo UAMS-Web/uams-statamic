@@ -123,7 +123,7 @@ it('carries every term over as a default-site entry with its slug and plain titl
 
 it('points both fields that referenced the taxonomy at the collection', function (string $path, string $handle): void {
     /** @var array<string, mixed> $parsed */
-    $parsed = Yaml::parseFile(resource_path($path));
+    $parsed = Yaml::parseFile(siteOrPageBuilderResourcePath($path));
     $field = logosItemLabelsFieldConfig($parsed, $handle);
 
     expect($field)->not->toBeNull();

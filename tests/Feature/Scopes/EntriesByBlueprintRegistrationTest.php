@@ -8,7 +8,9 @@ use Illuminate\Foundation\Application;
 use Illuminate\Support\Collection;
 use Statamic\Facades\Blueprint;
 use Statamic\Fields\BlueprintRepository;
+use Statamic\Providers\AppServiceProvider as StatamicAppServiceProvider;
 use Statamic\Query\Scopes\Scope;
+use Statamic\Statamic;
 use Tests\TestCase;
 
 /**
@@ -157,6 +159,29 @@ it('binds the aliases at once when the application has already booted', function
 
         expect(boundScopes($application)->keys())
             ->toContain('entries_by_blueprint', 'entries_by_blueprint_building');
+    });
+});
+
+it('waits for Statamic to boot the add-ons before binding the aliases', function () {
+    // An add-on adds its blueprint namespace from Statamic's booted callbacks, so
+    // aliases read before them miss the add-on's blueprints (UAMS-Web/uams-statamic#1613)
+    $expected = EntriesByBlueprint::aliases();
+
+    withFreshApplication($this->app, function (Application $application) use ($expected): void {
+        // Mark Statamic's provider loaded, its booted callbacks still to run
+        $loaded = new ReflectionProperty(Application::class, 'loadedProviders');
+        $loaded->setValue($application, [StatamicAppServiceProvider::class => true]);
+
+        EntriesByBlueprint::register();
+        $application->boot();
+        $boundBeforeStatamicBoots = boundScopes($application)->keys()->all();
+
+        Statamic::runBootedCallbacks();
+
+        expect($boundBeforeStatamicBoots)->toBe(['entries_by_blueprint'])
+            ->and($expected)->toContain('entries_by_blueprint_building')
+            ->and(boundScopes($application)->keys()->sort()->values()->all())
+            ->toBe(collect(['entries_by_blueprint', ...$expected])->sort()->values()->all());
     });
 });
 

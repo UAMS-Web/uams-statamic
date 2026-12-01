@@ -106,7 +106,7 @@ fields:
                     localizable: false
                 -
                   handle: background_color
-                  field: uamsweb_common_block.background_color_vivid_auto
+                  field: aether-page-builder::uamsweb_common_block.background_color_vivid_auto
                   config:
                     display: 'Background Color'
                     validate:

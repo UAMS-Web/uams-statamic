@@ -71,6 +71,9 @@ yarn-error.log
 # uams-web/aether-search published assets (#477)
 /public/vendor/aether-search
 
+# uams-web/aether-page-builder published assets (#1615)
+/public/vendor/aether-page-builder
+
 # uams-web/aether-redirects published assets (#398)
 /public/vendor/aether-redirects
 
@@ -85,6 +88,18 @@ yarn-error.log
 
 # uams-web/aether-people published assets (#696)
 /public/vendor/aether-people
+
+# uams-web/aether-geography published assets (#1614)
+/public/vendor/aether-geography
+
+# uams-web/aether-calculators published assets (#1621)
+/public/vendor/aether-calculators
+
+# uams-web/aether-campus published assets (#1613)
+/public/vendor/aether-campus
+
+# uams-web/aether-reusable-content published assets (#1622)
+/public/vendor/aether-reusable-content
 
 # uams-web/aether-enums and uams-web/aether-fieldtypes published assets (#995)
 /public/vendor/aether-enums

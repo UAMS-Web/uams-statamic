@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Services\Locations;
 
-use App\Services\Facilities\FacilityInheritedAddressService;
-use App\Services\Facilities\FacilityInheritedParkingService;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\LabeledValue;
 use Statamic\Fields\Value;
 use Statamic\Structures\Page;
+use UAMSWeb\Aether\Campus\Contracts\ResolvesFacilityAddress;
+use UAMSWeb\Aether\Campus\Contracts\ResolvesFacilityParking;
 use UAMSWeb\Aether\People\Contracts\LocationRegions;
 
 /**
  * Resolves the effective street address for a `clinical_locations` entry (UAMS-Web/uams-statamic-archive#1269).
  *
- * The sibling {@see FacilityInheritedAddressService} answers the same question for the
+ * The sibling {@see ResolvesFacilityAddress}, served by `uams-web/aether-campus`, answers the same question for the
  * `facilities` collection, and this exists because it could not be asked of a location: that
  * service walks a facility's structural ancestors, while a location reaches its address by one
  * of three different routes.
@@ -44,7 +44,7 @@ use UAMSWeb\Aether\People\Contracts\LocationRegions;
  *
  * Until this class the address was the one component of the location inherit-with-override
  * model with no resolver: parking, its instructions and its directions all resolve through
- * {@see FacilityInheritedParkingService}, which registers computeds on
+ * {@see ResolvesFacilityParking}, whose computeds are registered on
  * `clinical_locations` as well as `facilities`, while `resolved_street_address` was registered
  * on `facilities` only. A template rendering a location's address therefore had to reimplement
  * the ancestor walk that already existed for parking.
@@ -177,10 +177,10 @@ final readonly class LocationInheritedAddressService implements LocationRegions
     ];
 
     /**
-     * @param  FacilityInheritedAddressService  $facilityInheritedAddress  Resolves a facility's own-or-inherited address.
+     * @param  ResolvesFacilityAddress  $facilityInheritedAddress  Resolves a facility's own-or-inherited address.
      */
     public function __construct(
-        private FacilityInheritedAddressService $facilityInheritedAddress
+        private ResolvesFacilityAddress $facilityInheritedAddress
     ) {}
 
     /**
@@ -637,6 +637,18 @@ final readonly class LocationInheritedAddressService implements LocationRegions
         $seen[$id] = true;
 
         return true;
+    }
+
+    /**
+     * The location a child inherits from: its structural parent when that is a location, otherwise null.
+     *
+     * Public for the inherited image groups (UAMS-Web/uams-statamic#1578), which follow the same tree.
+     */
+    public function resolveParentLocation(
+        Entry $location
+    ): ?Entry {
+        // Delegate to the lookup the address groups use
+        return $this->parentLocation($location);
     }
 
     /**

@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\File;
 use Statamic\Facades\Antlers;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
+use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 
 uses(TestCase::class);
 
@@ -73,11 +74,17 @@ it('registers the map block and Bard set against the shared fieldset', function 
     /** @var array{field: array{type: string}} $mapField */
     expect($mapField['field']['type'])->toBe('gps');
 
-    // Page Builder block, importing the shared fieldset.
-    $pageBuilder = File::get(resource_path('fieldsets/page_builder.yaml'));
-    expect($pageBuilder)
-        ->toContain('uamsweb_block_map:')
-        ->toContain('import: uamsweb_common_map');
+    // Page Builder block, importing the shared fieldset. The blocks come from the
+    // aether-page-builder registry (#1615), so read the replicator sets it builds.
+    $registry = mustBe(BlockRegistry::class, app(BlockRegistry::class), 'the page-builder block registry');
+    $mapBlock = null;
+    foreach ($registry->grouped(BlockRegistry::BLOCK) as $group) {
+        // Take the map block from whichever group lists it
+        $sets = is_array($group['sets'] ?? null) ? $group['sets'] : [];
+        $mapBlock ??= $sets['uamsweb_block_map'] ?? null;
+    }
+    expect($mapBlock)->toBeArray()
+        ->and(is_array($mapBlock) ? $mapBlock['fields'] ?? null : null)->toBe([['import' => 'uamsweb_common_map']]);
 
     // Bard set on the main content Bard, importing the shared fieldset.
     $common = File::get(resource_path('fieldsets/uamsweb_common.yaml'));

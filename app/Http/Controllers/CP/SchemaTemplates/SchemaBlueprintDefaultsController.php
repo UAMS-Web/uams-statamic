@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\CP\SchemaTemplates;
 
 use App\Services\SchemaTemplates\SchemaBlueprintDefaultsRepository;
-use App\Services\SchemaTemplates\SchemaSectionDefaultsRepository;
-use App\Services\SchemaTemplates\SchemaSiteDefaultsRepository;
 use App\Services\SchemaTemplates\SchemaTemplatesFields;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -14,7 +12,6 @@ use Inertia\Response as InertiaResponse;
 use Statamic\CP\PublishForm;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
-use Statamic\Facades\Site;
 use Statamic\Facades\Taxonomy;
 use Statamic\Fields\Blueprint as FieldsBlueprint;
 use Statamic\Http\Controllers\CP\CpController;
@@ -37,7 +34,7 @@ class SchemaBlueprintDefaultsController extends CpController
             ->map(function (\Statamic\Entries\Collection $collection): array {
                 $handle = $collection->handle();
                 /** @var \Illuminate\Support\Collection<int, FieldsBlueprint> $blueprints */
-                $blueprints = Blueprint::in('collections/'.(is_scalar($handle) ? (string) $handle : ''));
+                $blueprints = Blueprint::in('collections/'.(is_scalar($handle) ? $handle : ''));
 
                 return [
                     'title' => $collection->title(),
@@ -60,7 +57,7 @@ class SchemaBlueprintDefaultsController extends CpController
             ->map(function (\Statamic\Taxonomies\Taxonomy $taxonomy): array {
                 $handle = $taxonomy->handle();
                 /** @var \Illuminate\Support\Collection<int, FieldsBlueprint> $blueprints */
-                $blueprints = Blueprint::in('taxonomies/'.(is_scalar($handle) ? (string) $handle : ''));
+                $blueprints = Blueprint::in('taxonomies/'.(is_scalar($handle) ? $handle : ''));
 
                 return [
                     'title' => $taxonomy->title(),
@@ -95,41 +92,18 @@ class SchemaBlueprintDefaultsController extends CpController
         $this->authorize('edit schema blueprint defaults');
 
         $repository = app(SchemaBlueprintDefaultsRepository::class);
-        $sectionRepo = app(SchemaSectionDefaultsRepository::class);
-        $siteRepo = app(SchemaSiteDefaultsRepository::class);
-
-        /** @var \Statamic\Sites\Site $selectedSite */
-        $selectedSite = Site::selected();
-        $selectedSiteHandle = $selectedSite->handle();
-        $siteDefaults = $siteRepo->get(is_scalar($selectedSiteHandle) ? (string) $selectedSiteHandle : '');
-        $sectionDefaults = $sectionRepo->get($sectionHandle, $sectionType);
-
-        $siteDisabled = ($siteDefaults['enabled'] ?? '') === 'false' || ($siteDefaults['enabled'] ?? '') === false;
-        $sectionDisabled = ($sectionDefaults['enabled'] ?? '') === 'false';
-        $sectionDisabled = $sectionDisabled || ($sectionDefaults['enabled'] ?? '') === 'inherit' && $siteDisabled;
-
-        $defaultInheritTemplate = ! $sectionDisabled;
-
-        $values = $repository->get($sectionHandle, $blueprintHandle, $sectionType);
-        $values = array_merge([
-            'enabled' => 'inherit',
-            'inherit_webpage_provider' => $defaultInheritTemplate,
-            'webpage_provider' => '',
-            'inherit_main_content_provider' => $defaultInheritTemplate,
-            'main_content_provider' => '',
-        ], $values);
 
         $section = $sectionType === 'collection'
             ? Collection::find($sectionHandle)
             : Taxonomy::find($sectionHandle);
         $sectionTitleValue = $section && method_exists($section, 'title') ? $section->title() : $sectionHandle;
-        $sectionTitle = is_scalar($sectionTitleValue) ? (string) $sectionTitleValue : $sectionHandle;
+        $sectionTitle = is_scalar($sectionTitleValue) ? $sectionTitleValue : $sectionHandle;
 
         $blueprint = $sectionType === 'collection'
             ? Blueprint::find(sprintf('collections.%s.%s', $sectionHandle, $blueprintHandle))
             : Blueprint::find(sprintf('taxonomies.%s.%s', $sectionHandle, $blueprintHandle));
         $blueprintTitleValue = $blueprint?->title() ?? $blueprintHandle;
-        $blueprintTitle = is_scalar($blueprintTitleValue) ? (string) $blueprintTitleValue : $blueprintHandle;
+        $blueprintTitle = is_scalar($blueprintTitleValue) ? $blueprintTitleValue : $blueprintHandle;
 
         $updateRoute = cp_route('schema-templates.blueprint-defaults.update', [
             $sectionType,
@@ -137,10 +111,10 @@ class SchemaBlueprintDefaultsController extends CpController
             $blueprintHandle,
         ]);
 
-        return PublishForm::make($this->blueprintBlueprint($sectionDisabled))
+        return PublishForm::make($this->blueprintBlueprint())
             ->icon('blueprints')
             ->title(sprintf('%s › %s — ', $sectionTitle, $blueprintTitle).__('Schema Blueprint Defaults'))
-            ->values($values)
+            ->values($repository->get($sectionHandle, $blueprintHandle, $sectionType))
             ->submittingTo(is_string($updateRoute) ? $updateRoute : '');
     }
 
@@ -160,34 +134,26 @@ class SchemaBlueprintDefaultsController extends CpController
     ): array {
         $this->authorize('edit schema blueprint defaults');
 
-        $sectionRepo = app(SchemaSectionDefaultsRepository::class);
-        $siteRepo = app(SchemaSiteDefaultsRepository::class);
-        /** @var \Statamic\Sites\Site $selectedSite */
-        $selectedSite = Site::selected();
-        $selectedSiteHandle = $selectedSite->handle();
-        $siteDefaults = $siteRepo->get(is_scalar($selectedSiteHandle) ? (string) $selectedSiteHandle : '');
-        $sectionDefaults = $sectionRepo->get($sectionHandle, $sectionType);
-        $siteDisabled = ($siteDefaults['enabled'] ?? '') === 'false' || ($siteDefaults['enabled'] ?? '') === false;
-        $sectionDisabled = ($sectionDefaults['enabled'] ?? '') === 'false' || ($sectionDefaults['enabled'] ?? '') === 'inherit' && $siteDisabled;
+        $blueprint = $this->blueprintBlueprint();
 
         /** @var array<string, mixed> $values */
-        $values = PublishForm::make($this->blueprintBlueprint($sectionDisabled))->submit($request->all());
-        $filtered = array_filter($values, fn ($v): bool => $v !== null && $v !== '');
+        $values = PublishForm::make($blueprint)->submit($request->all());
 
+        // The repository drops the values left empty
         app(SchemaBlueprintDefaultsRepository::class)->put(
             $sectionHandle,
             $blueprintHandle,
             $sectionType,
-            $filtered
+            $values
         );
 
         return ['saved' => true];
     }
 
-    protected function blueprintBlueprint(bool $sectionDisabled): FieldsBlueprint
+    protected function blueprintBlueprint(): FieldsBlueprint
     {
         return SchemaTemplatesFields::toBlueprint(
-            SchemaTemplatesFields::blueprintDefaults($sectionDisabled)
+            SchemaTemplatesFields::blueprintDefaults()
         );
     }
 }
