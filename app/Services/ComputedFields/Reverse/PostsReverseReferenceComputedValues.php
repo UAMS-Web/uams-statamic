@@ -22,7 +22,7 @@ use UAMSWeb\Aether\People\ComputedFields\Reverse\ReverseEntryReferenceResolver;
  * Thin wiring over the shared {@see ReverseEntryReferenceResolver}, whose real-Stache
  * behavior — matching an id stored as a scalar, a single-element array, or a
  * multi-element array, and honoring the published filter — is proven in
- * ReverseEntryReferenceResolverTest.
+ * `uams-web/aether-people`'s ReverseEntryReferenceResolverTest.
  */
 class PostsReverseReferenceComputedValues
 {
