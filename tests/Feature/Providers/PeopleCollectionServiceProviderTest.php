@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 use App\Providers\PeopleCollectionServiceProvider;
 use App\Services\Locations\LocationInheritedAddressService;
-use App\Services\Organizations\OrganizationPublicLabelService;
 use App\Services\PubMed\PubMedEsummaryService;
 use App\Services\Seo\DocumentTitle;
 use App\Support\Collections\CollectionExtensions;
-use App\Support\Multisite\DepartmentHubPeopleRoster;
 use App\Support\References\EntryReferenceRepointer;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
@@ -20,6 +18,8 @@ use UAMSWeb\Aether\People\Contracts\MergeRedirectWriter;
 use UAMSWeb\Aether\People\Contracts\OrganizationDisplayName;
 use UAMSWeb\Aether\People\Contracts\PublicationCitations;
 use UAMSWeb\Aether\People\Merge\RedirectsGlobalWriter;
+use UAMSWeb\Aether\People\Organizations\DepartmentHubPeopleRoster;
+use UAMSWeb\Aether\People\Organizations\OrganizationPublicLabelService;
 
 uses(TestCase::class);
 

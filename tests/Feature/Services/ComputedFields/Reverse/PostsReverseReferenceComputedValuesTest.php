@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Services\ComputedFields\Reverse\PostsReverseReferenceComputedValues;
-use App\Services\ComputedFields\Reverse\ReverseEntryReferenceResolver;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Entries\EntryCollection;
 use Tests\TestCase;
+use UAMSWeb\Aether\People\ComputedFields\Reverse\ReverseEntryReferenceResolver;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -19,7 +19,7 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
 | The `posts` reverse-reference computed is thin wiring over the shared
 | ReverseEntryReferenceResolver (whose real-Stache behavior — scalar/array/multi
 | storage matching and the published filter — is proved in
-| ReverseEntryReferenceResolverTest, and end-to-end on the posts collection in
+| aether-people's ReverseEntryReferenceResolverTest, and end-to-end on the posts collection in
 | PostsReferencedByPostsIntegrationTest). These mock the resolver to pin the exact
 | call the reverse makes: a flat top-level `resolve` on the `related_posts` pointer
 | of the `posts` collection — never the nested matcher.

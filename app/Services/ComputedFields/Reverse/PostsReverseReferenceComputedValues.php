@@ -6,6 +6,7 @@ namespace App\Services\ComputedFields\Reverse;
 
 use Statamic\Entries\Entry;
 use Statamic\Entries\EntryCollection;
+use UAMSWeb\Aether\People\ComputedFields\Reverse\ReverseEntryReferenceResolver;
 
 /**
  * The reverse-reference computed for the `posts` collection (UAMS-Web/uams-statamic-archive#1419).
@@ -21,7 +22,7 @@ use Statamic\Entries\EntryCollection;
  * Thin wiring over the shared {@see ReverseEntryReferenceResolver}, whose real-Stache
  * behavior — matching an id stored as a scalar, a single-element array, or a
  * multi-element array, and honoring the published filter — is proven in
- * ReverseEntryReferenceResolverTest.
+ * `uams-web/aether-people`'s ReverseEntryReferenceResolverTest.
  */
 class PostsReverseReferenceComputedValues
 {

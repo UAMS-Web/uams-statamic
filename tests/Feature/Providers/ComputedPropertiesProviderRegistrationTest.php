@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar;
-use App\Services\ComputedFields\Registration\RecognitionListTaxonomyAugmentedRegistrar;
 use App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
@@ -19,9 +18,8 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  *
  * @covers \App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar
  * @covers \App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar
- * @covers \App\Services\ComputedFields\Registration\RecognitionListTaxonomyAugmentedRegistrar
  *
- * The three registrar cases here only check that registering does not throw. They
+ * The two registrar cases here only check that registering does not throw. They
  * reach none of the computed callbacks, so they make no mutation claim for those
  * classes: RoleTitleMirroredComputedsRegistrar and
  * QuantitativeValueDurationComputedsRegistrar are covered by their own tests under
@@ -46,12 +44,6 @@ it('registers quantitative value duration total years without error when the fie
     // Registering from the empty configuration list is the whole contract, so
     // "nothing was thrown" is the assertion.
     expect(throwableFrom(fn () => (new QuantitativeValueDurationComputedsRegistrar)->register()))->toBeNull();
-});
-
-it('registers recognition list taxonomy augmented terms without error', function () {
-    // Wiring up the LocalizedTerm augmented hook pipeline is the whole contract, so
-    // "nothing was thrown" is the assertion.
-    expect(throwableFrom(fn () => (new RecognitionListTaxonomyAugmentedRegistrar)->register()))->toBeNull();
 });
 
 it('strips virtual activity computeds from people certification sets on entry saving', function () {

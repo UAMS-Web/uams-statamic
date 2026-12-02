@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Services\ComputedFields\Reverse\PeopleReverseReferenceComputedValues;
-use App\Services\ComputedFields\Reverse\ReverseEntryReferenceResolver;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Entries\EntryCollection;
 use Tests\TestCase;
+use UAMSWeb\Aether\People\ComputedFields\Reverse\ReverseEntryReferenceResolver;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -27,7 +27,7 @@ beforeEach(function (): void {
 |
 | The `people` reverse-reference computeds are thin wiring over the shared
 | ReverseEntryReferenceResolver (whose real-Stache behavior — scalar/array/multi
-| and nested-group storage matching — is proved in ReverseEntryReferenceResolverTest).
+| and nested-group storage matching — is proved in aether-people's ReverseEntryReferenceResolverTest).
 | These mock the resolver to pin the exact call each reverse makes:
 |
 | - credited content deep-scans the nested `creator` group (resolveNested) across
