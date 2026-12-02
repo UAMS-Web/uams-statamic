@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Scopes\PostsInPostCategory;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\Tree;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherPosts\Scopes\PostsInPostCategory;
 
 uses(StacheIsolatedTestCase::class);
 

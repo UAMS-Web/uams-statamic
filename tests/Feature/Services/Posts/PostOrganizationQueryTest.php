@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSyndicationQueryService;
 use Illuminate\Support\Collection;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 
 /**
  * UAMS-Web/uams-statamic-archive#1598 — proves the runtime join a Departmental News Hub (UAMS-Web/uams-statamic-archive#1602) and its news

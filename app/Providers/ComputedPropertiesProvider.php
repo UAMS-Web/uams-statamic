@@ -25,7 +25,6 @@ use App\Services\ComputedFields\Registration\OrganizationTitleComputedsRegistrar
 use App\Services\ComputedFields\Registration\PeopleOnlyCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleReverseReferenceComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PostsReadingMetricsCollectionComputedsRegistrar;
-use App\Services\ComputedFields\Registration\PostsReverseReferenceComputedsRegistrar;
 use App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar;
 use App\Services\ComputedFields\Registration\RecognitionListTaxonomyAugmentedRegistrar;
 use App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar;
@@ -140,10 +139,6 @@ class ComputedPropertiesProvider extends ServiceProvider
         // department_leadership / department_people on organizations, derived on
         // read from job_title via the configurable org-role → role-set mapping
         $this->app->make(DepartmentHubPeopleComputedsRegistrar::class)->register();
-
-        // Register posts reverse-reference computed (UAMS-Web/uams-statamic-archive#1419): the posts that reference
-        // this post via their related_posts override (read-only inverse; UAMS-Web/uams-statamic-archive#1155 rejected sync)
-        $this->app->make(PostsReverseReferenceComputedsRegistrar::class)->register();
 
         // Register content-usage computeds (UAMS-Web/uams-statamic-archive#1375): the pages that transclude a
         // reusable_content / tables / calculators entry + an "in use" boolean

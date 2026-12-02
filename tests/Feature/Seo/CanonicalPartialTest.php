@@ -137,10 +137,10 @@ it('adds the canonical_from_origin field to every localized collection that carr
     // SEO robots fields (pages + posts), not just `pages` (UAMS-Web/uams-statamic-archive#189 / review fix).
     'collections.pages.basic_page',
     'collections.pages.landing_page',
-    'collections.posts.post',
-    'collections.posts.news_release',
-    'collections.posts.audio',
-    'collections.posts.video',
+    'collections.posts::post',
+    'collections.posts::news_release',
+    'collections.posts::audio',
+    'collections.posts::video',
 ]);
 
 it('emits a self-canonical link in the rendered layout head', function (): void {

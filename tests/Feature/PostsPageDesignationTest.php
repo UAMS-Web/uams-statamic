@@ -90,7 +90,7 @@ it('renders the base-rung posts listing through the shared hub template', functi
 });
 
 it('centralizes the listing page size in code, with no editor override', function (): void {
-    $listing = File::get(resource_path('views/posts/_listing.antlers.html'));
+    $listing = File::get(servedResourcePath('views/posts/_listing.antlers.html'));
 
     // UAMS-Web/uams-statamic-archive#1661 dropped the per-page editor control for consistency across sites: the
     // count lives in the partial, not in a blueprint field.

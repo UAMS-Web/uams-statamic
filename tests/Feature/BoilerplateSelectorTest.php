@@ -88,7 +88,7 @@ it('makes the multisite global boilerplate a boilerplates picker with no root ga
 });
 
 it('resolves the selected boilerplate term with a site-default fallback in every template (#1184)', function (string $template): void {
-    $source = file_get_contents(resource_path("views/{$template}"));
+    $source = file_get_contents(servedResourcePath("views/{$template}"));
 
     // Selected per-post term wins; the multisite global term is the fallback.
     expect($source)->toContain('boilerplate ? boilerplate:heading : uams_multisite_settings:boilerplate:heading')

@@ -161,10 +161,10 @@ it('requires the excerpt field on every front-end-view blueprint that carries on
     'collections.clinical_expertise.landing_page',
     'collections.clinical_expertise.clinical_expertise',
     // posts already required their excerpt before UAMS-Web/uams-statamic-archive#1378 — guard against regression.
-    'collections.posts.post',
-    'collections.posts.news_release',
-    'collections.posts.audio',
-    'collections.posts.video',
+    'collections.posts::post',
+    'collections.posts::news_release',
+    'collections.posts::audio',
+    'collections.posts::video',
 ]);
 
 it('retires the meta_description field from every blueprint that carried it', function (string $blueprint): void {
@@ -176,10 +176,10 @@ it('retires the meta_description field from every blueprint that carried it', fu
 })->with([
     'collections.pages.basic_page',
     'collections.pages.landing_page',
-    'collections.posts.post',
-    'collections.posts.news_release',
-    'collections.posts.audio',
-    'collections.posts.video',
+    'collections.posts::post',
+    'collections.posts::news_release',
+    'collections.posts::audio',
+    'collections.posts::video',
     'collections.clinical_expertise.basic_page',
     'collections.clinical_expertise.landing_page',
 ]);

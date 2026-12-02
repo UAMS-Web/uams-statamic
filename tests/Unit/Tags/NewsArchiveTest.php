@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSyndicationQueryService;
 use App\Support\Multisite\DepartmentHubResolver;
 use App\Tags\NewsArchive;
 use Illuminate\Container\Container;
@@ -13,6 +12,7 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Facade;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteModel;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 
 covers(NewsArchive::class);
 

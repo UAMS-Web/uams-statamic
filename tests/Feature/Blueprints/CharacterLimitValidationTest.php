@@ -198,8 +198,8 @@ function characterLimitYamlFiles(): array
 
     $files = [];
 
-    // The site's own YAML, and the people (#696), page-builder (#1615) and tables (#1616) add-ons', which the site serves
-    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints'] as $directory) {
+    // The site's own YAML, and the people (#696), page-builder (#1615), tables (#1616) and posts (#1617) add-ons', which the site serves
+    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints', 'vendor/uams-web/aether-posts/resources/collection-blueprints'] as $directory) {
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($directory)));
 
         /** @var SplFileInfo $file */
@@ -397,16 +397,13 @@ function sharedLimitImportSites(): array
 
     $sites = [];
 
-    $addonBlueprints = 'vendor/uams-web/aether-people/resources/collection-blueprints/';
-
     foreach (fieldsetImportSites() as $site) {
-        // Name the blueprint the way `Blueprint::find()` takes it: the site's by path, the
-        // people add-on's under its `collections.<handle>` namespace (#696)
+        // Name the blueprint the way `Blueprint::find()` takes it: the site's by path, an
+        // add-on's under its `collections.<handle>` namespace (people #696, tables #1616, posts #1617)
         if (str_starts_with($site['file'], 'resources/blueprints/')) {
             $blueprint = str_replace('/', '.', substr($site['file'], strlen('resources/blueprints/'), -5));
-        } elseif (str_starts_with($site['file'], $addonBlueprints)) {
-            [$collection, $file] = explode('/', substr($site['file'], strlen($addonBlueprints), -5), 2);
-            $blueprint = "collections.{$collection}::{$file}";
+        } elseif (preg_match('#^vendor/uams-web/aether-[a-z-]+/resources/collection-blueprints/([^/]+)/([^/]+)\.yaml$#', $site['file'], $match) === 1) {
+            $blueprint = "collections.{$match[1]}::{$match[2]}";
         } else {
             continue;
         }

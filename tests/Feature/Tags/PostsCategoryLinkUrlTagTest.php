@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Tags\PostsCategoryLinkUrl;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry as EntryObject;
 use Statamic\Facades\Antlers;
@@ -13,6 +12,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\Tree;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherPosts\Tags\PostsCategoryLinkUrl;
 
 /**
  * Coverage for the `{{ posts_category_link_url }}` tag (UAMS-Web/uams-statamic-archive#220): in the primary-nav
@@ -33,8 +33,6 @@ use Tests\Support\StacheIsolatedTestCase;
  * @command  php artisan test --compact tests/Feature/Tags/PostsCategoryLinkUrlTagTest.php
  */
 uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
-
-covers(PostsCategoryLinkUrl::class);
 
 beforeEach(function (): void {
     /** @var Statamic\Entries\Collection $collection */

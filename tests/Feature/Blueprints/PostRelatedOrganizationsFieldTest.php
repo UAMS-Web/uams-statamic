@@ -47,8 +47,8 @@ it('exposes a multi-value related_organizations entries field scoped to departme
     // while posts live on the `news` and department sites.
     expect($config['select_across_sites'] ?? null)->toBeTrue();
 })->with([
-    'post' => ['collections.posts.post'],
-    'audio' => ['collections.posts.audio'],
-    'video' => ['collections.posts.video'],
-    'news_release' => ['collections.posts.news_release'],
+    'post' => ['collections.posts::post'],
+    'audio' => ['collections.posts::audio'],
+    'video' => ['collections.posts::video'],
+    'news_release' => ['collections.posts::news_release'],
 ]);

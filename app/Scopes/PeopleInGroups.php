@@ -7,6 +7,7 @@ namespace App\Scopes;
 use App\Support\Entries\EntryReferenceIds;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
+use UAMSWebAetherPosts\Scopes\PostsInPostCategory;
 
 /**
  * Query scope restricting a `people` query to the people filed under one or more

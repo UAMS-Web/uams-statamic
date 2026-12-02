@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\Statamic;
 
-use App\Services\Posts\NewsSpringboardService;
 use App\Tags\NewsHome;
 use App\Tags\NewsSpringboard;
 use Illuminate\Support\Collection;
 use Statamic\Fields\Value;
 use Statamic\Fields\Values;
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
 
 /**
  * Normalizes a news-magazine `sections` grid — however Antlers augments it — to an

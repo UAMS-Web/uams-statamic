@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Services\Posts\NewsSpringboardService;
 use App\Support\Statamic\NewsSectionGrid;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\Tags\Context;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
 
 /**
  * Provides the {{ news_springboard }} tag backing the news-magazine springboard
