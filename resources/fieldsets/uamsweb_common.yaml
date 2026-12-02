@@ -154,7 +154,7 @@ fields:
               icon: layout-grid-dots
               fields:
                 -
-                  import: aether-page-builder::uamsweb_set_table
+                  import: aether-tables::uamsweb_set_table
         image_video:
           display: 'Image and Video'
           instructions: 'Sets with images or embeddable videos (YouTube, Vimeo, or Box.com direct links for HTML5 video).'
