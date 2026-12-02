@@ -2,17 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Scopes\RecognitionListMembership;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Assert;
 use Statamic\Facades\Entry;
+use Statamic\Facades\Fieldset;
 use Statamic\Facades\Stache;
 use Statamic\Query\Builder;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Stache\Stores\Store;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
-use UAMSWeb\Aether\People\Scopes\RecognitionListMembership;
 
 uses(TestCase::class);
 
@@ -75,6 +76,23 @@ function recFilterMatchedSlugs(string $recognitionParam): Collection
         return $slug;
     });
 }
+
+it('exposes an optional recognition-list entries control on the provider block', function () {
+    // Read the fieldset field directly (the block imports it into the page builder set).
+    $fieldset = mustBe(Statamic\Fields\Fieldset::class, Fieldset::find('aether-people::uamsweb_block_fad_providers'), 'fieldset');
+
+    /** @var array<int, array<string, mixed>> $fields */
+    $fields = $fieldset->contents()['fields'];
+
+    /** @var array{field: array<string, mixed>} $config */
+    $config = collect($fields)->firstWhere('handle', 'recognition_lists');
+    expect($config)->not->toBeNull();
+
+    expect($config['field']['type'])->toBe('entries');
+    expect($config['field']['collections'])->toBe(['recognition_lists']);
+    // Optional by default — no `required` validation on the filter control.
+    expect($config['field']['validate'] ?? [])->not->toContain('required');
+});
 
 it('wires the recognition_list_membership scope into the provider block query', function () {
     $partial = File::get(aetherPeopleResourcePath('views/page_builder/_uamsweb_block_fad_providers.antlers.html'));
@@ -157,4 +175,27 @@ it('excludes a provider not on the filtered recognition list', function () {
 
     expect($otherListId)->not->toBeNull();
     expect(recFilterMatchedSlugs((string) $otherListId))->not->toContain('c-lowry-barnes');
+});
+
+it('looks descendants up in recognition_lists only and overlaps each id once', function () {
+    // Every query the scope makes is a mock, so the constraints it adds are asserted directly.
+    $child = Mockery::mock(Statamic\Entries\Entry::class);
+    $child->shouldReceive('id')->andReturn('child-of-a');
+    $repeat = Mockery::mock(Statamic\Entries\Entry::class);
+    $repeat->shouldReceive('id')->andReturn('list-a');
+    $unsaved = Mockery::mock(Statamic\Entries\Entry::class);
+    $unsaved->shouldReceive('id')->andReturn(null);
+
+    $descendants = Mockery::mock(EntryQueryBuilder::class);
+    $descendants->shouldReceive('where')->once()->with('collection', 'recognition_lists')->andReturnSelf();
+    $descendants->shouldReceive('whereIn')->once()->with('parent', ['list-a', 'list-b'])->andReturnSelf();
+    $descendants->shouldReceive('get')->once()->andReturn(collect([$repeat, $child, $unsaved]));
+    Entry::shouldReceive('query')->once()->andReturn($descendants);
+
+    $query = Mockery::mock(Builder::class);
+    $query->shouldReceive('whereJsonOverlaps')->once()->with('recognition_lists', ['list-a', 'list-b', 'child-of-a'])->andReturnSelf();
+
+    // A blank between the ids, and a descendant repeating a selected id ahead of a new one,
+    // each leave a gap in a filtered list; both lists must still reach the query as lists.
+    expect((new RecognitionListMembership)->apply($query, ['recognition_lists' => 'list-a,,list-b']))->toBe($query);
 });

@@ -26,7 +26,7 @@ uses(TestCase::class);
  */
 function orgBlueprintField(string $handle): ?array
 {
-    $path = aetherPeopleResourcePath('blueprints/collections/organizations/organization.yaml');
+    $path = resource_path('blueprints/collections/organizations/organization.yaml');
     /** @var array{tabs?: array<int, array{sections?: array<int, array{fields?: array<int, array<string, mixed>>}>}>} $parsed */
     $parsed = Yaml::parseFile($path);
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\View;
-use Statamic\Facades\Collection;
+use Statamic\Facades\Blueprint;
 use Statamic\Fields\Blueprint as StatamicBlueprint;
 use Statamic\Fields\Field;
 use Statamic\Fields\FieldtypeRepository;
@@ -30,7 +30,7 @@ it('resolves the handle to the add-on\'s class', function (): void {
 });
 
 it('gives the organization blueprint\'s pronunciation field the add-on\'s fieldtype', function (): void {
-    $blueprint = mustBe(StatamicBlueprint::class, Collection::find('organizations')?->entryBlueprint('organization'), 'the organization blueprint');
+    $blueprint = mustBe(StatamicBlueprint::class, Blueprint::find('collections.organizations.organization'), 'the organization blueprint');
     $field = mustBe(Field::class, $blueprint->field('name_pronunciation'), 'the name_pronunciation field');
 
     expect(get_debug_type($field->fieldtype()))->toBe(TextPhoneticPair::class);
