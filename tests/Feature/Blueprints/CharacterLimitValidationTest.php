@@ -99,12 +99,6 @@ const CHARACTER_LIMIT_KNOWN_RULE_DROPS = [
     'resources/blueprints/collections/clinical_expertise/clinical_expertise.yaml#header_hero drops `sometimes` from uamsweb_header_selector_landing.header_hero',
     'resources/blueprints/collections/clinical_expertise/clinical_expertise.yaml#title_options drops `required` from uamsweb_header_selector_landing.title_options',
 
-    // REFINED, NOT DROPPED. `required_without:table_data_importer` is a strictly
-    // more precise statement of the same intent: the table is required unless the
-    // importer field supplies it. Restating bare `required` beside it would
-    // re-break the importer path this override exists to allow.
-    'resources/blueprints/collections/tables/table.yaml#table_data drops `required` from uamsweb_common_table.table_data',
-
     // NARROWED TO ONE PROVIDER. `uams_video_url` is literally
     // `YouTubeUrl || VimeoUrl || BoxSharedStaticVideoUrl` (see App\Rules\UamsVideoUrl),
     // and each of these overrides names exactly the one arm its set accepts. A URL
@@ -127,6 +121,13 @@ const CHARACTER_LIMIT_KNOWN_RULE_DROPS = [
     'vendor/uams-web/aether-people/resources/fieldsets/uamsweb_common_people_background.yaml#specialty drops `specialty_taxonomy_term_type:specialty` from aether-people::uamsweb_common_people_background.specialty',
     'vendor/uams-web/aether-people/resources/fieldsets/uamsweb_common_people_background.yaml#specialty drops `specialty_taxonomy_term_type:specialty` from aether-people::uamsweb_common_people_background.specialty',
     'vendor/uams-web/aether-people/resources/fieldsets/uamsweb_common_people_background.yaml#specialty drops `specialty_taxonomy_term_type:specialty` from aether-people::uamsweb_common_people_background.specialty',
+
+    // REFINED, NOT DROPPED. `required_without:table_data_importer` is a strictly
+    // more precise statement of the same intent: the table is required unless the
+    // importer field supplies it. Restating bare `required` beside it would
+    // re-break the importer path this override exists to allow. The blueprint
+    // moved into `uams-web/aether-tables` (#1616).
+    'vendor/uams-web/aether-tables/resources/collection-blueprints/tables/table.yaml#table_data drops `required` from uamsweb_common_table.table_data',
 ];
 
 /**
@@ -197,8 +198,8 @@ function characterLimitYamlFiles(): array
 
     $files = [];
 
-    // The site's own YAML, and the people (#696) and page-builder (#1615) add-ons', which the site serves
-    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets'] as $directory) {
+    // The site's own YAML, and the people (#696), page-builder (#1615) and tables (#1616) add-ons', which the site serves
+    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints'] as $directory) {
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($directory)));
 
         /** @var SplFileInfo $file */
@@ -268,6 +269,11 @@ function fieldsetReferenceMap(): array
     // The page-builder add-on's fieldsets, also under their namespace (#1615)
     foreach (glob(base_path('vendor/uams-web/aether-page-builder/resources/fieldsets/*.yaml')) ?: [] as $file) {
         $fieldsets[$file] = 'aether-page-builder::'.basename($file, '.yaml');
+    }
+
+    // The tables add-on's fieldsets, also under their namespace (#1616)
+    foreach (glob(base_path('vendor/uams-web/aether-tables/resources/fieldsets/*.yaml')) ?: [] as $file) {
+        $fieldsets[$file] = 'aether-tables::'.basename($file, '.yaml');
     }
 
     foreach ($fieldsets as $file => $set) {

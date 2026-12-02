@@ -13321,35 +13321,37 @@
         },
         {
             "name": "uams-web/aether-tables",
-            "version": "v0.2.2",
+            "version": "v0.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-tables.git",
-                "reference": "50983948c3dd9cb682ffee2071ee5b47e7134429"
+                "reference": "002e71562cf9a65459ae82e56b7e243443c37576"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-tables/zipball/50983948c3dd9cb682ffee2071ee5b47e7134429",
-                "reference": "50983948c3dd9cb682ffee2071ee5b47e7134429",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-tables/zipball/002e71562cf9a65459ae82e56b7e243443c37576",
+                "reference": "002e71562cf9a65459ae82e56b7e243443c37576",
                 "shasum": ""
             },
             "require": {
                 "ezyang/htmlpurifier": "^4.19",
                 "maatwebsite/excel": "^4.0",
                 "php": "^8.4",
-                "statamic/cms": "^6.35"
+                "statamic/cms": "^6.35",
+                "uams-web/aether-page-builder": ">=0.1 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
                 "driftingly/rector-laravel": "^2.6",
                 "larastan/larastan": "^3.13",
                 "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
                 "orchestra/testbench": "^11.3",
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "phpstan/phpstan-mockery": "^2.0",
                 "rector/rector": "^2.7",
-                "uams-web/patches-orchestra-testbench-core": "^1.1.0",
+                "uams-web/patches-orchestra-testbench-core": "^1.2.0",
                 "uams-web/patches-pest-plugin-mutate": "^1.4.1"
             },
             "type": "statamic-addon",
@@ -13393,7 +13395,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-tables/issues",
                 "source": "https://github.com/UAMS-Web/aether-tables"
             },
-            "time": "2026-11-22T21:56:26+00:00"
+            "time": "2026-12-02T12:32:49+00:00",
+            "published-time": "2026-12-02T12:33:19+00:00"
         },
         {
             "name": "uams-web/aether-wordpress-importer",
@@ -19817,5 +19820,5 @@
     "platform-overrides": {
         "php": "8.4.27"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
