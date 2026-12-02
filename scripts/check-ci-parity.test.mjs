@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parityRegions, touchedLines, touchesRegion, evaluate } from './check-ci-parity.mjs'
+import { parityRegions, touchedLines, touchesRegion, evaluate, localCiJobs, localOnlyRegions, namedJobs } from './check-ci-parity.mjs'
 
 // UAMS-Web/uams-statamic-archive#2376: the CI-parity hook once fired on any staged runner change, so
 // the legitimately one-sided changes all needed `--no-verify`, which also skips the
@@ -337,5 +337,113 @@ describe('the changed-tests region and the chain pin (#1682)', () => {
 
     it('passes the directory change made with its local-ci.json counterpart', () => {
         expect(evaluate({ ciDiff: hunk(paths), ciSource: ci, ciSourceOld: ci, mirrorDiffs: [hunk(116)] }).fire).toBe(false)
+    })
+})
+
+describe('local-only jobs in local-ci.json (#1689)', () => {
+    // A job with no ci.yml counterpart has nothing to mirror, so a change to it
+    // alone must commit without `--no-verify`. A job counts as local-only only
+    // when its note says so AND no ci.yml marker names it AND it runs no
+    // mirrored script; anything else in the file stays mirrored.
+    const config = (jobs, php = '8.4') => `${JSON.stringify({ base: 'main', php, jobs }, null, 4)}\n`
+    const JOBS = [
+        { name: 'synced-files', _note: 'Local only. A hand edit fails the run.', run: 'node check-synced-files.mjs' },
+        { name: 'dependencies', _note: 'Local only. Installs.', run: 'node scripts/prepare-dependencies.mjs' },
+        { name: 'gate', _note: 'Local only. Says so, but runs a gate step.', run: 'node scripts/gate-pint.mjs' },
+        { name: 'changed-tests', run: 'node changed-tests.mjs --tests tests/Unit' },
+    ]
+    const CI = '      # PARITY: mirrored by the local dependencies job\'s npm ci\n      # PARITY: mirrored by the changed-tests job in local-ci.json\n'
+    const named = namedJobs([CI])
+    const BEFORE = config(JOBS)
+    const edit = (index, field, value) => config(JOBS.map((job, k) => (k === index ? { ...job, [field]: value } : job)))
+    const localOnly = (before, after) => evaluate({ localCi: { diff: diffOf(before, after), source: after, sourceOld: before, named } })
+
+    it('reads each job and the lines its object spans', () => {
+        const jobs = localCiJobs(BEFORE)
+        expect(jobs.map((job) => job.name)).toEqual(['synced-files', 'dependencies', 'gate', 'changed-tests'])
+        const lines = BEFORE.split('\n')
+        for (const job of jobs) {
+            expect(lines[job.start - 1].trim()).toBe('{')
+            expect(lines.slice(job.start - 1, job.end).join('\n')).toContain(`"name": "${job.name}"`)
+            expect(lines[job.end - 1].trim()).toMatch(/^},?$/)
+        }
+    })
+
+    it('names the jobs a marker names, and only on marker lines', () => {
+        expect([...named].sort()).toEqual(['changed-tests', 'dependencies'])
+        expect(namedJobs(['# mirrored by the synced-files job in local-ci.json\n']).size).toBe(0)
+    })
+
+    it('treats only the noted, unnamed job with no mirrored script as local-only', () => {
+        const [synced] = localCiJobs(BEFORE)
+        expect(localOnlyRegions(BEFORE, named)).toEqual([{ start: synced.start, end: synced.end }])
+    })
+
+    it('passes a change to a local-only job alone', () => {
+        expect(localOnly(BEFORE, edit(0, 'run', 'node check-synced-files.mjs && node check-workflow-copies.mjs')).fire).toBe(false)
+    })
+
+    it('still fires on a one-sided change to a mirrored job (control)', () => {
+        expect(localOnly(BEFORE, edit(3, 'run', 'node changed-tests.mjs --tests tests/Feature'))).toEqual({ fire: true, ciInRegion: false, scriptInRegion: true })
+    })
+
+    it('fires on a job whose note says local only when a marker names it, or it runs a mirrored script', () => {
+        expect(localOnly(BEFORE, edit(1, 'run', 'node scripts/prepare-dependencies.mjs --x')).fire).toBe(true)
+        expect(localOnly(BEFORE, edit(2, 'run', 'node scripts/gate-pint.mjs --x')).fire).toBe(true)
+    })
+
+    it('fires on a top-level setting, an added job, or a mirrored job relabelled local-only', () => {
+        expect(localOnly(BEFORE, config(JOBS, '8.5')).fire).toBe(true)
+        expect(localOnly(BEFORE, config([JOBS[0], { name: 'new', _note: 'Local only. New.', run: 'x' }, ...JOBS.slice(1)])).fire).toBe(true)
+        // The old side still reads the job as mirrored, so the relabel cannot slip through.
+        expect(localOnly(BEFORE, edit(3, '_note', 'Local only. Not any more.')).fire).toBe(true)
+    })
+
+    it('fires when the file cannot be read as jobs', () => {
+        expect(localOnly(BEFORE, BEFORE.replace('"main"', 'main')).fire).toBe(true)
+    })
+
+    it('pairs a mirrored job change with its ci.yml counterpart', () => {
+        const after = edit(3, 'run', 'node changed-tests.mjs --tests tests/Feature')
+        const result = evaluate({ ciSource: YML, ciDiff: hunk(6), localCi: { diff: diffOf(BEFORE, after), source: after, sourceOld: BEFORE, named } })
+        expect(result.fire).toBe(false)
+    })
+
+    it('reads the REAL files: php, synced-files and handed-back-workflow are the local-only jobs', () => {
+        const real = readFileSync(join(repoRoot, 'local-ci.json'), 'utf8')
+        const realNamed = namedJobs([readFileSync(join(repoRoot, '.github', 'workflows', 'ci.yml'), 'utf8')])
+        const jobs = localCiJobs(real)
+        const names = localOnlyRegions(real, realNamed).map((r) => jobs.find((job) => job.start === r.start).name)
+        expect(names).toEqual(['php', 'synced-files', 'handed-back-workflow'])
+        // The mirrored ones the header describes in prose stay mirrored.
+        expect(names).not.toContain('phpstan')
+        expect(names).not.toContain('dependencies')
+    })
+
+    it('decides a staged commit the same way through the hook\'s own entry point', () => {
+        const root = mkdtempSync(join(tmpdir(), 'parity-local-'))
+        try {
+            const repo = join(root, 'repo')
+            mkdirSync(join(repo, '.github', 'workflows'), { recursive: true })
+            const inRepo = (...args) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' })
+            inRepo('init', '-q')
+            inRepo('config', 'user.email', 'gate@example.test')
+            inRepo('config', 'user.name', 'Gate')
+            writeFileSync(join(repo, '.github', 'workflows', 'ci.yml'), `jobs:\n  x:\n    steps:\n${CI}      - name: Step\n        run: echo\n`)
+            writeFileSync(join(repo, 'local-ci.json'), BEFORE)
+            inRepo('add', '.')
+            inRepo('commit', '-q', '-m', 'seed')
+            const check = () => spawnSync(process.execPath, [join(repoRoot, 'scripts', 'check-ci-parity.mjs')], { cwd: repo, encoding: 'utf8' }).status
+
+            writeFileSync(join(repo, 'local-ci.json'), edit(0, 'run', 'node check-synced-files.mjs && node more.mjs'))
+            inRepo('add', '.')
+            expect(check()).toBe(0)
+
+            writeFileSync(join(repo, 'local-ci.json'), edit(3, 'run', 'node changed-tests.mjs --tests tests/Feature'))
+            inRepo('add', '.')
+            expect(check()).toBe(2)
+        } finally {
+            rmSync(root, { recursive: true, force: true })
+        }
     })
 })
