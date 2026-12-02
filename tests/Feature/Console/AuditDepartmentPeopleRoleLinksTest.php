@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Console\Commands\AuditDepartmentPeopleRoleLinks;
+use App\Services\ComputedFields\DepartmentHub\DepartmentHubPeopleComputedValues;
 use Illuminate\Testing\PendingCommand;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\Assert;
 use Tests\TestCase;
-use UAMSWeb\Aether\People\ComputedFields\DepartmentHub\DepartmentHubPeopleComputedValues;
 
 use function Pest\Laravel\artisan;
 

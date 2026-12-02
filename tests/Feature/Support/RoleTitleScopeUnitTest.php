@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\Organizations\OrganizationPublicLabelService;
 use App\Services\People\RoleTitleScopeUnitLinker;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Validator;
@@ -18,7 +19,6 @@ use Statamic\Fields\Field;
 use Statamic\Stache\Repositories\EntryRepository;
 use Tests\TestCase;
 use UAMSWeb\Aether\People\Fieldtypes\RoleTitle;
-use UAMSWeb\Aether\People\Organizations\OrganizationPublicLabelService;
 use UAMSWeb\Aether\People\Rules\RoleTitleScopeUnitRule;
 use UAMSWeb\Aether\People\Support\RoleTitleDefinition;
 use UAMSWeb\Aether\People\Support\RoleTitleScopeUnit;
