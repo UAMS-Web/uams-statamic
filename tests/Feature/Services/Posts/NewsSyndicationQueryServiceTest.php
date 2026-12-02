@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSyndicationQueryService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Statamic\Contracts\Entries\Entry as EntryContract;
@@ -12,6 +11,7 @@ use Statamic\Facades\Entry;
 use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\CollectionTree;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 
 /**
  * Behavioral coverage for {@see NewsSyndicationQueryService}, the query core of
@@ -24,7 +24,7 @@ use Tests\Support\StacheIsolatedTestCase;
  * since UAMS-Web/uams-statamic-archive#1433, referenced by entry id), date ordering, and offset/limit paths —
  * not a mock of them.
  *
- * @covers \App\Services\Posts\NewsSyndicationQueryService
+ * @covers \UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService
  *
  * @command  php artisan test --compact tests/Feature/Services/Posts/NewsSyndicationQueryServiceTest.php
  */

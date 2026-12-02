@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Scopes\PostsInPostTagBySlug;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Scopes\PostsInPostTagBySlug;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
 /**
- * @covers \App\Scopes\PostsInPostTagBySlug
+ * @covers \UAMSWebAetherPosts\Scopes\PostsInPostTagBySlug
  *
  * The constraints the slug lookup puts on its own tag query, with `Entry::query()` mocked.
  * tests/Feature/Scopes/PostsInPostTagScopesTest.php proves the lookup against real entries,

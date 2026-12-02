@@ -113,6 +113,8 @@ function subjectMatterPickerDefinitions(): array
         // The people add-on's fieldsets and blueprints, which the site serves (#696)
         ...(glob(base_path('vendor/uams-web/aether-people/resources/fieldsets/*.yaml')) ?: []),
         ...(glob(base_path('vendor/uams-web/aether-people/resources/collection-blueprints/*/*.yaml')) ?: []),
+        // The posts add-on's blueprints (#1617)
+        ...(glob(base_path('vendor/uams-web/aether-posts/resources/collection-blueprints/*/*.yaml')) ?: []),
     ];
 
     // On Windows resource_path() and glob() join with backslashes, so both sides are

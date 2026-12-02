@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSpringboardService;
 use App\Support\Statamic\NewsSectionGrid;
 use Statamic\Fields\Value;
 use Statamic\Fields\Values;
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
 
 /**
  * The news-magazine `sections` grid read as plain section configs, however Antlers hands it

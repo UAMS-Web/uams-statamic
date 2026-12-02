@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Services\Posts\NewsSpringboardService;
 use App\Support\Statamic\NewsSectionGrid;
 use Illuminate\Support\Collection;
 use Statamic\Entries\Entry;
@@ -14,6 +13,7 @@ use Statamic\Sites\Site as SiteModel;
 use Statamic\Tags\Context;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
 
 /**
  * Provides the {{ news_home }} tag backing the `news` site's home template (UAMS-Web/uams-statamic-archive#1612).

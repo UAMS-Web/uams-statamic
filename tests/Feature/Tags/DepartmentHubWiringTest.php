@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Services\ComputedFields\DepartmentHub\DepartmentHubPeopleComputedValues;
-use App\Services\Posts\NewsSpringboardService;
 use App\Support\Multisite\DepartmentHubResolver;
 use App\Tags\DepartmentHub;
 use Illuminate\Support\Collection;
@@ -13,6 +12,7 @@ use Statamic\Facades\Site;
 use Statamic\Fields\Value;
 use Statamic\Sites\Site as SiteModel;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
 
 uses(TestCase::class);
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Services\Posts\NewsSyndicationQueryService;
 use App\Support\Multisite\DepartmentHubResolver;
 use App\Support\Statamic\AugmentedEntryIds;
 use App\Support\Statamic\Tags\TagParam;
@@ -12,6 +11,7 @@ use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 
 /**
  * Provides the {{ news_archive }} tag backing the Departmental News Hub's news

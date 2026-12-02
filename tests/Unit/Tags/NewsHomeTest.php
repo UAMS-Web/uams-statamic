@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSpringboardService;
 use App\Tags\NewsHome;
 use Illuminate\Container\Container;
 use Illuminate\Foundation\Application;
@@ -12,6 +11,7 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\Site;
 use Statamic\Fields\Value;
 use Statamic\Sites\Site as SiteModel;
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
 
 covers(NewsHome::class);
 

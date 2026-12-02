@@ -82,6 +82,9 @@ return [
     'allowedContentTags' => [
         '@default',
         'partial:*',
+        // Served by uams-web/aether-posts since #1617, so `@default` no longer covers it
+        'posts_category_link_url',
+        'posts_category_link_url:*',
     ],
 
     /*

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSpringboardService;
 use App\Tags\NewsSpringboard;
 use Illuminate\Support\Carbon;
 use Statamic\Entries\Collection;
@@ -11,6 +10,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
 
 covers(NewsSpringboard::class);
 

@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSpringboardService;
-use App\Services\Posts\NewsSyndicationQueryService;
 use App\Tags\NewsHome;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -17,6 +15,8 @@ use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteModel;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 
 /**
  * Coverage for the news-magazine home composition (UAMS-Web/uams-statamic-archive#1612): the sticky-first lead
