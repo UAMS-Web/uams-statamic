@@ -371,6 +371,21 @@ class SchemaThingFromRelationshipResolver
                         ? $this->fragmentCache()->get($fragmentCacheKey)
                         : null;
 
+                    // Reserve the fragment's template instance suffixes in this graph, so a
+                    // later live build cannot reissue them, or build live when they cannot
+                    // be placed (UAMS-Web/uams-statamic#1692)
+                    if (
+                        $cachedFragmentNode !== null
+                        && ! $this->schemaOutputService->reserveTemplateInstanceIndexesForCachedNodeFragment(
+                            $cachedFragmentNode,
+                            $emitContext->emittedNodeIds,
+                            $emitContext->graphEntryIds,
+                            $emitContext->templateInstanceWatermarkBag
+                        )
+                    ) {
+                        $cachedFragmentNode = null;
+                    }
+
                     // Check whether a cached fragment can stand in for the build
                     if ($cachedFragmentNode !== null) {
                         // Replay emit-map effects so later compact fast paths keep firing

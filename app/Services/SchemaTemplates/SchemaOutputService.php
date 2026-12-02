@@ -1597,6 +1597,138 @@ class SchemaOutputService
     }
 
     /**
+     * Reserve the template instance indexes a cached node fragment carries in
+     * this graph build, or refuse the fragment.
+     *
+     * A fragment keeps the instance-suffixed `@id`s (`<template uuid>-<index>`)
+     * the build that cached it allocated. Replaying it marks those ids emitted,
+     * so unless the watermark bag also moves past them, a later live build under
+     * the same template allocates the same suffixes, finds them already emitted,
+     * and compacts its own nodes to references to the fragment's: a person's
+     * page then points `hasOccupation` at another person's occupations
+     * (UAMS-Web/uams-statamic#1692). Each suffixed full node in the fragment
+     * therefore raises the watermark for its template under this graph's
+     * allocation anchor.
+     *
+     * The fragment is refused, so the caller builds the node live, when its ids
+     * cannot be placed in this graph: a suffixed full node whose `@id` this
+     * graph already emitted (a different node under the same id), a reference
+     * to a suffixed `@id` the fragment does not define (it named a node of the
+     * build that cached it), or a graph with no allocation anchor to reserve
+     * under. Nothing is reserved when the fragment is refused.
+     *
+     * @param  array<string, mixed>  $fragment  Cached node fragment
+     * @param  array<string, bool>  $emittedNodeIds  Node @id values this graph has emitted
+     * @param  array<int, string>  $graphEntryIds  Graph slot entry ids (anchor = first non-empty)
+     * @param  SchemaTemplateInstanceWatermarkBag  $watermarkBag  This graph's instance suffix allocator
+     * @return bool True when the fragment can be used, its indexes now reserved
+     */
+    public function reserveTemplateInstanceIndexesForCachedNodeFragment(
+        array $fragment,
+        array $emittedNodeIds,
+        array $graphEntryIds,
+        SchemaTemplateInstanceWatermarkBag $watermarkBag
+    ): bool {
+        // Collect the suffixed full nodes and suffixed references in the fragment
+        $fullNodes = [];
+        $references = [];
+        $this->collectTemplateInstanceAtIdsFromFragment(
+            $fragment,
+            $fullNodes,
+            $references
+        );
+
+        // A fragment with no suffixed ids claims nothing an allocation can collide with
+        if ($fullNodes === [] && $references === []) {
+            return true;
+        }
+
+        // Refuse a reference to a suffixed node the fragment does not carry
+        foreach (array_keys($references) as $atId) {
+            if (! isset($fullNodes[$atId])) {
+                return false;
+            }
+        }
+
+        // Refuse a suffixed node this graph already emitted under the same @id
+        foreach (array_keys($fullNodes) as $atId) {
+            if (isset($emittedNodeIds[$atId])) {
+                return false;
+            }
+        }
+
+        // Refuse when this graph has no anchor that live allocations share
+        $anchor = $this->templateInstanceWatermarkAllocationAnchor(
+            $graphEntryIds,
+            null
+        );
+
+        if ($anchor === '') {
+            return false;
+        }
+
+        // Move each template's watermark past the highest index the fragment holds
+        foreach ($fullNodes as $parsed) {
+            $key = $this->templateInstanceWatermarkAllocationKey(
+                $parsed['entry_id'],
+                $graphEntryIds,
+                null
+            );
+
+            $watermarkBag->lastIssuedByKey[$key] = isset($watermarkBag->lastIssuedByKey[$key])
+                ? max($watermarkBag->lastIssuedByKey[$key], $parsed['instance_index'])
+                : $parsed['instance_index'];
+        }
+
+        return true;
+    }
+
+    /**
+     * Collect the template-instance-suffixed `@id`s in a fragment tree.
+     *
+     * @param  mixed  $value  Fragment subtree
+     * @param  array<string, array{entry_id: string, instance_index: int}>  $fullNodes  Suffixed full nodes (with `@type`), by @id (by reference)
+     * @param  array<string, true>  $references  Suffixed bare references, by @id (by reference)
+     */
+    private function collectTemplateInstanceAtIdsFromFragment(
+        mixed $value,
+        array &$fullNodes,
+        array &$references
+    ): void {
+        // Scalars carry no @id
+        if (! \is_array($value)) {
+            return;
+        }
+
+        // Record this object's @id when it carries an instance suffix
+        $atId = $value['@id'] ?? null;
+
+        if (\is_string($atId)) {
+            $parsed = $this->parseSchemaObjectsEntryIdAndTemplateInstanceIndexFromAtId($atId);
+
+            if ($parsed !== null && $parsed['instance_index'] !== null) {
+                if (isset($value['@type'])) {
+                    $fullNodes[$atId] = [
+                        'entry_id' => $parsed['entry_id'],
+                        'instance_index' => $parsed['instance_index'],
+                    ];
+                } else {
+                    $references[$atId] = true;
+                }
+            }
+        }
+
+        // Recurse into every child
+        foreach ($value as $child) {
+            $this->collectTemplateInstanceAtIdsFromFragment(
+                $child,
+                $fullNodes,
+                $references
+            );
+        }
+    }
+
+    /**
      * Replay the emit-map side effects of a cached standalone node fragment.
      *
      * A live build records every nested full node on the shared emit maps as it

@@ -72,6 +72,7 @@ function thingResolveOutput(array $overrides = []): SchemaOutputService&MockInte
     $output->shouldReceive('buildStandaloneSchemaObjectNode')->andReturnUsing(
         fn (string $template, mixed $entity, array $context): array => $overrides + ['@type' => 'Person', 'template' => $template, 'title' => $context['title'] ?? null]
     )->byDefault();
+    $output->shouldReceive('reserveTemplateInstanceIndexesForCachedNodeFragment')->andReturnTrue()->byDefault();
 
     return $output;
 }
@@ -520,6 +521,23 @@ it('serves a page-invariant graph build from the fragment cache and replays its 
     $output = thingResolveOutput();
     $output->shouldReceive('buildStandaloneSchemaObjectNodeSharingEmittedNodeIds')->once()->andReturn(['@type' => 'Person', 'name' => 'Built']);
     $output->shouldReceive('replayEmitSideEffectsFromCachedNodeFragment')->once()->with(['@type' => 'Person', 'name' => 'Built'], Mockery::any(), Mockery::any(), Mockery::any());
+    $resolver = thingResolveResolver($output);
+
+    thingResolvePageInvariant($resolver, $target, ['emit_context' => thingResolveEmitContext()]);
+    $json = thingResolvePageInvariant($resolver, $target, ['emit_context' => thingResolveEmitContext()]);
+
+    expect(thingResolveDecode($json))->toBe([['@type' => 'Person', 'name' => 'Built', '@id' => 'https://example.test/founder']]);
+});
+
+it('builds a graph node live when its cached fragment cannot be placed in the graph', function (): void {
+    // A fragment whose template instance suffixes this graph cannot take (#1692)
+    $target = thingResolveEntry('founder');
+    $output = thingResolveOutput();
+    $output->shouldReceive('buildStandaloneSchemaObjectNodeSharingEmittedNodeIds')->twice()->andReturn(['@type' => 'Person', 'name' => 'Built']);
+    $output->shouldReceive('reserveTemplateInstanceIndexesForCachedNodeFragment')->once()
+        ->with(['@type' => 'Person', 'name' => 'Built'], [], ['g1'], Mockery::type(SchemaTemplateInstanceWatermarkBag::class))
+        ->andReturnFalse();
+    $output->shouldReceive('replayEmitSideEffectsFromCachedNodeFragment')->never();
     $resolver = thingResolveResolver($output);
 
     thingResolvePageInvariant($resolver, $target, ['emit_context' => thingResolveEmitContext()]);
