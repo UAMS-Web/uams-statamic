@@ -138,19 +138,23 @@
 				id="{{ $item_id }}"
 			>
 				<div class="image-container">
-					<picture>
+					{{# Each image goes to `glide` by asset ID (`:id`), not by URL. Given a
+					    relative URL, Glide resolves the current site first by walking every
+					    configured site URL, once per call and fifteen calls per slide; given an
+					    ID it resolves the asset directly. Widths, heights and the focal crop are
+					    unchanged (UAMS-Web/uams-statamic#1700). #}}<picture>
 						{{# Desktop Image, Aspect ratio 1.8685:1 #}}
-						<source srcset="{{ glide :src="$image_desktop:url" w="1435" h="768" fit="crop_focal" }} 1x, {{ glide :src="$image_desktop:url" w="2870" h="1536" fit="crop_focal" }} 2x" media="(min-width: 1921px)">
-						<source srcset="{{ glide :src="$image_desktop:url" w="1076" h="576" fit="crop_focal" }} 1x, {{ glide :src="$image_desktop:url" w="2152" h="1152" fit="crop_focal" }} 2x" media="(min-width: 1500px)">
-						<source srcset="{{ glide :src="$image_desktop:url" w="841" h="450" fit="crop_focal" }} 1x, {{ glide :src="$image_desktop:url" w="1682" h="900" fit="crop_focal" }} 2x" media="(min-width: 1200px)">
-						<source srcset="{{ glide :src="$image_desktop:url" w="673" h="360" fit="crop_focal" }} 1x, {{ glide :src="$image_desktop:url" w="1346" h="720" fit="crop_focal" }} 2x" media="(min-width: 992px)">
+						<source srcset="{{ glide :src="$image_desktop:id" w="1435" h="768" fit="crop_focal" }} 1x, {{ glide :src="$image_desktop:id" w="2870" h="1536" fit="crop_focal" }} 2x" media="(min-width: 1921px)">
+						<source srcset="{{ glide :src="$image_desktop:id" w="1076" h="576" fit="crop_focal" }} 1x, {{ glide :src="$image_desktop:id" w="2152" h="1152" fit="crop_focal" }} 2x" media="(min-width: 1500px)">
+						<source srcset="{{ glide :src="$image_desktop:id" w="841" h="450" fit="crop_focal" }} 1x, {{ glide :src="$image_desktop:id" w="1682" h="900" fit="crop_focal" }} 2x" media="(min-width: 1200px)">
+						<source srcset="{{ glide :src="$image_desktop:id" w="673" h="360" fit="crop_focal" }} 1x, {{ glide :src="$image_desktop:id" w="1346" h="720" fit="crop_focal" }} 2x" media="(min-width: 992px)">
 						{{# Tablet Image, Aspect ratio 1.4132:1 #}}
-						<source srcset="{{ glide :src="$image_tablet:url" w="578" h="409" fit="crop_focal" }} 1x, {{ glide :src="$image_tablet:url" w="1156" h="818" fit="crop_focal" }} 2x" media="(min-width: 768px)">
+						<source srcset="{{ glide :src="$image_tablet:id" w="578" h="409" fit="crop_focal" }} 1x, {{ glide :src="$image_tablet:id" w="1156" h="818" fit="crop_focal" }} 2x" media="(min-width: 768px)">
 						{{# Mobile Image, Aspect ratio 16:9 #}}
-						<source srcset="{{ glide :src="$image_mobile:url" w="768" h="432" fit="crop_focal" }} 1x, {{ glide :src="$image_mobile:url" w="1536" h="864" fit="crop_focal" }} 2x" media="(min-width: 576px)">
-						<source srcset="{{ glide :src="$image_mobile:url" w="576" h="324" fit="crop_focal" }} 1x, {{ glide :src="$image_mobile:url" w="1152" h="648" fit="crop_focal" }} 2x" media="(min-width: 1px)">
+						<source srcset="{{ glide :src="$image_mobile:id" w="768" h="432" fit="crop_focal" }} 1x, {{ glide :src="$image_mobile:id" w="1536" h="864" fit="crop_focal" }} 2x" media="(min-width: 576px)">
+						<source srcset="{{ glide :src="$image_mobile:id" w="576" h="324" fit="crop_focal" }} 1x, {{ glide :src="$image_mobile:id" w="1152" h="648" fit="crop_focal" }} 2x" media="(min-width: 1px)">
 						{{# Fallback #}}
-						<img src="{{ glide :src="$image_tablet:url" w="455" h="256" fit="crop_focal" }}" alt="{{ $image_alt }}" />
+						<img src="{{ glide :src="$image_tablet:id" w="455" h="256" fit="crop_focal" }}" alt="{{ $image_alt }}" />
 					</picture>
 					{{# Opt-in per-slide media credit over the hero image. Anchored to the slide's
 					    `.image-container` (made `position: relative` in the hero SCSS); the scrim
