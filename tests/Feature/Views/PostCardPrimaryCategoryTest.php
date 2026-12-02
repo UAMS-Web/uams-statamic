@@ -78,7 +78,7 @@ it('omits the primary-category label when the augmented relation resolves to not
     // `test()->markTestSkipped()` from a plain function works at runtime (Pest's
     // `__call` proxies it) but statically resolves to TestCall|HigherOrderTapProxy,
     // which declares no such method — green suite, red larastan.
-    $field = Blueprint::find("collections/posts/{$blueprint}")?->field('post_categories');
+    $field = Blueprint::find("collections.posts::{$blueprint}")?->field('post_categories');
 
     if (! $field instanceof Field) {
         $this->markTestSkipped("Requires the {$blueprint} post blueprint with a `post_categories` field.");
