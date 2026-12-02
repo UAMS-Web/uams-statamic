@@ -306,3 +306,36 @@ describe('the suite PHP settings pair (#699)', () => {
         }
     })
 })
+
+describe('the changed-tests region and the chain pin (#1682)', () => {
+    // Moving the shared chain pin is a one-line change to the `uses:` line under
+    // `checks:`, with nothing in local-ci.json to match. The region that marker
+    // opens must hold the `changed-tests` inputs and not the pin, or every pin
+    // move needs `--no-verify`, which skips the hook's other gates too. Read from
+    // the REAL file, so moving the marker back above the pin turns this red.
+    const ci = readFileSync(join(repoRoot, '.github', 'workflows', 'ci.yml'), 'utf8')
+    const lines = ci.split('\n')
+    const lineOf = (test) => lines.findIndex(test) + 1
+    const marker = lineOf((l) => l.includes('# PARITY: mirrored by the changed-tests job in local-ci.json'))
+    const pin = lineOf((l) => /^\s*uses: UAMS-Web\/uams-ci-workflows\/\.github\/workflows\/ci\.yml@v\d+\.\d+\.\d+\s*$/.test(l))
+    const paths = lineOf((l) => /^\s*changed-tests-paths: /.test(l))
+    const ciOnly = (line) => evaluate({ ciDiff: hunk(line), ciSource: ci, ciSourceOld: ci })
+
+    it('finds the marker, the pin and the directory input', () => {
+        expect(marker).toBeGreaterThan(0)
+        expect(pin).toBeGreaterThan(0)
+        expect(paths).toBeGreaterThan(marker)
+    })
+
+    it('passes a change to the pin alone', () => {
+        expect(ciOnly(pin)).toEqual({ fire: false, ciInRegion: false, scriptInRegion: false })
+    })
+
+    it('still fires on a change to the changed-tests directory alone', () => {
+        expect(ciOnly(paths)).toEqual({ fire: true, ciInRegion: true, scriptInRegion: false })
+    })
+
+    it('passes the directory change made with its local-ci.json counterpart', () => {
+        expect(evaluate({ ciDiff: hunk(paths), ciSource: ci, ciSourceOld: ci, mirrorDiffs: [hunk(116)] }).fire).toBe(false)
+    })
+})
