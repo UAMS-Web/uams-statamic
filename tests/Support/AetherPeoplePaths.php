@@ -91,6 +91,13 @@ function servedResourcePath(string $siteRelative): string
         return $pageBuilderPath;
     }
 
+    // A posts file that moved into the posts add-on (#1617)
+    $postsPath = aetherPostsResourcePathOrNull($relative);
+
+    if ($postsPath !== null) {
+        return $postsPath;
+    }
+
     // Fall back to aether-people, which throws when it has no such file either
     return aetherPeopleResourcePath($relative);
 }
@@ -136,9 +143,35 @@ function aetherPageBuilderResourcePath(string $siteRelative): string
 }
 
 /**
- * Resolve a resource the site serves from either the site or the page-builder add-on.
+ * Return the `uams-web/aether-posts` copy of a former site resource, or null.
  *
- * The site's copy shadows the add-on's, and the call throws when neither has the file.
+ * The add-on keeps every path relative to `resources/` except collection blueprints, which
+ * it serves from `collection-blueprints/` (#1617).
+ *
+ * @param  string  $siteRelative  The file's former site path, relative to `resources/`
+ *                                (with or without that prefix).
+ * @return string|null The absolute path of the add-on's copy, or null when it ships none.
+ */
+function aetherPostsResourcePathOrNull(string $siteRelative): ?string
+{
+    // Drop the leading `resources/` a caller may have kept
+    $relative = preg_replace('#^resources/#', '', $siteRelative) ?? $siteRelative;
+
+    // Map the one directory the add-on renamed
+    if (str_starts_with($relative, 'blueprints/collections/')) {
+        $relative = 'collection-blueprints/'.substr($relative, strlen('blueprints/collections/'));
+    }
+
+    // Build the path inside the installed add-on
+    $path = base_path('vendor/uams-web/aether-posts/resources/'.$relative);
+
+    return is_file($path) ? $path : null;
+}
+
+/**
+ * Resolve a resource the site serves from the site, the page-builder add-on or the posts add-on.
+ *
+ * The site's copy shadows the add-ons', and the call throws when none has the file.
  *
  * @param  string  $siteRelative  The path relative to `resources/` (with or without that prefix).
  * @return string The absolute path of the file the site serves.
@@ -155,7 +188,14 @@ function siteOrPageBuilderResourcePath(string $siteRelative): string
         return $sitePath;
     }
 
-    // Otherwise the add-on's copy, which throws when it is missing too
+    // A posts file that moved into the posts add-on (#1617)
+    $postsPath = aetherPostsResourcePathOrNull($relative);
+
+    if ($postsPath !== null) {
+        return $postsPath;
+    }
+
+    // Otherwise the page builder's copy, which throws when it is missing too
     return aetherPageBuilderResourcePath($relative);
 }
 

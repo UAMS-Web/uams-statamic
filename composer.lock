@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "dabe1d1c7d7a1c54c1891e5e5ad7c84d",
+    "content-hash": "04197677a579b3d324fe73cb99ecb19e",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -13090,6 +13090,83 @@
                 "source": "https://github.com/UAMS-Web/aether-people"
             },
             "time": "2026-11-29T14:15:44+00:00"
+        },
+        {
+            "name": "uams-web/aether-posts",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-posts.git",
+                "reference": "5f557e0c25803b2a596b5ad68c2a49701645038f"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-posts/zipball/5f557e0c25803b2a596b5ad68c2a49701645038f",
+                "reference": "5f557e0c25803b2a596b5ad68c2a49701645038f",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.35",
+                "uams-web/aether-page-builder": ">=0.1 <1.0"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "phpstan/phpstan-mockery": "^2.0",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.1.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0",
+                "uams-web/patches-statamic-cms": "^1.4"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWebAetherPosts\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "Aether Posts",
+                    "description": "Posts, post categories and post tags for Statamic sites."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWebAetherPosts\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "Posts, post categories and post tags for Statamic sites.",
+            "homepage": "https://github.com/UAMS-Web/aether-posts",
+            "keywords": [
+                "statamic",
+                "statamic-addon"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-posts/issues",
+                "source": "https://github.com/UAMS-Web/aether-posts"
+            },
+            "time": "2026-11-29T02:38:41+00:00",
+            "published-time": "2026-11-29T03:09:30+00:00"
         },
         {
             "name": "uams-web/aether-redirects",

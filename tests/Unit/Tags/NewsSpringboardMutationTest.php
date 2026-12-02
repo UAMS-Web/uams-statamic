@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSpringboardService;
 use App\Tags\NewsSpringboard;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteObject;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 

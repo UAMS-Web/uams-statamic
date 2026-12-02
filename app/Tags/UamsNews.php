@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Services\Posts\NewsSyndicationQueryService;
 use App\Support\Statamic\AugmentedEntryIds;
 use App\Support\Statamic\Tags\TagParam;
 use Illuminate\Support\Collection;
@@ -14,6 +13,7 @@ use Statamic\Fields\LabeledValue;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 
 /**
  * Provides the {{ uams_news }} tag backing the UAMS News page-builder block (UAMS-Web/uams-statamic-archive#76).

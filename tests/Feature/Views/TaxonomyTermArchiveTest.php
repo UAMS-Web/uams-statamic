@@ -217,7 +217,7 @@ it('strips and encodes an arbitrary term title so it cannot inject markup', func
 
 it('wires the shared heading and the post_tags show template to its taxonomy and phrasing', function (): void {
     $heading = File::get(resource_path('views/taxonomies/_term_heading.antlers.html'));
-    $tag = File::get(resource_path('views/post_tags/show.antlers.html'));
+    $tag = File::get(servedResourcePath('views/post_tags/show.antlers.html'));
 
     // The phrasing + escaping live in one shared partial, keyed off the taxonomy.
     // The heading still carries both phrasings: the migrated `post_categories`

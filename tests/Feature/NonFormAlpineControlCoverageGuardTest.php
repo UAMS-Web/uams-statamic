@@ -82,6 +82,7 @@ function viewsServedByThisApplication(): array
         ...File::allFiles(base_path('vendor/uams-web/aether-search/resources/views')),
         ...File::allFiles(base_path('vendor/uams-web/aether-people/resources/views')),
         ...File::allFiles(base_path('vendor/uams-web/aether-page-builder/resources/views')),
+        ...File::allFiles(base_path('vendor/uams-web/aether-posts/resources/views')),
     ]);
 }
 

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSyndicationQueryService;
 use App\Support\Multisite\DepartmentHubResolver;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -13,6 +12,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 
 /**
  * Behavioral coverage for {@see NewsSyndicationQueryService::paginateArchive()},
@@ -28,7 +28,7 @@ use Tests\Support\StacheIsolatedTestCase;
  * helpers in {@see NewsSyndicationQueryServiceTest} (a duplicate top-level
  * function would fatal the whole suite).
  *
- * @covers \App\Services\Posts\NewsSyndicationQueryService::paginateArchive
+ * @covers \UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService::paginateArchive
  *
  * @command  php artisan test --compact tests/Feature/Services/Posts/NewsArchiveQueryTest.php
  */

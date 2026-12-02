@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSpringboardService;
-use App\Services\Posts\NewsSyndicationQueryService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\Assert;
@@ -12,6 +10,8 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 
 /**
  * Coverage for the Departmental News Hub magazine (UAMS-Web/uams-statamic-archive#1602): the org-filtered,
@@ -25,8 +25,8 @@ use Tests\Support\StacheIsolatedTestCase;
  *
  * Helpers are prefixed `deptMag*` to avoid colliding with other suites.
  *
- * @covers \App\Services\Posts\NewsSpringboardService::resolveDepartmentMagazine
- * @covers \App\Services\Posts\NewsSyndicationQueryService::queryTypeSection
+ * @covers \UAMSWebAetherPosts\Services\Posts\NewsSpringboardService::resolveDepartmentMagazine
+ * @covers \UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService::queryTypeSection
  *
  * @command  php artisan test --compact tests/Feature/Services/Posts/DepartmentMagazineTest.php
  */

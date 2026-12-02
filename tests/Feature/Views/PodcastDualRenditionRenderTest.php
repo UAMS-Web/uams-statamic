@@ -65,7 +65,7 @@ function podcastYoutubeRow(string $title): array
 function renderPodcastView(string $view, array $data): string
 {
     return (string) Antlers::parse(
-        (string) file_get_contents(resource_path("views/{$view}.antlers.html")),
+        (string) file_get_contents(servedResourcePath("views/{$view}.antlers.html")),
         $data,
         true,
     );
@@ -93,7 +93,7 @@ function podcastSegmentSets(string $blueprintPath): array
         return null;
     };
 
-    $segments = $find(Yaml::parseFile(resource_path("blueprints/collections/{$blueprintPath}.yaml")));
+    $segments = $find(Yaml::parseFile(servedResourcePath("blueprints/collections/{$blueprintPath}.yaml")));
     $field = is_array($segments) ? ($segments['field'] ?? null) : null;
     $groupConfigs = is_array($field) ? ($field['sets'] ?? null) : null;
     expect($groupConfigs)->toBeArray();

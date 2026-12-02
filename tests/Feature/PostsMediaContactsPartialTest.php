@@ -33,7 +33,7 @@ uses(TestCase::class);
  * person, address or telephone number (UAMS-Web/uams-statamic-archive#2747).
  *
  * No mutable PHP surface: the system under test is the Antlers partial
- * `resources/views/posts/components/_media_contacts.antlers.html` (template-only,
+ * `vendor/uams-web/aether-posts/resources/views/posts/components/_media_contacts.antlers.html` (template-only,
  * no backing App\ class), so there is no Infection target.
  *
  * @command  php artisan test --compact tests/Feature/PostsMediaContactsPartialTest.php

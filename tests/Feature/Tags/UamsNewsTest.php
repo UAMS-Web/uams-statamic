@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSyndicationQueryService;
 use App\Tags\UamsNews;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
@@ -10,6 +9,7 @@ use Statamic\Entries\Entry;
 use Statamic\Fields\Value;
 use Statamic\Sites\Site;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 

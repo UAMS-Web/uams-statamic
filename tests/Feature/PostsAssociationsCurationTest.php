@@ -59,7 +59,7 @@ it('adds the related_posts override and cta curation fields to every post bluepr
 it('wires the curation partial into every post show template (#1155)', function (string $handle): void {
     // The partial only renders curation if a show template actually includes it;
     // pin the wiring so dropping the include from any post type turns the suite red.
-    $template = resource_path("views/posts/{$handle}.antlers.html");
+    $template = servedResourcePath("views/posts/{$handle}.antlers.html");
 
     expect(file_get_contents($template))->toContain('partial:posts/components/curation');
 })->with('post_blueprints');

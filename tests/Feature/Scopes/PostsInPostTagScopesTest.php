@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Scopes\PostsInPostTag;
-use App\Scopes\PostsInPostTagBySlug;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
@@ -11,14 +9,16 @@ use Statamic\Query\Scopes\Scope;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\ContentSubmodule;
 use Tests\Support\EntriesTermsAndTreesIsolatedTestCase;
+use UAMSWebAetherPosts\Scopes\PostsInPostTag;
+use UAMSWebAetherPosts\Scopes\PostsInPostTagBySlug;
 
 // Entries, terms and trees isolated (#557): saving a new entry into a structured collection appends it to that
 // collection's tree, which must not touch the shared `post_tags` tree.
 uses(EntriesTermsAndTreesIsolatedTestCase::class);
 
 /**
- * @covers \App\Scopes\PostsInPostTag
- * @covers \App\Scopes\PostsInPostTagBySlug
+ * @covers \UAMSWebAetherPosts\Scopes\PostsInPostTag
+ * @covers \UAMSWebAetherPosts\Scopes\PostsInPostTagBySlug
  *
  * The two reverse lookups UAMS-Web/uams-statamic-archive#2532 introduced when `post_tags` became a site-scoped
  * structured collection: `posts_in_post_tag` (the tag archive's "posts with this

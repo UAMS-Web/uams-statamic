@@ -9,7 +9,7 @@ uses(TestCase::class);
 
 /**
  * Structural coverage for the Departmental News Hub archive view
- * (`resources/views/posts/_news_archive.antlers.html`, UAMS-Web/uams-statamic-archive#1599) — the single
+ * (`vendor/uams-web/aether-posts/resources/views/posts/_news_archive.antlers.html`, UAMS-Web/uams-statamic-archive#1599) — the single
  * paginated listing every hub "More" / CTA link resolves to.
  *
  * The archive's query/filter/pagination behavior is covered end-to-end at the
@@ -25,7 +25,7 @@ uses(TestCase::class);
 /** Read the archive view template source. */
 function newsArchiveTemplate(): string
 {
-    return File::get(resource_path('views/posts/_news_archive.antlers.html'));
+    return File::get(servedResourcePath('views/posts/_news_archive.antlers.html'));
 }
 
 it('drives the listing through the news_archive tag under the posts alias', function (): void {

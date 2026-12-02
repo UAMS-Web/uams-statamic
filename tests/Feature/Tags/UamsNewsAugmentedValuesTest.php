@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSyndicationQueryService;
 use App\Tags\UamsNews;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
@@ -13,6 +12,7 @@ use Statamic\Fields\Field;
 use Statamic\Fieldtypes\Checkboxes;
 use Statamic\Fieldtypes\Entries;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 
 uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
 

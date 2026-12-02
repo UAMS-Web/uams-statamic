@@ -166,7 +166,7 @@ it('preserves the shared empty state when a category has no posts', function () 
 });
 
 it('wires the archive to the collection sources and the hierarchical surface', function () {
-    $show = File::get(resource_path('views/post_categories/show.antlers.html'));
+    $show = File::get(servedResourcePath('views/post_categories/show.antlers.html'));
 
     expect($show)
         ->toContain('partial:taxonomies/term_archive')       // #1145 shell + descriptive heading + empty state
@@ -183,7 +183,7 @@ it('wires the archive to the collection sources and the hierarchical surface', f
 it('keeps the shared term-archive partials, which the post_tags archive reuses too', function () {
     // UAMS-Web/uams-statamic-archive#1433 left tags a flat taxonomy; UAMS-Web/uams-statamic-archive#2532 converted them to a collection whose
     // archive reuses the same shared partials, keyed by an explicit `taxonomy`.
-    $tags = File::get(resource_path('views/post_tags/show.antlers.html'));
+    $tags = File::get(servedResourcePath('views/post_tags/show.antlers.html'));
 
     expect($tags)->toContain('partial:taxonomies/term_archive taxonomy="post_tags"')
         ->toContain('query_scope="posts_in_post_tag"')

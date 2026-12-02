@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Scopes\PostsInPostCategoryBySlug;
 use App\Support\Redirects\DeletedEntryRedirectCapture;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
@@ -11,11 +10,12 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\ContentSubmodule;
 use Tests\Support\EntriesTermsAndTreesIsolatedTestCase;
 use Tests\Support\NullDeletedEntryRedirectCapture;
+use UAMSWebAetherPosts\Scopes\PostsInPostCategoryBySlug;
 
 uses(EntriesTermsAndTreesIsolatedTestCase::class);
 
 /**
- * @covers \App\Scopes\PostsInPostCategoryBySlug
+ * @covers \UAMSWebAetherPosts\Scopes\PostsInPostCategoryBySlug
  *
  * The slug-resolving reverse lookup behind the posts listing's optional
  * `?category=<slug>` filter (UAMS-Web/uams-statamic-archive#1483): resolve the query-string slug to its

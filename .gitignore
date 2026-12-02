@@ -101,6 +101,9 @@ yarn-error.log
 # uams-web/aether-reusable-content published assets (#1622)
 /public/vendor/aether-reusable-content
 
+# uams-web/aether-posts published assets (#1617)
+/public/vendor/aether-posts
+
 # uams-web/aether-enums and uams-web/aether-fieldtypes published assets (#995)
 /public/vendor/aether-enums
 /public/vendor/aether-fieldtypes
