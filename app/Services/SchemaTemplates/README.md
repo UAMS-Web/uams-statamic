@@ -88,6 +88,8 @@ Replicator rows often pass **`schema_template_instance_index`** (Antlers context
 - **`templateInstanceWatermarkAllocationAnchor()`** prefers the **first non-empty** id in **`$graphEntryIds`** (typically the **subject** slot), so every nested emit under the **same graph** shares one monotonic series per template (e.g. multiple media contacts each get distinct `-0`, `-1`, … even when each row’s **context entity** is a different person).
 - If **`$graphEntryIds`** is empty (standalone tag), anchor falls back to **`scopeEntityIdForTemplateInstanceWatermark($contextEntity)`** (the context entry/term id).
 
+**A cached fragment carries the suffixes its own build allocated.** When **`SchemaThingFromRelationshipResolver`** serves a graph node from **`SchemaJsonLdFragmentCache`**, it first calls **`reserveTemplateInstanceIndexesForCachedNodeFragment()`**, which moves this graph's watermark past every suffix in the fragment, so a later live build cannot reissue one and compact its own node to the fragment's. The fragment is refused, and the node built live, when a suffix it carries is already emitted in this graph, when it references a suffixed node it does not carry, or when the graph has no anchor. Replaying the emit maps alone is not enough: that let a person's page reference another person's occupations after a request that cached fragments but wrote no page output (UAMS-Web/uams-statamic#1692).
+
 ---
 
 ## Full node vs `{"@id":…}` (emission)
