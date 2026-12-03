@@ -32,7 +32,7 @@ it('registers the Audio Bard set against the shared segment fieldset', function 
     /** @var array{fields: list<array<string, mixed>>} $fieldset */
     $fieldset = Yaml::parseFile(base_path('vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_audio.yaml'));
     expect(collect($fieldset['fields'])->pluck('import')->all())
-        ->toContain('uamsweb_audio_segment_local_file');
+        ->toContain('aether-shared::uamsweb_audio_segment_local_file');
 
     // The set is registered on the content Bard.
     $common = File::get(resource_path('fieldsets/uamsweb_common.yaml'));

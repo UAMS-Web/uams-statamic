@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Scopes\LogoItemsWithLabels;
-use App\Support\Entries\EntryReferenceFilter;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
@@ -12,14 +10,16 @@ use Statamic\Fields\LabeledValue;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\ContentSubmodule;
 use Tests\Support\EntriesTermsAndTreesIsolatedTestCase;
+use UAMSWeb\Aether\LogoList\Scopes\LogoItemsWithLabels;
+use UAMSWeb\Aether\LogoList\Support\EntryReferenceFilter;
 
 // Tree-isolated: saving a new entry into a structured collection appends it to that
 // collection's tree, which must not touch the shared `logos_item_labels` tree.
 uses(EntriesTermsAndTreesIsolatedTestCase::class);
 
 /**
- * @covers \App\Scopes\LogoItemsWithLabels
- * @covers \App\Support\Entries\EntryReferenceFilter
+ * @covers \UAMSWeb\Aether\LogoList\Scopes\LogoItemsWithLabels
+ * @covers \UAMSWeb\Aether\LogoList\Support\EntryReferenceFilter
  *
  * The label filter UAMS-Web/uams-statamic-archive#2533 introduced when `logos_item_labels` became a site-scoped
  * structured collection: `logo_items_with_labels` carries the any / not / all logic

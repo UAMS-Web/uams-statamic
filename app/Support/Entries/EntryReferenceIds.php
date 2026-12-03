@@ -32,10 +32,10 @@ use Stringable;
  * That is cheaper than resolving the builder anyway, and the refusal makes
  * forgetting it a loud failure rather than a silently empty block.
  *
- * Centralizing the flattening keeps `App\Scopes\PeopleInGroups` and
- * `App\Scopes\LogoItemsInCategories` from each getting it subtly wrong. They are
- * named in prose rather than with `{@see}` so this shared helper does not import
- * its own consumers.
+ * Centralizing the flattening keeps `App\Scopes\PeopleInGroups` from getting it
+ * subtly wrong; `uams-web/aether-logo-list` carries its own copy for its logo
+ * scopes. The consumer is named in prose rather than with `{@see}` so this shared
+ * helper does not import it.
  */
 final class EntryReferenceIds
 {

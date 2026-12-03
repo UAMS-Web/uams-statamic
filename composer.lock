@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6bc4a1902a00dcb0d101571a5ad4bdc9",
+    "content-hash": "f571a23ac8b543e8d3957800ab883422",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -13093,6 +13093,86 @@
                 "source": "https://github.com/UAMS-Web/aether-listings-management"
             },
             "time": "2026-11-23T14:32:47+00:00"
+        },
+        {
+            "name": "uams-web/aether-logo-list",
+            "version": "v0.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-logo-list.git",
+                "reference": "3a70068520ed8884200752062d786de2d0def1e0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-logo-list/zipball/3a70068520ed8884200752062d786de2d0def1e0",
+                "reference": "3a70068520ed8884200752062d786de2d0def1e0",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.35",
+                "uams-web/aether-fieldtypes": ">=0.1 <1.0",
+                "uams-web/aether-page-builder": ">=0.1 <1.0",
+                "uams-web/aether-shared": ">=0.3 <1.0"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.2.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0",
+                "uams-web/patches-statamic-cms": "^1.3"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWeb\\Aether\\LogoList\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "Aether Logo Lists",
+                    "description": "Logo list items, categories and labels."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\LogoList\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "A Statamic add-on for the logo list items collection and its category and label collections, shared across UAMS sites.",
+            "homepage": "https://github.com/UAMS-Web/aether-logo-list",
+            "keywords": [
+                "logo-list",
+                "statamic",
+                "statamic-addon"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-logo-list/issues",
+                "source": "https://github.com/UAMS-Web/aether-logo-list"
+            },
+            "time": "2026-12-03T03:25:53+00:00",
+            "published-time": "2026-12-03T03:26:26+00:00"
         },
         {
             "name": "uams-web/aether-multisite-forms",
