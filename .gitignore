@@ -104,6 +104,9 @@ yarn-error.log
 # uams-web/aether-posts published assets (#1617)
 /public/vendor/aether-posts
 
+# uams-web/aether-blueprint-labels published assets (#1697)
+/public/vendor/aether-blueprint-labels
+
 # uams-web/aether-enums and uams-web/aether-fieldtypes published assets (#995)
 /public/vendor/aether-enums
 /public/vendor/aether-fieldtypes

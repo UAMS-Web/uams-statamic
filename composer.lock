@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "04197677a579b3d324fe73cb99ecb19e",
+    "content-hash": "70fc9b0cf666142444033c9e6789fa42",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12257,6 +12257,83 @@
                 "source": "https://github.com/UAMS-Web/aether-alpine-csp-forms"
             },
             "time": "2026-11-22T04:19:41+00:00"
+        },
+        {
+            "name": "uams-web/aether-blueprint-labels",
+            "version": "v0.1.4",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-blueprint-labels.git",
+                "reference": "73da1347d4457a7a6d97b49dd9dd202a0c1a4236"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-blueprint-labels/zipball/73da1347d4457a7a6d97b49dd9dd202a0c1a4236",
+                "reference": "73da1347d4457a7a6d97b49dd9dd202a0c1a4236",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.35"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.2.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWeb\\Aether\\BlueprintLabels\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "Aether Blueprint Labels",
+                    "description": "Shows a label chosen by the blueprint on the Control Panel's create-entry and create-term buttons."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\BlueprintLabels\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "Per-blueprint create labels for the Statamic Control Panel: the create-entry and create-term buttons show a label chosen by the blueprint, without patching statamic/cms.",
+            "homepage": "https://github.com/UAMS-Web/aether-blueprint-labels",
+            "keywords": [
+                "blueprint",
+                "labels",
+                "statamic",
+                "statamic-addon"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-blueprint-labels/issues",
+                "source": "https://github.com/UAMS-Web/aether-blueprint-labels"
+            },
+            "time": "2026-12-03T00:55:36+00:00",
+            "published-time": "2026-12-03T00:56:00+00:00"
         },
         {
             "name": "uams-web/aether-calculators",
