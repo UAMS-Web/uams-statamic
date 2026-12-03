@@ -177,14 +177,10 @@
 	</head>
 	{{
 		$landing_page_templates = [
-			'clinical_resources/show',
-			'clinical_expertise/show',
 			'knowledge_bases/default',
 			'knowledge_bases/knowledge-base',
 			'knowledge_bases/topic',
-			'clinical_locations/show',
 			'pages/page_landing',
-			'clinical_providers/show',
 		]
 	}}
 
@@ -195,14 +191,14 @@
 	{{# Body classes mirror WordPress body_class(): keep the load-bearing
 		page-template-* classes (the theme SCSS keys off them) and add context hooks
 		for the template, the collection/taxonomy, and singular vs listing. #}}
-	{{# The template-* class and the listing and singular flags read the template the response
-		renders (`current_template`, i.e. `$entry->template()`), so an entry that inherits its
-		collection's default gets them too (UAMS-Web/uams-statamic#1634, as #1629 did for the
-		Find-a-Doc sheet). The landing flag, and with it the page-template-* classes, keeps reading
-		the stored `template`: reading the rendered one would switch every clinical show page to
-		the landing layout, which is a separate decision. #}}
+	{{# The template-* class, the listing and singular flags and the landing flag (with it the
+		page-template-* classes) all read the template the response renders (`current_template`,
+		i.e. `$entry->template()`), so an entry that inherits its collection's default gets them
+		too (UAMS-Web/uams-statamic#1634, as #1629 did for the Find-a-Doc sheet). No clinical show
+		template is in the landing list: those pages keep the default layout, as WordPress gave
+		them (UAMS-Web/uams-statamic#1638). #}}
 	{{ $rendered_template = current_template ? current_template : template }}
-	{{ $is_landing = ( $landing_page_templates | in_array(template) ) }}
+	{{ $is_landing = ( $landing_page_templates | in_array($rendered_template) ) }}
 	{{ $body_template_class = $rendered_template ? ( 'template-' + ( $rendered_template | replace('/', '-') ) ) : null }}
 	{{ $body_type_class = collection ? ( 'collection-' + collection ) : ( taxonomy ? ( 'taxonomy-' + taxonomy ) : null ) }}
 	{{ $is_listing = ( $rendered_template && ( $rendered_template | ends_with('/index') ) ) }}
