@@ -473,3 +473,33 @@ it('shows a Thursday central closure in effectiveSpecialHours under a Saturday-o
 
     expect($titles)->toBe(['Closed Saturdays', 'Thanksgiving']);
 });
+
+it('maps each weekday key to its own ISO weekday', function (string $day, string $date) {
+    // A change naming only this weekday covers a closure on a date that falls on it (Nov 23 to 29, 2026 is Monday to Sunday).
+    $local = [closureTempChange('One weekday', '2026-11-01', null, [closureRule('2026-11-01', days: [$day])])];
+    $central = [closureHoliday('Closure', [closureRule($date)])];
+
+    expect(closures()->merge($local, $central, true))->toHaveCount(1);
+})->with([
+    'monday' => ['monday', '2026-11-23'],
+    'tuesday' => ['tuesday', '2026-11-24'],
+    'wednesday' => ['wednesday', '2026-11-25'],
+    'thursday' => ['thursday', '2026-11-26'],
+    'friday' => ['friday', '2026-11-27'],
+    'saturday' => ['saturday', '2026-11-28'],
+    'sunday' => ['sunday', '2026-11-29'],
+]);
+
+it('reads an option row by its value when it carries no key', function () {
+    $rule = closureRule('2026-11-01');
+    $rule['days'] = [['value' => 'wednesday']];
+    $local = [closureTempChange('Value only', '2026-11-01', null, [$rule])];
+    $central = [closureHoliday('Long weekend', [closureRule('2026-11-25', '2026-11-26')])];
+
+    /** @var array<int, array{type: string, title: string, rules: array<int, array<string, mixed>>}> $merged */
+    $merged = closures()->merge($local, $central, true);
+
+    // Wednesday 25 is covered; Thursday 26 survives.
+    expect($merged[1]['rules'])->toHaveCount(1)
+        ->and($merged[1]['rules'][0])->toMatchArray(['date' => '2026-11-26', 'through' => null]);
+});

@@ -317,6 +317,8 @@ class SystemLocationClosures
             }
         }
 
+        // Equivalent without array_values(): covered() reads the list only through in_array().
+        // @pest-mutate-ignore: UnwrapArrayValues
         return array_values($weekdays);
     }
 
@@ -498,7 +500,9 @@ class SystemLocationClosures
     private function covered(Carbon $day, array $coverage): bool
     {
         // Inside a window when at/after its start, at/before its end (open-ended when no end),
-        // and on one of its weekdays (every day when it names none)
+        // and on one of its weekdays (every day when it names none). Equivalent strictness
+        // for in_array(): dayOfWeekIso and the stored weekdays are both ints.
+        // @pest-mutate-ignore: TrueToFalse
         return \array_any(
             $coverage,
             fn (array $window): bool => $day->gte($window['from'])
