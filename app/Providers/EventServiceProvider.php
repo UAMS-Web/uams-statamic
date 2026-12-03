@@ -22,7 +22,6 @@ use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
 use App\Listeners\RedirectOrphanedDescendants;
 use App\Listeners\RedirectSuppressedDependents;
-use App\Listeners\RefreshKnowledgeBaseMountUris;
 use App\Listeners\RemoveNewsReleasePdfOnDelete;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
@@ -33,15 +32,12 @@ use App\Listeners\ValidateClinicalExpertiseEntry;
 use App\Listeners\ValidateClinicalExpertiseTree;
 use App\Listeners\ValidateClinicalLocationsEntry;
 use App\Listeners\ValidateClinicalLocationsTree;
-use App\Listeners\ValidateKnowledgeBaseEntry;
-use App\Listeners\ValidateKnowledgeBaseTree;
 use App\Listeners\ValidateSpecialInterestsScope;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as BaseServiceProvider;
 use Statamic\Events\AssetDeleting;
 use Statamic\Events\AssetReuploaded;
 use Statamic\Events\AssetUploaded;
 use Statamic\Events\CollectionSaving;
-use Statamic\Events\CollectionTreeSaved;
 use Statamic\Events\CollectionTreeSaving;
 use Statamic\Events\EntryBlueprintFound;
 use Statamic\Events\EntryDeleted;
@@ -80,15 +76,15 @@ class EventServiceProvider extends BaseServiceProvider
      */
     protected $listen = [
         // Store current entry for {{ disambiguate_title }} when id is null (new entries);
-        // validate knowledge base entries when saving;
         // validate clinical expertise (Areas of Expertise) entries when saving
         // (parent-blueprint rules; unbounded depth). The people listeners
         // (editing scope, Workday-managed fields, the computed fields' virtual
         // values) are registered by `uams-web/aether-people` (#696), and the
-        // calculator entry validation by `uams-web/aether-calculators` (#1621).
+        // calculator entry validation by `uams-web/aether-calculators` (#1621), and the
+        // knowledge base entry and tree validation and mount URI refresh by
+        // `uams-web/aether-knowledge-base` (#1619).
         EntrySaving::class => [
             SetCurrentEntryForTitleFormat::class,
-            ValidateKnowledgeBaseEntry::class,
             ValidateClinicalExpertiseEntry::class,
             ValidateClinicalLocationsEntry::class,
             ValidateSpecialInterestsScope::class,
@@ -99,9 +95,8 @@ class EventServiceProvider extends BaseServiceProvider
             HashVisibilityPassword::class,
         ],
 
-        // Validate knowledge base + clinical expertise + clinical locations tree structure when saving
+        // Validate clinical expertise + clinical locations tree structure when saving
         CollectionTreeSaving::class => [
-            ValidateKnowledgeBaseTree::class,
             ValidateClinicalExpertiseTree::class,
             ValidateClinicalLocationsTree::class,
         ],
@@ -160,17 +155,14 @@ class EventServiceProvider extends BaseServiceProvider
             SetCurrentEntryForTitleFormat::class,
             GenerateNewsReleasePdf::class,
             InvalidateSchemaJsonLdCache::class,
-            RefreshKnowledgeBaseMountUris::class,
             DispatchLocationRegionBackfill::class,
             SyncAreaOfExpertiseSectionSearchIndex::class,
         ],
 
-        // Re-stamp mounted knowledge base URIs when a mount-parent page is deleted;
-        // remove a deleted news release's public PDF; drop a deleted Area of Expertise's
+        // Remove a deleted news release's public PDF; drop a deleted Area of Expertise's
         // synthetic section search documents (UAMS-Web/uams-statamic-archive#1527)
         EntryDeleted::class => [
             CaptureRedirectOnEntryDelete::class,
-            RefreshKnowledgeBaseMountUris::class,
             RemoveNewsReleasePdfOnDelete::class,
             SyncAreaOfExpertiseSectionSearchIndex::class,
         ],
@@ -187,11 +179,6 @@ class EventServiceProvider extends BaseServiceProvider
         // application's providers so they run after this (#263, #265)
         FormSubmitted::class => [
             EnforceChoiceSubmissionLimits::class,
-        ],
-
-        // Re-stamp mounted knowledge base URIs when the pages structure is reordered
-        CollectionTreeSaved::class => [
-            RefreshKnowledgeBaseMountUris::class,
         ],
 
         // Invalidate schema JSON-LD cache when global set is saved, and forget the multisite tree

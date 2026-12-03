@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\ClinicalExpertise;
 
-use App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 use App\Support\ContentAncestorIds;
 use App\Support\Navigation\SubsectionResolver;
 use Statamic\Entries\Entry;

@@ -24,12 +24,12 @@ use App\Providers\ValidationServiceProvider;
 return [
     AppServiceProvider::class,
     PeopleCollectionServiceProvider::class,
+    KnowledgeBaseServiceProvider::class,
     ComputedPropertiesProvider::class,
     BardMutatorServiceProvider::class,
     BardContentSanitizerServiceProvider::class,
     EventServiceProvider::class,
     CustomEntryServiceProvider::class,
-    KnowledgeBaseServiceProvider::class,
     MapsServiceProvider::class,
     ValidationServiceProvider::class,
     CustomFieldComposerServiceProvider::class,
