@@ -47,18 +47,16 @@ class AssetsSyncFromYaml extends Command
             return self::SUCCESS;
         }
 
-        // Find all .yml files in the assets metadata directory
-        $files = glob($dir.'/*.yml');
+        // Find all .yml files in the assets metadata directory; a glob error
+        // (false) reads as no files, which the guard below reports
+        $files = glob($dir.'/*.yml') ?: [];
 
         // ---
         // Exit early if no YAML files to sync
         // ---
 
         // Check if no YAML files to sync
-        if (
-            $files === false
-            || $files === []
-        ) {
+        if ($files === []) {
             // Inform the user that no YAML files were found
             $this->info(sprintf('No YAML files found in %s.', $dir));
 
@@ -67,7 +65,7 @@ class AssetsSyncFromYaml extends Command
         }
 
         // Determine if user requested dry run (no DB writes)
-        $dryRun = (bool) $this->option('dry-run');
+        $dryRun = $this->option('dry-run') === true;
 
         // ---
         // For dry run, report count and exit without syncing
@@ -143,7 +141,10 @@ class AssetsSyncFromYaml extends Command
                             continue;
                         }
 
-                        // Use filename as asset metadata primary key
+                        // Use filename as asset metadata primary key. Equivalent without the
+                        // cast: the id column has INTEGER affinity, so SQLite stores a
+                        // digit-only string, zero-padded or not, as its integer.
+                        // @pest-mutate-ignore: RemoveIntegerCast
                         $id = (int) $basename;
 
                         // Wrap parse and insert so one bad file does not stop the loop.
