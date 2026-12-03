@@ -81,3 +81,45 @@ it('registers the feed under a non-default posts-enabled site prefix', function 
     $xml = simplexml_load_string((string) $response->getContent());
     expect($xml->getName())->toBe('rss');
 });
+
+it('answers a site without the posts collection exactly as the front end answers a missing page', function (): void {
+    $posts = Collection::findByHandle('posts');
+
+    if ($posts === null) {
+        ContentSubmodule::reportMissing('posts collection');
+    }
+
+    /** @var Illuminate\Support\Collection<int, string> $postsSites */
+    $postsSites = $posts->sites();
+    $postsSiteHandles = $postsSites->all();
+
+    /** @var Illuminate\Support\Collection<string, Statamic\Sites\Site> $sites */
+    $sites = Site::all();
+
+    // A site the feed route is registered for (#1705) whose `posts` collection is not enabled
+    $withoutPosts = $sites->first(function ($site) use ($postsSiteHandles): bool {
+        /** @var string $url */
+        $url = $site->url();
+
+        return ! in_array($site->handle(), $postsSiteHandles, true)
+            && trim(URL::makeRelative($url), '/') !== '';
+    });
+
+    if ($withoutPosts === null) {
+        Assert::markTestSkipped('No site with a path prefix lacks the posts collection.');
+    }
+
+    /** @var string $withoutPostsUrl */
+    $withoutPostsUrl = $withoutPosts->url();
+    $prefix = '/'.trim(URL::makeRelative($withoutPostsUrl), '/');
+
+    $feed = get($prefix.'/feed.xml');
+    $missing = get($prefix.'/feed-for-scotty.xml');
+
+    $feed->assertNotFound();
+    $missing->assertNotFound();
+
+    // The front end's 404 page, not a bare error and not the feed
+    expect($feed->headers->get('Content-Type'))->toBe($missing->headers->get('Content-Type'))
+        ->and(strlen((string) $feed->getContent()))->toBe(strlen((string) $missing->getContent()));
+});
