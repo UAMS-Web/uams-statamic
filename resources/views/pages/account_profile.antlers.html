@@ -10,10 +10,7 @@
 
 	`logged_in` comes from the cascade (Statamic\View\Cascade), so the signed-out case is
 	handled here rather than by a route middleware. A visitor who reaches this URL without
-	a session gets a sign-in prompt instead of an empty page or a framework error.
-
-	`user_site` is deliberately absent, matching the register form: it is a field the record
-	carries from the teacher-site source form, not one a member maintains here (UAMS-Web/uams-statamic-archive#2235). #}}
+	a session gets a sign-in prompt instead of an empty page or a framework error. #}}
 
 {{ partial:layout/article }}
 	{{
