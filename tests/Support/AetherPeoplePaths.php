@@ -98,6 +98,13 @@ function servedResourcePath(string $siteRelative): string
         return $postsPath;
     }
 
+    // A classifieds file that moved into the classifieds add-on (#1618)
+    $classifiedsPath = aetherClassifiedsResourcePathOrNull($relative);
+
+    if ($classifiedsPath !== null) {
+        return $classifiedsPath;
+    }
+
     // Fall back to aether-people, which throws when it has no such file either
     return aetherPeopleResourcePath($relative);
 }
@@ -169,7 +176,34 @@ function aetherPostsResourcePathOrNull(string $siteRelative): ?string
 }
 
 /**
- * Resolve a resource the site serves from the site, the page-builder add-on or the posts add-on.
+ * Return the `uams-web/aether-classifieds` copy of a former site resource, or null.
+ *
+ * The add-on keeps every path relative to `resources/` except collection blueprints, which
+ * it serves from `collection-blueprints/` (#1618).
+ *
+ * @param  string  $siteRelative  The file's former site path, relative to `resources/`
+ *                                (with or without that prefix).
+ * @return string|null The absolute path of the add-on's copy, or null when it ships none.
+ */
+function aetherClassifiedsResourcePathOrNull(string $siteRelative): ?string
+{
+    // Drop the leading `resources/` a caller may have kept
+    $relative = preg_replace('#^resources/#', '', $siteRelative) ?? $siteRelative;
+
+    // Map the one directory the add-on renamed
+    if (str_starts_with($relative, 'blueprints/collections/')) {
+        $relative = 'collection-blueprints/'.substr($relative, strlen('blueprints/collections/'));
+    }
+
+    // Build the path inside the installed add-on
+    $path = base_path('vendor/uams-web/aether-classifieds/resources/'.$relative);
+
+    return is_file($path) ? $path : null;
+}
+
+/**
+ * Resolve a resource the site serves from the site, the page-builder add-on, the posts add-on
+ * or the classifieds add-on.
  *
  * The site's copy shadows the add-ons', and the call throws when none has the file.
  *
@@ -193,6 +227,13 @@ function siteOrPageBuilderResourcePath(string $siteRelative): string
 
     if ($postsPath !== null) {
         return $postsPath;
+    }
+
+    // A classifieds file that moved into the classifieds add-on (#1618)
+    $classifiedsPath = aetherClassifiedsResourcePathOrNull($relative);
+
+    if ($classifiedsPath !== null) {
+        return $classifiedsPath;
     }
 
     // Otherwise the page builder's copy, which throws when it is missing too
