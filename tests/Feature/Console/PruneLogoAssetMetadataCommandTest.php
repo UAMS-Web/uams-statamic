@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\PendingCommand;
@@ -418,4 +419,107 @@ it('counts every dirty file on a dry run', function () use (&$pruneAssetsDir): v
         ->and(File::get("{$pruneAssetsDir}/20.yml"))->toBe($before20)
         ->and(pruneReadAssetData($pruneAssetsDir, 10))->toHaveKey('caption')
         ->and(pruneReadAssetData($pruneAssetsDir, 20))->toHaveKey('alt');
+});
+
+it('warns and sweeps nothing when the YAML directory is missing (#960)', function () use (&$pruneTempDir): void {
+    /** @var string $pruneTempDir */
+
+    // Point the command at a directory that does not exist
+    Config::set('asset_metadata.yaml_directory', $pruneTempDir.'/absent');
+
+    // The guard warns and returns before the empty-directory branch runs
+    pruneRunCommand()
+        ->expectsOutputToContain('does not exist')
+        ->doesntExpectOutputToContain('No asset metadata files found')
+        ->doesntExpectOutputToContain('Pruned')
+        ->assertExitCode(0);
+});
+
+it('matches the container handle strictly, never loosely (#960)', function () use (&$pruneAssetsDir): void {
+    /** @var string $pruneAssetsDir */
+
+    // A boolean container loosely equals every non-empty string, 'logos' included
+    pruneWriteAssetYaml($pruneAssetsDir, 50, 'logos', ['alt' => 'x']);
+    $yaml = (string) preg_replace('/^container: logos$/m', 'container: true', File::get("{$pruneAssetsDir}/50.yml"));
+    File::put("{$pruneAssetsDir}/50.yml", $yaml);
+
+    pruneRunCommand()
+        ->expectsOutputToContain('Pruned 0 orphaned key(s) from 0 logo asset file(s).')
+        ->assertExitCode(0);
+
+    // The file is not a logo asset, so it is left exactly as written
+    expect(File::get("{$pruneAssetsDir}/50.yml"))->toBe($yaml);
+});
+
+it('passes over logo files with no usable meta or field data (#960)', function () use (&$pruneAssetsDir): void {
+    /** @var string $pruneAssetsDir */
+
+    // Glob order puts these before the dirty logo, so a `break` would never reach it
+    File::put("{$pruneAssetsDir}/10.yml", Yaml::dump(['container' => 'logos']));
+    File::put("{$pruneAssetsDir}/20.yml", Yaml::dump(['container' => 'logos', 'meta' => json_encode(['size' => 1])]));
+    pruneWriteAssetYaml($pruneAssetsDir, 30, 'logos', ['orientation' => 'horizontal', 'alt' => 'x']);
+
+    $before10 = File::get("{$pruneAssetsDir}/10.yml");
+    $before20 = File::get("{$pruneAssetsDir}/20.yml");
+
+    pruneRunCommand()
+        ->expectsOutputToContain('Pruned 1 orphaned key(s) from 1 logo asset file(s).')
+        ->assertExitCode(0);
+
+    // The dirty logo is pruned; the two without field data are untouched
+    expect(pruneReadAssetData($pruneAssetsDir, 30))->toBe(['orientation' => 'horizontal'])
+        ->and(File::get("{$pruneAssetsDir}/10.yml"))->toBe($before10)
+        ->and(File::get("{$pruneAssetsDir}/20.yml"))->toBe($before20);
+});
+
+it('names each pruned file with a singular or plural key count (#960)', function () use (&$pruneAssetsDir): void {
+    /** @var string $pruneAssetsDir */
+
+    // One file carries one orphaned key, the other carries three
+    pruneWriteAssetYaml($pruneAssetsDir, 1, 'logos', ['alt' => 'x']);
+    pruneWriteAssetYaml($pruneAssetsDir, 3, 'logos', ['alt' => 'x', 'caption' => 'y', 'exempt_from_alt' => true]);
+
+    pruneRunCommand()
+        ->expectsOutputToContain("  {$pruneAssetsDir}/1.yml (1 orphaned key)")
+        ->expectsOutputToContain("  {$pruneAssetsDir}/3.yml (3 orphaned keys)")
+        ->assertExitCode(0);
+});
+
+it('rewrites a pruned file in the model writer serialization (#960)', function () use (&$pruneAssetsDir): void {
+    /** @var string $pruneAssetsDir */
+
+    // A dirty logo file with a nested key deep enough to show the inline level and indent
+    $data = [
+        'id' => 60,
+        'container' => 'logos',
+        'meta' => json_encode(['data' => ['orientation' => 'horizontal', 'alt' => 'x']]),
+        'extra' => ['a' => ['b' => ['c' => ['d' => ['e' => 1]]]]],
+    ];
+    File::put("{$pruneAssetsDir}/60.yml", Yaml::dump($data));
+
+    pruneRunCommand()
+        ->expectsOutputToContain('Pruned 1 orphaned key(s) from 1 logo asset file(s).')
+        ->assertExitCode(0);
+
+    // The bytes match App\Models\Asset::writeMetadataToYaml's Yaml::dump($data, 4, 2, multi-line literal)
+    $expected = "id: 60\n"
+        ."container: logos\n"
+        ."meta: '{\"data\":{\"orientation\":\"horizontal\"}}'\n"
+        ."extra:\n"
+        ."  a:\n"
+        ."    b:\n"
+        ."      c: { d: { e: 1 } }\n";
+
+    expect(File::get("{$pruneAssetsDir}/60.yml"))->toBe($expected);
+});
+
+it('separates the failure banner from the summary with a blank line (#960)', function () use (&$pruneAssetsDir): void {
+    /** @var string $pruneAssetsDir */
+
+    // One unparseable file, so the failure banner prints
+    File::put("{$pruneAssetsDir}/bad.yml", "container: [logos\n");
+
+    // Artisan::output() keeps the raw text, blank lines included
+    expect(Artisan::call('assets:prune-logo-metadata'))->toBe(1)
+        ->and(Artisan::output())->toContain("from 0 logo asset file(s).\n\n1 file(s) could not be processed:");
 });
