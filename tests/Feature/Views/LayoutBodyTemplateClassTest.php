@@ -103,7 +103,9 @@ it('gives an inherited listing template the listing flag instead of singular', f
 
 it('keeps an inherited clinical show template on the default layout', function (string $template): void {
     // The clinical show views list related entries of their own collection, which must exist.
-    CollectionFacade::make(explode('/', $template)[0])->title('Clinical')->save();
+    $clinical = CollectionFacade::make(explode('/', $template)[0]);
+    $clinical->title('Clinical');
+    $clinical->save();
 
     $inherited = layoutBodyClasses($template);
 
