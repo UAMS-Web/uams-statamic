@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Services\ComputedFields\Registration\IptcDigitalSourceCollectionComputedsRegistrar;
-use App\Services\IptcDigitalSourceValueResolver;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Iptc\IptcDigitalSourceValueResolver;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 

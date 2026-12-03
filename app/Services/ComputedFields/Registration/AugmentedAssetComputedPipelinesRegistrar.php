@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\ComputedFields\Registration;
 
-use App\Support\Statamic\Assets\AugmentedAssetHook;
-use App\Support\Statamic\Assets\GenericAugmentedAssetWithCredit;
+use App\Statamic\Eloquent\Assets\Asset as AppEloquentStatamicAsset;
 use App\Support\Statamic\Assets\Logos\AugmentedAsset as LogosAugmentedAsset;
 use App\Support\Statamic\Assets\LogosUnrestricted\AugmentedAsset as LogosUnrestrictedAugmentedAsset;
 use App\Support\Statamic\Assets\NewsReleases\AugmentedAsset as NewsReleasesAugmentedAsset;
+use UAMSWeb\Aether\Shared\Assets\AugmentedAssetHook;
+use UAMSWeb\Aether\Shared\Assets\GenericAugmentedAssetWithCredit;
 
 /**
  * Registers Statamic asset augmented pipeline hooks for logos containers, the
@@ -21,12 +22,16 @@ final class AugmentedAssetComputedPipelinesRegistrar
      */
     public function register(): void
     {
+        // Resolve the asset classes every hook registers on
+        $assetClasses = self::assetClasses();
+
         // Register the logos_unrestricted container augmented pipeline
         AugmentedAssetHook::registerPipelineHook(
             AugmentedAssetHook::pipelineHook(
                 'logos_unrestricted',
                 LogosUnrestrictedAugmentedAsset::class
-            )
+            ),
+            $assetClasses
         );
 
         // Register the news_releases container augmented pipeline (UAMS-Web/uams-statamic-archive#1376): the
@@ -35,7 +40,8 @@ final class AugmentedAssetComputedPipelinesRegistrar
             AugmentedAssetHook::pipelineHook(
                 'news_releases',
                 NewsReleasesAugmentedAsset::class
-            )
+            ),
+            $assetClasses
         );
 
         // Register the logos container augmented pipeline
@@ -43,14 +49,29 @@ final class AugmentedAssetComputedPipelinesRegistrar
             AugmentedAssetHook::pipelineHook(
                 'logos',
                 LogosAugmentedAsset::class
-            )
+            ),
+            $assetClasses
         );
 
         // Register the generic credit-text fallback pipeline for other containers
         AugmentedAssetHook::registerPipelineHook(
             AugmentedAssetHook::creditTextFallbackPipelineHook(
                 GenericAugmentedAssetWithCredit::class
-            )
+            ),
+            $assetClasses
         );
+    }
+
+    /**
+     * The asset classes every hook registers on: the shared default list
+     * (Statamic's `Asset` and the Eloquent driver's `Asset`) plus the app's own
+     * Eloquent `Asset`, which the shared package does not know about.
+     *
+     * @return list<class-string> The concrete asset classes to hook
+     */
+    public static function assetClasses(): array
+    {
+        // Append the app's Eloquent asset class to the shared default list
+        return [...AugmentedAssetHook::defaultAssetClasses(), AppEloquentStatamicAsset::class];
     }
 }

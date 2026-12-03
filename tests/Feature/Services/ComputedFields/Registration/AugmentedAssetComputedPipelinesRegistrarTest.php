@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Services\ComputedFields\Registration\AugmentedAssetComputedPipelinesRegistrar;
-use App\Support\Statamic\Assets\GenericAugmentedAssetWithCredit;
+use App\Statamic\Eloquent\Assets\Asset as AppEloquentStatamicAsset;
 use App\Support\Statamic\Assets\Logos\AugmentedAsset as LogosAugmentedAsset;
 use App\Support\Statamic\Assets\LogosUnrestricted\AugmentedAsset as LogosUnrestrictedAugmentedAsset;
 use App\Support\Statamic\Assets\NewsReleases\AugmentedAsset as NewsReleasesAugmentedAsset;
@@ -13,7 +13,9 @@ use Statamic\Assets\Asset as StatamicAsset;
 use Statamic\Contracts\Assets\Asset as AssetContract;
 use Statamic\Contracts\Assets\AssetContainer as AssetContainerContract;
 use Statamic\Contracts\Data\Augmented as AugmentedContract;
+use Statamic\Eloquent\Assets\Asset as EloquentStatamicAsset;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Assets\GenericAugmentedAssetWithCredit;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -82,4 +84,21 @@ it('registers the three container pipelines in order, then the credit-text fallb
     // The last hook is the fallback: any container, any non-credit payload.
     expect(runAssetPipelineHook($added[3], 'portraits', Mockery::mock(AugmentedContract::class)))
         ->toBeInstanceOf(GenericAugmentedAssetWithCredit::class);
+});
+
+it('registers every pipeline on Statamic\'s, the Eloquent driver\'s and the app\'s Asset classes', function (): void {
+    $countFor = static function (string $class): int {
+        $hooks = mustBe(Collection::class, app('statamic.hooks'), 'the statamic.hooks registry');
+        $classHooks = mustBe(Collection::class, $hooks->get($class, collect()), "the {$class} hooks");
+
+        return mustBe(Collection::class, $classHooks->get('augmented', collect()), "the {$class} augmented hooks")->count();
+    };
+
+    $classes = [StatamicAsset::class, EloquentStatamicAsset::class, AppEloquentStatamicAsset::class];
+    $before = array_map($countFor, $classes);
+
+    (new AugmentedAssetComputedPipelinesRegistrar)->register();
+
+    expect(AugmentedAssetComputedPipelinesRegistrar::assetClasses())->toBe($classes)
+        ->and(array_map($countFor, $classes))->toBe(array_map(static fn (int $count): int => $count + 4, $before));
 });

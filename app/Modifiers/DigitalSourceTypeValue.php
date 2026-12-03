@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modifiers;
 
-use App\Services\IptcDigitalSourceValueResolver;
 use Statamic\Modifiers\Modifier;
+use UAMSWeb\Aether\Shared\Iptc\IptcDigitalSourceValueResolver;
 
 /**
  * Antlers modifier: IPTC digital source type key from `digital_source_type` group data.
