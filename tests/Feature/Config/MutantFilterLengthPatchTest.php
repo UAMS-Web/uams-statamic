@@ -201,7 +201,7 @@ it('gives each child the limit the seam computes, from whether its filter was wi
 
     // Absent means the patch is not applied: `composer install` does not re-patch an installed
     // package, so run `composer patches-repatch`.
-    expect($source)->toContain("timeout: self::childTimeout(self::serialBasis(\$this->initialTestSuiteDuration(), \$configuration->processes), \$filter !== implode('|', \$filters)),")
+    expect($source)->toContain("timeout: self::childTimeout(self::serialBasis(\$this->initialTestSuiteDuration(), self::workerCount(\$configuration->parallel, \$configuration->processes, \$originalArguments)), \$filter !== implode('|', \$filters)),")
         ->and($source)->not->toContain('calculateTimeout');
 });
 
