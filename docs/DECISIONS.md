@@ -4160,3 +4160,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Landing layout for all four*: drops the default padding and width rules from the `.entry` and `.entry-content.content-width` these templates render, with no precedent in WordPress. *Per collection*: no collection has a stated need for full-width modules. *A comparison in a browser before deciding*: no clinical entries exist locally, and under this option no page changes; the comparison after the build is carried by #1670.
 
 **Companion.** #1638 (the decision, its `## Decision` section and the source reading); #1670 (the build); #1634 (the other body classes on the rendered template).
+
+## 2026-12-02: The collection entry-class registry moves to `aether-shared` (#1669)
+
+**Decision.** Decided on 2026-12-02, option D on #1669. The registry that maps a collection handle to its entry class (today `CollectionExtensions::entryClass()`, `entryClassFor()` and `entryClasses()` in the site) moves to the existing `uams-web/aether-shared` add-on. `aether-people` and `aether-knowledge-base` register their own entry classes through it, and the site reads it. The build is #1653.
+
+**Why.** An add-on cannot depend on a class in `App\Support`, so the site registers `PersonEntry` for `aether-people`, and `knowledge_bases` bypasses the registry by naming its handle in `CustomEntryServiceProvider` and `CollectionEntriesStore`. `aether-shared` is public, was released (v0.2.0 when this was decided) and exists to hold code more than one add-on calls; `aether-people` already requires it, and `aether-knowledge-base` gains one dependency.
+
+**Rejected.** *Option C, Statamic's own per-collection entry class*: a spike in the site at `8f8b5f48` (`statamic/cms` v6.43.1) failed two of its three points. An entry class set in memory is lost on the next collection lookup, and `Entry::collection()` drops the initial path when it swaps an entry. *Option A, a new package*: a new repository, tag and Packagist entry for one small registry while `aether-shared` is available. *Option B, `aether-page-builder`*: the registry has nothing to do with page building, and an add-on without the page builder would have to take it.
+
+**Companion.** #1669 (the decision and the spike); #1653 (the build, which also measures building `cache.serializable_classes` from the registry, the spike's unmeasured third point).
