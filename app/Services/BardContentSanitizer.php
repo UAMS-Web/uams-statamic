@@ -217,38 +217,16 @@ class BardContentSanitizer
      * the entire text in single quotes. This prevents the YAML parser from
      * interpreting the separators as document structure markers.
      *
-     * @param  ?string  $text  The text to escape
+     * Text that already starts and ends with a quote is left alone without a
+     * check of its own: a quote is neither separator's first or last character.
+     * An exact separator starts with itself, so the loop below quotes it too.
+     *
+     * @param  string  $text  The text to escape
      * @return string The escaped text, or original text if no escaping needed
      */
     private function escapeYamlSeparators(
-        ?string $text
+        string $text
     ): string {
-        // Convert null to empty string for consistent processing
-        $text ??= '';
-
-        // Check if the text is already quoted to avoid double-quoting
-        if (
-            \preg_match(
-                '/^[\'\"].*[\'\"]$/',
-                $text
-            )
-        ) {
-            // Return text unchanged
-            return $text;
-        }
-
-        // Check if the text is exactly a YAML separator (most common case)
-        if (
-            \in_array(
-                $text,
-                self::YAML_SEPARATORS,
-                true
-            )
-        ) {
-            // Return quoted text
-            return sprintf("'%s'", $text);
-        }
-
         // ---
         // Check if the text starts or ends with a YAML separator
         // ---
@@ -280,99 +258,14 @@ class BardContentSanitizer
     }
 
     /**
-     * Check if content contains YAML separators that need sanitization.
-     *
-     * Provides a way to check if content needs sanitization without actually
-     * modifying it. Useful for validation or preview purposes.
-     *
-     * @param  ?list<mixed>  $content  The content to check
-     * @return bool True if content contains YAML separators that need sanitization
-     */
-    public function needsSanitization(
-        ?array $content
-    ): bool {
-        // ---
-        // Early return for null or empty content
-        // ---
-
-        // Check if content is empty
-        if ($content === null || $content === []) {
-            // Return false since empty content doesn't need sanitization
-            return false;
-        }
-
-        // Recursively check for YAML separators
-        return $this->containsYamlSeparatorsInArray($content);
-    }
-
-    /**
-     * Recursively check if parsed content array contains YAML separators.
-     *
-     * Traverses the parsed content structure to find any text nodes that contain
-     * YAML document separators. This is used for detection without modification.
-     * Works with parsed PHP arrays (after YAML has been successfully parsed).
-     *
-     * @param  array<mixed>  $content  The parsed content array to check
-     * @return bool True if content contains YAML separators
-     */
-    private function containsYamlSeparatorsInArray(
-        array $content
-    ): bool {
-        // Iterate through each content item
-        foreach ($content as $item) {
-            // ---
-            // Skip non-array items
-            // ---
-
-            // Check if item is not an array
-            if (! \is_array($item)) {
-                // Skip to next iteration
-                continue;
-            }
-
-            // ---
-            // Check text nodes for YAML separators
-            // ---
-            // Check if item is a text node
-            // Check if the text is exactly a YAML separator
-            if (
-                isset($item['type']) && $item['type'] === 'text' && isset($item['text']) && \in_array(
-                    $item['text'],
-                    self::YAML_SEPARATORS
-                )
-            ) {
-                // Return true since YAML separator found
-                return true;
-            }
-
-            // ---
-            // Recursively check nested content arrays
-            // ---
-            // Check if item has nested content
-            // Check if nested content contains YAML separators
-            if (
-                isset($item['content']) && \is_array($item['content']) && $this->containsYamlSeparatorsInArray($item['content'])
-            ) {
-                // Return true since YAML separator found in nested content
-                return true;
-            }
-        }
-
-        // No YAML separators found
-        return false;
-    }
-
-    /**
      * Check if raw YAML file content contains YAML separators in Bard content.
      *
      * Uses regex patterns to detect unquoted YAML document separators in text
      * fields within the YAML file. This method identifies files that need
      * sanitization without modifying them.
      *
-     * This method works with raw YAML file strings (before parsing), unlike
-     * `containsYamlSeparatorsInArray()` which works with parsed PHP arrays. This
-     * is necessary because files with YAML parsing errors cannot be parsed to use
-     * the array-based method.
+     * This method works with raw YAML file strings, before parsing, because a
+     * file with a YAML parsing error cannot be parsed into arrays first.
      *
      * @param  string  $content  The raw file content to analyze
      * @return bool True if the file contains YAML separators that need sanitization
