@@ -43,10 +43,12 @@ final class ServePostsFeedOnlyWherePostsAreEnabled
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // The request's site, resolved from the URL as the feed controller resolves it
+        // The request's site, resolved from the URL as the feed controller resolves it.
+        // Site::current() always resolves (the matched site or the default).
+        /** @var SiteObject $site */
         $site = Site::current();
 
-        if ($site instanceof SiteObject && $this->postsEnabledFor($site)) {
+        if ($this->postsEnabledFor($site)) {
             return $next($request);
         }
 
@@ -69,8 +71,12 @@ final class ServePostsFeedOnlyWherePostsAreEnabled
         }
 
         // `sites()` is untyped in the stubs; it returns the collection's site handles
+        /** @var SupportCollection<int, string> $sites */
         $sites = $collection->sites();
 
-        return $sites instanceof SupportCollection && $sites->contains($site->handle());
+        /** @var string $handle */
+        $handle = $site->handle();
+
+        return $sites->contains($handle);
     }
 }
