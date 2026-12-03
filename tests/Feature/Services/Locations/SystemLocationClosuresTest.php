@@ -6,6 +6,8 @@ use App\Services\Locations\SystemLocationClosures;
 use Illuminate\Support\Carbon;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
+use Statamic\Fields\LabeledValue;
+use Statamic\Fields\Value;
 use Statamic\Globals\Variables;
 use Tests\Support\StacheIsolatedTestCase;
 
@@ -37,13 +39,14 @@ function closureHoliday(string $title, array $rules): array
 }
 
 /**
- * A single hours rule within a holiday / closure.
+ * A single hours rule within a holiday / closure, or (with `days`) a temporary change.
  *
+ * @param  list<mixed>  $days  The rule's `days` checkbox keys; a temporary change's rules name them
  * @return array<string, mixed>
  */
-function closureRule(string $date, ?string $through = null, string $status = 'closed', string $mode = 'in_person'): array
+function closureRule(string $date, ?string $through = null, string $status = 'closed', string $mode = 'in_person', array $days = []): array
 {
-    return ['type' => 'rule', 'date' => $date, 'through' => $through, 'service_mode' => $mode, 'status' => $status, 'time_span' => []];
+    return ['type' => 'rule', 'date' => $date, 'through' => $through, 'service_mode' => $mode, 'status' => $status, 'time_span' => [], 'days' => $days];
 }
 
 /**
@@ -123,13 +126,13 @@ it('keeps a central range only for the dates the location has not covered', func
 
 it('suppresses a central closure inside an ongoing (open-ended) local temporary change', function () {
     // The location is under an ongoing temporary change from Nov 1 with no end date.
-    $local = [closureTempChange('Renovation', '2026-11-01', null, [closureRule('2026-11-01', status: 'closed')])];
+    $local = [closureTempChange('Renovation', '2026-11-01', null, [closureRule('2026-11-01', status: 'closed', days: ['thursday'])])];
     $central = [closureHoliday('Thanksgiving', [closureRule('2026-11-26')])];
 
     /** @var array<int, array{type: string, title: string, rules: array<int, array<string, mixed>>}> $merged */
     $merged = closures()->merge($local, $central, true);
 
-    // The open-ended window covers Nov 26, so only the local change remains.
+    // The open-ended window names Thursday and covers Thursday Nov 26, so only the local change remains.
     expect($merged)->toHaveCount(1)
         ->and($merged[0]['title'])->toBe('Renovation');
 });
@@ -296,7 +299,7 @@ it('covers a local rule\'s full range, not just its start date', function () {
 it('processes a temporary-change entry that follows a holiday entry', function () {
     $local = [
         closureHoliday('Holiday', [closureRule('2026-11-26', status: 'open')]),
-        closureTempChange('Change', '2026-11-27', '2026-11-27', [closureRule('2026-11-27')]),
+        closureTempChange('Change', '2026-11-27', '2026-11-27', [closureRule('2026-11-27', days: ['friday'])]),
     ];
     $central = [closureHoliday('Long weekend', [closureRule('2026-11-26', '2026-11-27')])];
 
@@ -369,4 +372,104 @@ it('caps a single central range at the RANGE_DAY_CAP walk limit', function () {
 
     expect($rule['date'])->toBe($from)
         ->and($rule['through'])->toBe(Carbon::parse($from)->addDays(1499)->format('Y-m-d'));
+});
+
+// #1159: a temporary change covers only the weekdays its rules name, inside its window.
+it('keeps a Thursday central closure under an ongoing Saturday-only temporary change', function () {
+    // "Closed Saturdays" from Nov 1 with no end date...
+    $local = [closureTempChange('Closed Saturdays', '2026-11-01', null, [closureRule('2026-11-01', days: ['saturday'])])];
+    // ...does not address Thursday, Nov 26.
+    $central = [closureHoliday('Thanksgiving', [closureRule('2026-11-26')])];
+
+    /** @var array<int, array{type: string, title: string, rules: array<int, array<string, mixed>>}> $merged */
+    $merged = closures()->merge($local, $central, true);
+
+    expect($merged)->toHaveCount(2)
+        ->and($merged[1]['title'])->toBe('Thanksgiving')
+        ->and($merged[1]['rules'][0])->toMatchArray(['date' => '2026-11-26', 'through' => null]);
+});
+
+it('keeps only the uncovered weekdays of a central range under a temporary change', function () {
+    // Saturday-only change across the whole range; the Wed 25 to Sat 28 closure keeps Wed to Fri.
+    $local = [closureTempChange('Closed Saturdays', '2026-11-01', '2026-12-31', [closureRule('2026-11-01', days: ['saturday'])])];
+    $central = [closureHoliday('Long weekend', [closureRule('2026-11-25', '2026-11-28')])];
+
+    /** @var array<int, array{type: string, title: string, rules: array<int, array<string, mixed>>}> $merged */
+    $merged = closures()->merge($local, $central, true);
+
+    expect($merged)->toHaveCount(2)
+        ->and($merged[1]['rules'])->toHaveCount(1)
+        ->and($merged[1]['rules'][0])->toMatchArray(['date' => '2026-11-25', 'through' => '2026-11-27']);
+});
+
+it('reads the weekdays from every in-person rule and skips telemedicine rules', function () {
+    // The telemedicine rule names Thursday but addresses no premises; the in-person rules name Wed and Fri.
+    $local = [closureTempChange('Mixed', '2026-11-01', null, [
+        closureRule('2026-11-01', mode: 'telemedicine', days: ['thursday']),
+        closureRule('2026-11-01', days: ['wednesday']),
+        closureRule('2026-11-01', days: ['friday']),
+    ])];
+    $central = [closureHoliday('Long weekend', [closureRule('2026-11-25', '2026-11-27')])];
+
+    /** @var array<int, array{type: string, title: string, rules: array<int, array<string, mixed>>}> $merged */
+    $merged = closures()->merge($local, $central, true);
+
+    // Only Thursday Nov 26 survives.
+    expect($merged)->toHaveCount(2)
+        ->and($merged[1]['rules'])->toHaveCount(1)
+        ->and($merged[1]['rules'][0])->toMatchArray(['date' => '2026-11-26', 'through' => null]);
+});
+
+it('lets a temporary change naming no weekday cover nothing', function () {
+    $local = [closureTempChange('No days', '2026-11-01', null, [closureRule('2026-11-01')])];
+    $central = [closureHoliday('Thanksgiving', [closureRule('2026-11-26')])];
+
+    expect(closures()->merge($local, $central, true))->toHaveCount(2);
+});
+
+it('leaves a central closure outside a temporary change window unaffected', function () {
+    // Thursday-only change for November; a Thursday closure on Dec 3 is outside the window.
+    $local = [closureTempChange('November Thursdays', '2026-11-01', '2026-11-30', [closureRule('2026-11-01', days: ['thursday'])])];
+    $central = [closureHoliday('December closure', [closureRule('2026-12-03')])];
+
+    /** @var array<int, array{type: string, title: string, rules: array<int, array<string, mixed>>}> $merged */
+    $merged = closures()->merge($local, $central, true);
+
+    expect($merged)->toHaveCount(2)
+        ->and($merged[1]['rules'][0])->toMatchArray(['date' => '2026-12-03', 'through' => null]);
+});
+
+it('reads augmented weekday options, ignoring an unknown key or a non-string', function () {
+    // Augmented checkboxes arrive as a Value of option rows or labeled values.
+    $days = new Value([['key' => 'thursday', 'value' => 'Thursday'], new LabeledValue('friday', 'Friday'), ['value' => 'someday'], 7]);
+    $rule = closureRule('2026-11-01');
+    $rule['days'] = $days;
+    $local = [closureTempChange('Augmented', '2026-11-01', null, [$rule])];
+    $central = [closureHoliday('Long weekend', [closureRule('2026-11-25', '2026-11-28')])];
+
+    /** @var array<int, array{type: string, title: string, rules: array<int, array<string, mixed>>}> $merged */
+    $merged = closures()->merge($local, $central, true);
+
+    // Thursday and Friday are covered; Wednesday 25 and Saturday 28 survive.
+    expect($merged[1]['rules'])->toHaveCount(2)
+        ->and($merged[1]['rules'][0])->toMatchArray(['date' => '2026-11-25', 'through' => null])
+        ->and($merged[1]['rules'][1])->toMatchArray(['date' => '2026-11-28', 'through' => null]);
+});
+
+it('treats a non-list days value as naming no weekday', function () {
+    $rule = closureRule('2026-11-01');
+    $rule['days'] = 'thursday';
+    $local = [closureTempChange('Scalar', '2026-11-01', null, [$rule])];
+    $central = [closureHoliday('Thanksgiving', [closureRule('2026-11-26')])];
+
+    expect(closures()->merge($local, $central, true))->toHaveCount(2);
+});
+
+it('shows a Thursday central closure in effectiveSpecialHours under a Saturday-only change', function () {
+    seedCentralClosures([closureHoliday('Thanksgiving', [closureRule('2026-11-26')])]);
+    $local = [closureTempChange('Closed Saturdays', '2026-11-01', null, [closureRule('2026-11-01', days: ['saturday'])])];
+
+    $titles = array_column(closures()->effectiveSpecialHours($local, null), 'title');
+
+    expect($titles)->toBe(['Closed Saturdays', 'Thanksgiving']);
 });
