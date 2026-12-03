@@ -8,6 +8,7 @@ use App\Http\Controllers\Feed\PostsFeedController;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Collection as SupportCollection;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Site;
 use Statamic\Http\Controllers\FrontendController;
@@ -63,6 +64,13 @@ final class ServePostsFeedOnlyWherePostsAreEnabled
     {
         $collection = Collection::findByHandle(self::COLLECTION);
 
-        return $collection !== null && $collection->sites()->contains($site->handle());
+        if ($collection === null) {
+            return false;
+        }
+
+        // `sites()` is untyped in the stubs; it returns the collection's site handles
+        $sites = $collection->sites();
+
+        return $sites instanceof SupportCollection && $sites->contains($site->handle());
     }
 }
