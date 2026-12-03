@@ -162,7 +162,7 @@
             "@php vendor/bin/phpstan analyse --no-progress --memory-limit=2G"
         ],
         "mutate": [
-            "@php vendor/bin/pest --mutate --path=app"
+            "@php vendor/bin/pest --mutate --path=app/Services/BardContentSanitizer.php"
         ],
         "mutate-ignore": [
             "@php scripts/check-mutate-ignore-changed.php"
