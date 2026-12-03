@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
+use UAMSWeb\Aether\People\ServiceProvider;
 
 uses(TestCase::class);
 
@@ -26,7 +27,7 @@ uses(TestCase::class);
  */
 function orgBlueprintField(string $handle): ?array
 {
-    $path = resource_path('blueprints/collections/organizations/organization.yaml');
+    $path = ServiceProvider::collectionBlueprintPath('organizations').'/organization.yaml';
     /** @var array{tabs?: array<int, array{sections?: array<int, array{fields?: array<int, array<string, mixed>>}>}>} $parsed */
     $parsed = Yaml::parseFile($path);
 
