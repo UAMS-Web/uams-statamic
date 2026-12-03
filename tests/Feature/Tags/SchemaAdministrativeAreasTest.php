@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\SchemaTemplates\SchemaObjectFragmentBuilder;
 use App\Tags\SchemaAdministrativeAreas;
 use Statamic\Facades\Antlers;
 use Statamic\Fields\LabeledValue;
@@ -17,10 +18,9 @@ uses(TestCase::class);
  * Term-object resolution is covered end-to-end against the real `regions`
  * taxonomy in SchemaJsonLdLocationTest.
  *
- * Mutation: 100% on App\Tags\SchemaAdministrativeAreas (83 mutants, --covered-only), with
- * five equivalents annotated in the class. One line is not covered: the return for an
- * unusable AdministrativeArea type, since normalizedType('AdministrativeArea') always
- * returns a URI.
+ * Mutation: the #1501 record measured 84 mutants without --covered-only and 3 survivors,
+ * all in the memoized type lookup and its null guard. #785 replaced both with the
+ * AREA_TYPE constant, which the last test pins to normalizedType('AdministrativeArea').
  *
  * @command  php artisan test --compact tests/Feature/Tags/SchemaAdministrativeAreasTest.php
  */
@@ -232,4 +232,10 @@ it('still reads an array without a name key as a list of names (#2988)', functio
 it('reads a single LabeledValue as one area named by its label (#2988)', function (): void {
     expect(areasFromParams(['areas' => new LabeledValue('central-arkansas', 'Central Arkansas')]))
         ->toBe('[{"@type":"https://schema.org/AdministrativeArea","name":"Central Arkansas"}]');
+});
+
+it('emits the same @type URI the fragment builder normalizes AdministrativeArea to (#785)', function (): void {
+    // AREA_TYPE replaced a memoized normalizedType() call; this keeps the two in step.
+    expect((new ReflectionClassConstant(SchemaAdministrativeAreas::class, 'AREA_TYPE'))->getValue())
+        ->toBe(SchemaObjectFragmentBuilder::normalizedType('AdministrativeArea'));
 });

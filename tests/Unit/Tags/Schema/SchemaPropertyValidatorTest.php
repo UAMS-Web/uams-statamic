@@ -11,10 +11,11 @@ use App\Tags\Schema\SchemaPropertyValidator;
  * none; empty for unknown types), drop superseded properties, and report a node's
  * invalid property keys.
  *
- * Mutation: 100% on App\Tags\Schema\SchemaPropertyValidator (--covered-only), with five
- * equivalents annotated in the class. One guard is not covered:
- * `$info === null` in the superseded filter, because every SchemaProperty case carries
- * info, so no real property reaches it.
+ * Mutation: the #1501 record measured 40 mutants without --covered-only and 3 survivors.
+ * #785 removed the unreachable 3DModel name map, moved the leading-backslash test onto a
+ * class nothing else loads so its mutant fails an assertion rather than a redeclare, and
+ * annotated `$info === null` in the superseded filter, which no real property reaches
+ * because every SchemaProperty case carries info.
  *
  * @command  php artisan test --compact tests/Unit/Tags/Schema/SchemaPropertyValidatorTest.php
  */
@@ -91,7 +92,13 @@ it('falls back to the Spatie class when the enum has no properties for the type'
 });
 
 it('strips a leading backslash before looking the Spatie class up', function () {
-    expect(SchemaPropertyValidator::validPropertiesForType('\\ProductReturnPolicy'))->toContain('productReturnDays');
+    // DeliveryTimeSettings is a Spatie class the enum lacks and no other test loads.
+    // Without the strip, the lookup name carries a doubled separator, which Composer
+    // resolves to the same file: that include declares the real class, and the
+    // misspelled name still does not exist, so the result is empty. Were the class
+    // already loaded, the second include would instead be a fatal redeclare, which
+    // the mutation plugin cannot score (the #1501 record).
+    expect(SchemaPropertyValidator::validPropertiesForType('\\DeliveryTimeSettings'))->toContain('deliveryTime');
 });
 
 it('returns an empty list for a Spatie class that has no setters of its own', function () {

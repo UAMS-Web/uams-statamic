@@ -44,9 +44,11 @@ class SchemaAdministrativeAreas extends Tags
     protected static $handle = 'schema_administrative_areas';
 
     /**
-     * Memoized `SchemaObjectFragmentBuilder::normalizedType()` for `AdministrativeArea`.
+     * The `@type` URI of each node: what `SchemaObjectFragmentBuilder::normalizedType()`
+     * returns for `AdministrativeArea`. A constant, because that call only returns null for a
+     * blank type, so the memo and the null guard it replaced could never change the output (#785).
      */
-    private static ?string $normalizedAreaType = null;
+    private const string AREA_TYPE = 'https://schema.org/AdministrativeArea';
 
     /**
      * Build the JSON array of AdministrativeArea nodes.
@@ -71,15 +73,6 @@ class SchemaAdministrativeAreas extends Tags
         // list builds no nodes, which returns the same '' below.
         // @pest-mutate-ignore: RemoveEarlyReturn
         if ($elements === []) {
-            // Return an empty string
-            return '';
-        }
-
-        // Resolve the AdministrativeArea type URI (cached)
-        $areaType = $this->cachedNormalizedAreaType();
-
-        // Emit nothing when the type is unusable
-        if ($areaType === null) {
             // Return an empty string
             return '';
         }
@@ -110,7 +103,7 @@ class SchemaAdministrativeAreas extends Tags
 
             // Append the AdministrativeArea node
             $nodes[] = [
-                '@type' => $areaType,
+                '@type' => self::AREA_TYPE,
                 'name' => $name,
             ];
         }
@@ -251,21 +244,5 @@ class SchemaAdministrativeAreas extends Tags
 
         // Return the cleaned name when non-empty
         return $clean === '' ? null : $clean;
-    }
-
-    /**
-     * Resolved HTTPS schema.org `@type` URI for `AdministrativeArea` (memoized).
-     *
-     * @return string|null Same as `SchemaObjectFragmentBuilder::normalizedType()`
-     */
-    private function cachedNormalizedAreaType(): ?string
-    {
-        // Resolve and memoize the normalized type on first use
-        self::$normalizedAreaType ??= SchemaObjectFragmentBuilder::normalizedType(
-            'AdministrativeArea'
-        );
-
-        // Return the cached normalized type URI
-        return self::$normalizedAreaType;
     }
 }
