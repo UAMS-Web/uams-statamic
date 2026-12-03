@@ -519,7 +519,8 @@ it('separates the failure banner from the summary with a blank line (#960)', fun
     // One unparseable file, so the failure banner prints
     File::put("{$pruneAssetsDir}/bad.yml", "container: [logos\n");
 
-    // Artisan::output() keeps the raw text, blank lines included
+    // Artisan::output() keeps the raw text, blank lines included; it ends lines
+    // with PHP_EOL, so normalize to \n before matching (\r\n on Windows)
     expect(Artisan::call('assets:prune-logo-metadata'))->toBe(1)
-        ->and(Artisan::output())->toContain("from 0 logo asset file(s).\n\n1 file(s) could not be processed:");
+        ->and(str_replace("\r\n", "\n", Artisan::output()))->toContain("from 0 logo asset file(s).\n\n1 file(s) could not be processed:");
 });

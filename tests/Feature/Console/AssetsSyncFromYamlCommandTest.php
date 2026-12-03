@@ -583,7 +583,8 @@ it('separates the partial-sync banner from the summary with a blank line (#960)'
     assetsSyncWriteAssetYaml($assetsSyncAssetsDir, 1, 'main', '', 'one.jpg');
     File::put("{$assetsSyncAssetsDir}/bad.yml", "container: main\n");
 
-    // Artisan::output() keeps the raw text, blank lines included
+    // Artisan::output() keeps the raw text, blank lines included; it ends lines
+    // with PHP_EOL, so normalize to \n before matching (\r\n on Windows)
     expect(Artisan::call('assets:sync-from-yaml'))->toBe(1)
-        ->and(Artisan::output())->toContain("Synced 1 asset(s) from YAML.\n\nPartial sync: 1 file(s) skipped.");
+        ->and(str_replace("\r\n", "\n", Artisan::output()))->toContain("Synced 1 asset(s) from YAML.\n\nPartial sync: 1 file(s) skipped.");
 });
