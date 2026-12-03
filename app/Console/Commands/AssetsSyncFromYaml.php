@@ -141,7 +141,10 @@ class AssetsSyncFromYaml extends Command
                             continue;
                         }
 
-                        // Use filename as asset metadata primary key
+                        // Use filename as asset metadata primary key. Equivalent without the
+                        // cast: the id column has INTEGER affinity, so SQLite stores a
+                        // digit-only string, zero-padded or not, as its integer.
+                        // @pest-mutate-ignore: RemoveIntegerCast
                         $id = (int) $basename;
 
                         // Wrap parse and insert so one bad file does not stop the loop.
