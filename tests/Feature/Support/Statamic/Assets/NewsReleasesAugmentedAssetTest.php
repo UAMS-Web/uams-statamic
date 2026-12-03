@@ -2,10 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Support\Statamic\Assets\AugmentedAssetHook;
 use App\Support\Statamic\Assets\Concerns\ComputesNewsReleaseUsage;
-use App\Support\Statamic\Assets\Contracts\ProvidesComputedCreditText;
-use App\Support\Statamic\Assets\GenericAugmentedAssetWithCredit;
 use App\Support\Statamic\Assets\NewsReleases\AugmentedAsset;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Contracts\Assets\Asset as AssetContract;
@@ -14,6 +11,9 @@ use Statamic\Contracts\Data\Augmented as AugmentedContract;
 use Statamic\Entries\Entry as ConcreteEntry;
 use Statamic\Facades\Entry;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Assets\AugmentedAssetHook;
+use UAMSWeb\Aether\Shared\Assets\Contracts\ProvidesComputedCreditText;
+use UAMSWeb\Aether\Shared\Assets\GenericAugmentedAssetWithCredit;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
