@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Feed;
 
 use App\Http\Middleware\ProtectEntry;
+use App\Http\Middleware\ServePostsFeedOnlyWherePostsAreEnabled;
 use App\Listeners\SyncEntryPublishedStatus;
 use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
 use Carbon\CarbonInterface;
@@ -37,8 +38,9 @@ use XMLWriter;
  * The document is built with XMLWriter (matching the app's SEO routes), so every
  * value is XML-escaped and the excerpt is CDATA-wrapped.
  *
- * Route registration (per site, `posts`-enabled sites only) lives in
- * `routes/web.php`.
+ * The route is registered under every site's prefix in `routes/web.php`;
+ * {@see ServePostsFeedOnlyWherePostsAreEnabled} hands a site without the `posts`
+ * collection to the normal front end before this controller runs (#1705).
  */
 final class PostsFeedController
 {

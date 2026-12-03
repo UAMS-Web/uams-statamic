@@ -11,6 +11,7 @@ use App\Http\Controllers\KnowledgeBase\ArticleViewController;
 use App\Http\Controllers\Seo\RobotsController;
 use App\Http\Controllers\Seo\SitemapIndexController;
 use App\Http\Middleware\RedirectGuestToLogin;
+use App\Http\Middleware\ServePostsFeedOnlyWherePostsAreEnabled;
 use App\Providers\AppServiceProvider;
 use App\Services\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 use App\Services\NewsRelease\NewsReleasePdfGenerator;
@@ -44,24 +45,23 @@ use Statamic\Http\Middleware\CP\BootPermissions as CpBootPermissions;
 Route::get('/robots.txt', RobotsController::class);
 Route::get('/sitemaps.xml', SitemapIndexController::class);
 
-// Per-site outbound RSS 2.0 feed at {site}/feed.xml (UAMS-Web/uams-statamic-archive#1042) — the WordPress
-// /feed/ analog. Registered only for sites where the `posts` collection is
-// enabled (driven off the collection's own sites list, mirroring WordPress's
-// per-site feeds); PostsFeedController scopes each feed to the request's site.
-// Fixed paths are matched before Statamic's catch-all, so /feed.xml always wins.
-$postsCollection = Collection::findByHandle('posts');
-
-if ($postsCollection !== null) {
-    $postsSiteHandles = $postsCollection->sites()->all();
-
-    Site::all()
-        ->filter(fn ($site) => in_array($site->handle(), $postsSiteHandles, true))
-        ->map(fn ($site) => URL::makeRelative($site->url()))
-        ->unique()
-        ->each(fn ($prefix) => Route::prefix($prefix)->group(function () {
-            Route::get('feed.xml', PostsFeedController::class);
-        }));
-}
+// Per-site outbound RSS 2.0 feed at {site}/feed.xml (UAMS-Web/uams-statamic-archive#1042), the WordPress
+// /feed/ analog. Registered under every site's prefix; PostsFeedController scopes
+// each feed to the request's site, and ServePostsFeedOnlyWherePostsAreEnabled hands
+// a site without the `posts` collection to the normal front end, which 404s it as
+// before. Which sites have `posts` is decided per request rather than here,
+// because reading a collection while routes load runs on every boot, console
+// commands included, and a stale cached collection class would then stop every
+// `artisan` command, the cache clears among them (#1705). Site::all() reads the
+// sites config, not the Stache. Fixed paths are matched before Statamic's
+// catch-all, so /feed.xml always wins.
+Site::all()
+    ->map(fn ($site) => URL::makeRelative($site->url()))
+    ->unique()
+    ->each(fn ($prefix) => Route::prefix($prefix)->group(function () {
+        Route::get('feed.xml', PostsFeedController::class)
+            ->middleware(ServePostsFeedOnlyWherePostsAreEnabled::class);
+    }));
 
 // Classifieds posting (UAMS-Web/uams-statamic-archive#2519): a signed-in user's own listings on Inside UAMS, and the
 // forms to post, edit and remove one. Registered under the classifieds site's URL
