@@ -104,6 +104,9 @@ yarn-error.log
 # uams-web/aether-posts published assets (#1617)
 /public/vendor/aether-posts
 
+# uams-web/aether-classifieds published assets (#1618)
+/public/vendor/aether-classifieds
+
 # uams-web/aether-blueprint-labels published assets (#1697)
 /public/vendor/aether-blueprint-labels
 

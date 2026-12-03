@@ -3,14 +3,12 @@
 declare(strict_types=1);
 
 use App\Events\TriggerActivated;
-use App\Http\Controllers\Classifieds\ClassifiedListingController;
 use App\Http\Controllers\ClinicalExpertiseSectionController;
 use App\Http\Controllers\Feed\PostsFeedController;
 use App\Http\Controllers\KnowledgeBase\ArticleReactionController;
 use App\Http\Controllers\KnowledgeBase\ArticleViewController;
 use App\Http\Controllers\Seo\RobotsController;
 use App\Http\Controllers\Seo\SitemapIndexController;
-use App\Http\Middleware\RedirectGuestToLogin;
 use App\Http\Middleware\ServePostsFeedOnlyWherePostsAreEnabled;
 use App\Providers\AppServiceProvider;
 use App\Services\ClinicalExpertise\ClinicalExpertiseSectionResolver;
@@ -62,28 +60,6 @@ Site::all()
         Route::get('feed.xml', PostsFeedController::class)
             ->middleware(ServePostsFeedOnlyWherePostsAreEnabled::class);
     }));
-
-// Classifieds posting (UAMS-Web/uams-statamic-archive#2519): a signed-in user's own listings on Inside UAMS, and the
-// forms to post, edit and remove one. Registered under the classifieds site's URL
-// prefix and before Statamic's catch-all, so `statamic.web` resolves the site from the
-// URL and the pages carry its layout. `RedirectGuestToLogin` sends a visitor who is not
-// signed in to the login page. Posting and editing have separate per-account
-// limits, `classifieds-post` and `classifieds-edit` in AppServiceProvider.
-$classifiedsSite = Site::get('inside_classifieds');
-
-if ($classifiedsSite !== null) {
-    Route::prefix(URL::makeRelative($classifiedsSite->url()).'/my-listings')
-        ->middleware(['statamic.web', RedirectGuestToLogin::class])
-        ->name('classifieds.listings.')
-        ->group(function () {
-            Route::get('/', [ClassifiedListingController::class, 'index'])->name('index');
-            Route::get('new', [ClassifiedListingController::class, 'create'])->name('create');
-            Route::post('/', [ClassifiedListingController::class, 'store'])->name('store')->middleware('throttle:classifieds-post');
-            Route::get('{listing}/edit', [ClassifiedListingController::class, 'edit'])->name('edit');
-            Route::put('{listing}', [ClassifiedListingController::class, 'update'])->name('update')->middleware('throttle:classifieds-edit');
-            Route::delete('{listing}', [ClassifiedListingController::class, 'destroy'])->name('destroy')->middleware('throttle:classifieds-edit');
-        });
-}
 
 // Route for Statamic entries with password protection
 // (equivalent to Route::statamic(), which is a runtime macro on the router)

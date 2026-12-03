@@ -2,18 +2,16 @@
 
 declare(strict_types=1);
 
-use App\Http\Requests\Classifieds\ClassifiedListingRequest;
-use App\Support\Classifieds\ClassifiedCategories;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\In;
 use Statamic\Assets\AssetContainer;
 use Statamic\Facades\AssetContainer as AssetContainers;
 use Tests\TestCase;
+use UAMSWeb\Aether\Classifieds\Http\Requests\ClassifiedListingRequest;
+use UAMSWeb\Aether\Classifieds\Support\ClassifiedCategories;
 
 uses(TestCase::class);
-
-covers(ClassifiedListingRequest::class);
 
 /**
  * The rules and messages of the classified listing request, read directly rather than
