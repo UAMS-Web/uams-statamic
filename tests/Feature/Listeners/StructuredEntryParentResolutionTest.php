@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Listeners\ValidateClinicalExpertiseEntry;
 use App\Listeners\ValidateClinicalLocationsEntry;
-use App\Listeners\ValidateKnowledgeBaseEntry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -16,6 +15,7 @@ use Statamic\Structures\Page;
 use Statamic\Structures\Structure;
 use Statamic\Structures\Tree;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseEntry;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -29,7 +29,7 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * this file covers the rest once, against all three: where a new entry's parent id comes from,
  * and the three lookups that can miss on an existing entry.
  *
- * @covers \App\Listeners\ValidateKnowledgeBaseEntry
+ * @covers \UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseEntry
  * @covers \App\Listeners\ValidateClinicalExpertiseEntry
  * @covers \App\Listeners\ValidateClinicalLocationsEntry
  *

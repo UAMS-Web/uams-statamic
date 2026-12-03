@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\KnowledgeBase\ArticleReactionController;
-use App\Models\ArticleEngagementCount;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Testing\TestResponse;
@@ -16,10 +14,9 @@ use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\CollectionTree;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherKnowledgeBase\Models\ArticleEngagementCount;
 
 uses(StacheIsolatedTestCase::class, RefreshDatabase::class);
-
-covers(ArticleReactionController::class);
 
 /**
  * The reaction endpoint (UAMS-Web/uams-statamic-archive#286): records a like / dislike relative to the visitor's

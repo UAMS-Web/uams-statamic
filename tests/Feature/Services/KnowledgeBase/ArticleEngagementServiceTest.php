@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Models\ArticleEngagementCount;
-use App\Services\KnowledgeBase\ArticleEngagementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Models\ArticleEngagementCount;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementService;
 
 uses(TestCase::class, RefreshDatabase::class);
 
@@ -13,7 +13,7 @@ uses(TestCase::class, RefreshDatabase::class);
  * The sideband engagement store (UAMS-Web/uams-statamic-archive#286, UAMS-Web/uams-statamic-archive#287): atomic view / reaction counters keyed
  * by article entry id, with session-relative reaction transitions resolved here.
  *
- * @covers \App\Services\KnowledgeBase\ArticleEngagementService
+ * @covers \UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementService
  *
  * @command php artisan test --compact tests/Feature/Services/KnowledgeBase/ArticleEngagementServiceTest.php
  */

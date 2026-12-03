@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Entries\KnowledgeBaseEntry;
 use Illuminate\Support\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blink;
@@ -14,6 +13,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\Tree;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 
 /**
  * Localizing a `knowledge_base` root localizes its subtree into the target site in

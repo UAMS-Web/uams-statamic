@@ -61,7 +61,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // served from the static cache, so no fresh per-session token is available
         // to embed; the endpoints change only a public engagement counter, and are
         // guarded instead by per-session repeat prevention, bot filtering, and the
-        // `kb-engagement` rate limiter (see routes/web.php).
+        // `kb-engagement` rate limiter. The routes and the limiter are registered by
+        // uams-web/aether-knowledge-base (#1619); the exemption stays here as well.
         $middleware->validateCsrfTokens(except: [
             '!/kb/articles/*',
         ]);

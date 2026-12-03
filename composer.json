@@ -68,6 +68,7 @@
         "uams-web/aether-form-settings": ">=0.1 <1.0",
         "uams-web/aether-geography": ">=0.1 <1.0",
         "uams-web/aether-incomplete-entries": ">=0.1 <1.0",
+        "uams-web/aether-knowledge-base": ">=0.1 <1.0",
         "uams-web/aether-listings-management": ">=0.1 <1.0",
         "uams-web/aether-multisite-forms": ">=0.1 <1.0",
         "uams-web/aether-page-builder": ">=0.1 <1.0",

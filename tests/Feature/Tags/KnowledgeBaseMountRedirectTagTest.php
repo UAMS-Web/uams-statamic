@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Services\KnowledgeBase\KnowledgeBaseMountRedirector;
-use App\Tags\KnowledgeBaseMountRedirect;
 use Illuminate\Http\Request;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountRedirector;
+use UAMSWebAetherKnowledgeBase\Tags\KnowledgeBaseMountRedirect;
 
 /**
  * Pin the pair tag's redirect rows and its use of the current request.
@@ -15,8 +15,6 @@ use Tests\TestCase;
  * @command  php artisan test --compact tests/Feature/Tags/KnowledgeBaseMountRedirectTagTest.php
  */
 uses(TestCase::class);
-
-covers(KnowledgeBaseMountRedirect::class);
 
 it('yields the mounted target as one pair-tag row for the current request', function (): void {
     // Distinguish the active request from any fabricated or stale request.

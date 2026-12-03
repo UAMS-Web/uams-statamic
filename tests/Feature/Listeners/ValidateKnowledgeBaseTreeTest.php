@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Listeners\ValidateKnowledgeBaseTree;
 use Illuminate\Support\Facades\Log;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\LegacyMockInterface;
@@ -11,11 +10,12 @@ use Statamic\Events\CollectionTreeSaving;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseTree;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
 /**
- * @covers \App\Listeners\ValidateKnowledgeBaseTree
+ * @covers \UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseTree
  *
  * Mutation: 66 of 67 on App\Listeners\ValidateKnowledgeBaseTree, measured on macOS on 2026-10-08, serial, --covered-only, with every test file that names the class.
  * Five equivalent mutants are annotated in the class with the reason each cannot be killed; the

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Listeners\ValidateKnowledgeBaseEntry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -17,6 +16,7 @@ use Statamic\Structures\Page;
 use Statamic\Structures\Structure;
 use Statamic\Structures\Tree;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseEntry;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -40,7 +40,7 @@ function validateKbEntryGetParent(ValidateKnowledgeBaseEntry $listener, Entry $e
  * the Control Panel's `_parent` request field when creating a child; and degrade
  * to null (with a warning) when the structure is missing.
  *
- * @covers \App\Listeners\ValidateKnowledgeBaseEntry
+ * @covers \UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseEntry
  *
  * Mutation: 100% on App\Listeners\ValidateKnowledgeBaseEntry (69 mutants), measured on macOS on 2026-10-08, serial, --covered-only, with every test file that names the class,
  * StructuredEntryParentResolutionTest included.

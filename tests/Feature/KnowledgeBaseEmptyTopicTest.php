@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
@@ -15,6 +14,7 @@ use Statamic\Tags\Redirect;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Tests\Concerns\RequiresContentSubmodule;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 uses(TestCase::class, RequiresContentSubmodule::class);
 
@@ -23,8 +23,8 @@ uses(TestCase::class, RequiresContentSubmodule::class);
  * article) are suppressed — redirected to the site root, and (via the
  * published-aware has_descendant_articles computed) hidden from listings.
  *
- * The redirect guard lives at the top of resources/views/knowledge_bases/
- * topic.antlers.html as `{{ unless has_descendant_articles }}{{ %redirect ... }}`.
+ * The redirect guard lives at the top of the `knowledge_bases/topic` view, served by
+ * `uams-web/aether-knowledge-base`, as `{{ unless has_descendant_articles }}{{ %redirect ... }}`.
  * The runtime firing of `%redirect` requires the view pipeline (params are not
  * populated under a bare Antlers::parse), so the guard is verified in two parts:
  * the redirect tag behavior with the guard's exact params, and the template's
@@ -59,7 +59,7 @@ it('redirects to the current site root with a 302 using the guard target', funct
 
 it('gates the empty-topic redirect on has_descendant_articles, targeting the per-site root', function (): void {
     // The topic template that renders individual topic entries.
-    $template = File::get(resource_path('views/knowledge_bases/topic.antlers.html'));
+    $template = File::get(servedResourcePath('views/knowledge_bases/topic.antlers.html'));
 
     // The redirect only fires for an empty topic (no published descendant article).
     expect($template)->toMatch('/\{\{\s*unless\s+has_descendant_articles\s*\}\}/');
