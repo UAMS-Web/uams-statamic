@@ -47,7 +47,6 @@ class ComputedPropertiesProvider extends ServiceProvider
         // Register logos and credit-text asset augmented pipeline hooks
         $this->app->make(AugmentedAssetComputedPipelinesRegistrar::class)->register();
 
-
         // Register clinical_expertise AoE subsite chrome computeds (primary nav)
         $this->app->make(ClinicalExpertiseCollectionComputedsRegistrar::class)->register();
 
