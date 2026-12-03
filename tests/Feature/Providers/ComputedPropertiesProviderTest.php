@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 use App\Services\ComputedFields\Registration\IptcDigitalSourceCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PostsReadingMetricsCollectionComputedsRegistrar;
-use App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 use App\Services\Posts\PostsReadingMetricsService;
 use Mockery\MockInterface;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use Tests\TestCase;
 use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ProviderPeoplePersonNameComputedValues;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 uses(TestCase::class);
 

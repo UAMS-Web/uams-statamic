@@ -2,16 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Services\KnowledgeBase\KnowledgeBaseSubtreeArticleIds;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Structures\Page;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseSubtreeArticleIds;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
-
-covers(KnowledgeBaseSubtreeArticleIds::class);
 
 /**
  * Pad Pest's mutant-child timeout once per process under ``--mutate``.

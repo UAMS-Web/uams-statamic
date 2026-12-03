@@ -2,16 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Scopes\KnowledgeBaseArticleChildren;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Query\Builder;
+use UAMSWebAetherKnowledgeBase\Scopes\KnowledgeBaseArticleChildren;
 
 uses(MockeryPHPUnitIntegration::class);
 
-covers(KnowledgeBaseArticleChildren::class);
-
 /**
- * @covers \App\Scopes\KnowledgeBaseArticleChildren
+ * @covers \UAMSWebAetherKnowledgeBase\Scopes\KnowledgeBaseArticleChildren
  *
  * @command  php artisan test --compact tests/Unit/Scopes/KnowledgeBaseArticleChildrenScopeTest.php
  */

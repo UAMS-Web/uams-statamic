@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Services\ComputedFields\Registration\ArticleEngagementComputedsRegistrar;
 use App\Services\ComputedFields\Registration\AugmentedAssetComputedPipelinesRegistrar;
 use App\Services\ComputedFields\Registration\ClinicalExpertiseCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ClinicalExpertiseStructureComputedsRegistrar;
@@ -15,7 +14,6 @@ use App\Services\ComputedFields\Registration\ContentUsageComputedsRegistrar;
 use App\Services\ComputedFields\Registration\DocumentTitleComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ImpliedOntologyCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\IptcDigitalSourceCollectionComputedsRegistrar;
-use App\Services\ComputedFields\Registration\KnowledgeBaseCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\LocationsInheritedAddressComputedsRegistrar;
 use App\Services\ComputedFields\Registration\LocationsInheritedGalleryComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleOnlyCollectionComputedsRegistrar;
@@ -33,7 +31,6 @@ use Illuminate\Support\ServiceProvider;
  * pipelines by delegating to focused registrar classes in registration order.
  *
  * @see AugmentedAssetComputedPipelinesRegistrar
- * @see KnowledgeBaseCollectionComputedsRegistrar
  * @see PostsReadingMetricsCollectionComputedsRegistrar
  * @see RoleTitleMirroredComputedsRegistrar
  * @see QuantitativeValueDurationComputedsRegistrar
@@ -50,13 +47,6 @@ class ComputedPropertiesProvider extends ServiceProvider
         // Register logos and credit-text asset augmented pipeline hooks
         $this->app->make(AugmentedAssetComputedPipelinesRegistrar::class)->register();
 
-        // Register knowledge_bases structural and ancestor-inherited computeds
-        $this->app->make(KnowledgeBaseCollectionComputedsRegistrar::class)->register();
-
-        // Register the knowledge_bases article engagement computeds (UAMS-Web/uams-statamic-archive#286 ratings,
-        // UAMS-Web/uams-statamic-archive#287 views): view_count / like_count / dislike_count / like_count_net,
-        // surfaced from the sideband engagement store
-        $this->app->make(ArticleEngagementComputedsRegistrar::class)->register();
 
         // Register clinical_expertise AoE subsite chrome computeds (primary nav)
         $this->app->make(ClinicalExpertiseCollectionComputedsRegistrar::class)->register();
@@ -92,8 +82,8 @@ class ComputedPropertiesProvider extends ServiceProvider
         // Register the sitemap-inclusion computeds so non-public entries (private /
         // password-protected, non-routable people) are excluded from the public XML
         // sitemap (security). The knowledge_bases orphan gate is registered by
-        // KnowledgeBaseCollectionComputedsRegistrar, which sources the orphaned-
-        // ancestor signal from the universal OrphanedAncestorResolver (UAMS-Web/uams-statamic-archive#1455).
+        // KnowledgeBaseServiceProvider as a collection-extension rule, which sources the
+        // orphaned-ancestor signal from the universal OrphanedAncestorResolver (UAMS-Web/uams-statamic-archive#1455).
         $this->app->make(SitemapInclusionComputedsRegistrar::class)->register();
 
         // The facilities address, parking and reverse-reference computeds are registered by

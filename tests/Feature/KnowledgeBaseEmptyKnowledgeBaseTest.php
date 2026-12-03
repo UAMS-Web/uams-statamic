@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Statamic\Entries\Entry;
@@ -10,6 +9,7 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Concerns\RequiresContentSubmodule;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 uses(TestCase::class, RequiresContentSubmodule::class);
 
@@ -18,8 +18,8 @@ uses(TestCase::class, RequiresContentSubmodule::class);
  * root with no published descendant article) is suppressed from the front end —
  * its template redirects to the current site root.
  *
- * The redirect guard lives at the top of resources/views/knowledge_bases/
- * knowledge-base.antlers.html (the KB root's default template, per the blueprint's
+ * The redirect guard lives at the top of the `knowledge_bases/knowledge-base` view,
+ * served by `uams-web/aether-knowledge-base` (the KB root's default template, per the blueprint's
  * hidden `template` default `knowledge_bases/knowledge-base`) as
  * `{{ unless has_descendant_articles }}{{ %redirect ... }}`. The %redirect tag's
  * 302-to-site-root behavior is proven once in KnowledgeBaseEmptyTopicTest (the
@@ -35,7 +35,7 @@ uses(TestCase::class, RequiresContentSubmodule::class);
  */
 it('gates the empty knowledge_base redirect on has_descendant_articles, targeting the per-site root', function (): void {
     // The KB-root template that renders individual knowledge_base entries.
-    $template = File::get(resource_path('views/knowledge_bases/knowledge-base.antlers.html'));
+    $template = File::get(servedResourcePath('views/knowledge_bases/knowledge-base.antlers.html'));
 
     // The redirect only fires for an empty knowledge base (no published descendant article).
     expect($template)->toMatch('/\{\{\s*unless\s+has_descendant_articles\s*\}\}/');

@@ -78,18 +78,16 @@ class PruneLogoAssetMetadata extends Command
             return self::SUCCESS;
         }
 
-        // Find all .yml files in the assets metadata directory
-        $files = glob($dir.'/*.yml');
+        // Find all .yml files in the assets metadata directory; a glob error
+        // (false) reads as no files, which the guard below reports
+        $files = glob($dir.'/*.yml') ?: [];
 
         // ---
         // Exit early if no YAML files to sweep
         // ---
 
         // Check if no YAML files to sweep
-        if (
-            $files === false
-            || $files === []
-        ) {
+        if ($files === []) {
             // Inform the user that no YAML files were found
             $this->info(sprintf('No asset metadata files found in %s.', $dir));
 
@@ -98,7 +96,7 @@ class PruneLogoAssetMetadata extends Command
         }
 
         // Determine if user requested a dry run (no writes)
-        $dryRun = (bool) $this->option('dry-run');
+        $dryRun = $this->option('dry-run') === true;
 
         // Count of logo assets whose YAML was (or would be) rewritten
         $changed = 0;

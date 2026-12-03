@@ -5,8 +5,6 @@ declare(strict_types=1);
 use App\Events\TriggerActivated;
 use App\Http\Controllers\ClinicalExpertiseSectionController;
 use App\Http\Controllers\Feed\PostsFeedController;
-use App\Http\Controllers\KnowledgeBase\ArticleReactionController;
-use App\Http\Controllers\KnowledgeBase\ArticleViewController;
 use App\Http\Controllers\Seo\RobotsController;
 use App\Http\Controllers\Seo\SitemapIndexController;
 use App\Http\Middleware\ServePostsFeedOnlyWherePostsAreEnabled;
@@ -174,21 +172,6 @@ Route::post('/!/trigger/activate', function (Request $request) {
         'can:activate field triggers',
     ]
 );
-
-// Knowledge base article engagement endpoints (UAMS-Web/uams-statamic-archive#286 ratings, UAMS-Web/uams-statamic-archive#287 views). The
-// article page posts here from JavaScript so the counters survive page static-
-// caching (an in-render count cannot) and are attributable to a real request. Both
-// are CSRF-exempt (see bootstrap/app.php): the session they rely on is established
-// by the request itself, so a first hit from a cached page has no token to send —
-// abuse is instead bounded by the per-session repeat guard, bot filtering, and the
-// `kb-engagement` rate limiter. `{id}` is validated against a published article by
-// the controller, so a bad id 404s rather than touching any counter.
-Route::post('/!/kb/articles/{id}/view', ArticleViewController::class)
-    ->middleware('throttle:kb-engagement')
-    ->name('kb.articles.view');
-Route::post('/!/kb/articles/{id}/react', ArticleReactionController::class)
-    ->middleware('throttle:kb-engagement')
-    ->name('kb.articles.react');
 
 // Route::get('example', [FrontendController::class, 'route'])
 //     ->defaults('view', 'example-view')

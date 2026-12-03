@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\ArticleEngagementCount;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Testing\TestResponse;
@@ -12,6 +11,7 @@ use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherKnowledgeBase\Models\ArticleEngagementCount;
 
 uses(StacheIsolatedTestCase::class, RefreshDatabase::class);
 
@@ -19,7 +19,7 @@ uses(StacheIsolatedTestCase::class, RefreshDatabase::class);
  * The view beacon endpoint (UAMS-Web/uams-statamic-archive#287): counts one view per session for a published
  * article, filters bots, and returns the engagement snapshot.
  *
- * @covers \App\Http\Controllers\KnowledgeBase\ArticleViewController
+ * @covers \UAMSWebAetherKnowledgeBase\Http\Controllers\KnowledgeBase\ArticleViewController
  *
  * @command php artisan test --compact tests/Feature/Http/KnowledgeBase/ArticleViewControllerTest.php
  */

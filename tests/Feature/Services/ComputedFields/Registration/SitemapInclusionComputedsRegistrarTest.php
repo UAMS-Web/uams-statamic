@@ -16,7 +16,7 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  *
  * @command  php artisan test --compact tests/Feature/Services/ComputedFields/Registration/SitemapInclusionComputedsRegistrarTest.php
  */
-it('registers the sitemap-inclusion computed on every status-gated collection, people, and the route-gated post collections', function (): void {
+it('registers the sitemap-inclusion computed on every status-gated collection, people, knowledge_bases, and the route-gated post collections', function (): void {
     $captured = [];
     Collection::shouldReceive('computed')->andReturnUsing(
         function (string $collection, string $handle) use (&$captured): void {
@@ -33,6 +33,8 @@ it('registers the sitemap-inclusion computed on every status-gated collection, p
         'posts' => SitemapInclusionComputedsRegistrar::INCLUDE_HANDLE,
         'clinical_expertise' => SitemapInclusionComputedsRegistrar::INCLUDE_HANDLE,
         'people' => SitemapInclusionComputedsRegistrar::INCLUDE_HANDLE,
+        // Registered through the collection extensions by KnowledgeBaseServiceProvider (#1619)
+        'knowledge_bases' => SitemapInclusionComputedsRegistrar::INCLUDE_HANDLE,
         // Gated on the indexed URI (UAMS-Web/uams-statamic-archive#2542); the gating itself is asserted by
         // tests/Feature/Seo/SitemapStructureOrphansTest.php.
         'post_categories' => SitemapInclusionComputedsRegistrar::INCLUDE_HANDLE,

@@ -56,8 +56,6 @@ const CHARACTER_LIMIT_ENFORCED = [
  */
 const CHARACTER_LIMIT_HINT_ONLY = [
     'resources/blueprints/collections/clinical_locations/location.yaml' => 3,
-    'resources/blueprints/collections/knowledge_bases/knowledge_base.yaml' => 1,
-    'resources/blueprints/collections/knowledge_bases/topic.yaml' => 1,
     'resources/blueprints/collections/logo_list_items/logo_list_item.yaml' => 1,
     'resources/blueprints/globals/uams_fad_settings.yaml' => 75,
     'resources/fieldsets/uamsweb_common_fad.yaml' => 2,
@@ -66,6 +64,8 @@ const CHARACTER_LIMIT_HINT_ONLY = [
     'resources/fieldsets/uamsweb_header_hero.yaml' => 3,
     'resources/fieldsets/uamsweb_header_marketing_landing_page.yaml' => 2,
     'resources/fieldsets/uamsweb_post_curation.yaml' => 1,
+    'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints/knowledge_bases/knowledge_base.yaml' => 1,
+    'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints/knowledge_bases/topic.yaml' => 1,
     'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_action_bar.yaml' => 3,
     'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_button.yaml' => 1,
     'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_counter.yaml' => 2,
@@ -198,8 +198,8 @@ function characterLimitYamlFiles(): array
 
     $files = [];
 
-    // The site's own YAML, and the people (#696), page-builder (#1615), tables (#1616) and posts (#1617) add-ons', which the site serves
-    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints', 'vendor/uams-web/aether-posts/resources/collection-blueprints'] as $directory) {
+    // The site's own YAML, and the people (#696), page-builder (#1615), tables (#1616), posts (#1617) and knowledge base (#1619) add-ons', which the site serves
+    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints', 'vendor/uams-web/aether-posts/resources/collection-blueprints', 'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints'] as $directory) {
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($directory)));
 
         /** @var SplFileInfo $file */
@@ -399,7 +399,7 @@ function sharedLimitImportSites(): array
 
     foreach (fieldsetImportSites() as $site) {
         // Name the blueprint the way `Blueprint::find()` takes it: the site's by path, an
-        // add-on's under its `collections.<handle>` namespace (people #696, tables #1616, posts #1617)
+        // add-on's under its `collections.<handle>` namespace (people #696, tables #1616, posts #1617, knowledge base #1619)
         if (str_starts_with($site['file'], 'resources/blueprints/')) {
             $blueprint = str_replace('/', '.', substr($site['file'], strlen('resources/blueprints/'), -5));
         } elseif (preg_match('#^vendor/uams-web/aether-[a-z-]+/resources/collection-blueprints/([^/]+)/([^/]+)\.yaml$#', $site['file'], $match) === 1) {
@@ -619,7 +619,7 @@ it('accepts a short biography at exactly the limit', function (): void {
 });
 
 it('rejects a short title one character over the limit', function (): void {
-    $errors = validateAgainstBlueprintForCharacterLimit('collections.knowledge_bases.topic', [
+    $errors = validateAgainstBlueprintForCharacterLimit('collections.knowledge_bases::topic', [
         'title_short' => str_repeat('a', 44),
     ])->errors();
 
@@ -627,7 +627,7 @@ it('rejects a short title one character over the limit', function (): void {
 });
 
 it('accepts a short title at exactly the limit', function (): void {
-    $errors = validateAgainstBlueprintForCharacterLimit('collections.knowledge_bases.topic', [
+    $errors = validateAgainstBlueprintForCharacterLimit('collections.knowledge_bases::topic', [
         'title_short' => str_repeat('a', 43),
     ])->errors();
 

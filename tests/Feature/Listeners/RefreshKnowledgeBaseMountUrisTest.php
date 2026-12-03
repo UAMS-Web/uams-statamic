@@ -2,16 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Listeners\RefreshKnowledgeBaseMountUris;
-use App\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Events\CollectionTreeSaved;
 use Statamic\Events\EntryDeleted;
 use Statamic\Events\EntrySaved;
 use Tests\TestCase;
-
-covers(RefreshKnowledgeBaseMountUris::class);
+use UAMSWebAetherKnowledgeBase\Listeners\RefreshKnowledgeBaseMountUris;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 

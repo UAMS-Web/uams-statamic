@@ -175,7 +175,7 @@ it('emits the URL set 3.5.1 emitted for a collection #969 could not compare', fu
     $entry->locale($site);
 
     // A root-level knowledge-base entry must be a knowledge base, or the tree
-    // validator (App\Listeners\ValidateKnowledgeBaseTree) refuses the save.
+    // validator (UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseTree) refuses the save.
     if ($handle === 'knowledge_bases') {
         $entry->blueprint('knowledge_base');
     }

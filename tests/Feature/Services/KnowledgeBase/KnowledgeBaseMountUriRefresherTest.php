@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Entries\KnowledgeBaseEntry;
-use App\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Statamic\Entries\Collection as StatamicCollection;
@@ -15,11 +13,13 @@ use Statamic\Facades\Stache;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Structures\Page;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
 /**
- * @covers \App\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher
+ * @covers \UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher
  *
  * Every collaborator is mocked: the entry query, the structure pages, the `uri` index, the
  * per-request URI caches and the collection that rebuilds the index. The listener that calls

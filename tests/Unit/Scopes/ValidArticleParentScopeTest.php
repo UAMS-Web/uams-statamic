@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Scopes\ValidArticleParent;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Query\Builder;
+use UAMSWebAetherKnowledgeBase\Scopes\ValidArticleParent;
 
 uses(MockeryPHPUnitIntegration::class);
 
 /**
- * @covers \App\Scopes\ValidArticleParent
+ * @covers \UAMSWebAetherKnowledgeBase\Scopes\ValidArticleParent
  *
  * Mutation: 100% on App\Scopes\ValidArticleParent (1 mutants, --covered-only).
  *
