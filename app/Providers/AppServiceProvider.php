@@ -222,14 +222,5 @@ class AppServiceProvider extends ServiceProvider
             }
         );
 
-        // Rate limiter for the public knowledge base engagement endpoints (UAMS-Web/uams-statamic-archive#286
-        // ratings, UAMS-Web/uams-statamic-archive#287 views). Keyed per client IP, it bounds scripted abuse of
-        // the view / react beacons on top of the per-session repeat-vote guard —
-        // 60/min is well above any human's article-reading cadence.
-        RateLimiter::for(
-            'kb-engagement',
-            fn (Request $request) => Limit::perMinute(60)->by($request->ip() ?: 'unknown')
-        );
-
     }
 }

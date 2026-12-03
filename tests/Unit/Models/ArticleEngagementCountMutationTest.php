@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Models\ArticleEngagementCount;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Models\ArticleEngagementCount;
 
 uses(TestCase::class);
-
-covers(ArticleEngagementCount::class);
 
 /**
  * Pad Pest's mutant-child timeout once per process under ``--mutate``.
@@ -17,7 +15,7 @@ beforeEach(function (): void {
 });
 
 /**
- * Narrow mutate coverage for App\Models\ArticleEngagementCount casts / fillable.
+ * Narrow mutate coverage for UAMSWebAetherKnowledgeBase\Models\ArticleEngagementCount casts / fillable.
  *
  * Avoids RefreshDatabase so mutant children stay under Pest's timeout.
  *

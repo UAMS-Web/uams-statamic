@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\KnowledgeBase\KnowledgeBaseSubtreeArticleIds;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\File;
 use Statamic\Entries\Entry;
@@ -30,11 +29,12 @@ use UAMSWeb\Aether\WordPressImporter\Services\WordPressImport\Utilities\ContentP
 use UAMSWeb\Aether\WordPressImporter\Services\WordPressImport\Utilities\MetadataMapper;
 use UAMSWeb\Aether\WordPressImporter\Services\WordPressImport\Utilities\SearchIndexUpdates;
 use UAMSWeb\Aether\WordPressImporter\Services\WordPressImport\Utilities\SiteManager;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseSubtreeArticleIds;
 
 uses(StacheIsolatedTestCase::class);
 
 /**
- * @covers \App\Services\KnowledgeBase\KnowledgeBaseSubtreeArticleIds
+ * @covers \UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseSubtreeArticleIds
  *
  * Subtree-scoped KB search (UAMS-Web/uams-statamic-archive#506) against content a real MinervaKB import produced
  * (UAMS-Web/uams-statamic-archive#2119). {@see KnowledgeBaseSubtreeArticleIdsTest}
@@ -207,8 +207,10 @@ beforeEach(function (): void {
     // fixture blueprint cannot clobber resources/blueprints. That protection also
     // makes the production blueprints unreadable, and the resolver's bulk query
     // filters on `blueprint`, so copy the three knowledge_bases blueprints into the
-    // isolated root. Copying in is safe for the same reason saving out is not.
-    $blueprintSource = base_path('resources/blueprints/collections/knowledge_bases');
+    // isolated root, from the knowledge base add-on that serves them (#1619). Copying in
+    // is safe for the same reason saving out is not.
+    $blueprintSource = aetherKnowledgeBaseResourcePathOrNull('blueprints/collections/knowledge_bases')
+        ?? throw new RuntimeException('No aether-knowledge-base knowledge_bases blueprints.');
     $blueprintTarget = $this->fakeBlueprintDirectory.'/collections/knowledge_bases';
 
     File::ensureDirectoryExists($blueprintTarget);

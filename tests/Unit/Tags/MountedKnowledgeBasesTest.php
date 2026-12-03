@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Entries\KnowledgeBaseEntry;
-use App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
-use App\Tags\MountedKnowledgeBases;
 use Illuminate\Container\Container;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Collection;
@@ -14,8 +11,9 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\Stache\Query\EntryQueryBuilder;
-
-covers(MountedKnowledgeBases::class);
+use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
+use UAMSWebAetherKnowledgeBase\Tags\MountedKnowledgeBases;
 
 beforeEach(function (): void {
     $this->previousContainer = Container::getInstance();

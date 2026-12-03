@@ -172,7 +172,7 @@ it('keeps each tag on its own site, absent from the others', function (): void {
 
 it('points the article tags field at the collection', function (): void {
     /** @var array<string, mixed> $parsed */
-    $parsed = Yaml::parseFile(resource_path('blueprints/collections/knowledge_bases/article.yaml'));
+    $parsed = Yaml::parseFile(servedResourcePath('blueprints/collections/knowledge_bases/article.yaml'));
     $field = knowledgeBaseTagsFieldConfig($parsed, 'tags');
 
     expect($field)->not->toBeNull();
@@ -263,5 +263,5 @@ it('keeps each article pointing at the tags it had, in order', function (string 
 it('defines the tag blueprint in the collections namespace', function (): void {
     // The taxonomy never had a blueprint file of its own; its terms named one
     // Statamic generated. The collection's is committed.
-    expect(file_exists(resource_path('blueprints/collections/knowledge_base_tags/knowledge_base_tag.yaml')))->toBeTrue();
+    expect(file_exists(servedResourcePath('blueprints/collections/knowledge_base_tags/knowledge_base_tag.yaml')))->toBeTrue();
 });

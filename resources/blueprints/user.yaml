@@ -29,18 +29,6 @@ tabs:
               listable: true
               localizable: false
           -
-            handle: user_site
-            field:
-              type: entries
-              collections:
-                - organizations
-              max_items: 1
-              mode: select
-              display: 'Center Affiliation'
-              instructions: 'The UAMS center the member registered under. Sourced from the teacher-site registration form, whose ten options are centers rather than sites.'
-              listable: true
-              localizable: false
-          -
             handle: roles
             field:
               type: user_roles

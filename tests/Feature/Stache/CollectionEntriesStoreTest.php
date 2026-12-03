@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Entries\KnowledgeBaseEntry;
 use App\Stache\CollectionEntriesStore;
 use App\Stache\EntriesStore;
 use Carbon\CarbonInterface;
@@ -15,6 +14,7 @@ use Statamic\Fields\Blueprint;
 use Statamic\Stache\Stores\AggregateStore;
 use Tests\Support\StacheIsolatedTestCase;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
+use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 
 uses(StacheIsolatedTestCase::class);
 

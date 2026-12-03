@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d509a09ec350411e830a46f843f99911",
+    "content-hash": "d3022f87c21dbabd576f6db988707b11",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12937,6 +12937,84 @@
                 "source": "https://github.com/UAMS-Web/aether-incomplete-entries"
             },
             "time": "2026-11-23T19:01:47+00:00"
+        },
+        {
+            "name": "uams-web/aether-knowledge-base",
+            "version": "v0.1.3",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-knowledge-base.git",
+                "reference": "75f523b83733568eec08e9c6d8a11e2b030a78b1"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-knowledge-base/zipball/75f523b83733568eec08e9c6d8a11e2b030a78b1",
+                "reference": "75f523b83733568eec08e9c6d8a11e2b030a78b1",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.35",
+                "uams-web/aether-page-builder": ">=0.1 <1.0"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "phpstan/phpstan-mockery": "^2.0",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.1.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0",
+                "uams-web/patches-statamic-cms": "^1.4"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWebAetherKnowledgeBase\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "Aether Knowledge Bases",
+                    "description": "Collections, blueprints and tags for knowledge bases and knowledge base tags, shared by UAMS Statamic sites."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWebAetherKnowledgeBase\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "Knowledge bases and knowledge base tags for UAMS Statamic sites.",
+            "homepage": "https://github.com/UAMS-Web/aether-knowledge-base",
+            "keywords": [
+                "statamic",
+                "statamic-addon"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-knowledge-base/issues",
+                "source": "https://github.com/UAMS-Web/aether-knowledge-base"
+            },
+            "time": "2026-12-03T11:27:34+00:00",
+            "published-time": "2026-12-03T11:27:49+00:00"
         },
         {
             "name": "uams-web/aether-listings-management",
