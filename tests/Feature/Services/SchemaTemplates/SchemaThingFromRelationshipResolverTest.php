@@ -13,6 +13,7 @@ use App\Services\SchemaTemplates\SchemaThingFromRelationshipResolver;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\Assert;
 use Statamic\Assets\Asset;
+use Statamic\Contracts\Data\Augmented as AugmentedContract;
 use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\Contracts\Globals\GlobalSet as GlobalSetContract;
 use Statamic\Entries\Collection as StatamicCollection;
@@ -21,6 +22,7 @@ use Statamic\Facades\Data;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\GlobalSet as GlobalSetFacade;
 use Statamic\Facades\Term;
+use Statamic\Fields\Value;
 use Statamic\Globals\Variables;
 use Statamic\Sites\Site;
 use Statamic\Taxonomies\LocalizedTerm;
@@ -53,6 +55,22 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
 // One test resolves the real `audio_series::heres-to-your-health` term via `Term::find`;
 // register the taxonomy so its `taxonomy()` is never null on the render path (UAMS-Web/uams-statamic-archive#1611).
 beforeEach(fn () => ensureAudioSeriesTaxonomyRegistered());
+
+/**
+ * An augmented-asset double whose `all()` returns the given values.
+ *
+ * The resolver merges an asset's augmented values into the template context
+ * (`mergeAssetAugmentedFieldsIntoContext()`), so every asset double needs one.
+ *
+ * @param  array<string, mixed>  $values  The augmented values to return.
+ */
+function schemaThingResolverAugmentedStub(array $values): AugmentedContract
+{
+    $augmented = Mockery::mock(AugmentedContract::class);
+    $augmented->shouldReceive('all')->andReturn($values);
+
+    return $augmented;
+}
 
 /**
  * Create a resolver instance with mocked dependencies.
@@ -470,6 +488,15 @@ it('returns empty json when template node is null', function (): void {
 it('assets mode merges asset into template node', function (): void {
     // Mock the Asset
     $asset = Mockery::mock(Asset::class);
+    $asset->shouldReceive('data')->andReturn(collect([]));
+    $asset->shouldReceive('augmented')->andReturn(schemaThingResolverAugmentedStub([]));
+    $asset->shouldReceive('size')->andReturn(null);
+    $asset->shouldReceive('lastModified')->andReturn(null);
+    $asset->shouldReceive('width')->andReturn(null);
+    $asset->shouldReceive('height')->andReturn(null);
+    $asset->shouldReceive('mimeType')->andReturn(null);
+    $asset->shouldReceive('duration')->andReturn(null);
+    $asset->shouldReceive('bitrate')->andReturn(null);
 
     // Expect the absoluteUrl method to be called and return the expected value
     $asset->shouldReceive('absoluteUrl')->andReturn('https://cdn.example/photo.jpg');
@@ -556,6 +583,12 @@ it('assets mode merges asset into template node', function (): void {
 it('assets mode preserves template dimensions when present', function (): void {
     // Mock the Asset
     $asset = Mockery::mock(Asset::class);
+    $asset->shouldReceive('data')->andReturn(collect([]));
+    $asset->shouldReceive('augmented')->andReturn(schemaThingResolverAugmentedStub([]));
+    $asset->shouldReceive('size')->andReturn(null);
+    $asset->shouldReceive('lastModified')->andReturn(null);
+    $asset->shouldReceive('duration')->andReturn(null);
+    $asset->shouldReceive('bitrate')->andReturn(null);
 
     // Expect the absoluteUrl method to be called and return the expected value
     $asset->shouldReceive('absoluteUrl')->andReturn('https://cdn.example/photo.jpg');
@@ -662,6 +695,12 @@ it('assets mode preserves template dimensions when present', function (): void {
 it('assets mode preserves template identity and format properties', function (): void {
     // Mock the Asset
     $asset = Mockery::mock(Asset::class);
+    $asset->shouldReceive('data')->andReturn(collect([]));
+    $asset->shouldReceive('augmented')->andReturn(schemaThingResolverAugmentedStub([]));
+    $asset->shouldReceive('size')->andReturn(null);
+    $asset->shouldReceive('lastModified')->andReturn(null);
+    $asset->shouldReceive('duration')->andReturn(null);
+    $asset->shouldReceive('bitrate')->andReturn(null);
 
     // Expect the absoluteUrl method to be called and return the expected value
     $asset->shouldReceive('absoluteUrl')->andReturn('https://cdn.example/photo.jpg');
@@ -746,6 +785,12 @@ it('assets mode passes asset context to schema template', function (): void {
     // Mock the Asset
     $asset = Mockery::mock(Asset::class);
 
+    // Expect the augmented values (computed fields such as credit_text) to reach the context too
+    $asset->shouldReceive('augmented')->andReturn(schemaThingResolverAugmentedStub([
+        'credit_text' => new Value('Photo: Spock / UAMS'),
+    ]));
+    $asset->shouldReceive('bitrate')->andReturn(null);
+
     // Expect the absolute URL used for merged node output
     $asset->shouldReceive('absoluteUrl')->andReturn('https://cdn.example/photo.jpg');
 
@@ -778,12 +823,14 @@ it('assets mode passes asset context to schema template', function (): void {
             ): bool => $templateId === 'template-entry-id'
                 && ($antlersContext['caption'] ?? null) === 'Asset Caption'
                 && ($antlersContext['alt'] ?? null) === 'Asset Alt'
+                && ($antlersContext['credit_text'] ?? null) === 'Photo: Spock / UAMS'
                 && ($antlersContext['size'] ?? null) === 1552597
                 && ($antlersContext['last_modified'] ?? null) === 1771437537
                 && \array_key_exists('width', $antlersContext)
                 && \array_key_exists('height', $antlersContext)
                 && \array_key_exists('mime_type', $antlersContext)
                 && \array_key_exists('duration', $antlersContext)
+                && \array_key_exists('bitrate', $antlersContext)
                 && isset($antlersContext['asset'])
         )
         ->andReturnUsing(fn (): array => [
@@ -840,6 +887,11 @@ it('assets mode passes asset context to schema template', function (): void {
 it('assets mode uses request entity when context id missing', function (): void {
     // Mock the Asset
     $asset = Mockery::mock(Asset::class);
+    $asset->shouldReceive('augmented')->andReturn(schemaThingResolverAugmentedStub([]));
+    $asset->shouldReceive('size')->andReturn(null);
+    $asset->shouldReceive('lastModified')->andReturn(null);
+    $asset->shouldReceive('duration')->andReturn(null);
+    $asset->shouldReceive('bitrate')->andReturn(null);
 
     // Expect the absolute URL used for merged node output
     $asset->shouldReceive('absoluteUrl')->andReturn('https://cdn.example/photo.jpg');
@@ -928,6 +980,12 @@ it('assets mode uses request entity when context id missing', function (): void 
 it('assets mode pipe field fallback uses first non empty handle', function (): void {
     // Mock the Asset
     $asset = Mockery::mock(Asset::class);
+    $asset->shouldReceive('data')->andReturn(collect([]));
+    $asset->shouldReceive('augmented')->andReturn(schemaThingResolverAugmentedStub([]));
+    $asset->shouldReceive('size')->andReturn(null);
+    $asset->shouldReceive('lastModified')->andReturn(null);
+    $asset->shouldReceive('duration')->andReturn(null);
+    $asset->shouldReceive('bitrate')->andReturn(null);
 
     // Expect the absolute URL used for merged node output
     $asset->shouldReceive('absoluteUrl')->andReturn('https://cdn.example/photo.jpg');
@@ -996,6 +1054,12 @@ it('assets mode pipe field fallback uses first non empty handle', function (): v
 it('assets mode entry limit truncates list', function (): void {
     // Mock the Asset
     $a1 = Mockery::mock(Asset::class);
+    $a1->shouldReceive('data')->andReturn(collect([]));
+    $a1->shouldReceive('augmented')->andReturn(schemaThingResolverAugmentedStub([]));
+    $a1->shouldReceive('size')->andReturn(null);
+    $a1->shouldReceive('lastModified')->andReturn(null);
+    $a1->shouldReceive('duration')->andReturn(null);
+    $a1->shouldReceive('bitrate')->andReturn(null);
 
     // Expect the absoluteUrl method to be called and return the expected value
     $a1->shouldReceive('absoluteUrl')->andReturn('https://cdn.example/a.jpg');
@@ -1011,6 +1075,12 @@ it('assets mode entry limit truncates list', function (): void {
 
     // Mock the Asset
     $a2 = Mockery::mock(Asset::class);
+    $a2->shouldReceive('data')->andReturn(collect([]));
+    $a2->shouldReceive('augmented')->andReturn(schemaThingResolverAugmentedStub([]));
+    $a2->shouldReceive('size')->andReturn(null);
+    $a2->shouldReceive('lastModified')->andReturn(null);
+    $a2->shouldReceive('duration')->andReturn(null);
+    $a2->shouldReceive('bitrate')->andReturn(null);
 
     // Expect the absoluteUrl method to be called and return the expected value
     $a2->shouldReceive('absoluteUrl')->andReturn('https://cdn.example/b.jpg');
@@ -1122,6 +1192,7 @@ it('terms mode without term assets field yields empty array', function (): void 
 it('global mode reads relationship field from global set', function (): void {
     // Mock the Asset
     $asset = Mockery::mock(Asset::class);
+    $asset->shouldReceive('augmented')->andReturn(schemaThingResolverAugmentedStub([]));
 
     // Expect the absoluteUrl method to be called and return the expected value
     $asset->shouldReceive('absoluteUrl')->andReturn('https://cdn.example/global.jpg');
@@ -1212,6 +1283,7 @@ it('global mode reads relationship field from global set', function (): void {
 it('direct mode replicator passes row level context to schema template', function (): void {
     // Mock the Asset used in the replicator relationship subfield
     $asset = Mockery::mock(Asset::class);
+    $asset->shouldReceive('augmented')->andReturn(schemaThingResolverAugmentedStub([]));
 
     // Expect canonical asset url used for merged node output
     $asset->shouldReceive('absoluteUrl')->andReturn('https://cdn.example/segment.mp3');
@@ -1346,6 +1418,7 @@ it('direct mode replicator passes row level context to schema template', functio
 it('direct mode replicator supports flat row shape', function (): void {
     // Mock the Asset used in the flat replicator relationship field
     $asset = Mockery::mock(Asset::class);
+    $asset->shouldReceive('augmented')->andReturn(schemaThingResolverAugmentedStub([]));
 
     // Expect canonical asset url used for merged node output
     $asset->shouldReceive('absoluteUrl')->andReturn('https://cdn.example/segment-flat.mp3');
