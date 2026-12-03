@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\ArticleEngagementCount;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Statamic\Entries\Collection;
@@ -12,6 +11,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherKnowledgeBase\Models\ArticleEngagementCount;
 
 /**
  * Ranking coverage for the knowledge base topic box's dynamic "Most Viewed" /

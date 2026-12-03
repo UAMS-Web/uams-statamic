@@ -2,15 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Scopes\KnowledgeBaseSubtreeArticles;
-use App\Services\KnowledgeBase\KnowledgeBaseSubtreeArticleIds;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Query\Builder;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Scopes\KnowledgeBaseSubtreeArticles;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseSubtreeArticleIds;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
-
-covers(KnowledgeBaseSubtreeArticles::class);
 
 /**
  * The KB search subtree scope (UAMS-Web/uams-statamic-archive#506) intersects search results with the published

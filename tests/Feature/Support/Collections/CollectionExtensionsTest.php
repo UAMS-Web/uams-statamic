@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Entries\KnowledgeBaseEntry;
 use App\Jobs\ApplyScheduledPublishing;
 use App\Services\ComputedFields\Registration\DocumentTitleComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
@@ -13,6 +12,7 @@ use Statamic\Facades\Collection;
 use Tests\TestCase;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
+use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 
 uses(TestCase::class);
 
@@ -45,12 +45,13 @@ it('resolves one registry for the whole application', function (): void {
     expect(app(CollectionExtensions::class))->toBe(app(CollectionExtensions::class));
 });
 
-it('registers the people behavior through the extension point', function (): void {
+it('registers the people and knowledge base behavior through the extension point', function (): void {
     $extensions = app(CollectionExtensions::class);
 
     expect($extensions->entryClassFor('people'))->toBe(PersonEntry::class)
-        ->and($extensions->entryClasses())->toBe([PersonEntry::class])
-        ->and(array_keys($extensions->sitemapInclusionRules()))->toBe(['people'])
+        ->and($extensions->entryClassFor('knowledge_bases'))->toBe(KnowledgeBaseEntry::class)
+        ->and($extensions->entryClasses())->toBe([PersonEntry::class, KnowledgeBaseEntry::class])
+        ->and(array_keys($extensions->sitemapInclusionRules()))->toBe(['people', 'knowledge_bases'])
         ->and(array_keys($extensions->documentTitles()))->toBe(['people'])
         ->and($extensions->scheduledPublishingCollections())->toBe(['people']);
 });

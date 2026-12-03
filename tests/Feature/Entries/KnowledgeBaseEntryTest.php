@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Entries\KnowledgeBaseEntry;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -10,6 +9,7 @@ use Statamic\Actions\DuplicateEntry;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 
 /**
  * Unit tests for KnowledgeBaseEntry localization and duplication.

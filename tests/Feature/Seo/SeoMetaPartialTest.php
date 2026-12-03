@@ -154,9 +154,10 @@ it('requires the excerpt field on every front-end-view blueprint that carries on
 })->with([
     'collections.pages.basic_page',
     'collections.pages.landing_page',
-    'collections.knowledge_bases.knowledge_base',
-    'collections.knowledge_bases.article',
-    'collections.knowledge_bases.topic',
+    // Served by uams-web/aether-knowledge-base since #1619
+    'collections.knowledge_bases::knowledge_base',
+    'collections.knowledge_bases::article',
+    'collections.knowledge_bases::topic',
     'collections.clinical_expertise.basic_page',
     'collections.clinical_expertise.landing_page',
     'collections.clinical_expertise.clinical_expertise',

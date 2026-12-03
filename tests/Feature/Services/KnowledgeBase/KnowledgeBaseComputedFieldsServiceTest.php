@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Entry as EntryFacade;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 

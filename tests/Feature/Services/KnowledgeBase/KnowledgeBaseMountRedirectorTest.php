@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\KnowledgeBase\KnowledgeBaseMountRedirector;
 use Illuminate\Http\Request;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
@@ -11,11 +10,12 @@ use Statamic\Facades\Data;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountRedirector;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
 /**
- * @covers \App\Services\KnowledgeBase\KnowledgeBaseMountRedirector
+ * @covers \UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountRedirector
  *
  * Mutation: 100% on App\Services\KnowledgeBase\KnowledgeBaseMountRedirector (51 mutants, --covered-only).
  *

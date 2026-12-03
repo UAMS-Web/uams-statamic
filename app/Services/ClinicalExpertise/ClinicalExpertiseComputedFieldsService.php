@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\ClinicalExpertise;
 
-use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 use App\Support\ContentAncestorIds;
 use App\Support\Navigation\SubsectionResolver;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 /**
  * Resolves clinical_expertise collection computed fields for the AoE subsite

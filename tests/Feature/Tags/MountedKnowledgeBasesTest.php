@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Entries\KnowledgeBaseEntry;
-use App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
-use App\Tags\MountedKnowledgeBases;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Statamic\Entries\Entry;
@@ -12,8 +9,9 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteObject;
 use Tests\TestCase;
-
-covers(MountedKnowledgeBases::class);
+use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
+use UAMSWebAetherKnowledgeBase\Tags\MountedKnowledgeBases;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 

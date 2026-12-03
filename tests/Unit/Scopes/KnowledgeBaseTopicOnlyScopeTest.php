@@ -2,16 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Scopes\KnowledgeBaseTopicOnly;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Query\Builder;
+use UAMSWebAetherKnowledgeBase\Scopes\KnowledgeBaseTopicOnly;
 
 uses(MockeryPHPUnitIntegration::class);
 
-covers(KnowledgeBaseTopicOnly::class);
-
 /**
- * @covers \App\Scopes\KnowledgeBaseTopicOnly
+ * @covers \UAMSWebAetherKnowledgeBase\Scopes\KnowledgeBaseTopicOnly
  *
  * Mutation: 100% on App\Scopes\KnowledgeBaseTopicOnly (2 mutants, --covered-only).
  *

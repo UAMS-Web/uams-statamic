@@ -3,7 +3,7 @@
  * ratings (UAMS-Web/uams-statamic-archive#286).
  *
  * Progressive enhancement for the knowledge base article page
- * (`resources/views/knowledge_bases/default.antlers.html`). On load it fires one
+ * (`knowledge_bases/default`, served by `uams-web/aether-knowledge-base`). On load it fires one
  * view beacon for the article, and it wires the "Was This Article Helpful?" like /
  * dislike triggers rendered by `_interaction_statistic.antlers.html`. Both talk to
  * the app's engagement endpoints (`/!/kb/articles/{id}/view`, `.../react`) rather
