@@ -6,7 +6,6 @@ namespace App\Providers;
 
 use App\Services\ComputedFields\Registration\ArticleEngagementComputedsRegistrar;
 use App\Services\ComputedFields\Registration\AugmentedAssetComputedPipelinesRegistrar;
-use App\Services\ComputedFields\Registration\ClassifiedsComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ClinicalExpertiseCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ClinicalExpertiseStructureComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ClinicalLocationsInheritedParkingComputedsRegistrar;
@@ -148,10 +147,6 @@ class ComputedPropertiesProvider extends ServiceProvider
         // locations (Name | Specialty | City, ST | UAMS Health), kept unique
         // per collection/site
         $this->app->make(DocumentTitleComputedsRegistrar::class)->register();
-
-        // Register the classifieds `is_expired` computed (UAMS-Web/uams-statamic-archive#2096), sharing one
-        // definition of expiry with the board index's `live_classifieds` scope
-        $this->app->make(ClassifiedsComputedsRegistrar::class)->register();
 
         // Register the provider-spotlight computeds (UAMS-Web/uams-statamic-archive#1425): the fallback intro
         // prose, the auto excerpt, and the precedence-resolved featured image,

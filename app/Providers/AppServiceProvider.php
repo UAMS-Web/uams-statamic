@@ -231,19 +231,5 @@ class AppServiceProvider extends ServiceProvider
             fn (Request $request) => Limit::perMinute(60)->by($request->ip() ?: 'unknown')
         );
 
-        // Rate limiters for posting and editing classified listings (UAMS-Web/uams-statamic-archive#2519). Each has
-        // its own key prefix, so edits never count against the posting allowance, and
-        // is keyed by account, falling back to the client IP.
-        foreach (['classifieds-post' => 'posts_per_hour', 'classifieds-edit' => 'edits_per_hour'] as $limiter => $setting) {
-            RateLimiter::for($limiter, function (Request $request) use ($limiter, $setting) {
-                /** @var Authenticatable|null $user */
-                $user = $request->user();
-                $perHour = config('classifieds.throttle.'.$setting);
-                $identity = $user?->getAuthIdentifier();
-
-                return Limit::perHour(is_int($perHour) ? $perHour : 20)
-                    ->by($limiter.':'.(is_string($identity) ? $identity : ($request->ip() ?? 'unknown')));
-            });
-        }
     }
 }

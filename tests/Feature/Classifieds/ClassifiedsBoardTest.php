@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Scopes\LiveClassifieds;
-use App\Support\Classifieds\ClassifiedExpiry;
 use App\Support\Redirects\DeletedEntryRedirectCapture;
 use Illuminate\Support\Carbon;
 use Statamic\Facades\Antlers;
@@ -23,6 +21,8 @@ use Tests\Support\ContentSubmodule;
 use Tests\Support\EntriesAndTermsIsolatedTestCase;
 use Tests\Support\NullDeletedEntryRedirectCapture;
 use Tests\TestCase;
+use UAMSWeb\Aether\Classifieds\Scopes\LiveClassifieds;
+use UAMSWeb\Aether\Classifieds\Support\ClassifiedExpiry;
 
 uses(EntriesAndTermsIsolatedTestCase::class);
 
@@ -256,7 +256,7 @@ it('gives advert_category a destination taxonomy whose terms can carry a descrip
 
 it('carries a field for every WP Adverts field the decisions retain', function (string $handle, string $type): void {
     /** @var Statamic\Fields\Blueprint $blueprint */
-    $blueprint = Blueprint::find('collections.classifieds.classified');
+    $blueprint = Blueprint::find('collections.classifieds::classified');
 
     /** @var Field|null $field */
     $field = $blueprint->field($handle);
@@ -282,7 +282,7 @@ it('carries a field for every WP Adverts field the decisions retain', function (
 
 it('keeps the account optional, because no imported listing has one', function (): void {
     /** @var Statamic\Fields\Blueprint $blueprint */
-    $blueprint = Blueprint::find('collections.classifieds.classified');
+    $blueprint = Blueprint::find('collections.classifieds::classified');
 
     /** @var Field $account */
     $account = $blueprint->field('account');

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "70fc9b0cf666142444033c9e6789fa42",
+    "content-hash": "d509a09ec350411e830a46f843f99911",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12482,6 +12482,82 @@
                 "source": "https://github.com/UAMS-Web/aether-campus"
             },
             "time": "2026-11-29T02:35:54+00:00"
+        },
+        {
+            "name": "uams-web/aether-classifieds",
+            "version": "v0.1.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-classifieds.git",
+                "reference": "9044fa55fc06876747b29440eb1900744172a2fd"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-classifieds/zipball/9044fa55fc06876747b29440eb1900744172a2fd",
+                "reference": "9044fa55fc06876747b29440eb1900744172a2fd",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.35"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.1.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0",
+                "uams-web/patches-statamic-cms": "~1.4.0"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWeb\\Aether\\Classifieds\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "Aether Classifieds",
+                    "description": "Classified listings for Statamic."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\Classifieds\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "Classified listings for Statamic: the classifieds content model and its Control Panel and front-end tooling.",
+            "homepage": "https://github.com/UAMS-Web/aether-classifieds",
+            "keywords": [
+                "statamic",
+                "statamic-addon"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-classifieds/issues",
+                "source": "https://github.com/UAMS-Web/aether-classifieds"
+            },
+            "time": "2026-12-03T01:14:54+00:00",
+            "published-time": "2026-12-03T01:16:25+00:00"
         },
         {
             "name": "uams-web/aether-enums",

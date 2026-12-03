@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Support\Classifieds\ClassifiedExpiry;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
+use UAMSWeb\Aether\Classifieds\Support\ClassifiedExpiry;
 
 uses(TestCase::class);
 

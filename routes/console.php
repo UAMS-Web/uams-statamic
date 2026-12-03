@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Jobs\ApplyScheduledPublishing;
 use App\Jobs\ScanLinkHealth;
 use App\Jobs\SyncHealthTalkEpisodes;
-use App\Jobs\UnpublishExpiredClassifieds;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -38,15 +37,6 @@ Schedule::command('gbp:check-categories --api')
 // hour it does that is an operational choice rather than a code one.
 if (config('link_health.schedule.enabled')) {
     Schedule::job(new ScanLinkHealth)->cron((string) config('link_health.schedule.cron'));
-}
-
-// Unpublish classified listings whose expiration date has passed (UAMS-Web/uams-statamic-archive#2520), on the same
-// `Schedule::job()` pattern. The cadence is read in the display timezone because a listing
-// expires at the start of the audience's calendar day, not UTC's.
-if (config('classifieds.expiry.enabled')) {
-    Schedule::job(new UnpublishExpiredClassifieds)
-        ->cron((string) config('classifieds.expiry.cron'))
-        ->timezone(Statamic::displayTimezone());
 }
 
 // Publish and unpublish people (UAMS-Web/uams-statamic-archive#2552) and pages (UAMS-Web/uams-statamic-archive#2564) on their `publish_at` /

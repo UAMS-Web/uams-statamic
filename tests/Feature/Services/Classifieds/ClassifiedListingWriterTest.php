@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Classifieds\ClassifiedListingWriter;
-use App\Support\Classifieds\ClassifiedExpiry;
 use App\Support\Redirects\DeletedEntryRedirectCapture;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -22,6 +20,8 @@ use Statamic\Stache\Stores\Store;
 use Tests\Support\ContentSubmodule;
 use Tests\Support\EntriesAndTermsIsolatedTestCase;
 use Tests\Support\NullDeletedEntryRedirectCapture;
+use UAMSWeb\Aether\Classifieds\Services\ClassifiedListingWriter;
+use UAMSWeb\Aether\Classifieds\Support\ClassifiedExpiry;
 
 /**
  * Drives `ClassifiedListingWriter` directly (UAMS-Web/uams-statamic#309), pinning what
