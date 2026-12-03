@@ -16,7 +16,8 @@ use Symfony\Component\Finder\SplFileInfo as FinderFile;
  * mutant was applied, yet the run printed a score and exited 0 (defect 3 of pestphp/pest#1942).
  * The plugin's mutation cache hid the same failure on a warm run: a cached mutation points at a
  * file in `.temp/mutations`, so `MutationGenerator` now regenerates a cached set whose files are
- * gone, through `Mutation::modifiedSourcesExist()`.
+ * gone or no longer hash to their names, through `Mutation::modifiedSourcesAreIntact()`
+ * (UAMS-Web/patches-pest-plugin-mutate#150, in v1.6.2).
  *
  * Unpatched, `writeModifiedSource()` does not exist, so every behavioral case here fails.
  *
@@ -146,7 +147,7 @@ it('throws, naming the path, when the mutated source cannot be written', functio
 
     try {
         expect(fn () => Mutation::writeModifiedSource($root, '<?php echo 1;'))
-            ->toThrow(RuntimeException::class, "Unable to write the mutated source to [{$path}]");
+            ->toThrow(RuntimeException::class, "Unable to write the modified source to [{$path}]");
     } finally {
         mutantWritePatchRemove($root);
     }
@@ -155,27 +156,31 @@ it('throws, naming the path, when the mutated source cannot be written', functio
 it('regenerates a cached mutation set whose mutated sources are gone', function () use ($generatorSource): void {
     $source = file_get_contents($generatorSource);
 
-    if (! is_string($source) || ! str_contains($source, 'Mutation::modifiedSourcesExist($cache->get(')) {
+    if (! is_string($source) || ! str_contains($source, 'Mutation::modifiedSourcesAreIntact($cachedMutations)')) {
         throw new RuntimeException(
             'The vendored pest-plugin-mutate is NOT patched: MutationGenerator uses a cached set without checking its files. '
             .'Run: composer patches-relock, then remove vendor/pestphp/pest-plugin-mutate and composer install.'
         );
     }
 
-    expect(substr_count($source, 'Mutation::modifiedSourcesExist($cache->get($file, $contents, $linesToMutate, $mutator))'))->toBe(1);
+    expect(substr_count($source, '$cachedMutations !== null && Mutation::modifiedSourcesAreIntact($cachedMutations)'))->toBe(1);
 });
 
-it('reports whether every mutated source is still on disk', function (): void {
+it('reports whether every mutated source is still on disk and complete', function (): void {
     $root = mutantWritePatchTempDirectory();
 
     try {
         $present = Mutation::writeModifiedSource($root, '<?php echo 1;');
         $missing = $root.DIRECTORY_SEPARATOR.'gone';
+        // A file whose contents no longer hash to its name was truncated or overwritten.
+        $truncated = Mutation::writeModifiedSource($root, '<?php echo 3;');
+        file_put_contents($truncated, '<?php');
 
-        expect(Mutation::modifiedSourcesExist([]))->toBeTrue()
-            ->and(Mutation::modifiedSourcesExist([mutantWritePatchMutation($present)]))->toBeTrue()
-            ->and(Mutation::modifiedSourcesExist([mutantWritePatchMutation($present), mutantWritePatchMutation($missing)]))->toBeFalse()
-            ->and(Mutation::modifiedSourcesExist([mutantWritePatchMutation($missing), mutantWritePatchMutation($present)]))->toBeFalse();
+        expect(Mutation::modifiedSourcesAreIntact([]))->toBeTrue()
+            ->and(Mutation::modifiedSourcesAreIntact([mutantWritePatchMutation($present)]))->toBeTrue()
+            ->and(Mutation::modifiedSourcesAreIntact([mutantWritePatchMutation($present), mutantWritePatchMutation($missing)]))->toBeFalse()
+            ->and(Mutation::modifiedSourcesAreIntact([mutantWritePatchMutation($missing), mutantWritePatchMutation($present)]))->toBeFalse()
+            ->and(Mutation::modifiedSourcesAreIntact([mutantWritePatchMutation($present), mutantWritePatchMutation($truncated)]))->toBeFalse();
     } finally {
         mutantWritePatchRemove($root);
     }
