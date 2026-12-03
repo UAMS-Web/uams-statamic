@@ -13171,33 +13171,35 @@
         },
         {
             "name": "uams-web/aether-page-builder",
-            "version": "v0.1.1",
+            "version": "v0.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-page-builder.git",
-                "reference": "eeac289b4e6e5ebf27f82443f194b95df057e959"
+                "reference": "98cfb06fac9d961ac27426f8b11e0ae63ffa658a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/eeac289b4e6e5ebf27f82443f194b95df057e959",
-                "reference": "eeac289b4e6e5ebf27f82443f194b95df057e959",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/98cfb06fac9d961ac27426f8b11e0ae63ffa658a",
+                "reference": "98cfb06fac9d961ac27426f8b11e0ae63ffa658a",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.4",
                 "statamic/cms": "^6.35",
-                "uams-web/aether-fieldtypes": ">=0.1 <1.0"
+                "uams-web/aether-fieldtypes": ">=0.1 <1.0",
+                "uams-web/aether-shared": ">=0.3 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
                 "driftingly/rector-laravel": "^2.6",
                 "larastan/larastan": "^3.13",
                 "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
                 "orchestra/testbench": "^11.3",
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "rector/rector": "^2.7",
-                "uams-web/patches-orchestra-testbench-core": "^1.1.0",
+                "uams-web/patches-orchestra-testbench-core": "^1.2.0",
                 "uams-web/patches-pest-plugin-mutate": "^1.4.0"
             },
             "type": "statamic-addon",
@@ -13241,7 +13243,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-page-builder/issues",
                 "source": "https://github.com/UAMS-Web/aether-page-builder"
             },
-            "time": "2026-11-30T13:31:59+00:00"
+            "time": "2026-12-03T03:27:39+00:00",
+            "published-time": "2026-12-03T03:28:14+00:00"
         },
         {
             "name": "uams-web/aether-people",
