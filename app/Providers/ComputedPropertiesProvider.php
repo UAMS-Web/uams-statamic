@@ -29,9 +29,8 @@ use App\Services\ComputedFields\Registration\SubsiteContentPageHubComputedsRegis
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Laravel service provider that wires Statamic computed fields, asset augmented
- * pipelines, and taxonomy augmented hooks by delegating to focused registrar
- * classes in registration order.
+ * Laravel service provider that wires Statamic computed fields and asset augmented
+ * pipelines by delegating to focused registrar classes in registration order.
  *
  * @see AugmentedAssetComputedPipelinesRegistrar
  * @see KnowledgeBaseCollectionComputedsRegistrar

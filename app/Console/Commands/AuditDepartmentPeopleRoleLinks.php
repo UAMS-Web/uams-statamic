@@ -49,7 +49,7 @@ class AuditDepartmentPeopleRoleLinks extends Command
         $report = $this->people->auditRoleLinkCompleteness();
 
         if ($report === []) {
-            $this->warn('No Departmental News Hub role-set mapping is configured (config/department_hub.php).');
+            $this->warn('No Departmental News Hub role-set mapping is configured (the `department_hub.people_role_map` config).');
 
             return self::SUCCESS;
         }

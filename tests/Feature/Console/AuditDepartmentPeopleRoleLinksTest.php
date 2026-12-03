@@ -56,7 +56,7 @@ function roleLinkAudit(array $report): PendingCommand
 it('warns and exits zero when no role-set mapping is configured', function (): void {
     roleLinkAudit([])
         ->expectsOutputToContain(
-            'No Departmental News Hub role-set mapping is configured (config/department_hub.php).'
+            'No Departmental News Hub role-set mapping is configured (the `department_hub.people_role_map` config).'
         )
         ->doesntExpectOutputToContain(
             'Departmental News Hub — job_title org-link completeness (published people):'
