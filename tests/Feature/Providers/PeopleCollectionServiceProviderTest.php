@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 use App\Providers\PeopleCollectionServiceProvider;
 use App\Services\Locations\LocationInheritedAddressService;
-use App\Services\Organizations\OrganizationPublicLabelService;
 use App\Services\PubMed\PubMedEsummaryService;
 use App\Services\Seo\DocumentTitle;
 use App\Support\Collections\CollectionExtensions;
-use App\Support\Multisite\DepartmentHubPeopleRoster;
 use App\Support\References\EntryReferenceRepointer;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
@@ -20,6 +18,8 @@ use UAMSWeb\Aether\People\Contracts\MergeRedirectWriter;
 use UAMSWeb\Aether\People\Contracts\OrganizationDisplayName;
 use UAMSWeb\Aether\People\Contracts\PublicationCitations;
 use UAMSWeb\Aether\People\Merge\RedirectsGlobalWriter;
+use UAMSWeb\Aether\People\Organizations\DepartmentHubPeopleRoster;
+use UAMSWeb\Aether\People\Organizations\OrganizationPublicLabelService;
 
 uses(TestCase::class);
 
@@ -76,8 +76,6 @@ it('names each add-on contract and the class bound to it', function (): void {
         MergeRedirectWriter::class => RedirectsGlobalWriter::class,
         LocationRegions::class => LocationInheritedAddressService::class,
         PublicationCitations::class => PubMedEsummaryService::class,
-        DepartmentHubRoster::class => DepartmentHubPeopleRoster::class,
-        OrganizationDisplayName::class => OrganizationPublicLabelService::class,
     ]);
 });
 
@@ -92,6 +90,7 @@ it('binds each contract to its implementation, unshared', function (string $cont
     'the merge redirect writer' => [MergeRedirectWriter::class, RedirectsGlobalWriter::class],
     'the location regions' => [LocationRegions::class, LocationInheritedAddressService::class],
     'the publication citations' => [PublicationCitations::class, PubMedEsummaryService::class],
+    // The add-on binds these two itself (UAMS-Web/aether-people#183)
     'the department hub roster' => [DepartmentHubRoster::class, DepartmentHubPeopleRoster::class],
     'the organization display name' => [OrganizationDisplayName::class, OrganizationPublicLabelService::class],
 ]);

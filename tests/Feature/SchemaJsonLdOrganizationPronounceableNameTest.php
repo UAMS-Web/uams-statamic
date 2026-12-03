@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Statamic\Facades\Antlers;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
+use UAMSWeb\Aether\People\ServiceProvider;
 
 /**
  * The organization schema template emits `PronounceableText` for `name` when an
@@ -171,7 +172,7 @@ it('emits the plain official name when the field is absent entirely', function (
 });
 
 it('wires the pronunciation input as a text_phonetic_pair on the organizations blueprint', function (): void {
-    $parsed = Yaml::parseFile(base_path('resources/blueprints/collections/organizations/organization.yaml'));
+    $parsed = Yaml::parseFile(ServiceProvider::collectionBlueprintPath('organizations').'/organization.yaml');
 
     expect($parsed)->toBeArray();
 

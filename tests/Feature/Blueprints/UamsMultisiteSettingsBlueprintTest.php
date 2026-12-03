@@ -176,3 +176,23 @@ it('gates every footer information field behind the footer-address subject condi
             ->toBe(['subject' => 'contains_any root,major_entity,sub_entity'], $handle);
     }
 });
+
+it('exposes a single-value department_organization field scoped to department-unit roles', function () {
+    /** @var Statamic\Fields\Blueprint $bp */
+    $bp = Blueprint::find('globals.uams_multisite_settings');
+    expect($bp)->not->toBeNull();
+
+    /** @var ?Field $field */
+    $field = $bp->fields()->all()->get('department_organization');
+    expect($field)->not->toBeNull();
+
+    /** @var Field $field */
+    expect($field->type())->toBe('entries');
+
+    $config = $field->config();
+    expect($config['collections'] ?? null)->toBe(['organizations']);
+    expect($config['max_items'] ?? null)->toBe(1);
+    expect($config['query_scopes'] ?? [])->toContain('entries_by_organization_role_department_unit');
+    // Localizable so each site sets its own hub organization.
+    expect($config['localizable'] ?? null)->toBeTrue();
+});
