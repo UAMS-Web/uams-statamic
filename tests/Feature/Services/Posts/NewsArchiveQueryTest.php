@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Support\Multisite\DepartmentHubResolver;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -12,6 +11,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\People\Organizations\DepartmentHubResolver;
 use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 
 /**

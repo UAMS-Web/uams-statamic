@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Support\Multisite\DepartmentHubResolver;
 use App\Support\Statamic\AugmentedEntryIds;
 use App\Support\Statamic\Tags\TagParam;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\People\Organizations\DepartmentHubResolver;
 use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 
 /**
