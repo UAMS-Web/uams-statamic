@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Services\IptcDigitalSourceValueResolver;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Fieldset;
 use Statamic\Fields\Field;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Iptc\IptcDigitalSourceValueResolver;
 
 uses(TestCase::class);
 

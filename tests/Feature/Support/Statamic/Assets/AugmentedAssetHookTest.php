@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Services\ComputedFields\Registration\AugmentedAssetComputedPipelinesRegistrar;
 use App\Statamic\Eloquent\Assets\Asset as AppEloquentStatamicAsset;
-use App\Support\Statamic\Assets\AugmentedAssetHook;
-use App\Support\Statamic\Assets\GenericAugmentedAssetWithCredit;
 use App\Support\Statamic\Assets\LogosUnrestricted\AugmentedAsset as LogosUnrestrictedAugmentedAsset;
 use Illuminate\Support\Collection;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -14,6 +13,8 @@ use Statamic\Contracts\Assets\AssetContainer as AssetContainerContract;
 use Statamic\Contracts\Data\Augmented as AugmentedContract;
 use Statamic\Eloquent\Assets\Asset as EloquentStatamicAsset;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Assets\AugmentedAssetHook;
+use UAMSWeb\Aether\Shared\Assets\GenericAugmentedAssetWithCredit;
 
 covers(AugmentedAssetHook::class);
 
@@ -30,7 +31,8 @@ beforeEach(function (): void {
  * Tests AugmentedAssetHook pipeline closures (Statamic binds them to
  * the asset, which affects `self` and method visibility).
  *
- * Mutation: 100% on App\Support\Statamic\Assets\AugmentedAssetHook (8 mutants, --covered-only).
+ * The class lives in `uams-web/aether-shared` (#1675), which mutation-tests it; these cases
+ * pin the behavior this site relies on.
  *
  * @command  php artisan test --compact tests/Feature/Support/Statamic/Assets/AugmentedAssetHookTest.php
  */
@@ -140,7 +142,7 @@ it('leaves an already credit-aware augmented payload alone in the fallback hook'
 });
 
 it('registers the augmented hook on every Asset class the app uses', function () {
-    // RemoveMethodCall on any of the three ::hook lines drops that concrete class.
+    // The registrar's class list: the shared defaults plus the app's own Eloquent asset.
     $marker = static function (mixed $augmented, Closure $next): mixed {
         return $next($augmented);
     };
@@ -158,7 +160,7 @@ it('registers the augmented hook on every Asset class the app uses', function ()
         AppEloquentStatamicAsset::class => $countFor(AppEloquentStatamicAsset::class),
     ];
 
-    AugmentedAssetHook::registerPipelineHook($marker);
+    AugmentedAssetHook::registerPipelineHook($marker, AugmentedAssetComputedPipelinesRegistrar::assetClasses());
 
     expect($countFor(StatamicAsset::class))->toBe($before[StatamicAsset::class] + 1)
         ->and($countFor(EloquentStatamicAsset::class))->toBe($before[EloquentStatamicAsset::class] + 1)

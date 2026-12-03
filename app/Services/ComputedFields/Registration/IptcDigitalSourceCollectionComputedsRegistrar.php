@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\ComputedFields\Registration;
 
-use App\Services\IptcDigitalSourceValueResolver;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
+use UAMSWeb\Aether\Shared\Iptc\IptcDigitalSourceValueResolver;
 
 /**
  * Registers IPTC digital source computed fields on supported collections: resolved
