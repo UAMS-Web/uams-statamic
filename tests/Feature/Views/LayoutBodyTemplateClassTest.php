@@ -14,8 +14,9 @@ uses(StacheIsolatedTestCase::class);
  * The template-derived `<body>` classes in `layout.antlers.html` (UAMS-Web/uams-statamic#1634).
  * The `template-*` class and the `listing` and `singular` flags read the template the response
  * renders, so an entry that inherits its collection's default gets the same classes as one that
- * stores it. The landing flag, and with it the `page-template-*` classes, keeps reading the
- * stored `template`.
+ * stores it. Since UAMS-Web/uams-statamic#1670 the landing flag, and with it the `page-template-*`
+ * classes, reads the rendered template too, and no clinical show template is a landing template
+ * (UAMS-Web/uams-statamic#1638).
  *
  * Each case serves a real entry from an isolated Stache through the layout.
  *
@@ -100,15 +101,37 @@ it('gives an inherited listing template the listing flag instead of singular', f
         ->and($inherited)->not->toContain('singular');
 });
 
-it('keeps the landing flag on the stored template for an inherited landing template', function (): void {
-    $inherited = layoutBodyClasses('clinical_resources/show');
-    $stored = layoutBodyClasses('layout_body/show', ['template' => 'clinical_resources/show'], 'two');
+it('keeps an inherited clinical show template on the default layout', function (string $template): void {
+    // The clinical show views list related entries of their own collection, which must exist.
+    $clinical = CollectionFacade::make(explode('/', $template)[0]);
+    $clinical->title('Clinical');
+    $clinical->save();
 
-    // The inherited entry gets the template class, but the landing flag does not follow it.
-    expect($inherited)->toContain('template-clinical_resources-show')
+    $inherited = layoutBodyClasses($template);
+
+    expect($inherited)->toContain('template-'.str_replace('/', '-', $template))
         ->and($inherited)->toContain('page-template-default')
-        ->and($inherited)->not->toContain('page-template-page_landing')
-        // Control: the same template stored on the entry does set the landing flag.
+        ->and($inherited)->not->toContain('page-template-page_landing');
+})->with([
+    'resource' => 'clinical_resources/show',
+    'expertise' => 'clinical_expertise/show',
+    'location' => 'clinical_locations/show',
+]);
+
+it('keeps a stored clinical show template on the default layout too', function (): void {
+    $stored = layoutBodyClasses('layout_body/show', ['template' => 'clinical_resources/show']);
+
+    expect($stored)->toContain('page-template-default')
+        ->and($stored)->not->toContain('page-template-page_landing');
+});
+
+it('gives the landing flag to pages/page_landing whether it is inherited or stored', function (): void {
+    $inherited = layoutBodyClasses('pages/page_landing');
+    $stored = layoutBodyClasses('layout_body/show', ['template' => 'pages/page_landing'], 'two');
+
+    expect($inherited)->toContain('template-pages-page_landing')
+        ->and($inherited)->toContain('page-template-page_landing')
+        ->and($inherited)->not->toContain('page-template-default')
         ->and($stored)->toContain('page-template-page_landing')
         ->and($stored)->not->toContain('page-template-default');
 });
