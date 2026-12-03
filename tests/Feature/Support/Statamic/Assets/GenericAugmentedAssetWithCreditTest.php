@@ -3,9 +3,6 @@
 declare(strict_types=1);
 
 use App\Services\SchemaTemplates\SchemaThingFromRelationshipResolver;
-use App\Support\Statamic\Assets\Concerns\ComputesAssetCreditText;
-use App\Support\Statamic\Assets\Concerns\ComputesAssetIptcDigitalSourceValues;
-use App\Support\Statamic\Assets\GenericAugmentedAssetWithCredit;
 use App\Support\Statamic\Assets\Logos\AugmentedAsset as LogosAugmentedAsset;
 use App\Support\Statamic\Assets\LogosUnrestricted\AugmentedAsset as LogosUnrestrictedAugmentedAsset;
 use App\Support\Statamic\Assets\NewsReleases\AugmentedAsset as NewsReleasesAugmentedAsset;
@@ -15,6 +12,9 @@ use Statamic\Assets\AugmentedAsset as StatamicAugmentedAsset;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\AssetContainer;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Assets\Concerns\ComputesAssetCreditText;
+use UAMSWeb\Aether\Shared\Assets\Concerns\ComputesAssetIptcDigitalSourceValues;
+use UAMSWeb\Aether\Shared\Assets\GenericAugmentedAssetWithCredit;
 
 uses(TestCase::class);
 

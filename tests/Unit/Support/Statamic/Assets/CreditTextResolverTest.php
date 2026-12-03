@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Support\Statamic\Assets\CreditTextResolver;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Assets\CreditTextResolver;
 
 uses(TestCase::class);
 
@@ -12,8 +12,8 @@ covers(CreditTextResolver::class);
 /**
  * Unit tests for asset credit text joining rules.
  *
- * Mutation: tracked under App\Support\Statamic\Assets\CreditTextResolver
- * (--covered-only).
+ * The class lives in `uams-web/aether-shared` (#1675), which mutation-tests it; these cases
+ * pin the behavior this site relies on.
  *
  * @command  php artisan test --compact tests/Unit/Support/Statamic/Assets/CreditTextResolverTest.php
  */
