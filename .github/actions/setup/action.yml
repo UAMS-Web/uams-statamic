@@ -61,3 +61,16 @@ runs:
     - name: Run Composer post-autoload-dump scripts
       shell: bash
       run: composer run-script post-autoload-dump --no-interaction
+
+    # SCRATCH BRANCH ONLY (#1341, reused by #1159): the suite needs the test Stache seed and route
+    # cache the app's own Pest job builds. Only where the content submodule is
+    # checked out, so the chain's pint, rector and phpstan jobs are unchanged.
+    - name: Build Stache seed and route cache (testing env)
+      shell: bash
+      run: |
+        if [ -e content/.git ]; then
+          DB_DATABASE=:memory: APP_ENV=testing php artisan test:seed-stache
+          APP_ENV=testing php artisan route:cache
+        else
+          echo "No content submodule: skipping the seed."
+        fi
