@@ -220,7 +220,7 @@ fields:
               icon: content-book-open
               fields:
                 -
-                  import: aether-page-builder::uamsweb_set_reusable_content_basic_page
+                  import: aether-reusable-content::uamsweb_set_reusable_content_basic_page
   -
     handle: bard_simple
     field:
