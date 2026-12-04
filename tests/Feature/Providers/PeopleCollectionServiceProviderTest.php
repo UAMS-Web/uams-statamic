@@ -30,8 +30,9 @@ covers(PeopleCollectionServiceProvider::class);
  * declares to the site's implementations, and registers the `people` sitemap rule
  * and document title through {@see CollectionExtensions} (UAMS-Web/uams-statamic#872).
  *
- * The entry class and scheduled publishing it also registers are pinned in
- * `CollectionExtensionsTest`.
+ * The scheduled publishing it also registers is pinned in `CollectionExtensionsTest`, and
+ * the entry class it registers on `aether-shared`'s registry (#1653) in
+ * `EntryClassRegistryBindingTest`.
  *
  * @command  php artisan test --compact tests/Feature/Providers/PeopleCollectionServiceProviderTest.php
  */
