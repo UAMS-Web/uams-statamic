@@ -198,6 +198,9 @@ class EntriesByBlueprint extends Scope
                     continue;
                 }
 
+                // Equivalent: blueprint handles are non-numeric strings, so a
+                // loose in_array() matches as the strict one does.
+                // @pest-mutate-ignore: TrueToFalse
                 if (\in_array($handle, self::EXCLUDED_BLUEPRINTS, true)) {
                     continue;
                 }
@@ -259,6 +262,11 @@ class EntriesByBlueprint extends Scope
             }
 
             $suffix = substr($queryScope, \strlen($prefix));
+
+            // Equivalent: the suffix and the recognized handles are strings, and
+            // a handle is never numeric, so a loose in_array() matches as the
+            // strict one does.
+            // @pest-mutate-ignore: TrueToFalse
             if (\in_array($suffix, $recognized, true)) {
                 $blueprints[] = $suffix;
             }

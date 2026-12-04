@@ -11,15 +11,11 @@ uses(MockeryPHPUnitIntegration::class);
 /**
  * @covers \App\Scopes\EntriesByOrganizationRole
  *
- * Mutation: 97.14% on App\Scopes\EntriesByOrganizationRole (34/35 killed, --covered-only),
- * re-measured under Pest 5 after UAMS-Web/uams-statamic-archive#1759 retired this file's placeholder assertions.
- *
- * The lone survivor is an EQUIVALENT mutant and is an accepted, permanent gap: line 178's
- * `\in_array($suffix, self::ROLES, true)` flipped to loose. `$suffix` is always a string
- * (substr of a value the loop already guarded with is_string), and every ROLES entry is a
- * non-numeric string — and PHP 8 compares two strings numerically only when BOTH are
- * numeric. Loose and strict therefore agree on every reachable input, so no test can kill
- * it. Do not "fix" this by contriving one; re-measuring will keep reporting 34/35.
+ * The strict flag on `\in_array($suffix, self::ROLES, true)` is an equivalent mutant,
+ * annotated in the source: `$suffix` is always a string (substr of a value the loop already
+ * guarded with is_string), every ROLES entry is a non-numeric string, and PHP 8 compares two
+ * strings numerically only when BOTH are numeric, so loose and strict agree on every
+ * reachable input (UAMS-Web/uams-statamic#836).
  *
  * @command  php artisan test --compact tests/Unit/Scopes/EntriesByOrganizationRoleScopeTest.php
  */
@@ -245,3 +241,25 @@ it('has aliases covering every role and group', function () {
         expect($aliases)->toContain('entries_by_organization_role_'.$group);
     }
 });
+
+it('filters by each role it recognizes', function (string $role) {
+    $scope = new EntriesByOrganizationRole;
+    $query = Mockery::mock(Builder::class);
+    $query->shouldReceive('whereIn')
+        ->once()
+        ->with('organization_role', [$role])
+        ->andReturnSelf();
+
+    $scope->apply(
+        $query,
+        [
+            'queryScopes' => [
+                'entries_by_organization_role_'.$role,
+            ],
+        ]
+    );
+})->with([
+    'brand', 'college', 'institute', 'department_academic', 'division_academic', 'program',
+    'program_academic', 'program_academic_degree', 'department_clinical',
+    'department_institutional', 'service_line', 'campus',
+]);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use Statamic\Fields\Value;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
 
@@ -86,19 +85,10 @@ class SchemaPronouns extends Tags
     public function index(): string
     {
         // Coerce the required name to a trimmed string for gating output
-        $nameRaw = $this->unwrapParam('name');
+        $name = $this->unwrapAndCoerceString('name');
 
-        // If name is empty/null/false, return empty string early
-        if (
-            in_array($nameRaw, ['', null, false], true)
-        ) {
-            return '';
-        }
-
-        // Coerce the required name to a trimmed string for gating output
-        $name = $this->coerceParamString($nameRaw);
-
-        // Check if the name is empty after trimming
+        // Check if the name is empty after trimming (null, false and non-scalars
+        // coerce to empty too)
         if ($name === '') {
             // Return empty string when no usable label is provided
             return '';
@@ -245,82 +235,23 @@ class SchemaPronouns extends Tags
     }
 
     /**
-     * Coerce an already-unwrapped tag value to a trimmed string (no strip_tags or sanitize).
+     * Read a tag parameter and coerce it to a trimmed string (no strip_tags or sanitize).
      *
-     * @param  mixed  $raw  Value after `unwrapParam()`; not a `Statamic\Fields\Value`
-     * @return string Trimmed string, or empty when not representable as text
-     */
-    private function coerceParamString(
-        mixed $raw
-    ): string {
-        // Check for null or false as empty text sources
-        if (
-            $raw === null
-            || $raw === false
-        ) {
-            // Return empty string for absent values
-            return '';
-        }
-
-        // Coerce booleans to a minimal string form
-        if ($raw === true) {
-            // Represent true as a non-empty token for rare edge cases
-            $raw = '1';
-        }
-
-        // Reject arrays and objects as non-scalar text sources
-        if (
-            \is_array($raw)
-            || \is_object($raw)
-        ) {
-            // Return empty string when the value is not a scalar
-            return '';
-        }
-
-        // Coerce numbers to string for trimming
-        $asString = \is_scalar($raw)
-            ? (string) $raw
-            : '';
-
-        // Trim outer whitespace only
-        return trim($asString);
-    }
-
-    /**
-     * Read a tag parameter, unwrap `Value`, and coerce to a trimmed string.
+     * `Parameters::make()` has already unwrapped a `Statamic\Fields\Value`.
      *
      * @param  string  $key  Parameter name
-     * @return string Trimmed string for JSON-LD slots
+     * @return string Trimmed string for JSON-LD slots, or empty when the value is
+     *                not a scalar (null, an array or an object); false reads as
+     *                empty and true as `1`
      */
     private function unwrapAndCoerceString(
         string $key
     ): string {
-        return $this->coerceParamString(
-            $this->unwrapParam($key)
-        );
-    }
-
-    /**
-     * Read a tag parameter and unwrap Statamic Value instances.
-     *
-     * @param  string  $key  Parameter name
-     * @return mixed Raw parameter value after optional Value unwrap
-     */
-    private function unwrapParam(
-        string $key
-    ): mixed {
-        // Read the raw parameter value
         /** @var Parameters $params */
         $params = $this->params;
         $raw = $params->get($key);
 
-        // Check if the parameter is wrapped as a Statamic Value
-        if ($raw instanceof Value) {
-            // Unwrap the Value for downstream string handling
-            return $raw->value();
-        }
-
-        // Return the raw parameter when not wrapped
-        return $raw;
+        // Only a scalar has a text form; trim outer whitespace only
+        return \is_scalar($raw) ? trim((string) $raw) : '';
     }
 }
