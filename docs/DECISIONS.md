@@ -4177,6 +4177,6 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 
 **Why.** The field handle and the collection share a spelling but are different handles, and the ruling on #1606 keeps every other handle unchanged; renaming the field would touch the ontology blueprints, three views, a resolver, a listener and four Stillat pairs to remove a string, not a dependency. The post association field's only source was the removed collection, so it could only ever be empty.
 
-**Rejected.** *Renaming the field handle* so the string disappears: contradicts the #1606 ruling. *Repointing the post field at `people`*: new behavior, not a removal. *Keeping the post field with no source collection*: leaves a broken field in the Control Panel.
+**Rejected.** *Renaming the field handle* so the string disappears: contradicts the #1606 ruling. *Pointing the post field at `people` instead*: new behavior, not a removal. *Keeping the post field with no source collection*: leaves a broken field in the Control Panel.
 
 **Companion.** #1609 (the scope ruling and the reworded criterion); `UAMS-Web/aether-submodule-content#101` (the content schema blocks).
