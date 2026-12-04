@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Stache;
 
-use App\Support\Collections\CollectionExtensions;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry as BaseEntry;
 use Statamic\Facades\Blink;
 use Statamic\Stache\Stores\CollectionEntriesStore as BaseStore;
+use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
 
 /**
  * Stache child store that hydrates the entries of a collection that registers its own
@@ -47,8 +47,8 @@ class CollectionEntriesStore extends BaseStore
         $entry = parent::makeItemFromFile($path, $contents);
 
         // ---
-        // A collection that registers its own entry class through CollectionExtensions
-        // (UAMS-Web/uams-statamic-archive#3180): re-wrap the row as that class. For `people`
+        // A collection that registers its own entry class on aether-shared's
+        // EntryClassRegistry (#1653): re-wrap the row as that class. For `people`
         // that is PersonEntry, so profile-page suppression (`route()` → null when
         // `profile_page_query` is false) reaches the `uri` index, the query builder, and
         // routing, not just `Entry::find()`. For `knowledge_bases` it is the knowledge base
@@ -57,7 +57,7 @@ class CollectionEntriesStore extends BaseStore
         // from this store.
         // ---
         $handle = $entry->collectionHandle();
-        $class = app(CollectionExtensions::class)->entryClassFor(\is_string($handle) ? $handle : null);
+        $class = app(EntryClassRegistry::class)->classFor(\is_string($handle) ? $handle : null);
 
         // A collection with no registered class keeps the stock entry
         if ($class === null) {
