@@ -120,7 +120,7 @@ it('renders a visible, multi-channel pressed state for an active like', function
     expect($state['pressed']['cardShadow'])->not->toBe($state['rest']['cardShadow']);
     expect($state['pressed']['cardBg'])->not->toBe($state['rest']['cardBg']);
 
-    // The tint must be OPAQUE (`mix()`, not a translucent `rgba()`): the block
+    // The tint must be OPAQUE (`color.mix()`, not a translucent `rgba()`): the block
     // renders on a bg-white OR bg-gray band, and a translucent fill would let the
     // gray show through and drop the label below the AA 4.5:1 bar. getComputedStyle
     // serializes an opaque color as `rgb(...)` and a translucent one as `rgba(...)`.
