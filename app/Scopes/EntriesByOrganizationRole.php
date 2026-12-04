@@ -175,7 +175,11 @@ class EntriesByOrganizationRole extends Scope
             // A group handle expands to its member roles; a bare role maps to itself.
             if (isset(self::ROLE_GROUPS[$suffix])) {
                 array_push($roles, ...self::ROLE_GROUPS[$suffix]);
-            } elseif (\in_array($suffix, self::ROLES, true)) {
+            }
+            // Equivalent: the suffix and every role are non-numeric strings, so a
+            // loose in_array() matches as the strict one does.
+            // @pest-mutate-ignore: TrueToFalse
+            elseif (\in_array($suffix, self::ROLES, true)) {
                 $roles[] = $suffix;
             }
         }
