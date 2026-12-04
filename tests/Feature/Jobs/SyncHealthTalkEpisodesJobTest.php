@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Jobs\SyncHealthTalkEpisodes;
 use App\Services\Podcasts\HealthTalk\HealthTalkEpisodeSync;
+use Illuminate\Queue\SyncQueue;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Psr\Log\AbstractLogger;
@@ -59,4 +60,19 @@ it('runs the sync it is given, which aborts and reports when the feed cannot be 
         ->and($logger->records)->toBe([['level' => 'error', 'message' => 'UAMS Health Talk sync aborted; no entries were changed.']])
         ->and($report)->toBeArray()
         ->and(mustBeArray($report, 'the cached report')['aborted'] ?? null)->toBeString()->not->toBe('');
+});
+
+it('gives a worker thirty minutes to run the job', function (): void {
+    // Build the payload the queue would push; it carries the timeout a worker enforces
+    $queue = new SyncQueue;
+    $queue->setContainer(app());
+
+    $json = (new ReflectionMethod($queue, 'createPayload'))->invoke($queue, new SyncHealthTalkEpisodes, 'default');
+
+    expect($json)->toBeString();
+
+    $payload = json_decode(is_string($json) ? $json : '', true);
+
+    expect($payload)->toBeArray()
+        ->and(mustBeArray($payload, 'the job payload')['timeout'] ?? null)->toBe(1800);
 });
