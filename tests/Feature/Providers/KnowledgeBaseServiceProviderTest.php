@@ -10,6 +10,7 @@ use App\Support\Collections\CollectionExtensions;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
 use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher;
 
@@ -19,17 +20,18 @@ covers(KnowledgeBaseServiceProvider::class);
 
 /**
  * `KnowledgeBaseServiceProvider` registers the site's half of the `knowledge_bases`
- * collection that `uams-web/aether-knowledge-base` serves (#1619): the add-on's entry
- * class, built on every read path through the collection extensions, and the sitemap
- * inclusion rule, which reads the site's orphaned-ancestor resolver.
+ * collection that `uams-web/aether-knowledge-base` serves (#1619): the sitemap inclusion
+ * rule, which reads the site's orphaned-ancestor resolver. The add-on registers its own
+ * entry class on `aether-shared`'s registry (#1653); the first case checks that the site
+ * reads that registration.
  *
  * @command  php artisan test --compact tests/Feature/Providers/KnowledgeBaseServiceProviderTest.php
  */
-it('registers the add-on entry class for knowledge_bases', function (): void {
-    $extensions = $this->app->make(CollectionExtensions::class);
+it('reads the entry class the add-on registers for knowledge_bases', function (): void {
+    $registry = $this->app->make(EntryClassRegistry::class);
 
-    expect($extensions->entryClassFor(KnowledgeBaseServiceProvider::COLLECTION))->toBe(KnowledgeBaseEntry::class)
-        ->and($extensions->entryClasses())->toContain(KnowledgeBaseEntry::class)
+    expect($registry->classFor(KnowledgeBaseServiceProvider::COLLECTION))->toBe(KnowledgeBaseEntry::class)
+        ->and($registry->classes())->toContain(KnowledgeBaseEntry::class)
         ->and(config('cache.serializable_classes'))->toContain(KnowledgeBaseEntry::class);
 });
 
