@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Services\SchemaTemplates\SchemaObjectFragmentBuilder;
 use Statamic\Facades\GlobalSet;
 use Statamic\Fields\LabeledValue;
 use Statamic\Fields\Value;
@@ -68,9 +67,9 @@ class SchemaLocationContactPoints extends Tags
     private const string FAD_SETTINGS_GLOBAL = 'uams_fad_settings';
 
     /**
-     * Memoized `SchemaObjectFragmentBuilder::normalizedType()` for `ContactPoint`.
+     * Schema.org type URI of every node this tag emits.
      */
-    private static ?string $normalizedContactPointType = null;
+    private const string CONTACT_POINT_TYPE = 'https://schema.org/ContactPoint';
 
     /**
      * Build the JSON array of ContactPoint nodes.
@@ -79,14 +78,8 @@ class SchemaLocationContactPoints extends Tags
      */
     public function index(): string
     {
-        // Resolve the ContactPoint type URI (cached)
-        $contactPointType = $this->cachedNormalizedContactPointType();
-
-        // Emit nothing when the type is unusable
-        if ($contactPointType === null) {
-            // Return an empty string
-            return '';
-        }
+        // Every node carries the ContactPoint type URI
+        $contactPointType = self::CONTACT_POINT_TYPE;
 
         // Accumulate one ContactPoint per resolved phone, in a stable order
         $points = [];
@@ -394,21 +387,5 @@ class SchemaLocationContactPoints extends Tags
 
         // Return the cleaned value when non-empty
         return $clean === '' ? null : $clean;
-    }
-
-    /**
-     * Resolved HTTPS schema.org `@type` URI for `ContactPoint` (memoized).
-     *
-     * @return string|null Same as `SchemaObjectFragmentBuilder::normalizedType()`
-     */
-    private function cachedNormalizedContactPointType(): ?string
-    {
-        // Resolve and memoize the normalized type on first use
-        self::$normalizedContactPointType ??= SchemaObjectFragmentBuilder::normalizedType(
-            'ContactPoint'
-        );
-
-        // Return the cached normalized type URI
-        return self::$normalizedContactPointType;
     }
 }
