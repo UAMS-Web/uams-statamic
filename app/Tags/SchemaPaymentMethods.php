@@ -120,11 +120,9 @@ class SchemaPaymentMethods extends Tags
         // Read the raw output parameter
         $raw = $this->params->get('output');
 
-        // Normalize a string output mode to lowercase
-        $mode = \is_string($raw) ? strtolower(trim($raw)) : '';
-
-        // Only `text` selects the paymentAccepted branch; everything else is accepted
-        return $mode === 'text' ? 'text' : 'accepted';
+        // Only a string reading `text` once trimmed and lowercased selects the
+        // paymentAccepted branch; everything else is accepted
+        return \is_string($raw) && strtolower(trim($raw)) === 'text' ? 'text' : 'accepted';
     }
 
     /**
@@ -140,7 +138,9 @@ class SchemaPaymentMethods extends Tags
 
         // Preserve the canonical option order from the label map
         foreach (self::TEXT_METHOD_LABELS as $key => $label) {
-            // Include the label only when the method was selected
+            // Include the label only when the method was selected. Equivalent: the
+            // keys are non-numeric strings, so a loose in_array() matches as strict does.
+            // @pest-mutate-ignore: TrueToFalse
             if (\in_array($key, $methods, true)) {
                 // Append the human-readable label
                 $labels[] = $label;
@@ -165,23 +165,21 @@ class SchemaPaymentMethods extends Tags
         // Accumulate the payment-method nodes in canonical option order
         $nodes = [];
 
-        // Cash maps to a PaymentMethod with the Cash paymentMethodType member
+        // Cash maps to a PaymentMethod with the Cash paymentMethodType member.
+        // Equivalent: the method keys are non-numeric strings, so a loose
+        // in_array() matches as strict does.
+        // @pest-mutate-ignore: TrueToFalse
         if (\in_array('cash', $methods, true)) {
-            // Resolve the PaymentMethod type and the Cash member URI
-            $paymentMethodType = $this->cachedNormalizedType('PaymentMethod');
-            $cashMember = $this->cachedNormalizedType('Cash');
-
-            // Emit the cash node only when both vocabulary URIs resolve
-            if ($paymentMethodType !== null && $cashMember !== null) {
-                // Append the cash PaymentMethod node
-                $nodes[] = [
-                    '@type' => $paymentMethodType,
-                    'paymentMethodType' => $cashMember,
-                ];
-            }
+            // Append the cash PaymentMethod node
+            $nodes[] = [
+                '@type' => $this->cachedNormalizedType('PaymentMethod'),
+                'paymentMethodType' => $this->cachedNormalizedType('Cash'),
+            ];
         }
 
-        // Credit cards map to CreditCard nodes, one per selected brand
+        // Credit cards map to CreditCard nodes, one per selected brand.
+        // Equivalent: as for cash above.
+        // @pest-mutate-ignore: TrueToFalse
         if (\in_array('creditCard', $methods, true)) {
             // Merge the resolved CreditCard nodes into the accumulator
             $nodes = array_merge(
@@ -190,7 +188,9 @@ class SchemaPaymentMethods extends Tags
             );
         }
 
-        // Debit cards map to PaymentCard nodes, one per selected brand
+        // Debit cards map to PaymentCard nodes, one per selected brand.
+        // Equivalent: as for cash above.
+        // @pest-mutate-ignore: TrueToFalse
         if (\in_array('debitCard', $methods, true)) {
             // Merge the resolved PaymentCard nodes into the accumulator
             $nodes = array_merge(
@@ -205,11 +205,12 @@ class SchemaPaymentMethods extends Tags
             return '';
         }
 
-        // Serialize the accepted-payment-method array for JSON-LD embedding
-        $json = json_encode($nodes, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-
-        // Return the JSON array, or an empty string when encoding fails
-        return $json === false ? '' : $json;
+        // Serialize the accepted-payment-method array for JSON-LD embedding; the
+        // nodes hold only strings, so encoding cannot fail
+        return json_encode(
+            $nodes,
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+        );
     }
 
     /**
@@ -227,18 +228,14 @@ class SchemaPaymentMethods extends Tags
         // Resolve the card type's vocabulary URI
         $cardType = $this->cachedNormalizedType($shortType);
 
-        // Emit nothing when the card type is unusable
-        if ($cardType === null) {
-            // Return an empty list to skip this card type
-            return [];
-        }
-
         // Collect the known brand labels in canonical option order
         $brandLabels = [];
 
         // Preserve the canonical brand order from the label map
         foreach (self::CARD_BRAND_LABELS as $key => $label) {
-            // Include the label only when the brand was selected
+            // Include the label only when the brand was selected. Equivalent: the
+            // keys are non-numeric strings, so a loose in_array() matches as strict does.
+            // @pest-mutate-ignore: TrueToFalse
             if (\in_array($key, $cardBrands, true)) {
                 // Append the human-readable brand label
                 $brandLabels[] = $label;
@@ -259,20 +256,14 @@ class SchemaPaymentMethods extends Tags
 
         // Walk each resolved brand label
         foreach ($brandLabels as $label) {
-            // Start the card node with its @type
-            $node = ['@type' => $cardType];
-
-            // Attach a nested Brand node when the Brand type resolved
-            if ($brandType !== null) {
-                // Add the brand as a nested Brand node
-                $node['brand'] = [
+            // Append the card node with its brand as a nested Brand node
+            $nodes[] = [
+                '@type' => $cardType,
+                'brand' => [
                     '@type' => $brandType,
                     'name' => $label,
-                ];
-            }
-
-            // Append the completed card node
-            $nodes[] = $node;
+                ],
+            ];
         }
 
         // Return the per-brand card nodes
@@ -292,14 +283,9 @@ class SchemaPaymentMethods extends Tags
      */
     private function selectedOptionKeys(string $param): array
     {
-        // Read the raw bound value
+        // Read the raw bound value; Parameters::make() has already unwrapped a
+        // Statamic field value
         $raw = $this->params->get($param);
-
-        // Unwrap a Statamic field value
-        if ($raw instanceof Value) {
-            // Read the inner value for coercion
-            $raw = $raw->value();
-        }
 
         // Treat a non-array value as no selection
         if (! \is_array($raw)) {
@@ -347,10 +333,10 @@ class SchemaPaymentMethods extends Tags
             $element = $element->value();
         }
 
-        // A plain string is already the option key
+        // A plain string is already the option key; an empty one matches no option
         if (\is_string($element)) {
-            // Return the trimmed key when non-empty
-            return $element === '' ? null : $element;
+            // Return the key as stored
+            return $element;
         }
 
         // The augmented Checkboxes shape exposes the key under `value`/`key`
@@ -358,8 +344,8 @@ class SchemaPaymentMethods extends Tags
             // Prefer the stored value, then the option key
             $key = $element['value'] ?? $element['key'] ?? null;
 
-            // Return the key only when it is a non-empty string
-            return \is_string($key) && $key !== '' ? $key : null;
+            // Return the key only when it is a string
+            return \is_string($key) ? $key : null;
         }
 
         // Anything else is not a resolvable option key

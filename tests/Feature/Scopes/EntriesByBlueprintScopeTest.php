@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Scopes\EntriesByBlueprint;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
+use Mockery\MockInterface;
+use Statamic\Facades\Blueprint;
+use Statamic\Fields\Blueprint as FieldsBlueprint;
 use Statamic\Query\Builder;
 use Tests\TestCase;
 
@@ -126,4 +129,82 @@ it('registers one alias per recognized blueprint and never a content page', func
     expect($aliases)->toHaveCount(\count(EntriesByBlueprint::recognizedBlueprints()))
         ->and($aliases)->not->toContain('entries_by_blueprint_basic_page')
         ->and($aliases)->not->toContain('entries_by_blueprint_landing_page');
+});
+
+/**
+ * A blueprint stand-in that reports only its handle.
+ */
+function entriesByBlueprintStub(?string $handle): FieldsBlueprint
+{
+    /** @var FieldsBlueprint&MockInterface $blueprint */
+    $blueprint = Mockery::mock(FieldsBlueprint::class);
+    $blueprint->shouldReceive('handle')->andReturn($handle);
+
+    return $blueprint;
+}
+
+it('derives the recognized set past a handleless or content-page blueprint, once per handle', function () {
+    Blueprint::shouldReceive('in')
+        ->with('collections/facilities')
+        ->andReturn(collect([
+            entriesByBlueprintStub(null),
+            entriesByBlueprintStub('building'),
+            entriesByBlueprintStub('basic_page'),
+            entriesByBlueprintStub('parking_facility'),
+        ]));
+    Blueprint::shouldReceive('in')
+        ->with('collections/clinical_expertise')
+        ->andReturn(collect([
+            entriesByBlueprintStub('landing_page'),
+            entriesByBlueprintStub('building'),
+            entriesByBlueprintStub('clinical_expertise'),
+        ]));
+
+    expect(EntriesByBlueprint::recognizedBlueprints())->toBe([
+        'building',
+        'parking_facility',
+        'clinical_expertise',
+    ]);
+});
+
+it('keeps reading handles after one it skips', function (mixed $skipped) {
+    $scope = new EntriesByBlueprint;
+    $query = Mockery::mock(Builder::class);
+    $query->shouldReceive('whereIn')
+        ->once()
+        ->with('blueprint', ['parking_facility'])
+        ->andReturnSelf();
+
+    $scope->apply(
+        $query,
+        [
+            'queryScopes' => [
+                $skipped,
+                'entries_by_blueprint_parking_facility',
+            ],
+        ]
+    );
+})->with([
+    'a non-string' => [5],
+    'another scope' => ['other_scope'],
+]);
+
+it('passes each requested blueprint once, as a list', function () {
+    $scope = new EntriesByBlueprint;
+    $query = Mockery::mock(Builder::class);
+    $query->shouldReceive('whereIn')
+        ->once()
+        ->with('blueprint', Mockery::on(fn (mixed $blueprints): bool => $blueprints === ['parking_facility', 'building']))
+        ->andReturnSelf();
+
+    $scope->apply(
+        $query,
+        [
+            'queryScopes' => [
+                'entries_by_blueprint_parking_facility',
+                'entries_by_blueprint_parking_facility',
+                'entries_by_blueprint_building',
+            ],
+        ]
+    );
 });

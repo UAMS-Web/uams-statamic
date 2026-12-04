@@ -13,14 +13,14 @@ uses(TestCase::class);
 /**
  * Unit tests for the `schema_object` Antlers tag.
  *
- * Mutation: 100% on App\Tags\SchemaObject (52 mutants, --covered-only; every line covered).
- * Nine equivalents in the layered type guards are annotated in the class. A 53rd mutant, on
- * the `$aliases` default, is not run under --covered-only, since a property default is not
- * an executable line.
+ * Mutation: the #1487 record measured 48 mutants without --covered-only and one survivor,
+ * on the `$aliases` default, which a mutation run cannot reach because a property default is
+ * not an executable line. #793 moved the alias into an `aliases()` override, which the alias
+ * tests below cover. Nine equivalents in the layered type guards are annotated in the class.
  *
  * @command  php artisan test --compact tests/Feature/Tags/SchemaObjectTest.php
  */
-it('emits person with bound properties', function () {
+it('emits person with bound properties', function (): void {
     $out = trim((string) Antlers::parse(
         '{{ schema_object type="Person" :properties="person" }}',
         [
@@ -32,7 +32,7 @@ it('emits person with bound properties', function () {
     expect($out)->toBe('{"@type":"https://schema.org/Person","name":"John Smith"}');
 });
 
-it('emits full type uri', function () {
+it('emits full type uri', function (): void {
     $out = trim((string) Antlers::parse(
         '{{ schema_object type="https://schema.org/Person" :properties="person" }}',
         [
@@ -44,7 +44,7 @@ it('emits full type uri', function () {
     expect($out)->toBe('{"@type":"https://schema.org/Person","name":"John Smith"}');
 });
 
-it('emits organization', function () {
+it('emits organization', function (): void {
     $out = trim((string) Antlers::parse(
         '{{ schema_object type="Organization" :properties="org" }}',
         [
@@ -56,11 +56,11 @@ it('emits organization', function () {
     expect($out)->toBe('{"@type":"https://schema.org/Organization","name":"Acme Inc."}');
 });
 
-it('exposes schema_object as the handle', function () {
+it('exposes schema_object as the handle', function (): void {
     expect(SchemaObject::handle())->toBe('schema_object');
 });
 
-it('includes schema_object_tag in the aliases', function () {
+it('includes schema_object_tag in the aliases', function (): void {
     expect(SchemaObject::aliases())->toBe(['schema_object_tag']);
 });
 
@@ -68,7 +68,7 @@ it('includes schema_object_tag in the aliases', function () {
  * Context may include the `schema_object` entries field; that variable shadows the
  * primary tag handle so Antlers treats `type` as a modifier. The alias avoids that.
  */
-it('emits via the schema_object_tag alias when a schema_object field is in context', function () {
+it('emits via the schema_object_tag alias when a schema_object field is in context', function (): void {
     $out = trim((string) Antlers::parse(
         '{{ schema_object_tag type="Person" :properties="person" }}',
         [
@@ -81,7 +81,7 @@ it('emits via the schema_object_tag alias when a schema_object field is in conte
     expect($out)->toBe('{"@type":"https://schema.org/Person","name":"Jane Doe"}');
 });
 
-it('throws when a schema_object context variable shadows the primary handle', function () {
+it('throws when a schema_object context variable shadows the primary handle', function (): void {
     expect(fn () => Antlers::parse(
         '{{ schema_object type="Person" :properties="person" }}',
         [
@@ -92,7 +92,7 @@ it('throws when a schema_object context variable shadows the primary handle', fu
     ))->toThrow('Modifier [type] not found');
 });
 
-it('outputs an empty string when properties are empty', function () {
+it('outputs an empty string when properties are empty', function (): void {
     $out = trim((string) Antlers::parse(
         '{{ schema_object type="Person" :properties="props" }}',
         [
@@ -104,7 +104,7 @@ it('outputs an empty string when properties are empty', function () {
     expect($out)->toBe('');
 });
 
-it('emits a bound properties array', function () {
+it('emits a bound properties array', function (): void {
     $out = trim((string) Antlers::parse(
         '{{ schema_object type="QuantitativeValue" :properties="dims" }}',
         [
@@ -120,7 +120,7 @@ it('emits a bound properties array', function () {
     expect($out)->toBe('{"@type":"https://schema.org/QuantitativeValue","value":1080,"unitCode":"E37","unitText":"pixel"}');
 });
 
-it('decodes json string properties from context', function () {
+it('decodes json string properties from context', function (): void {
     $out = trim((string) Antlers::parse(
         '{{ schema_object type="QuantitativeValue" :properties="props_json" }}',
         [
@@ -132,7 +132,7 @@ it('decodes json string properties from context', function () {
     expect($out)->toBe('{"@type":"https://schema.org/QuantitativeValue","value":720,"unitText":"px"}');
 });
 
-it('outputs empty when enabled is the literal false', function () {
+it('outputs empty when enabled is the literal false', function (): void {
     $out = trim((string) Antlers::parse(
         '{{ schema_object type="Person" :properties="person" enabled="false" }}',
         [
@@ -144,7 +144,7 @@ it('outputs empty when enabled is the literal false', function () {
     expect($out)->toBe('');
 });
 
-it('outputs json when the enabled binding is truthy', function () {
+it('outputs json when the enabled binding is truthy', function (): void {
     $out = trim((string) Antlers::parse(
         '{{ schema_object type="QuantitativeValue" :properties="dims" :enabled="height" }}',
         [
@@ -161,7 +161,7 @@ it('outputs json when the enabled binding is truthy', function () {
     expect($out)->toBe('{"@type":"https://schema.org/QuantitativeValue","value":1080,"unitCode":"E37","unitText":"pixel"}');
 });
 
-it('outputs empty when the enabled binding is falsy', function () {
+it('outputs empty when the enabled binding is falsy', function (): void {
     $out = trim((string) Antlers::parse(
         '{{ schema_object type="QuantitativeValue" :properties="dims" :enabled="height" }}',
         [
@@ -181,7 +181,7 @@ it('outputs empty when the enabled binding is falsy', function () {
 /**
  * Bound `type` from context (string) emits the same JSON as a literal type.
  */
-it('emits when type is bound from context', function () {
+it('emits when type is bound from context', function (): void {
     $out = trim((string) Antlers::parse(
         '{{ schema_object :type="schema_type" :properties="person" }}',
         [
@@ -197,7 +197,7 @@ it('emits when type is bound from context', function () {
 /**
  * Whitespace-only `type` yields empty output.
  */
-it('outputs empty when type is whitespace only', function () {
+it('outputs empty when type is whitespace only', function (): void {
     $out = trim((string) Antlers::parse(
         '{{ schema_object type="   " :properties="person" }}',
         [
@@ -240,7 +240,7 @@ function schemaObjectTagFromParams(array $parameters): string
     return $tag->index();
 }
 
-it('emits nothing for an absent, empty, false or non-string type', function (mixed $type) {
+it('emits nothing for an absent, empty, false or non-string type', function (mixed $type): void {
     expect(schemaObjectTag(['type' => $type, 'properties' => ['name' => 'X']]))->toBe('');
 })->with([
     'null' => [null],
@@ -251,7 +251,7 @@ it('emits nothing for an absent, empty, false or non-string type', function (mix
     'array' => [['Person']],
 ]);
 
-it('unwraps a type and an enabled flag passed inside a Value', function () {
+it('unwraps a type and an enabled flag passed inside a Value', function (): void {
     expect(schemaObjectTagFromParams([
         'type' => new Value('Person'),
         'properties' => ['name' => 'X'],
@@ -264,7 +264,7 @@ it('unwraps a type and an enabled flag passed inside a Value', function () {
         ]))->toBe('');
 });
 
-it('emits nothing when enabled is off', function (mixed $enabled) {
+it('emits nothing when enabled is off', function (mixed $enabled): void {
     expect(schemaObjectTag(['type' => 'Person', 'properties' => ['name' => 'X'], 'enabled' => $enabled]))->toBe('');
 })->with([
     'false' => [false],
@@ -276,7 +276,7 @@ it('emits nothing when enabled is off', function (mixed $enabled) {
     'string zero' => ['0'],
 ]);
 
-it('emits when enabled is on', function (mixed $enabled) {
+it('emits when enabled is on', function (mixed $enabled): void {
     expect(schemaObjectTag(['type' => 'Person', 'properties' => ['name' => 'X'], 'enabled' => $enabled]))
         ->toBe('{"@type":"https://schema.org/Person","name":"X"}');
 })->with([
@@ -287,6 +287,6 @@ it('emits when enabled is on', function (mixed $enabled) {
     'string with a zero' => ['10'],
 ]);
 
-it('emits nothing when the builder produces no fragment', function () {
+it('emits nothing when the builder produces no fragment', function (): void {
     expect(schemaObjectTag(['type' => 'Person', 'properties' => 'not json']))->toBe('');
 });

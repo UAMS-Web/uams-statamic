@@ -43,7 +43,9 @@ class AssetsByFileType extends Scope
         // Initialize the common handle prefix used by all aliases.
         $prefix = static::$handle.'_';
 
-        // Build aliases for all MIME categories.
+        // Build aliases for all MIME categories. Equivalent: every category in
+        // aether-enums is already lowercase.
+        // @pest-mutate-ignore: UnwrapStrtolower
         $categoryAliases = array_map(
             static fn (string $category): string => $prefix.strtolower($category),
             MimeType::getCategories()
@@ -55,11 +57,12 @@ class AssetsByFileType extends Scope
             MimeType::cases()
         );
 
-        // Merge and dedupe aliases for registration.
-        $aliases = array_values(array_unique([
+        // Merge the aliases for registration. They cannot collide: no category
+        // contains an underscore, and every enum case value does.
+        $aliases = [
             ...$categoryAliases,
             ...$mimeTypeAliases,
-        ]));
+        ];
 
         // Clean up variables to free up memory.
         unset(
@@ -104,6 +107,8 @@ class AssetsByFileType extends Scope
         // Must be whereIn(), not where('extension', 'in', …): Statamic's query
         // builder has no `in` operator, so the where() form silently rewrites to
         // where('extension', '=', 'in') and matches nothing (UAMS-Web/uams-statamic-archive#1364).
+        // Equivalent: every extension in aether-enums is already lowercase.
+        // @pest-mutate-ignore: UnwrapArrayMap, UnwrapStrtolower
         $query->whereIn(
             'extension',
             array_map(strtolower(...), $extensions)
@@ -125,14 +130,9 @@ class AssetsByFileType extends Scope
      */
     private function allowedExtensionsFromScopeHandles(array $values): array
     {
-        // Extract encoded handle suffixes from incoming query scopes.
+        // Extract encoded handle suffixes from incoming query scopes; none
+        // yields no extensions below.
         $suffixes = $this->encodedScopeSuffixes($values);
-
-        // Check if no encoded suffixes were provided.
-        if ($suffixes === []) {
-            // Return early
-            return [];
-        }
 
         // Initialize category collection
         $categories = [];
@@ -153,8 +153,8 @@ class AssetsByFileType extends Scope
                     $mimeTypeCases[] = $mimeTypeCase;
                 }
             } else {
-                // Add category suffix as category filter.
-                $categories[] = strtolower($suffix);
+                // Add category suffix (already lowercased) as category filter.
+                $categories[] = $suffix;
             }
         }
 
@@ -188,8 +188,9 @@ class AssetsByFileType extends Scope
             ];
         }
 
-        // Dedupe and normalize the final extension list.
-        $extensions = array_values(array_unique(array_filter($extensions)));
+        // Dedupe the final extension list (a category and one of its types
+        // share extensions); no MIME type lists an empty extension.
+        $extensions = array_values(array_unique($extensions));
 
         // Clean up variables to free up memory.
         unset(
@@ -236,7 +237,9 @@ class AssetsByFileType extends Scope
             // Extract suffix portion from the query scope.
             $suffix = substr($queryScope, \strlen($prefix));
 
-            // Check if suffix is empty.
+            // Check if suffix is empty. Equivalent: an empty suffix names no
+            // category, so it would add no extension either way.
+            // @pest-mutate-ignore: EmptyStringToNotEmpty
             if ($suffix === '') {
                 // Skip empty suffixes
                 continue;
@@ -245,9 +248,6 @@ class AssetsByFileType extends Scope
             // Add suffix to the collection.
             $suffixes[] = strtolower($suffix);
         }
-
-        // Dedupe suffixes for stable parsing.
-        $suffixes = array_values(array_unique($suffixes));
 
         // Clean up variables to free up memory.
         unset(

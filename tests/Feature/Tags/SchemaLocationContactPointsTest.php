@@ -445,29 +445,121 @@ it('resolves the AC fallback to nothing when the global is absent', function ():
     expect(trim($result->index()))->toBe('');
 });
 
-// --- Documented equivalent survivors (mutation) ------------------------------
+// --- Field-value unwraps reached only by a nested `Value` (mutation) --------
 //
-// `vendor/bin/pest --mutate` leaves five survivors on this class (score 96.03%),
-// all on the defensive field-value unwrap guards. Each is a genuine EQUIVALENT
-// mutant — no path this tag is invoked through can make it change observable
-// behavior — verified against the code, not assumed:
-//
-//   - `$raw`/`$gate instanceof Value` -> `false` in additionalRows() (src L215),
-//     appointmentGateOpen() (L328), acGateOpen() (L356) and scalarValue()
-//     (L377): Antlers unwraps a plain `Value` param to its scalar BEFORE the tag
-//     reads it, so a raw `Value` never reaches these guards. Proven: forcing the
-//     guard `false` and rendering a plain-`Value(true)` gate still emits the
-//     ContactPoint (the param arrives already unwrapped to the scalar). Kept as
-//     defense-in-depth for any non-Antlers caller.
-//   - `rowField()` `$row instanceof Values` -> `true` (src L248): when the row is
-//     NOT a `Values` set it is a plain array, and the true-branch (`$row[$key]`)
-//     reads a plain array identically to the array branch below it, so forcing
-//     the guard true cannot change the result.
-//
-// NOT equivalent (do not delete): the sibling `$gate`/`$raw instanceof
-// LabeledValue` guards (src L334, L362, L383) are LOAD-BEARING and fully killed.
-// `LabeledValue` extends `ArrayableString`, not `Value`, so Antlers delivers it
-// RAW; a toggle augments to a `LabeledValue`, and removing the unwrap fails the
-// 'emits appointment numbers when the appointment gate is a LabeledValue true',
-// 'reads a LabeledValue AC gate', and 'unwraps a LabeledValue phone value' cases
-// above (0 vs 1 point / raw-object vs scalar).
+// Parameters::make() unwraps one `Value` level before the tag reads it, so only
+// a nested `Value` reaches the tag's own `instanceof Value` unwraps. These tests
+// call the tag directly with a nested `Value`, as #1264 did for `SchemaCountry`.
+
+/**
+ * Run the tag directly with the given parameters and return its raw output.
+ *
+ * @param  array<string, mixed>  $params
+ */
+function contactPointsDirect(array $params): string
+{
+    $tag = app(SchemaLocationContactPoints::class);
+    $tag->setContext([]);
+    $tag->setParameters($params);
+
+    return trim($tag->index());
+}
+
+// appointmentGateOpen(): the `$gate instanceof Value` unwrap.
+it('opens the appointment gate for a nested Value true', function (): void {
+    /** @var list<array<string, mixed>> $points */
+    $points = json_decode(contactPointsDirect([
+        'appointment_enabled' => new Value(new Value(true)),
+        'phone_appointment_new' => '501-555-1000',
+    ]), true);
+
+    expect(array_column($points, 'telephone'))->toBe(['501-555-1000']);
+});
+
+// acGateOpen(): the `$gate instanceof Value` unwrap.
+it('opens the AC gate for a nested Value true', function (): void {
+    /** @var list<array<string, mixed>> $points */
+    $points = json_decode(contactPointsDirect([
+        'ac_enabled' => new Value(new Value(true)),
+        'ac_primary' => '501-555-3000',
+    ]), true);
+
+    expect(array_column($points, 'telephone'))->toBe(['501-555-3000']);
+});
+
+// scalarValue(): the `$raw instanceof Value` unwrap.
+it('unwraps a nested Value phone number', function (): void {
+    /** @var list<array<string, mixed>> $points */
+    $points = json_decode(contactPointsDirect([
+        'phone_appointment_new' => new Value(new Value('501-555-1000')),
+    ]), true);
+
+    expect(array_column($points, 'telephone'))->toBe(['501-555-1000']);
+});
+
+// additionalRows(): the `$raw instanceof Value` unwrap of the whole repeater.
+it('unwraps a nested Value additional-phone repeater', function (): void {
+    /** @var list<array<string, mixed>> $points */
+    $points = json_decode(contactPointsDirect([
+        'phone_additional' => new Value(new Value([
+            ['text' => 'Nurse line', 'phone' => '501-555-0003'],
+        ])),
+    ]), true);
+
+    expect(array_column($points, 'telephone'))->toBe(['501-555-0003']);
+});
+
+// rowField(): a row that is neither a `Values` set nor an array has no readable
+// field, even when it allows array access.
+it('reads no fields from an array-like row that is not an array', function (): void {
+    expect(contactPointsDirect([
+        'phone_additional' => [new ArrayObject(['text' => 'Nurse line', 'phone' => '501-555-0003'])],
+    ]))->toBe('');
+});
+
+// --- The truthy string forms of both gates (mutation) ----------------------
+
+// appointmentGateOpen(): the `'1'` truthy arm.
+it('opens the appointment gate for a string-1 toggle', function (): void {
+    /** @var list<array<string, mixed>> $points */
+    $points = renderContactPoints([
+        'appointment_enabled' => '1',
+        'phone_appointment_new' => '501-555-1000',
+    ]);
+
+    expect(array_column($points, 'telephone'))->toBe(['501-555-1000']);
+});
+
+// appointmentGateOpen(): the `'true'` truthy arm. Parameters::make() turns a
+// plain `'true'` into `true`, so the string arrives inside a LabeledValue.
+it('opens the appointment gate for a LabeledValue string-true toggle', function (): void {
+    /** @var list<array<string, mixed>> $points */
+    $points = renderContactPoints([
+        'appointment_enabled' => new LabeledValue('true', 'Yes'),
+        'phone_appointment_new' => '501-555-1000',
+    ]);
+
+    expect(array_column($points, 'telephone'))->toBe(['501-555-1000']);
+});
+
+// acGateOpen(): the `'1'` truthy arm.
+it('opens the AC gate for a string-1 toggle', function (): void {
+    /** @var list<array<string, mixed>> $points */
+    $points = renderContactPoints([
+        'ac_enabled' => '1',
+        'ac_primary' => '501-555-3000',
+    ]);
+
+    expect(array_column($points, 'telephone'))->toBe(['501-555-3000']);
+});
+
+// acGateOpen(): the `'true'` truthy arm, inside a LabeledValue for the same reason.
+it('opens the AC gate for a LabeledValue string-true toggle', function (): void {
+    /** @var list<array<string, mixed>> $points */
+    $points = renderContactPoints([
+        'ac_enabled' => new LabeledValue('true', 'Yes'),
+        'ac_primary' => '501-555-3000',
+    ]);
+
+    expect(array_column($points, 'telephone'))->toBe(['501-555-3000']);
+});

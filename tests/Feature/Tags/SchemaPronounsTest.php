@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Tags\SchemaPronouns;
 use Statamic\Facades\Antlers;
+use Statamic\Fields\Value;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -122,4 +124,92 @@ it('passes surface forms through without extra encoding', function () {
     // Assert leading name then PropertyValue value keeps literal markup.
     expect(data_get($decoded, '0'))->toBe('x');
     expect(data_get($decoded, '1.value'))->toBe('<em>they</em>');
+});
+
+/**
+ * Run the tag directly with the given parameters, bypassing the Antlers parser.
+ *
+ * @param  array<string, mixed>  $params
+ */
+function pronounsTagOutput(array $params): string
+{
+    $tag = new SchemaPronouns;
+    $tag->setContext([]);
+    $tag->setParameters($params);
+
+    return $tag->index();
+}
+
+it('trims the name it emits', function (): void {
+    expect(pronounsTagOutput(['name' => '  he/him  ']))->toBe('he/him');
+});
+
+it('emits nothing when the name has no text', function (mixed $name): void {
+    expect(pronounsTagOutput(['name' => $name, 'nominative' => 'they']))->toBe('');
+})->with([
+    'empty' => [''],
+    'whitespace' => ['   '],
+    'null' => [null],
+    'false' => [false],
+    'an array' => [['they/them']],
+    'an object' => [new stdClass],
+]);
+
+it('reads a true name as 1 and a number as its digits', function (): void {
+    expect(pronounsTagOutput(['name' => true]))->toBe('1')
+        ->and(json_decode(pronounsTagOutput(['name' => 7, 'nominative' => 5]), true))->toBe([
+            '7',
+            [
+                '@type' => 'PropertyValue',
+                'name' => 'nominative',
+                'propertyID' => 'https://www.wikidata.org/wiki/Q131105',
+                'value' => '5',
+                'description' => 'Nominative case (subject form)',
+            ],
+        ]);
+});
+
+it('trims each pronoun form and drops one with no text', function (): void {
+    $decoded = json_decode(pronounsTagOutput([
+        'name' => 'they/them',
+        'nominative' => ['they'],
+        'accusative' => '  them  ',
+        'reflexive' => '   ',
+    ]), true);
+
+    expect($decoded)->toBe([
+        'they/them',
+        [
+            '@type' => 'PropertyValue',
+            'name' => 'accusative',
+            'propertyID' => 'https://www.wikidata.org/wiki/Q146078',
+            'value' => 'them',
+            'description' => 'Accusative case (object form)',
+        ],
+    ]);
+});
+
+it('keeps the slots after an empty one', function (): void {
+    /** @var list<mixed> $decoded */
+    $decoded = json_decode(pronounsTagOutput([
+        'name' => 'she/her',
+        'accusative' => 'her',
+        'independent_possessive' => 'hers',
+    ]), true);
+
+    expect(array_column(array_slice($decoded, 1), 'name'))->toBe(['accusative', 'independentPossessive']);
+});
+
+it('unwraps a Value parameter', function (): void {
+    expect(pronounsTagOutput(['name' => new Value('ze/hir')]))->toBe('ze/hir');
+});
+
+it('emits the JSON with unescaped slashes and Unicode', function (): void {
+    expect(pronounsTagOutput(['name' => 'él', 'nominative' => 'él']))->toBe(
+        '["él",{"@type":"PropertyValue","name":"nominative","propertyID":"https://www.wikidata.org/wiki/Q131105","value":"él","description":"Nominative case (subject form)"}]'
+    );
+});
+
+it('emits nothing when a value cannot be encoded as JSON', function (): void {
+    expect(pronounsTagOutput(['name' => 'they/them', 'nominative' => "\xB1\x31"]))->toBe('');
 });
