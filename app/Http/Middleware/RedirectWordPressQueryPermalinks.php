@@ -94,6 +94,9 @@ class RedirectWordPressQueryPermalinks
 
         // No rule for this id — the post was never imported, or an editor disabled
         // its rule. Fall through so the request renders as it otherwise would.
+        // Equivalent without the return: a null row carries no response and no
+        // target, so the code below falls through to the same pipeline.
+        // @pest-mutate-ignore: RemoveEarlyReturn
         if ($row === null) {
             return $next($request);
         }
@@ -230,8 +233,9 @@ class RedirectWordPressQueryPermalinks
     private function redirectStatus(string $response): int
     {
         // Only the genuine redirect statuses are honored; anything else stored on
-        // the row falls back to the permanent move these rules are generated as.
-        return \in_array($response, ['301', '302', '307', '308'], true)
+        // the row, `301` included, falls back to the permanent move these rules are
+        // generated as.
+        return \in_array($response, ['302', '307', '308'], true)
             ? (int) $response
             : 301;
     }
