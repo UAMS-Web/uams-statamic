@@ -14,8 +14,8 @@ use function Pest\Laravel\artisan;
 uses(StacheIsolatedTestCase::class);
 
 /**
- * UAMS-Web/uams-statamic-archive#865: the `pubmed:warm` command gathers PMIDs from the providers/people
- * collections and dispatches the warming job out of band.
+ * UAMS-Web/uams-statamic-archive#865: the `pubmed:warm` command gathers PMIDs from the `people`
+ * collection and dispatches the warming job out of band.
  *
  * Mutation: 31 mutants on the command. 29 run and are killed. The other 2 sit on the
  * `BATCH_SIZE` constant, whose line the coverage driver never marks as executed, so Pest
@@ -23,11 +23,9 @@ uses(StacheIsolatedTestCase::class);
  * one-job-per-hundred case (1 failed each).
  */
 beforeEach(function () {
-    foreach (['clinical_providers', 'people'] as $handle) {
-        $collection = CollectionFacade::make($handle);
-        $collection->title($handle);
-        $collection->save();
-    }
+    $collection = CollectionFacade::make('people');
+    $collection->title('people');
+    $collection->save();
 });
 
 /**
@@ -57,10 +55,10 @@ function warmPubMedRunCommand(): PendingCommand
     return pendingArtisan('pubmed:warm');
 }
 
-it('dispatches a warming job with the distinct pmids across collections (#865)', function () {
+it('dispatches a warming job with the distinct pmids across entries (#865)', function () {
     Queue::fake();
 
-    warmCmdMakeEntry('clinical_providers', 'a', [['pmid' => '111'], ['pmid' => '222']]);
+    warmCmdMakeEntry('people', 'a', [['pmid' => '111'], ['pmid' => '222']]);
     warmCmdMakeEntry('people', 'b', [['pmid' => '222'], ['pmid' => '333']]);
 
     warmPubMedRunCommand()
@@ -68,7 +66,7 @@ it('dispatches a warming job with the distinct pmids across collections (#865)',
         ->assertSuccessful();
 
     Queue::assertPushed(WarmPubMedSummaries::class, function (WarmPubMedSummaries $job): bool {
-        // Dedup across collections must leave a proper list (no gapped keys from
+        // Dedup across entries must leave a proper list (no gapped keys from
         // array_unique), before the order-insensitive value check.
         /** @var array<int, string> $pmids */
         $pmids = $job->pmids;
@@ -83,7 +81,7 @@ it('dispatches a warming job with the distinct pmids across collections (#865)',
 it('normalizes int pmids to strings and drops empty/non-scalar/missing values (#865 review)', function () {
     Queue::fake();
 
-    warmCmdMakeEntry('clinical_providers', 'mixed', [
+    warmCmdMakeEntry('people', 'mixed', [
         ['pmid' => 12345],     // int from YAML -> must become the string '12345'
         ['pmid' => ''],        // empty string -> dropped
         ['pmid' => ['x']],     // non-scalar -> dropped
@@ -118,7 +116,7 @@ it('skips a publication field that is not a list, and a set that is not a map', 
     Queue::fake();
 
     foreach ([
-        ['clinical_providers', 'scalar-field', 'not a list'],
+        ['people', 'scalar-field', 'not a list'],
         ['people', 'mixed-sets', ['not a set', ['pmid' => '444']]],
     ] as [$collection, $slug, $value]) {
         $entry = mustBe(Statamic\Entries\Entry::class, Entry::make(), 'the entry');
@@ -139,7 +137,7 @@ it('dispatches one job per hundred PMIDs', function () {
     Queue::fake();
 
     $sets = array_map(fn (int $n): array => ['pmid' => (string) (1000 + $n)], range(1, 201));
-    warmCmdMakeEntry('clinical_providers', 'many', $sets);
+    warmCmdMakeEntry('people', 'many', $sets);
 
     warmPubMedRunCommand()
         ->expectsOutputToContain('Dispatched warming for 201 PMID(s).')
@@ -161,7 +159,7 @@ it('goes on to the next entry after one whose publication field is not a list', 
     // The unreadable entry sorts first, so stopping at it would skip the rest
     foreach (['a-unreadable' => 'not a list', 'b-readable' => [['pmid' => '555']], 'c-readable' => [['pmid' => '666']]] as $id => $value) {
         $entry = mustBe(Statamic\Entries\Entry::class, Entry::make(), 'the entry');
-        $entry->collection('clinical_providers');
+        $entry->collection('people');
         $entry->id($id);
         $entry->slug($id);
         $entry->data(['research_publication_select' => $value]);

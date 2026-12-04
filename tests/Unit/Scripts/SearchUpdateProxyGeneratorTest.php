@@ -185,13 +185,13 @@ it('plans each corpus item in its blueprint shape, on one site per WordPress sit
         ]);
 });
 
-it('fills the live-site rows from the corpus text, providers from the people names', function (): void {
+it('fills the live-site rows from the corpus text, people from the people names', function (): void {
     $published = [
         'pages' => [proxyItem(['id' => '1', 'title' => 'Page one']), proxyItem(['id' => '2', 'title' => 'Page two'])],
         'people' => [proxyItem(['post_type' => 'uamspeople', 'id' => '3', 'title' => 'Jane Doe'])],
     ];
 
-    $entries = proxyGenerator()->plan($published, ['clinical_resources' => 3, 'clinical_providers' => 1, 'pages' => 1]);
+    $entries = proxyGenerator()->plan($published, ['clinical_resources' => 3, 'people' => 1, 'pages' => 1]);
     $live = array_values(array_filter($entries, fn (array $entry): bool => $entry['source'] === 'live-site proxy'));
 
     $ids = array_filter(array_column(array_column($live, 'data'), 'id'), is_string(...));
@@ -200,7 +200,7 @@ it('fills the live-site rows from the corpus text, providers from the people nam
         'clinical_resources@health',
         'clinical_resources@health',
         'clinical_resources@health',
-        'clinical_providers@health',
+        'people@health',
         'pages@health',
     ])
         ->and(array_column(array_column($live, 'data'), 'title'))->toBe(['Page one', 'Page two', 'Page one', 'Jane Doe', 'Page one'])

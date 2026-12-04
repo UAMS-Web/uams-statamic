@@ -24,11 +24,10 @@ use UAMSWeb\Aether\People\Support\PeopleCollection;
  * that class of split between a resolver and the template gate it mirrored, so the
  * two callers here share one answer by construction.
  *
- * Only `people` is searched. `clinical_resources` is a field on that blueprint and
- * on no other — `clinical_providers` carries no such field, so accepting one of its
- * slugs would resolve a real person, name them in the notice, and then filter to an
- * empty id list: an archive that says it is showing a named doctor's resources
- * while showing nothing at all.
+ * Only `people` is searched, because `clinical_resources` is a field on that blueprint.
+ * Accepting a slug from a collection without that field would name someone in the
+ * notice and then filter to an empty id list: an archive that says it is showing a
+ * named doctor's resources while showing nothing at all.
  */
 final readonly class ClinicalResourceProviderFilter
 {

@@ -30,7 +30,6 @@ it('registers value and schema computeds for every collection and group', functi
     $collections = [
         'clinical_expertise',
         'clinical_locations',
-        'clinical_providers',
         'clinical_resources',
         'knowledge_bases',
         'pages',
