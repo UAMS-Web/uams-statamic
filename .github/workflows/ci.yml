@@ -25,7 +25,7 @@ jobs:
       # The chain's default command plus two flags: under coverage the suite raises PHPUnit warnings
       # (682 on the previous dispatch, with every test passing), and Pest then exits 1, which stops the
       # job before it keeps the report. The display flags print what the warnings are.
-      mutate-coverage-command: vendor/bin/pest --parallel --exclude-group=serial --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings --display-phpunit-warnings --coverage-php="$MUTATE_COVERAGE_OUT"
+      mutate-coverage-command: vendor/bin/pest --parallel --exclude-group=serial --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings --coverage-php="$MUTATE_COVERAGE_OUT"
       mutate-coverage-timeout-minutes: 180
       mutate-full-timeout-minutes: 180
     secrets:
