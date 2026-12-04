@@ -22,7 +22,11 @@ use Illuminate\Queue\Attributes\Timeout;
  * where the widget shows it, so no failed job has to be cleared before the
  * next run.
  */
-#[Timeout(1800)]
+#[Timeout(
+    // An attribute argument never executes, so coverage maps no test to it and its mutants are never run; the payload test in SyncHealthTalkEpisodesJobTest pins the value
+    // @pest-mutate-ignore: DecrementInteger, IncrementInteger
+    1800
+)]
 final class SyncHealthTalkEpisodes implements ShouldQueue
 {
     use Queueable;
