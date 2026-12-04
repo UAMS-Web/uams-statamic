@@ -71,9 +71,7 @@ runs:
       run: |
         if [ "$RUNNER_OS" = Linux ]; then
           dir="$(php -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')"
-          printf 'zend.assertions=1
-pcre.jit=0
-' | sudo tee "$dir/99-suite.ini" >/dev/null
+          { echo "zend.assertions=1"; echo "pcre.jit=0"; } | sudo tee "$dir/99-suite.ini" >/dev/null
           php -r 'echo "zend.assertions=", ini_get("zend.assertions"), " pcre.jit=", ini_get("pcre.jit"), PHP_EOL;'
         fi
 
