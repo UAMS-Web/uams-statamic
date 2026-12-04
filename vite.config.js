@@ -33,7 +33,7 @@ return {
                 // Applied when processing .scss files (Vite uses this key for .scss)
                 scss: {
                     // Include node_modules in the SASS include paths
-                    includePaths: [path.resolve(__dirname, 'node_modules')],
+                    includePaths: [path.resolve(import.meta.dirname, 'node_modules')],
 
                     // Silence @import deprecation until full migration to @use/@forward
                     silenceDeprecations: ['import'],
@@ -46,7 +46,7 @@ return {
         resolve: {
             alias: {
                 // Stable root for asset URLs in SCSS/CSS (e.g. url('@resources/svg/uams_2020/...')).
-                '@resources': path.resolve(__dirname, 'resources'),
+                '@resources': path.resolve(import.meta.dirname, 'resources'),
             },
         },
         build: {
