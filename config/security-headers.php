@@ -234,6 +234,14 @@ return [
                 // purpose — the frame it then renders needs its own, wider allowance
                 // (see frame-src below), but nothing executes a subdomain's script.
                 'https://radiomd.com',
+
+                // UAMS emergency alert banner (#1746): `uamsalert.js` loads its
+                // feed as JSONP from `https://www.uams.edu/web/alert/data/`.
+                // Scoped to that path, not the origin: a source ending in `/`
+                // allows only URLs under it, so the rest of `www.uams.edu`
+                // stays disallowed. Without it the banner silently stops
+                // appearing when #33 flips CSP to enforcing.
+                'https://www.uams.edu/web/alert/',
             ],
 
             // Stylesheet element sources. Inline <style>/<link> are gated by
