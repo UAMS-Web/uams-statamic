@@ -4,7 +4,6 @@ content\collections\clinical_resources.yaml
 content\collections\clinical_conditions.yaml
 content\collections\clinical_expertise.yaml
 content\collections\clinical_locations.yaml
-content\collections\clinical_providers.yaml
 content\collections\clinical_services.yaml
 resources\blueprints\assets\portraits_wide.yaml
 resources\blueprints\assets\portraits.yaml
@@ -12,7 +11,6 @@ resources\blueprints\collections\clinical_resources
 resources\blueprints\collections\clinical_conditions
 resources\blueprints\collections\clinical_expertise
 resources\blueprints\collections\clinical_locations
-resources\blueprints\collections\clinical_providers
 resources\blueprints\collections\clinical_services
 resources\fieldsets\uamsweb_block_fad_clinical_resources.yaml
 resources\fieldsets\uamsweb_block_fad_expertise.yaml

@@ -23,8 +23,6 @@ use Tests\TestCase;
  *     fieldset with the declared list, so the thing that keeps it safe is that
  *     the rule is wired per blueprint field rather than in the fieldset -- an
  *     easy and invisible thing to get wrong later.
- *   - `clinical_providers` must stay unwired. It holds no entries, is unrouted,
- *     and #47 retires it into `people`.
  *
  * @command  php artisan test --compact tests/Feature/Rules/UniqueIdentifierWiringTest.php
  */
@@ -101,7 +99,6 @@ const SEMANTICS = 'compared ignoring capitalization and surrounding spaces';
 
 const PERSON_BLUEPRINT = 'vendor/uams-web/aether-people/resources/collection-blueprints/people/person.yaml';
 const LOCATION_BLUEPRINT = 'resources/blueprints/collections/clinical_locations/location.yaml';
-const PROVIDER_BLUEPRINT = 'resources/blueprints/collections/clinical_providers/provider.yaml';
 
 it('reads rules out of a blueprint at all', function (): void {
     // Positive control for the walker: without this, every "no rule found"
@@ -173,14 +170,6 @@ it('keeps the uniqueness rule out of the shared fieldset, which is what protects
 
     foreach ($rules as $row) {
         expect(str_starts_with($row['rule'], 'unique_identifier'))->toBeFalse();
-    }
-});
-
-it('wires nothing on clinical_providers', function (): void {
-    foreach (identifierRulesIn(identifierYaml(PROVIDER_BLUEPRINT)) as $row) {
-        expect(str_starts_with($row['rule'], 'unique_identifier'))->toBeFalse(
-            'clinical_providers is unrouted, empty and retiring, and must stay unwired'
-        );
     }
 });
 

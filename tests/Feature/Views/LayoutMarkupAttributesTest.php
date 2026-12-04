@@ -53,7 +53,7 @@ function renderBodyClasses(array $data): string
     // separately guarded at the source by the assertions below, so a divergence
     // or a silent removal is caught).
     $tpl = <<<'ANT'
-{{ $landing_page_templates = ['clinical_resources/show', 'clinical_expertise/show', 'knowledge_bases/default', 'knowledge_bases/knowledge-base', 'knowledge_bases/topic', 'clinical_locations/show', 'pages/page_landing', 'clinical_providers/show'] }}
+{{ $landing_page_templates = ['clinical_resources/show', 'clinical_expertise/show', 'knowledge_bases/default', 'knowledge_bases/knowledge-base', 'knowledge_bases/topic', 'clinical_locations/show', 'pages/page_landing'] }}
 {{ $is_landing = ( $landing_page_templates | in_array(template) ) }}
 {{ $body_template_class = template ? ( 'template-' + ( template | replace('/', '-') ) ) : null }}
 {{ $body_type_class = collection ? ( 'collection-' + collection ) : ( taxonomy ? ( 'taxonomy-' + taxonomy ) : null ) }}
@@ -170,7 +170,7 @@ it('wires the context-aware body class helpers in the real layout (and removes t
     foreach ([
         'clinical_resources/show', 'clinical_expertise/show', 'knowledge_bases/default',
         'knowledge_bases/knowledge-base', 'knowledge_bases/topic', 'clinical_locations/show',
-        'pages/page_landing', 'clinical_providers/show',
+        'pages/page_landing',
     ] as $landingTemplate) {
         expect($layout)->toContain("'{$landingTemplate}'");
     }

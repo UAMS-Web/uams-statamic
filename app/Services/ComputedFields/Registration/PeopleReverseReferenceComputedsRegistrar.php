@@ -9,10 +9,12 @@ use Statamic\Facades\Collection;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 
 /**
- * Registers the `people` reverse-reference computeds (UAMS-Web/uams-statamic-archive#1374): `credited_content`
- * and `clinical_provider_entry` — the content that credits this person in a creator
- * role, and the provider record that wraps this person — derived on read by
+ * Registers the `people` reverse-reference computed (UAMS-Web/uams-statamic-archive#1374): `credited_content`,
+ * the content that credits this person in a creator role, derived on read by
  * {@see PeopleReverseReferenceComputedValues} (no stored back-reference).
+ *
+ * It no longer registers `clinical_provider_entry`: that computed read the empty provider
+ * collection #1609 removed, so the field `aether-people` declares now has no value.
  */
 final readonly class PeopleReverseReferenceComputedsRegistrar
 {
@@ -32,7 +34,7 @@ final readonly class PeopleReverseReferenceComputedsRegistrar
     ) {}
 
     /**
-     * Register both people reverse-reference computeds.
+     * Register the people reverse-reference computed.
      */
     public function register(): void
     {
@@ -44,13 +46,6 @@ final readonly class PeopleReverseReferenceComputedsRegistrar
             self::collectionHandle(),
             'credited_content',
             $reverse->resolveCreditedContent(...)
-        );
-
-        // The clinical-provider record that wraps this person (1:1).
-        Collection::computed(
-            self::collectionHandle(),
-            'clinical_provider_entry',
-            $reverse->resolveClinicalProviderEntry(...)
         );
     }
 }

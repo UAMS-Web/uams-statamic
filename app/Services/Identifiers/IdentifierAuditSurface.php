@@ -24,7 +24,6 @@ use UAMSWeb\Aether\People\Support\PeopleCollection;
  *   - The MyChart scheduling widget's `dep` field is not scanned, because it
  *     carries `dep_in_declared_list` and no uniqueness rule -- it is REQUIRED to
  *     repeat the location's declared DEP IDs.
- *   - `clinical_providers` is not scanned, because nothing there is wired.
  *
  * The cost, stated because it is a real trade: removing a rule's wiring silently removes
  * that field from the audit too. That is the intended direction -- the audit
