@@ -154,6 +154,8 @@
 
     .inner-container {
         text-align: center;
+        // Short centered descriptions at every width: even out their lines (#1745)
+        text-wrap: balance;
     }
 
     .text-container {

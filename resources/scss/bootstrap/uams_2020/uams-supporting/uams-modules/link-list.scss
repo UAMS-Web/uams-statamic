@@ -39,6 +39,7 @@
                 @include media-breakpoint-up(md) {
                     width: auto;
                     text-align: left;
+                    text-wrap: wrap;
                 }
 
                 &:last-child {
@@ -73,6 +74,8 @@
         .list {
             @include media-breakpoint-down(sm) {
                 text-align: center;
+                // Short centered descriptions: even out their lines (#1745)
+                text-wrap: balance;
             }
             @include media-breakpoint-up(md) {
                 padding-top: 0.375em;

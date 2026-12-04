@@ -47,6 +47,7 @@ body.page-template-default.search {
             .module-title {
                 @include media-breakpoint-up(md) {
                     text-align: left;
+                    text-wrap: wrap;
                     margin-right: 0;
                     margin-left: 0;
                 }

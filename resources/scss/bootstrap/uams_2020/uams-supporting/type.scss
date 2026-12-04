@@ -286,6 +286,13 @@ b {
     font-weight: $font-weight-bolder;
 }
 
+.module-title,
+.module-inner-title {
+    // A centered block intro heading: even out its lines (#1745). Each
+    // module that left-aligns one resets this to `wrap` beside it.
+    text-wrap: balance;
+}
+
 .module-inner-title {
     margin-top: $uams-module-padding-mobile;
 
@@ -297,6 +304,9 @@ b {
 .module-description {
     @include line-length-em(max);
     text-align: center;
+    // A centered intro paragraph, often four lines or more: avoid a very
+    // short last line rather than balancing every line (#1745)
+    text-wrap: pretty;
     margin-bottom: $uams-module-padding-mobile;
 
     @include media-breakpoint-up(xs) {

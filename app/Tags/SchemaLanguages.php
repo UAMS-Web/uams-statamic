@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Services\SchemaTemplates\SchemaObjectFragmentBuilder;
 use Statamic\Fields\LabeledValue;
 use Statamic\Fields\Value;
 use Statamic\Tags\Parameters;
@@ -42,9 +41,11 @@ class SchemaLanguages extends Tags
     protected static $handle = 'schema_languages';
 
     /**
-     * Memoized `SchemaObjectFragmentBuilder::normalizedType()` for `Language`.
+     * The `@type` URI of each node: what `SchemaObjectFragmentBuilder::normalizedType()`
+     * returns for `Language`. A constant, because that call only returns null for a
+     * blank type, so the memo and the null guard it replaced could never change the output (#790).
      */
-    private static ?string $normalizedLanguageType = null;
+    private const string LANGUAGE_TYPE = 'https://schema.org/Language';
 
     /**
      * Build the JSON array of Language nodes.
@@ -64,15 +65,6 @@ class SchemaLanguages extends Tags
 
         // Treat a non-array value as no languages
         if (! \is_array($raw)) {
-            // Return an empty string
-            return '';
-        }
-
-        // Resolve the Language type URI (cached)
-        $languageType = $this->cachedNormalizedLanguageType();
-
-        // Emit nothing when the Language type is unusable
-        if ($languageType === null) {
             // Return an empty string
             return '';
         }
@@ -103,7 +95,7 @@ class SchemaLanguages extends Tags
 
             // Start the Language node with its @type and code alternateName
             $node = [
-                '@type' => $languageType,
+                '@type' => self::LANGUAGE_TYPE,
                 'alternateName' => $code,
             ];
 
@@ -111,7 +103,7 @@ class SchemaLanguages extends Tags
             if ($label !== null && $label !== $code) {
                 // Order name before alternateName for readability
                 $node = [
-                    '@type' => $languageType,
+                    '@type' => self::LANGUAGE_TYPE,
                     'name' => $label,
                     'alternateName' => $code,
                 ];
@@ -186,21 +178,5 @@ class SchemaLanguages extends Tags
 
         // Anything else yields no language
         return [null, null];
-    }
-
-    /**
-     * Resolved HTTPS schema.org `@type` URI for `Language` (memoized).
-     *
-     * @return string|null Same as `SchemaObjectFragmentBuilder::normalizedType()`
-     */
-    private function cachedNormalizedLanguageType(): ?string
-    {
-        // Resolve and memoize the normalized type on first use
-        self::$normalizedLanguageType ??= SchemaObjectFragmentBuilder::normalizedType(
-            'Language'
-        );
-
-        // Return the cached normalized type URI
-        return self::$normalizedLanguageType;
     }
 }
