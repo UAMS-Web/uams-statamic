@@ -55,10 +55,6 @@ function displayAlert(objAlertData)
     var alertUrgent = "urgent-"+ strSiteStatus;
     var alertAlert = "alert-"+ strSiteStatus;
     var alertFyi = "fyi-"+ strSiteStatus;
-    var alertTest = strSiteStatus;
-
-    console.log( alertTest );
-    console.log( objAlertData.posts.length );
 
     // Alert colors. Declared with `var` — the entry is now an ES module
     // (strict mode), which throws on assignment to an undeclared identifier.
