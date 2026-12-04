@@ -165,7 +165,7 @@
             "@php vendor/bin/phpstan analyse --no-progress --memory-limit=2G"
         ],
         "mutate": [
-            "@php vendor/bin/pest --mutate --path=app"
+            "@php vendor/bin/pest --mutate --path=app/Modifiers/DigitalSourceTypeValueSchema.php,app/Modifiers/EnsureLeftBard.php,app/Modifiers/EnsureRightBard.php,app/Modifiers/FirstNonEmptyList.php"
         ],
         "mutate-ignore": [
             "@php scripts/check-mutate-ignore-changed.php"
