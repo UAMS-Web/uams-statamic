@@ -80,10 +80,9 @@ $workdayInstructions = array_map(
     $workdayAgreed
 );
 
-// Both blueprints carrying the `uams_workday_id` group, as namespace + handle.
+// The blueprint carrying the `uams_workday_id` group, as namespace + handle.
 dataset('workday blueprint targets', [
     'people/person' => ['collections/people', 'person'],
-    'clinical_providers/provider' => ['collections/clinical_providers', 'provider'],
 ]);
 
 /**

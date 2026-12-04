@@ -26,9 +26,6 @@ return [
     // Clinical Locations collection
     'clinical_locations_collection_create_entry' => 'Create Clinical Location',
 
-    // Clinical Providers collection
-    'clinical_providers_collection_create_entry' => 'Create Clinical Provider',
-
     // Clinical Resources collection
     'clinical_resources_collection_create_entry' => 'Create Clinical Resource',
     'clinical_resources_collection_create_entry.article' => 'Create Article Clinical Resource',

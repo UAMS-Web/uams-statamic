@@ -21,12 +21,11 @@ beforeEach(fn () => Blink::flush());
 
 dataset('post_blueprints', ['post', 'news_release', 'audio', 'video']);
 
-it('adds the three clinical-entity association fields to every post blueprint (#1153)', function (string $handle): void {
+it('adds the two clinical-entity association fields to every post blueprint (#1153)', function (string $handle): void {
     /** @var Statamic\Fields\Blueprint $blueprint */
     $blueprint = Blueprint::in('collections/posts')->get($handle);
 
     $associations = [
-        'clinical_providers' => 'clinical_providers',
         'areas_of_expertise' => 'clinical_expertise',
         'clinical_locations' => 'clinical_locations',
     ];

@@ -98,7 +98,7 @@ beforeEach(function (): void {
     // hermetic stand-in for a live query.
     foreach ([
         'posts', 'people', 'knowledge_bases',
-        'clinical_providers', 'clinical_resources', 'clinical_expertise', 'clinical_locations',
+        'clinical_resources', 'clinical_expertise', 'clinical_locations',
     ] as $handle) {
         Collection::make($handle)->save();
     }
