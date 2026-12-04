@@ -160,7 +160,6 @@ it('uses custom search index usage', function () {
 it('uses collection specific search index', function () {
     // Define the indexes
     $indexes = [
-        'clinical_providers',
         'clinical_locations',
         'clinical_conditions',
         'clinical_expertise',

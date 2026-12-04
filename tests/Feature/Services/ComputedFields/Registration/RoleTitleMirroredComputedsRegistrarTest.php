@@ -32,12 +32,12 @@ it('registers one computed per tuple, on the collection and handle the tuple nam
 
     (new RoleTitleMirroredComputedsRegistrar([
         ['people', 'job_title', 'job_title_text'],
-        ['clinical_providers', 'leadership_title', 'leadership_title_text'],
+        ['clinical_locations', 'leadership_title', 'leadership_title_text'],
     ]))->register();
 
     expect($registered)->toBe([
         ['people', 'job_title_text'],
-        ['clinical_providers', 'leadership_title_text'],
+        ['clinical_locations', 'leadership_title_text'],
     ]);
 });
 
