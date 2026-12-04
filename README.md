@@ -54,7 +54,7 @@ This repository is released under the [MIT License](LICENSE), copyright Universi
 The license does not cover the following paths, which hold third-party material under their owners' own terms:
 
 - `patches/`: changes to third-party Composer packages, each under its package's own license.
-- `resources/fonts/firago/`: the FiraGO typeface, under the SIL Open Font License 1.1 ([`OFL.txt`](resources/fonts/firago/OFL.txt)).
+- `resources/fonts/firago/`: the FiraGO typeface, and the Latin subsets of it the site serves first (the `-latin` files), under the SIL Open Font License 1.1 ([`OFL.txt`](resources/fonts/firago/OFL.txt)).
 - `resources/svg/`: icon artwork.
 - `resources/raster_images/`: photography and other raster images.
 - `resources/js/uams_2020/source/genesis/`: a script from the Genesis framework by StudioPress.

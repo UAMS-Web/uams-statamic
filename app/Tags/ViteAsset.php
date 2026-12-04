@@ -18,7 +18,7 @@ use Statamic\Tags\Tags;
  * fonts, images, or any other dependency a built CSS/JS bundle imports.
  *
  * Usage:
- *   <link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Light.woff2" }}" as="font" type="font/woff2" crossorigin>
+ *   <link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Light-latin.woff2" }}" as="font" type="font/woff2" crossorigin>
  */
 class ViteAsset extends Tags
 {
