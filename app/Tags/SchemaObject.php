@@ -63,11 +63,17 @@ class SchemaObject extends Tags
      * Alternate handle for the same tag when context exposes a `schema_object` field
      * (entries field handle) that would shadow the primary tag name.
      *
-     * @var list<string>
+     * A method rather than the `$aliases` default, so the alias sits on an executable line
+     * and a mutation run can test it (#793). Statamic reads aliases only through this method.
+     *
+     * @return list<string>
      */
-    protected static $aliases = [
-        'schema_object_tag',
-    ];
+    public static function aliases(): array
+    {
+        return [
+            'schema_object_tag',
+        ];
+    }
 
     /**
      * Build JSON text for the current parameters and Antlers context.
