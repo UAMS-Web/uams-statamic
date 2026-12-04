@@ -18,11 +18,11 @@ use UAMSWeb\Aether\People\Support\PeopleCollection;
  * Warms the PubMed E-summary cache out of band so the request-time
  * `research_publication_select` computed field reads cache-only (UAMS-Web/uams-statamic-archive#865).
  *
- * Collects every PMID referenced by the providers and people collections and
+ * Collects every PMID referenced by the people collection and
  * dispatches {@see WarmPubMedSummariesJob} in batches. Scheduled in
  * routes/console.php; can also be run on demand.
  */
-#[Description('Warm the PubMed E-summary cache for providers/people publications (out of band)')]
+#[Description('Warm the PubMed E-summary cache for people publications (out of band)')]
 #[Signature('pubmed:warm')]
 final class WarmPubMedSummaries extends Command
 {
@@ -34,7 +34,6 @@ final class WarmPubMedSummaries extends Command
     private static function collections(): array
     {
         return [
-            'clinical_providers',
             PeopleCollection::handle(),
         ];
     }
