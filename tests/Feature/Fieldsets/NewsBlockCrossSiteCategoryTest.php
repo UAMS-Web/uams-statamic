@@ -34,7 +34,7 @@ uses(TestCase::class);
  */
 function newsBlockCategoryConfig(): array
 {
-    $fieldset = mustBe(Statamic\Fields\Fieldset::class, Fieldset::find('aether-page-builder::uamsweb_block_news'), 'the news block fieldset');
+    $fieldset = mustBe(Statamic\Fields\Fieldset::class, Fieldset::find('aether-posts::uamsweb_block_news'), 'the news block fieldset');
 
     $field = mustBe(Field::class, $fieldset->fields()->get('category'), 'the category field');
 

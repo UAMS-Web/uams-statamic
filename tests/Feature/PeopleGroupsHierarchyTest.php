@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Scopes\LogoItemsInCategories;
 use App\Scopes\PeopleInGroups;
 use App\Support\Entries\EntryReferenceIds;
 use Statamic\Entries\Collection as StatamicCollection;
@@ -16,6 +15,7 @@ use Statamic\Structures\Page;
 use Statamic\Structures\Pages;
 use Statamic\Structures\Tree;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\LogoList\Scopes\LogoItemsInCategories;
 
 uses(StacheIsolatedTestCase::class);
 

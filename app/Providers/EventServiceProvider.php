@@ -11,7 +11,6 @@ use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DeriveSpotlightTitleAndSlug;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\DispatchLocationRegionBackfill;
-use App\Listeners\FlattenLogoOrderValues;
 use App\Listeners\ForgetSiteTree;
 use App\Listeners\GenerateNewsReleasePdf;
 use App\Listeners\HashVisibilityPassword;
@@ -88,7 +87,6 @@ class EventServiceProvider extends BaseServiceProvider
             ValidateClinicalExpertiseEntry::class,
             ValidateClinicalLocationsEntry::class,
             ValidateSpecialInterestsScope::class,
-            FlattenLogoOrderValues::class,
             SyncEntryPublishedStatus::class,
             MirrorSpotlightFeaturedProviderRelationships::class,
             DeriveSpotlightTitleAndSlug::class,
