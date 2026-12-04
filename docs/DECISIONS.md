@@ -4170,3 +4170,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Option C, Statamic's own per-collection entry class*: a spike in the site at `8f8b5f48` (`statamic/cms` v6.43.1) failed two of its three points. An entry class set in memory is lost on the next collection lookup, and `Entry::collection()` drops the initial path when it swaps an entry. *Option A, a new package*: a new repository, tag and Packagist entry for one small registry while `aether-shared` is available. *Option B, `aether-page-builder`*: the registry has nothing to do with page building, and an add-on without the page builder would have to take it.
 
 **Companion.** #1669 (the decision and the spike); #1653 (the build, which also measures building `cache.serializable_classes` from the registry, the spike's unmeasured third point).
+
+## 2026-12-04: The `people` field `clinical_providers` keeps its name, and the post provider association goes with the empty collection (#1609)
+
+**Decision.** Decided by Josh on 2026-12-04, option A on both questions on #1609. The `entries` field handle `clinical_providers` that points at `people` (on `clinical_conditions`, `clinical_expertise`, `clinical_services`, `provider_spotlight` and the clinical resource related fieldset) and the Find-a-Doc settings tab handle keep their names, so #1609's first criterion reads "nothing names the collection". The post association field `clinical_providers` in `uamsweb_post_associations` is removed with the collection, and the two content schema blocks that emit it are removed by `UAMS-Web/aether-submodule-content#101`.
+
+**Why.** The field handle and the collection share a spelling but are different handles, and the ruling on #1606 keeps every other handle unchanged; renaming the field would touch the ontology blueprints, three views, a resolver, a listener and four Stillat pairs to remove a string, not a dependency. The post association field's only source was the removed collection, so it could only ever be empty.
+
+**Rejected.** *Renaming the field handle* so the string disappears: contradicts the #1606 ruling. *Pointing the post field at `people` instead*: new behavior, not a removal. *Keeping the post field with no source collection*: leaves a broken field in the Control Panel.
+
+**Companion.** #1609 (the scope ruling and the reworded criterion); `UAMS-Web/aether-submodule-content#101` (the content schema blocks).

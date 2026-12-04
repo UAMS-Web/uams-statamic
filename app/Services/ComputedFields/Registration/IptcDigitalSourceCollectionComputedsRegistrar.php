@@ -28,7 +28,6 @@ final class IptcDigitalSourceCollectionComputedsRegistrar
         return [
             'clinical_expertise',
             'clinical_locations',
-            'clinical_providers',
             'clinical_resources',
             'knowledge_bases',
             'pages',

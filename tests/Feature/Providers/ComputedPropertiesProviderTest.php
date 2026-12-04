@@ -421,8 +421,7 @@ it('registers posts reading metrics computed fields', function (): void {
 });
 
 it('registers provider-style computed fields for the people collection', function (): void {
-    // `uams-web/aether-people` v0.7.1 registers these on `people` only; the retired
-    // `clinical_providers` collection, which holds no entries, no longer gets them (#1645).
+    // `uams-web/aether-people` v0.7.1 registers these on `people` only (#1645).
     $fieldHandles = [
         'display_name_full',
         'display_name_full_with_prefix',
@@ -451,7 +450,7 @@ it('registers provider-style computed fields for the people collection', functio
     }
 });
 
-it('registers people-only knows_about computed fields on people but not providers', function (): void {
+it('registers the people-only knows_about computed fields on people', function (): void {
     $handles = [
         'knows_about_terms',
         'knows_about_entries',
@@ -463,14 +462,6 @@ it('registers people-only knows_about computed fields on people but not provider
     foreach ($handles as $handle) {
         expect($peopleCallbacks->has($handle))->toBeTrue(
             "people collection should register {$handle} computed field"
-        );
-    }
-
-    $providerCallbacks = Collection::getComputedCallbacks('clinical_providers');
-
-    foreach ($handles as $handle) {
-        expect($providerCallbacks->has($handle))->toBeFalse(
-            "clinical_providers collection should not register {$handle} computed field"
         );
     }
 });

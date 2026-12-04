@@ -140,7 +140,8 @@ it('points both fields that referenced the taxonomy at the collection', function
 ]);
 
 it('moves the blueprint out of the taxonomies namespace', function (): void {
-    expect(file_exists(resource_path('blueprints/collections/logos_item_labels/logos_item_label.yaml')))->toBeTrue()
+    // The blueprint ships in `uams-web/aether-logo-list` (#1620); the resolver reads the served copy
+    expect(servedResourcePath('blueprints/collections/logos_item_labels/logos_item_label.yaml'))->toBeFile()
         ->and(file_exists(resource_path('blueprints/taxonomies/logos_item_labels/logos_item_label.yaml')))->toBeFalse();
 });
 

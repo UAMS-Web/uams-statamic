@@ -28,7 +28,7 @@ it('registers every extension document title, then the clinical location title',
     $spock = fn (): string => 'Spock';
 
     $extensions = new CollectionExtensions;
-    $extensions->documentTitle('clinical_providers', $kirk);
+    $extensions->documentTitle('knowledge_bases', $kirk);
     $extensions->documentTitle('people', $spock);
 
     $title = app(DocumentTitle::class);
@@ -43,7 +43,7 @@ it('registers every extension document title, then the clinical location title',
     (new DocumentTitleComputedsRegistrar($title, $extensions))->register();
 
     expect($captured)->toHaveCount(3)
-        ->and(array_column($captured, 0))->toBe(['clinical_providers', 'people', 'clinical_locations'])
+        ->and(array_column($captured, 0))->toBe(['knowledge_bases', 'people', 'clinical_locations'])
         ->and(array_column($captured, 1))->toBe(['document_title', 'document_title', 'document_title'])
         ->and($captured[0][2])->toBe($kirk)
         ->and($captured[1][2])->toBe($spock);

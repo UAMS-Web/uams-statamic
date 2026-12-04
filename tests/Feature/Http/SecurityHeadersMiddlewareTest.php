@@ -220,6 +220,28 @@ it('allow-lists every external script host the views load', function (): void {
     expect($scriptSrc)->toContain('https://radiomd.com');
 });
 
+it('allow-lists the alert feed by its path, not the whole www.uams.edu origin', function (): void {
+    // Issue a request through the probe route
+    $response = get('/__security_headers_probe');
+
+    // Read the report-only policy
+    $policy = (string) $response->headers->get('Content-Security-Policy-Report-Only');
+
+    // Split the script-src directive into its sources
+    $sources = explode(' ', securityHeadersMiddlewareTestDirective($policy, 'script-src'));
+
+    // ---
+    // The emergency alert banner loads its JSONP feed from
+    // https://www.uams.edu/web/alert/data/ (#1746). A source ending in `/`
+    // allows only URLs under that path; the bare origin, or the origin with
+    // a wildcard, would allow every script on www.uams.edu.
+    // ---
+    expect($sources)->toContain('https://www.uams.edu/web/alert/')
+        ->and($sources)->not->toContain('https://www.uams.edu')
+        ->and($sources)->not->toContain('https://www.uams.edu/')
+        ->and($sources)->not->toContain('https://*.uams.edu');
+});
+
 it('allow-lists the livewhale widget on every directive it actually uses', function (): void {
     // Issue a request through the probe route
     $response = get('/__security_headers_probe');

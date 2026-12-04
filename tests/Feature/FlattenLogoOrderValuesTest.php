@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Listeners\FlattenLogoOrderValues;
 use Illuminate\Support\Facades\File;
 use Statamic\Entries\Entry;
 use Statamic\Events\EntrySaving;
 use Statamic\Facades\Entry as EntryFacade;
 use Tests\Concerns\RequiresContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\LogoList\Listeners\FlattenLogoOrderValues;
 
 uses(TestCase::class, RequiresContentSubmodule::class);
 
@@ -73,7 +73,7 @@ it('ignores entries in other collections', function (): void {
 });
 
 it('sorts the Logo List block by the flattened order handle', function (): void {
-    $block = File::get(base_path('vendor/uams-web/aether-page-builder/resources/views/page_builder/_uamsweb_block_logo_list.antlers.html'));
+    $block = File::get(base_path('vendor/uams-web/aether-logo-list/resources/views/page_builder/_uamsweb_block_logo_list.antlers.html'));
 
     expect($block)->toContain("\$sort_by = 'order_value__' + sort_key");
 });

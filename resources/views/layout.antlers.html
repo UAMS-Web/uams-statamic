@@ -47,9 +47,9 @@
 		{{# Canonical URL — origin-or-self per the entry's canonical_from_origin (UAMS-Web/uams-statamic-archive#189). #}}
 		{{ partial:layout/header/canonical }}
 		{{# Preload critical font weights so they fetch in parallel with the CSS bundle, eliminating the font-swap flash on first paint #}}
-		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Light.woff2" }}" as="font" type="font/woff2" crossorigin>
-		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Medium.woff2" }}" as="font" type="font/woff2" crossorigin>
-		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-ExtraBold.woff2" }}" as="font" type="font/woff2" crossorigin>
+		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Light-latin.woff2" }}" as="font" type="font/woff2" crossorigin>
+		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Medium-latin.woff2" }}" as="font" type="font/woff2" crossorigin>
+		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-ExtraBold-latin.woff2" }}" as="font" type="font/woff2" crossorigin>
 		{{ partial:layout/header/favicon }}
 		{{# Determine which feature-specific assets to load based on template and blocks #}}
 
@@ -134,8 +134,6 @@
 								'clinical_expertise/show',
 								'clinical_locations/index',
 								'clinical_locations/show',
-								'clinical_providers/index',
-								'clinical_providers/show',
 								'people/provider/index',
 								'people/provider/show',
 								'people/show'

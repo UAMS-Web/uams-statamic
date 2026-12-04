@@ -115,15 +115,11 @@ it('derives its audit surface from the wired blueprint rules', function (): void
     expect($workday[0]['paths'])->toHaveCount(4);
 });
 
-it('does not audit the scheduling widget dep field or clinical_providers', function (): void {
-    // Both hold by construction rather than by a skip-list: neither is wired.
+it('does not audit the scheduling widget dep field', function (): void {
+    // This holds by construction rather than by a skip-list: it is not wired.
     // Asserted anyway, because "by construction" is exactly the kind of claim
     // that stops being true without anyone noticing.
     $groups = app(IdentifierAuditSurface::class)->all();
-
-    foreach ($groups as $group) {
-        expect($group['collection'])->not->toBe('clinical_providers');
-    }
 
     // The widget shares a fieldset with the declared list, so the only thing
     // keeping it out is that the rule is wired per blueprint field

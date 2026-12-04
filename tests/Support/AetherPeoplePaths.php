@@ -112,6 +112,13 @@ function servedResourcePath(string $siteRelative): string
         return $knowledgeBasePath;
     }
 
+    // A logo list file that moved into the logo list add-on (#1620)
+    $logoListPath = aetherLogoListResourcePathOrNull($relative);
+
+    if ($logoListPath !== null) {
+        return $logoListPath;
+    }
+
     // Fall back to aether-people, which throws when it has no such file either
     return aetherPeopleResourcePath($relative);
 }
@@ -235,6 +242,32 @@ function aetherKnowledgeBaseResourcePathOrNull(string $siteRelative): ?string
 }
 
 /**
+ * Return the `uams-web/aether-logo-list` copy of a former site resource, or null.
+ *
+ * The add-on keeps every path relative to `resources/` except collection blueprints, which
+ * it serves from `collection-blueprints/` (#1620).
+ *
+ * @param  string  $siteRelative  The file's former site path, relative to `resources/`
+ *                                (with or without that prefix).
+ * @return string|null The absolute path of the add-on's copy, or null when it ships none.
+ */
+function aetherLogoListResourcePathOrNull(string $siteRelative): ?string
+{
+    // Drop the leading `resources/` a caller may have kept
+    $relative = preg_replace('#^resources/#', '', $siteRelative) ?? $siteRelative;
+
+    // Map the one directory the add-on renamed
+    if (str_starts_with($relative, 'blueprints/collections/')) {
+        $relative = 'collection-blueprints/'.substr($relative, strlen('blueprints/collections/'));
+    }
+
+    // Build the path inside the installed add-on
+    $path = base_path('vendor/uams-web/aether-logo-list/resources/'.$relative);
+
+    return is_file($path) ? $path : null;
+}
+
+/**
  * Resolve a resource the site serves from the site, the page-builder add-on, the posts add-on,
  * the classifieds add-on or the knowledge base add-on.
  *
@@ -274,6 +307,13 @@ function siteOrPageBuilderResourcePath(string $siteRelative): string
 
     if ($knowledgeBasePath !== null) {
         return $knowledgeBasePath;
+    }
+
+    // A logo list file that moved into the logo list add-on (#1620)
+    $logoListPath = aetherLogoListResourcePathOrNull($relative);
+
+    if ($logoListPath !== null) {
+        return $logoListPath;
     }
 
     // Otherwise the page builder's copy, which throws when it is missing too

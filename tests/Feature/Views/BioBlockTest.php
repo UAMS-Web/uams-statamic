@@ -122,8 +122,8 @@ it('has a single image field and a sets-less body (no inline add-media)', functi
     $fields = bioBlockFields();
 
     // The body reuses the sets-less article Bard, so it has no "add set" control.
-    expect($fields['body']['field'])->toBe('uamsweb_common.article')
-        ->and($fields['image']['field'])->toBe('uamsweb_common_images.image');
+    expect($fields['body']['field'])->toBe('aether-shared::uamsweb_common.article')
+        ->and($fields['image']['field'])->toBe('aether-shared::uamsweb_common_images.image');
 });
 
 it('renders the image right-aligned beside the body text', function (): void {

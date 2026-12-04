@@ -15,10 +15,9 @@ use Tests\TestCase;
  * UAMS-Web/uams-statamic-archive#1067 slice 3 — transitive `knowsAbout` on the Provider (`people`) `[Person]` node.
  *
  * Per the recorded decision (see docs/DECISIONS.md, 2026-07-09), the provider D9
- * emission is wired on the routable `people` `[Person]` node (`430ada55…`), NOT the
- * non-routable `clinical_providers` `IndividualPhysician` node — `people` natively
- * carries the UAMS-Web/uams-statamic-archive#1063 `implied_services`/`implied_conditions` transitive computeds and
- * is the identity #47 folds `clinical_providers` into.
+ * emission is wired on the routable `people` `[Person]` node (`430ada55…`), which
+ * natively carries the UAMS-Web/uams-statamic-archive#1063 `implied_services`/`implied_conditions`
+ * transitive computeds. People is the only provider identity since #1609.
  *
  * The node emits `knowsAbout` over both implied sets: each implied `clinical_services`
  * entry resolves to its `MedicalProcedure` node and each `clinical_conditions` entry to

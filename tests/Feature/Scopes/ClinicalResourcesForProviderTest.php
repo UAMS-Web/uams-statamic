@@ -29,9 +29,9 @@ beforeEach(function (): void {
     $resources->title('Clinical Resources');
     $resources->save();
 
-    $providers = CollectionFacade::make('clinical_providers');
-    $providers->title('Clinical Providers');
-    $providers->save();
+    $locations = CollectionFacade::make('clinical_locations');
+    $locations->title('Clinical Locations');
+    $locations->save();
 });
 
 /**
@@ -182,15 +182,15 @@ it('filters for a published, publicly-visible provider', function (): void {
 
 it('leaves the archive unfiltered for a slug that only exists in another collection', function (): void {
     // `clinical_resources` is a field on `people` and on no other blueprint, so
-    // accepting a `clinical_providers` slug would resolve a real person, name them
-    // in the notice, and then filter to an empty id list — an archive claiming to
-    // show a named doctor's resources while showing nothing at all.
+    // accepting another collection's slug would name that entry in the notice and
+    // then filter to an empty id list — an archive claiming to show a named
+    // doctor's resources while showing nothing at all.
     $one = providerFilterResource('some-guide');
 
     /** @var EntryObject $entry */
     $entry = Entry::make();
-    $entry->collection('clinical_providers');
-    $entry->id('provider-spock');
+    $entry->collection('clinical_locations');
+    $entry->id('location-spock');
     $entry->slug('spock');
     $entry->published(true);
     $entry->data(['title' => 'Spock']);

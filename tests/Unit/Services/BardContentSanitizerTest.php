@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Services\BardContentSanitizer;
+
+/**
+ * Behavior of BardContentSanitizer (app/Services/BardContentSanitizer.php), both halves:
+ *
+ * - `sanitize()` and the private methods under it, which take a Bard node list and quote
+ *   text nodes that are, start with or end with a YAML separator (`...`, `---`).
+ *   `UAMS-Web/aether-wordpress-importer` calls it from `ContentProcessor`.
+ * - The three raw-file methods, which find and quote unquoted separators and `\_` text
+ *   values in a YAML file's text. `SanitizeBardContent` and
+ *   `BardContentSanitizerServiceProvider` call them.
+ *
+ * Mutation (#931, measured on #1341: run 47118289444, Linux). Every survivor and every
+ * uncovered mutant of that record is killed below or was removed with the code it
+ * targeted. Nothing carries `@pest-mutate-ignore`:
+ *
+ * - `needsSanitization()` and `containsYamlSeparatorsInArray()` were deleted: no caller in
+ *   this repository or in the importer, the only other repository naming the class.
+ * - In `escapeYamlSeparators()`, the already-quoted early return and the exact-match
+ *   early return were removed as redundant, with the `?string` parameter and its null
+ *   coalesce, since the one caller passes a string. A value that starts and ends with a
+ *   quote cannot start or end with a separator, and an exact separator starts with
+ *   itself, so the start-or-end loop gives the same output for both. Their mutants were
+ *   equivalent. The rows "leaves already-quoted text alone" and "quotes an exact
+ *   separator" pin that output across the change.
+ *
+ * @command  php artisan test --compact tests/Unit/Services/BardContentSanitizerTest.php
+ */
+
+/**
+ * A Bard text node.
+ *
+ * @return array{type: string, text: mixed}
+ */
+function bardSanitizerTextNode(mixed $text): array
+{
+    return ['type' => 'text', 'text' => $text];
+}
+
+it('returns null and an empty list unchanged', function (): void {
+    $sanitizer = new BardContentSanitizer;
+
+    expect($sanitizer->sanitize(null))->toBeNull()
+        ->and($sanitizer->sanitize([]))->toBe([]);
+});
+
+it('quotes a text node that is, starts with or ends with a separator', function (string $text, string $expected): void {
+    expect((new BardContentSanitizer)->sanitize([bardSanitizerTextNode($text)]))
+        ->toBe([bardSanitizerTextNode($expected)]);
+})->with([
+    'quotes an exact separator: dots' => ['...', "'...'"],
+    'quotes an exact separator: dashes' => ['---', "'---'"],
+    'starts with dots' => ['... and more', "'... and more'"],
+    'ends with dots' => ['and more ...', "'and more ...'"],
+    'starts with dashes' => ['--- and more', "'--- and more'"],
+    'ends with dashes' => ['and more ---', "'and more ---'"],
+    'leading whitespace before a separator' => ['  --- x', "'  --- x'"],
+    'trailing whitespace after a separator' => ['x ...  ', "'x ...  '"],
+]);
+
+it('leaves text without a separator at either end alone', function (string $text): void {
+    expect((new BardContentSanitizer)->sanitize([bardSanitizerTextNode($text)]))
+        ->toBe([bardSanitizerTextNode($text)]);
+})->with([
+    'plain text' => ['hello'],
+    'a separator in the middle' => ['a ... b --- c'],
+    'empty text' => [''],
+    'leaves already-quoted text alone: single quotes' => ["'...'"],
+    'leaves already-quoted text alone: double quotes' => ['"--- x"'],
+]);
+
+it('quotes text nodes nested inside other nodes', function (): void {
+    $content = [[
+        'type' => 'paragraph',
+        'attrs' => ['textAlign' => 'left'],
+        'content' => [
+            bardSanitizerTextNode('plain'),
+            ['type' => 'bulletList', 'content' => [bardSanitizerTextNode('---')]],
+        ],
+    ]];
+
+    expect((new BardContentSanitizer)->sanitize($content))->toBe([[
+        'type' => 'paragraph',
+        'attrs' => ['textAlign' => 'left'],
+        'content' => [
+            bardSanitizerTextNode('plain'),
+            ['type' => 'bulletList', 'content' => [bardSanitizerTextNode("'---'")]],
+        ],
+    ]]);
+});
+
+it('passes a non-array item through and goes on to the items after it', function (): void {
+    expect((new BardContentSanitizer)->sanitize(['raw', bardSanitizerTextNode('...')]))
+        ->toBe(['raw', bardSanitizerTextNode("'...'")]);
+});
+
+it('only quotes the text of a node whose type is text', function (array $node): void {
+    expect((new BardContentSanitizer)->sanitize([$node]))->toBe([$node]);
+})->with([
+    'another type with a text key' => [['type' => 'paragraph', 'text' => '---']],
+    'no type' => [['text' => '---']],
+    'a text node with no text key' => [['type' => 'text']],
+    'content that is not an array' => [['type' => 'paragraph', 'content' => '---']],
+]);
+
+it('coerces a text value that is not a string', function (mixed $text, string $expected): void {
+    expect((new BardContentSanitizer)->sanitize([bardSanitizerTextNode($text)]))
+        ->toBe([bardSanitizerTextNode($expected)]);
+})->with([
+    'null becomes empty' => [null, ''],
+    'an integer becomes its digits' => [5, '5'],
+    'true becomes 1' => [true, '1'],
+    'an array becomes empty' => [[['x']], ''],
+]);
+
+it('finds an unquoted separator in a raw file', function (string $content, bool $expected): void {
+    expect((new BardContentSanitizer)->containsYamlSeparatorsInRawFile($content))->toBe($expected);
+})->with([
+    'dots' => ["        text: ...\n", true],
+    'dashes' => ["        text: ---\n", true],
+    'quoted dots' => ["        text: '...'\n", false],
+    'no separator' => ["        text: hello\n", false],
+]);
+
+it('finds a text value holding a non-breaking space escape', function (string $content, bool $expected): void {
+    expect((new BardContentSanitizer)->containsUnquotedNbspTextInRawFile($content))->toBe($expected);
+})->with([
+    'unquoted' => ["        text: \\_and\\_\n", true],
+    'single-quoted' => ["        text: '\\_and '\n", true],
+    'double-quoted' => ["        text: \"\\_and\"\n", false],
+    'no escape' => ["        text: and\n", false],
+]);
+
+it('quotes separators and escaped text in a raw file', function (string $content, string $expected): void {
+    expect((new BardContentSanitizer)->sanitizeRawFileContent($content))->toBe($expected);
+})->with([
+    'dots' => ["        text: ...\n", "        text: '...'\n"],
+    'dashes' => ["        text: ---\n", "        text: '---'\n"],
+    'single-quoted with a doubled quote' => ["        text: 'it''s \\_x'\n", "        text: \"it's \\_x\"\n"],
+    'single-quoted with a double quote' => ["        text: 'say \"hi\" \\_'\n", "        text: \"say \\\"hi\\\" \\_\"\n"],
+    'unquoted with trailing spaces' => ["        text: \\_and\\_   \n", "        text: \"\\_and\\_\"\n"],
+    'unquoted with a double quote' => ["        text: say \"hi\" \\_x\n", "        text: \"say \\\"hi\\\" \\_x\"\n"],
+    'nothing to change' => ["        text: hello\n", "        text: hello\n"],
+]);

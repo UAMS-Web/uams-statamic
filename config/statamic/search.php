@@ -63,25 +63,6 @@ return [
 
         // Collection Entries
 
-        'clinical_providers' => [
-            'driver' => 'local',
-            'searchables' => 'collection:clinical_providers',
-            'fields' => [
-                'alternate_name_list',
-                'display_name_full',
-                'display_name_full_with_credentials',
-                'display_name_full_with_prefix',
-                'display_name_short_with_prefix',
-                'full_name',
-                'full_name_with_credentials',
-                'full_name_with_prefix',
-                'nickname_list',
-                'npi',
-                'pid',
-                'title',
-            ],
-        ],
-
         'people' => [
             'driver' => 'loupe',
             'searchables' => 'collection:people',

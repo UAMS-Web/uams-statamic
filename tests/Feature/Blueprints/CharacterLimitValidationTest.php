@@ -56,7 +56,6 @@ const CHARACTER_LIMIT_ENFORCED = [
  */
 const CHARACTER_LIMIT_HINT_ONLY = [
     'resources/blueprints/collections/clinical_locations/location.yaml' => 3,
-    'resources/blueprints/collections/logo_list_items/logo_list_item.yaml' => 1,
     'resources/blueprints/globals/uams_fad_settings.yaml' => 75,
     'resources/fieldsets/uamsweb_common_fad.yaml' => 2,
     'resources/fieldsets/uamsweb_common_table.yaml' => 1,
@@ -66,6 +65,7 @@ const CHARACTER_LIMIT_HINT_ONLY = [
     'resources/fieldsets/uamsweb_post_curation.yaml' => 1,
     'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints/knowledge_bases/knowledge_base.yaml' => 1,
     'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints/knowledge_bases/topic.yaml' => 1,
+    'vendor/uams-web/aether-logo-list/resources/collection-blueprints/logo_list_items/logo_list_item.yaml' => 1,
     'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_action_bar.yaml' => 3,
     'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_button.yaml' => 1,
     'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_counter.yaml' => 2,
@@ -107,8 +107,8 @@ const CHARACTER_LIMIT_KNOWN_RULE_DROPS = [
     // real loss"; they are the opposite — the override is strictly stronger.
     'resources/fieldsets/uamsweb_video_segment_box.yaml#url drops `uams_video_url` from uamsweb_common_video.video_url',
     'resources/fieldsets/uamsweb_video_segment_vimeo.yaml#url drops `uams_video_url` from uamsweb_common_video.video_url',
-    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_video_box.yaml#url drops `uams_video_url` from uamsweb_common_video.video_url',
-    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_video_vimeo.yaml#url drops `uams_video_url` from uamsweb_common_video.video_url',
+    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_video_box.yaml#url drops `uams_video_url` from aether-shared::uamsweb_common_video.video_url',
+    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_video_vimeo.yaml#url drops `uams_video_url` from aether-shared::uamsweb_common_video.video_url',
 
     // TAXONOMY REPOINTED, so the inherited term-type rule no longer applies. Each
     // of these three overrides the field onto a different taxonomy than the one
@@ -199,7 +199,7 @@ function characterLimitYamlFiles(): array
     $files = [];
 
     // The site's own YAML, and the people (#696), page-builder (#1615), tables (#1616), posts (#1617) and knowledge base (#1619) add-ons', which the site serves
-    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints', 'vendor/uams-web/aether-posts/resources/collection-blueprints', 'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints'] as $directory) {
+    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints', 'vendor/uams-web/aether-posts/resources/collection-blueprints', 'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints', 'vendor/uams-web/aether-logo-list/resources/fieldsets', 'vendor/uams-web/aether-logo-list/resources/collection-blueprints'] as $directory) {
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($directory)));
 
         /** @var SplFileInfo $file */
@@ -274,6 +274,13 @@ function fieldsetReferenceMap(): array
     // The tables add-on's fieldsets, also under their namespace (#1616)
     foreach (glob(base_path('vendor/uams-web/aether-tables/resources/fieldsets/*.yaml')) ?: [] as $file) {
         $fieldsets[$file] = 'aether-tables::'.basename($file, '.yaml');
+    }
+
+    // The shared and logo list add-ons' fieldsets, also under their namespaces (#1620, #1734)
+    foreach (['aether-shared', 'aether-logo-list'] as $addon) {
+        foreach (glob(base_path("vendor/uams-web/{$addon}/resources/fieldsets/*.yaml")) ?: [] as $file) {
+            $fieldsets[$file] = "{$addon}::".basename($file, '.yaml');
+        }
     }
 
     foreach ($fieldsets as $file => $set) {
