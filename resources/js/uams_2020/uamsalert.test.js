@@ -55,6 +55,18 @@ describe('uamsalert displayAlert (integration)', () => {
         expect(typeof window.displayAlert).toBe('function');
     });
 
+    it('writes nothing to the console while rendering an alert (#1746)', () => {
+        const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+        try {
+            window.displayAlert(feed());
+            expect(banner()).not.toBeNull();
+            expect(log).not.toHaveBeenCalled();
+        } finally {
+            log.mockRestore();
+        }
+    });
+
     it('renders the banner without throwing (no strict-mode implicit-global crash)', () => {
         expect(() => window.displayAlert(feed())).not.toThrow();
         expect(banner()).not.toBeNull();

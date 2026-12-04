@@ -70,18 +70,6 @@ class SchemaLanguage extends Tags
             $codesRaw = $codesRaw->value();
         }
 
-        // Return early when codes are absent or empty (skip delimiter/standard reads)
-        if (
-            in_array($codesRaw, ['', null, false], true)
-        ) {
-            return '';
-        }
-
-        // Return early when a bound list is empty
-        if (\is_array($codesRaw) && $codesRaw === []) {
-            return '';
-        }
-
         // ---
         // Read delimiter for string splitting with a sensible default
         // ---
@@ -129,33 +117,26 @@ class SchemaLanguage extends Tags
         $standard = self::normalizeStandardStatic($standardRaw);
 
         // ---
-        // Build JSON-LD payload (single code avoids list + wrap overhead)
+        // Build JSON-LD payload (absent, empty and blank codes all reach the
+        // empty-list return above, so no earlier guard is needed; #789)
         // ---
 
-        // Check if exactly one code was requested
-        if (\count($codes) === 1) {
-            $payload = self::buildLanguageJsonLdItemStatic(
-                $codes[0],
+        // Initialize the items array
+        $items = [];
+
+        // Loop through the codes
+        foreach ($codes as $code) {
+            // Append Language map or Text string for this code
+            $items[] = self::buildLanguageJsonLdItemStatic(
+                $code,
                 $standard
             );
-        } else {
-            // Initialize the items array
-            $items = [];
-
-            // Loop through the codes
-            foreach ($codes as $code) {
-                // Append Language map or Text string for this code
-                $items[] = self::buildLanguageJsonLdItemStatic(
-                    $code,
-                    $standard
-                );
-            }
-
-            // Use a list when multiple codes were provided
-            $payload = $this->wrapPayload($items);
-
-            unset($items);
         }
+
+        // Unwrap a single code, or keep the list when multiple codes were provided
+        $payload = $this->wrapPayload($items);
+
+        unset($items);
 
         // Attempt to encode the payload to JSON for schema property parsing
         try {
@@ -185,14 +166,10 @@ class SchemaLanguage extends Tags
         string $code,
         mixed $standardRaw = 'bcp47'
     ): array|string {
-        // Trim whitespace from the language code
+        // Trim whitespace from the language code. A blank code needs no guard:
+        // neither enum has an empty case, so it falls back to Text as the empty
+        // string callers already treat as "omit `inLanguage`" (#789).
         $trimmed = trim($code);
-
-        // Check if the code is empty after trimming
-        if ($trimmed === '') {
-            // Return empty string so callers can omit `inLanguage`
-            return '';
-        }
 
         // Normalize standard before memo lookup (same as build path)
         $standard = self::normalizeStandardStatic($standardRaw);
@@ -286,8 +263,13 @@ class SchemaLanguage extends Tags
     private static function normalizeStandardStatic(
         mixed $raw
     ): string {
-        // Coerce non-string input to empty string
-        $token = \is_string($raw) ? strtolower(trim($raw)) : '';
+        // Default to BCP 47 for non-string input
+        if (! \is_string($raw)) {
+            return 'bcp47';
+        }
+
+        // Lowercase and trim the token
+        $token = strtolower(trim($raw));
 
         // Check for ISO 639 aliases
         if (
@@ -337,27 +319,19 @@ class SchemaLanguage extends Tags
                     // Trim whitespace from the segment
                     $trimmed = trim($item);
 
-                    // Skip empty segments after trimming
-                    if ($trimmed !== '') {
+                    // Keep non-empty codes not already seen, in first-seen order
+                    if ($trimmed !== '' && ! \in_array($trimmed, $out, true)) {
                         $out[] = $trimmed;
                     }
                 }
             }
 
-            // Return unique codes in first-seen order
-            return array_values(array_unique($out));
+            // Return the unique codes
+            return $out;
         }
 
         // Require string input for delimiter splitting
         if (! \is_string($raw)) {
-            return [];
-        }
-
-        // Trim the full codes string
-        $trimmedRaw = trim($raw);
-
-        // Check for empty string after trimming
-        if ($trimmedRaw === '') {
             return [];
         }
 
@@ -369,7 +343,7 @@ class SchemaLanguage extends Tags
         if ($delimiter === ',') {
             $parts = explode(
                 ',',
-                $trimmedRaw
+                $raw
             );
         } else {
             // Build the regex pattern for arbitrary delimiters
@@ -378,12 +352,11 @@ class SchemaLanguage extends Tags
                 '/'
             ).'\s*/';
 
-            // Split the string on the regex pattern
+            // Split the string on the regex pattern (no limit)
             $parts = preg_split(
                 $pattern,
-                $trimmedRaw,
-                -1,
-                PREG_SPLIT_NO_EMPTY
+                $raw,
+                flags: PREG_SPLIT_NO_EMPTY
             );
 
             // Check if splitting failed
@@ -404,14 +377,14 @@ class SchemaLanguage extends Tags
             // Trim each part
             $segment = trim($part);
 
-            // Skip empty segments
-            if ($segment !== '') {
+            // Keep non-empty segments not already seen, in first-seen order
+            if ($segment !== '' && ! \in_array($segment, $out, true)) {
                 $out[] = $segment;
             }
         }
 
-        // Return unique codes in first-seen order
-        return array_values(array_unique($out));
+        // Return the unique codes
+        return $out;
     }
 
     /**
