@@ -3,6 +3,22 @@
 // `@resources` Vite alias declared in vite.config.js.
 // Source: https://github.com/bBoxType/FiraGO (OFL-licensed, see firago/OFL.txt).
 // Weights mirror the values consumed by $font-weight-* tokens in variables.scss.
+//
+// Each weight and style is declared twice (#1737):
+// - the full file first, with no `unicode-range`, as the fallback for every character;
+// - then the `-latin` subset, limited to the Latin range below.
+// Where two faces share a family, weight and style, the browser checks the one declared
+// LAST first, so a page of common Latin text downloads only the ~31 KB subset, and a
+// character outside it (Polish, Greek, Georgian, Cyrillic...) pulls the full file and
+// still renders in FiraGO. Keep the full face first; swapping the order downloads the
+// full file on every page.
+//
+// The subsets are the full files cut to the range below, with every layout feature and
+// name record (copyright, license) kept. FiraGO's OFL declares no Reserved Font Name, so
+// the subsets keep the family name. Regenerate, from resources/fonts/firago/:
+//   uvx --from 'fonttools[woff]' pyftsubset FiraGO-<Style>.woff2 //     --unicodes='<the range below, without spaces>' --layout-features='*' //     --name-IDs='*' --name-languages='*' --notdef-outline --flavor=woff2 //     --output-file=FiraGO-<Style>-latin.woff2
+
+$firago-latin-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 
 @font-face {
     font-family: "FiraGO";
@@ -10,6 +26,15 @@
     font-weight: 100;
     font-display: swap;
     src: url("@resources/fonts/firago/FiraGO-Thin.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "FiraGO";
+    font-style: normal;
+    font-weight: 100;
+    font-display: swap;
+    unicode-range: $firago-latin-range;
+    src: url("@resources/fonts/firago/FiraGO-Thin-latin.woff2") format("woff2");
 }
 
 @font-face {
@@ -22,10 +47,28 @@
 
 @font-face {
     font-family: "FiraGO";
+    font-style: italic;
+    font-weight: 100;
+    font-display: swap;
+    unicode-range: $firago-latin-range;
+    src: url("@resources/fonts/firago/FiraGO-ThinItalic-latin.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "FiraGO";
     font-style: normal;
     font-weight: 200;
     font-display: swap;
     src: url("@resources/fonts/firago/FiraGO-ExtraLight.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "FiraGO";
+    font-style: normal;
+    font-weight: 200;
+    font-display: swap;
+    unicode-range: $firago-latin-range;
+    src: url("@resources/fonts/firago/FiraGO-ExtraLight-latin.woff2") format("woff2");
 }
 
 @font-face {
@@ -38,10 +81,28 @@
 
 @font-face {
     font-family: "FiraGO";
+    font-style: italic;
+    font-weight: 200;
+    font-display: swap;
+    unicode-range: $firago-latin-range;
+    src: url("@resources/fonts/firago/FiraGO-ExtraLightItalic-latin.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "FiraGO";
     font-style: normal;
     font-weight: 300;
     font-display: swap;
     src: url("@resources/fonts/firago/FiraGO-Light.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "FiraGO";
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+    unicode-range: $firago-latin-range;
+    src: url("@resources/fonts/firago/FiraGO-Light-latin.woff2") format("woff2");
 }
 
 @font-face {
@@ -54,10 +115,28 @@
 
 @font-face {
     font-family: "FiraGO";
+    font-style: italic;
+    font-weight: 300;
+    font-display: swap;
+    unicode-range: $firago-latin-range;
+    src: url("@resources/fonts/firago/FiraGO-LightItalic-latin.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "FiraGO";
     font-style: normal;
     font-weight: 500;
     font-display: swap;
     src: url("@resources/fonts/firago/FiraGO-Medium.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "FiraGO";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    unicode-range: $firago-latin-range;
+    src: url("@resources/fonts/firago/FiraGO-Medium-latin.woff2") format("woff2");
 }
 
 @font-face {
@@ -70,10 +149,28 @@
 
 @font-face {
     font-family: "FiraGO";
+    font-style: italic;
+    font-weight: 500;
+    font-display: swap;
+    unicode-range: $firago-latin-range;
+    src: url("@resources/fonts/firago/FiraGO-MediumItalic-latin.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "FiraGO";
     font-style: normal;
     font-weight: 600;
     font-display: swap;
     src: url("@resources/fonts/firago/FiraGO-SemiBold.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "FiraGO";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    unicode-range: $firago-latin-range;
+    src: url("@resources/fonts/firago/FiraGO-SemiBold-latin.woff2") format("woff2");
 }
 
 @font-face {
@@ -86,6 +183,15 @@
 
 @font-face {
     font-family: "FiraGO";
+    font-style: italic;
+    font-weight: 600;
+    font-display: swap;
+    unicode-range: $firago-latin-range;
+    src: url("@resources/fonts/firago/FiraGO-SemiBoldItalic-latin.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "FiraGO";
     font-style: normal;
     font-weight: 800;
     font-display: swap;
@@ -94,8 +200,26 @@
 
 @font-face {
     font-family: "FiraGO";
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    unicode-range: $firago-latin-range;
+    src: url("@resources/fonts/firago/FiraGO-ExtraBold-latin.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "FiraGO";
     font-style: italic;
     font-weight: 800;
     font-display: swap;
     src: url("@resources/fonts/firago/FiraGO-ExtraBoldItalic.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "FiraGO";
+    font-style: italic;
+    font-weight: 800;
+    font-display: swap;
+    unicode-range: $firago-latin-range;
+    src: url("@resources/fonts/firago/FiraGO-ExtraBoldItalic-latin.woff2") format("woff2");
 }
