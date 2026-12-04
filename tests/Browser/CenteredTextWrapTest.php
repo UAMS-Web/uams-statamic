@@ -62,6 +62,16 @@ beforeEach(function () use (&$fixture): void {
                 <div class="list"><p id="link-list-body">Find a list of links for UAMS students, faculty and staff.</p></div>
             </div>
         </section>
+        <section class="uams-module cta-bar cta-bar-centered bg-blue">
+            <div class="inner-container"><div class="cta-body"><div class="text-container">
+                <p id="cta-centered-body">Follow Chancellor Patterson on <a href="#">Instagram</a> and <a href="#">Twitter</a>.</p>
+            </div></div></div>
+        </section>
+        <section class="uams-module cta-bar cta-bar-weighted bg-blue">
+            <div class="inner-container"><div class="cta-body"><div class="text-container">
+                <p id="cta-weighted-body">Follow Chancellor Patterson on <a href="#">Instagram</a> and <a href="#">Twitter</a>.</p>
+            </div></div></div>
+        </section>
         <div class="sidebar">
             <div class="widget">
                 <div class="inner-container"><h2 class="module-title" id="sidebar-title"><span class="title">Related Resources</span></h2></div>
@@ -178,7 +188,7 @@ it('sets a non-greedy text-wrap only on centered text', function (int $width, ar
     /** @var array{styles: array<string, string>, offCenter: list<string>} $result */
     $result = $page->script('() => {
         const styles = {};
-        for (const id of ["hero-body", "intro-title", "intro-description", "action-bar-body", "link-list-title", "link-list-body", "sidebar-title"]) {
+        for (const id of ["hero-body", "intro-title", "intro-description", "action-bar-body", "link-list-title", "link-list-body", "cta-centered-body", "cta-weighted-body", "sidebar-title"]) {
             styles[id] = getComputedStyle(document.getElementById(id)).textWrapStyle;
         }
         const offCenter = [];
@@ -201,6 +211,8 @@ it('sets a non-greedy text-wrap only on centered text', function (int $width, ar
         'action-bar-body' => 'balance',
         'link-list-title' => 'balance',
         'link-list-body' => 'balance',
+        'cta-centered-body' => 'balance',
+        'cta-weighted-body' => 'balance',
         'sidebar-title' => 'balance',
     ]],
     'a desktop' => [1200, [
@@ -210,6 +222,8 @@ it('sets a non-greedy text-wrap only on centered text', function (int $width, ar
         'action-bar-body' => 'balance',
         'link-list-title' => 'auto',
         'link-list-body' => 'auto',
+        'cta-centered-body' => 'balance',
+        'cta-weighted-body' => 'auto',
         'sidebar-title' => 'auto',
     ]],
 ]);
