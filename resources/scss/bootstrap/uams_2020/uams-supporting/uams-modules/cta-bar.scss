@@ -16,6 +16,8 @@
     .inner-container {
         text-align: center;
         max-width: 100%;
+        // Short centered heading and body: even out their lines (#1745)
+        text-wrap: balance;
     }
 
     .cta-heading {
@@ -73,6 +75,7 @@
         .inner-container {
             @include media-breakpoint-up(md) {
                 text-align: left;
+                text-wrap: wrap;
                 max-width: $cta-bar-font-size * $line-length-max;
             }
         }
