@@ -20,12 +20,22 @@ use Illuminate\Notifications\Notifiable;
  * it is the binding target the `eloquent` user driver would resolve if enabled.
  */
 #[Fillable([
+    // An attribute argument never executes, so coverage maps no test to it; UserModelTest pins the list
+    // @pest-mutate-ignore: RemoveArrayItem
     'name',
+    // An attribute argument never executes, so coverage maps no test to it; UserModelTest pins the list
+    // @pest-mutate-ignore: RemoveArrayItem
     'email',
+    // An attribute argument never executes, so coverage maps no test to it; UserModelTest pins the list
+    // @pest-mutate-ignore: RemoveArrayItem
     'password',
 ])]
 #[Hidden([
+    // An attribute argument never executes, so coverage maps no test to it; UserModelTest pins the list
+    // @pest-mutate-ignore: RemoveArrayItem
     'password',
+    // An attribute argument never executes, so coverage maps no test to it; UserModelTest pins the list
+    // @pest-mutate-ignore: RemoveArrayItem
     'remember_token',
 ])]
 class User extends Authenticatable

@@ -8,8 +8,6 @@ use Tests\TestCase;
 
 /**
  * Feature coverage for Asset::ensureMetaLastModified timestamp resolution.
- *
- * Mutation: 100% on App\Models\Asset (20 mutants, --covered-only).
  */
 uses(TestCase::class);
 
