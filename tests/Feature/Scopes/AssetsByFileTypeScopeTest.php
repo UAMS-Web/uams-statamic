@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Scopes\AssetsByFileType;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Mockery\MockInterface;
 use Statamic\Assets\Asset;
 use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Assets\QueryBuilder;
@@ -12,6 +13,7 @@ use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Stache;
 use Tests\Support\AssetReferenceSweep;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Enums\MimeType;
 
 /**
  * Exercises `App\Scopes\AssetsByFileType` against a REAL file-backed asset
@@ -41,7 +43,7 @@ const FILE_TYPE_DISK = 'file_type_probe_disk';
  * Apply the scope to the probe container's asset query and return the matching
  * basenames, sorted for stable comparison.
  *
- * @param  array<int, string>  $queryScopes
+ * @param  array<int, mixed>  $queryScopes
  * @return array<int, string>
  */
 function fileTypeScopeBasenames(array $queryScopes): array
@@ -128,3 +130,80 @@ it('leaves an unrestricted browser showing every asset (scope no-ops with no han
     expect(fileTypeScopeBasenames([]))
         ->toBe(['doc.pdf', 'photo.png', 'picture.jpg', 'sheet.docx']);
 });
+
+/**
+ * Apply the scope to a builder that records the extensions passed to whereIn().
+ *
+ * @param  array<int, mixed>  $queryScopes
+ * @return array<int, string>|null The recorded extensions, or null when whereIn() was not called
+ */
+function fileTypeScopeWhereInValues(array $queryScopes): ?array
+{
+    /** @var array<int, string>|null $recorded */
+    $recorded = null;
+
+    /** @var QueryBuilder&MockInterface $query */
+    $query = Mockery::mock(QueryBuilder::class);
+    $query->shouldReceive('whereIn')
+        ->andReturnUsing(function (string $column, array $values) use (&$recorded, $query): QueryBuilder {
+            expect($column)->toBe('extension');
+
+            /** @var array<int, string> $values */
+            $recorded = $values;
+
+            return $query;
+        });
+
+    (new AssetsByFileType)->apply($query, ['queryScopes' => $queryScopes]);
+
+    return $recorded;
+}
+
+it('registers one alias per MIME category and per MIME type, lowercased', function (): void {
+    $aliases = AssetsByFileType::aliases();
+
+    expect($aliases)->toContain('assets_by_file_type_image', 'assets_by_file_type_application_pdf')
+        ->and(array_is_list($aliases))->toBeTrue()
+        ->and($aliases)->toHaveCount(count(MimeType::getCategories()) + count(MimeType::cases()))
+        ->and(array_filter($aliases, static fn (string $alias): bool => ! str_starts_with($alias, 'assets_by_file_type_')))->toBe([])
+        ->and(array_filter($aliases, static fn (string $alias): bool => $alias !== strtolower($alias)))->toBe([]);
+});
+
+it('passes each matching extension to whereIn once, as a list', function (): void {
+    $expected = [];
+
+    foreach (MimeType::findByCategories(['image']) as $mimeType) {
+        $expected = [...$expected, ...$mimeType->extensions()];
+    }
+
+    $expected = array_values(array_unique([...$expected, ...MimeType::IMAGE_PNG->extensions()]));
+
+    expect(fileTypeScopeWhereInValues(['assets_by_file_type_image', 'assets_by_file_type_image_png']))
+        ->toBe($expected);
+});
+
+it('does not filter when no handle carries a usable suffix', function (array $queryScopes): void {
+    /** @var array<int, mixed> $queryScopes */
+    expect(fileTypeScopeWhereInValues($queryScopes))->toBeNull();
+})->with([
+    'no handles' => [[]],
+    'an empty suffix' => [['assets_by_file_type_']],
+    'an unknown MIME type' => [['assets_by_file_type_image_nope']],
+    'another scope' => [['some_other_scope']],
+]);
+
+it('keeps reading handles after one it skips', function (mixed $skipped): void {
+    expect(fileTypeScopeBasenames([$skipped, 'assets_by_file_type_application_pdf']))
+        ->toBe(['doc.pdf']);
+})->with([
+    'a non-string' => [5],
+    'another scope' => ['some_other_scope'],
+    'an empty suffix' => ['assets_by_file_type_'],
+]);
+
+it('reads a suffix case-insensitively', function (string $handle, array $expected): void {
+    expect(fileTypeScopeBasenames([$handle]))->toBe($expected);
+})->with([
+    'a category' => ['assets_by_file_type_IMAGE', ['photo.png', 'picture.jpg']],
+    'a MIME type' => ['assets_by_file_type_Application_PDF', ['doc.pdf']],
+]);
