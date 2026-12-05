@@ -111,14 +111,19 @@ it('stores the value alongside the outcome', function (): void {
         ->toBe('https://example.com/gone');
 });
 
-it('retains a bounded number of runs', function (): void {
+it('retains the ten most recent runs', function (): void {
     $store = new RunStore;
 
-    for ($i = 0; $i < RunStore::RETAINED_RUNS + 4; $i++) {
-        $store->record(['entry:a:body.0' => ProbeOutcome::Healthy]);
+    // A literal count, not the constant: an expectation read from RETAINED_RUNS moves with it
+    // and could not notice the limit changing
+    $ids = [];
+
+    for ($i = 0; $i < 14; $i++) {
+        $ids[] = $store->record(['entry:a:body.0' => ProbeOutcome::Healthy]);
     }
 
-    expect($store->runCount())->toBe(RunStore::RETAINED_RUNS);
+    expect($store->runCount())->toBe(10)
+        ->and(DB::table('link_health_runs')->orderBy('id')->pluck('id')->all())->toBe(array_slice($ids, 4));
 });
 
 // A bounded table that leaves orphaned children is not bounded. The cascade is what makes the
