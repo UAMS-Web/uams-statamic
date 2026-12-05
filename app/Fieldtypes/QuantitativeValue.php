@@ -28,38 +28,60 @@ class QuantitativeValue extends Fieldtype
      */
     protected $component = 'quantitative_value';
 
-    /** @var array<int, string> */
-    protected $categories = [
-        'structured',
-        'number',
-    ];
-
-    /** @var array<int, string> */
-    protected $keywords = [
-        'quantitative',
-        'quantitative value',
-        'schema.org',
-        'range',
-        'min',
-        'max',
-        'value',
-        'duration',
-        'integer',
-        'float',
-        'number',
-    ];
-
-    /**
-     * Whether the value can be localized.
-     *
-     * @var bool
-     */
-    protected $localizable = true;
-
     #[\Override]
     public function icon(): string
     {
         return 'calculator';
+    }
+
+    /**
+     * The Control Panel categories the fieldtype is listed under.
+     *
+     * Returned from the method rather than set on `$categories`: Statamic reads it only
+     * through this method, and a property default is invisible to line coverage, so a
+     * mutation run never exercises one.
+     *
+     * @return array<int, string>
+     */
+    #[\Override]
+    public function categories(): array
+    {
+        return [
+            'structured',
+            'number',
+        ];
+    }
+
+    /**
+     * The Control Panel search keywords for the fieldtype (returned, not a property, as above).
+     *
+     * @return array<int, string>
+     */
+    #[\Override]
+    public function keywords(): array
+    {
+        return [
+            'quantitative',
+            'quantitative value',
+            'schema.org',
+            'range',
+            'min',
+            'max',
+            'value',
+            'duration',
+            'integer',
+            'float',
+            'number',
+        ];
+    }
+
+    /**
+     * Whether the value can be localized (returned, not a property, as above).
+     */
+    #[\Override]
+    public function localizable(): bool
+    {
+        return true;
     }
 
     /**
