@@ -282,3 +282,70 @@ it('honors an editor-retargeted rule', function (): void {
     expect($response->getStatusCode())->toBe(302)
         ->and($response->headers->get('Location'))->toBe(url('/somewhere-better'));
 });
+
+it('reads the next id parameter after one that is not a post id', function (string $uri): void {
+    seedQueryPermalinkRows([queryPermalinkRow()]);
+
+    expect(runQueryPermalinkMiddleware($uri)->getStatusCode())->toBe(301);
+})->with([
+    'a non-numeric p' => ['/?p=a-post&page_id=4207'],
+    'a zero p' => ['/?p=0&page_id=4207'],
+]);
+
+it('serves the lowest post id, 1', function (): void {
+    seedQueryPermalinkRows([queryPermalinkRow(['source' => '/?p=1'])]);
+
+    expect(runQueryPermalinkMiddleware('/?p=1')->getStatusCode())->toBe(301);
+});
+
+it('serves the first servable matching rule after rows it skips', function (array $skipped): void {
+    /** @var array<string, mixed> $skipped */
+    seedQueryPermalinkRows([queryPermalinkRow($skipped), queryPermalinkRow(['target_url' => '/the-served-one'])]);
+
+    $response = runQueryPermalinkMiddleware('/?p=4207');
+
+    expect($response->getStatusCode())->toBe(301)
+        ->and($response->headers->get('Location'))->toBe(url('/the-served-one'));
+})->with([
+    'another source' => [['source' => '/?p=1', 'target_url' => '/other']],
+    'disabled' => [['enabled' => false]],
+    'expired' => [['valid_until' => '2000-01-01']],
+    'pending approval' => [['status' => RedirectStatus::Pending->value]],
+]);
+
+it('serves a rule that carries no enabled flag', function (): void {
+    $row = queryPermalinkRow();
+    unset($row['enabled']);
+    seedQueryPermalinkRows([$row]);
+
+    expect(runQueryPermalinkMiddleware('/?p=4207')->getStatusCode())->toBe(301);
+});
+
+it('honors each redirect status a rule may declare', function (string $response, int $status): void {
+    seedQueryPermalinkRows([queryPermalinkRow(['response' => $response])]);
+
+    expect(runQueryPermalinkMiddleware('/?p=4207')->getStatusCode())->toBe($status);
+})->with([
+    '302' => ['302', 302],
+    '307' => ['307', 307],
+    '308' => ['308', 308],
+]);
+
+it('matches responses exactly, so a decimal spelling is neither an abort nor a redirect status', function (string $response): void {
+    seedQueryPermalinkRows([queryPermalinkRow(['response' => $response])]);
+
+    expect(runQueryPermalinkMiddleware('/?p=4207')->getStatusCode())->toBe(301);
+})->with([
+    'a gone code' => ['410.0'],
+    'a redirect code' => ['308.0'],
+]);
+
+it('trims the target, and treats a blank one as no target', function (): void {
+    seedQueryPermalinkRows([queryPermalinkRow(['target_url' => '  /news/a-post  '])]);
+
+    expect(runQueryPermalinkMiddleware('/?p=4207')->headers->get('Location'))->toBe(url('/news/a-post'));
+
+    seedQueryPermalinkRows([queryPermalinkRow(['target_url' => '   '])]);
+
+    expect(runQueryPermalinkMiddleware('/?p=4207')->getStatusCode())->toBe(200);
+});
