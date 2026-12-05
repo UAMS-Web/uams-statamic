@@ -186,30 +186,20 @@ class SchemaTemplateNode extends Tags
     }
 
     /**
-     * Turn a tag parameter value into a flat list of pieces to extract ids from.
+     * Turn a tag parameter value into the pieces to extract ids from, in order.
+     *
+     * The pieces are only iterated, and {@see extractTemplateEntryIdString()} trims each one
+     * and drops blank, empty and unsupported pieces. So absent or empty values, blank pipe
+     * segments and keyed lists need no handling here (#798).
      *
      * @param  mixed  $raw  null, scalar, array, {@see Collection}, query builder, or {@see Value}-wrapped same
-     * @return array<int, mixed> List of parts (may contain {@see EntryModel}, scalars, etc.)
+     * @return array<array-key, mixed> Pieces (may contain {@see EntryModel}, scalars, etc.)
      */
     private function normalizeTemplateIdListPieces(mixed $raw): array
     {
-        // Treat absent or empty sentinels as an empty list
-        if (
-            in_array($raw, [null, false, ''], true)
-        ) {
-            return [];
-        }
-
         // Unwrap Statamic Value wrappers from field-bound parameters
         if ($raw instanceof Value) {
             $raw = $raw->value();
-        }
-
-        // Treat inner null / false / empty string as empty after unwrap
-        if (
-            in_array($raw, [null, false, ''], true)
-        ) {
-            return [];
         }
 
         // Resolve lazy relationship queries (e.g. `entries` without `max_items`)
@@ -217,57 +207,25 @@ class SchemaTemplateNode extends Tags
             /** @var StatamicQueryBuilder|DatabaseQueryBuilder|EloquentQueryBuilder<Model> $builder */
             $builder = $raw;
 
-            /** @var Collection<int, mixed> $results */
+            /** @var Collection<array-key, mixed> $results */
             $results = $builder->get(); // @phpstan-ignore method.notFound
 
-            return array_values($results->all());
+            return $results->all();
         }
 
         // Split pipe-separated id strings into separate pieces
         if (\is_string($raw)) {
-            // Trim surrounding whitespace from the full string
-            $trimmed = trim($raw);
-
-            // Treat whitespace-only strings as empty
-            if ($trimmed === '') {
-                return [];
-            }
-
-            // Split on `|` when the string carries multiple explicit ids
-            if (str_contains($trimmed, '|')) {
-                // Initialize the segment list
-                $segments = [];
-
-                // Walk each pipe-delimited segment
-                foreach (explode('|', $trimmed) as $segment) {
-                    // Trim whitespace from the segment
-                    $t = trim($segment);
-
-                    // Skip empty segments
-                    if ($t === '') {
-                        continue;
-                    }
-
-                    // Keep the non-empty segment
-                    $segments[] = $t;
-                }
-
-                // Return the ordered non-empty segments
-                return $segments;
-            }
-
-            // Single id string without pipes is one piece
-            return [$trimmed];
+            return explode('|', $raw);
         }
 
-        // Expand Laravel / Statamic collections to a plain list
+        // Expand Laravel / Statamic collections to their items
         if ($raw instanceof Collection) {
-            return array_values($raw->all());
+            return $raw->all();
         }
 
-        // Keep arrays as ordered lists of pieces
+        // Keep arrays as they are
         if (\is_array($raw)) {
-            return array_values($raw);
+            return $raw;
         }
 
         // Wrap any other single value (e.g. one {@see EntryModel}) as one piece
@@ -361,24 +319,14 @@ class SchemaTemplateNode extends Tags
         // Read the optional instance index parameter
         $raw = $params->get('instance_index');
 
-        // Apply instance index when the parameter is present and valid
+        // Require a non-negative integer index. `is_numeric()` already rejects null and an
+        // empty string and accepts surrounding whitespace, so no earlier guard or trim is
+        // needed (#798).
         if (
-            $raw !== null
-            && $raw !== ''
+            is_numeric($raw)
+            && (int) $raw >= 0
         ) {
-            // Coerce numeric strings to integers for the schema service
-            if (\is_string($raw)) {
-                // Trim whitespace from string forms
-                $raw = trim($raw);
-            }
-
-            // Require a non-negative integer index
-            if (
-                is_numeric($raw)
-                && (int) $raw >= 0
-            ) {
-                $out[SchemaOutputService::ANTLERS_SCHEMA_TEMPLATE_INSTANCE_INDEX] = (int) $raw;
-            }
+            $out[SchemaOutputService::ANTLERS_SCHEMA_TEMPLATE_INSTANCE_INDEX] = (int) $raw;
         }
 
         unset($raw);
@@ -403,20 +351,8 @@ class SchemaTemplateNode extends Tags
      */
     private function collectTypeOverrideTypeNames(mixed $raw): array
     {
-        if (
-            in_array($raw, [null, false, ''], true)
-        ) {
-            return [];
-        }
-
         if ($raw instanceof Value) {
             $raw = $raw->value();
-        }
-
-        if (
-            in_array($raw, [null, false, ''], true)
-        ) {
-            return [];
         }
 
         $pieces = $this->normalizeTypeOverrideListPieces($raw);
@@ -444,53 +380,30 @@ class SchemaTemplateNode extends Tags
     }
 
     /**
-     * Expand `type_override` parameter shapes into list pieces (strings).
+     * Expand `type_override` parameter shapes into pieces, in order.
+     *
+     * The pieces are only iterated, and {@see collectTypeOverrideTypeNames()} trims each one
+     * and keeps only non-blank text and numbers. So absent or empty values, blank pipe
+     * segments and keyed lists need no handling here (#798).
      *
      * @param  mixed  $raw  Scalar, array, or {@see Collection}
-     * @return array<int, mixed>
+     * @return array<array-key, mixed>
      */
     private function normalizeTypeOverrideListPieces(mixed $raw): array
     {
         if ($raw instanceof Collection) {
-            return array_values($raw->all());
+            return $raw->all();
         }
 
         if (\is_array($raw)) {
-            return array_values($raw);
+            return $raw;
         }
 
         if (\is_string($raw)) {
-            $trimmed = trim($raw);
-
-            if ($trimmed === '') {
-                return [];
-            }
-
-            if (str_contains($trimmed, '|')) {
-                $segments = [];
-
-                foreach (explode('|', $trimmed) as $segment) {
-                    $t = trim($segment);
-
-                    if ($t !== '') {
-                        $segments[] = $t;
-                    }
-                }
-
-                return $segments;
-            }
-
-            return [$trimmed];
+            return explode('|', $raw);
         }
 
-        if (
-            \is_int($raw)
-            || \is_float($raw)
-        ) {
-            return [(string) $raw];
-        }
-
-        return [];
+        return [$raw];
     }
 
     /**
