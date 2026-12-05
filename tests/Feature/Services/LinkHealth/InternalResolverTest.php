@@ -17,6 +17,7 @@ use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Statamic\Globals\Variables;
+use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Tags\Context;
 use Statamic\Tags\Parameters;
 use Statamic\Taxonomies\LocalizedTerm;
@@ -667,4 +668,46 @@ it('skips an entry that has no URL when building the routable index', function (
     // The routed entry still resolves, so the routeless one was skipped rather than fatal.
     expect(irResolver()->resolve(irOccurrence('/ir/live', LinkKind::Internal))->state)
         ->toBe(ResolutionState::Ok);
+});
+
+/**
+ * A published entry stand-in that reports only its URL.
+ */
+function irRoutableStub(string $url): Statamic\Entries\Entry
+{
+    $entry = Mockery::mock(Statamic\Entries\Entry::class);
+    $entry->shouldReceive('published')->andReturn(true);
+    $entry->shouldReceive('url')->andReturn($url);
+
+    return $entry;
+}
+
+it('builds the routable-url index once per site, past a non-string handle and a non-entry', function (): void {
+    // A broken loop would leave the index empty and send the lookup to the redirect rules
+    GlobalSet::shouldReceive('findByHandle')->never();
+
+    CollectionFacade::shouldReceive('handles')->once()->andReturn(collect([5, IR_COLLECTION]));
+    CollectionFacade::shouldReceive('findByHandle')->andReturn(null);
+
+    $query = Mockery::mock(EntryQueryBuilder::class);
+    $query->shouldReceive('where')->andReturnSelf();
+    $query->shouldReceive('get')->once()->andReturn(collect(['not an entry', irRoutableStub('/ir-routable')]));
+    Entry::shouldReceive('query')->once()->andReturn($query);
+
+    $resolver = irResolver();
+
+    expect($resolver->resolve(irOccurrence('/ir-routable', LinkKind::Internal))->state)->toBe(ResolutionState::Ok)
+        ->and($resolver->resolve(irOccurrence('/ir-routable', LinkKind::Internal))->state)->toBe(ResolutionState::Ok);
+});
+
+it('reads the redirect rules once per site', function (): void {
+    CollectionFacade::shouldReceive('handles')->once()->andReturn(collect());
+    CollectionFacade::shouldReceive('findByHandle')->andReturn(null);
+    GlobalSet::shouldReceive('findByHandle')->once()->with('redirects')->andReturn(null);
+
+    $resolver = irResolver();
+    $first = $resolver->resolve(irOccurrence('/ir-nowhere', LinkKind::Internal));
+    $second = $resolver->resolve(irOccurrence('/ir-nowhere', LinkKind::Internal));
+
+    expect($second->state)->toBe($first->state);
 });

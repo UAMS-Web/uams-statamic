@@ -80,12 +80,21 @@ final readonly class LinkClassifier
             ? substr($value, \strlen('statamic://'))
             : $value;
 
-        return match (true) {
-            str_starts_with($bare, 'entry::') => LinkKind::EntryReference,
-            str_starts_with($bare, 'asset::') => LinkKind::AssetReference,
-            str_starts_with($bare, 'term::') => LinkKind::TermReference,
-            default => null,
-        };
+        // Separate returns rather than `match (true)`: Xdebug attributes no line coverage to the
+        // `match (true)` line, so a mutant on its `true` is reported uncovered and never run.
+        if (str_starts_with($bare, 'entry::')) {
+            return LinkKind::EntryReference;
+        }
+
+        if (str_starts_with($bare, 'asset::')) {
+            return LinkKind::AssetReference;
+        }
+
+        if (str_starts_with($bare, 'term::')) {
+            return LinkKind::TermReference;
+        }
+
+        return null;
     }
 
     /**

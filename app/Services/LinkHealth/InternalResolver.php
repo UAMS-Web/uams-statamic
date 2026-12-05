@@ -238,7 +238,10 @@ final class InternalResolver
             : $value;
 
         // A bare `entries`-relation id carries no prefix at all, and is the whole reference.
+        // Equivalent without the empty-string test: an empty body reaches resolveEntry()'s
+        // empty-id check and is reported Missing with the same empty value either way.
         if (! str_starts_with($bare, $kind.'::')) {
+            // @pest-mutate-ignore: EmptyStringToNotEmpty
             return $kind === 'entry' && $bare !== '' ? $bare : null;
         }
 
