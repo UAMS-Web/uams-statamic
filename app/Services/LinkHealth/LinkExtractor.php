@@ -87,15 +87,6 @@ final class LinkExtractor
      */
     private const array MARKUP_TYPES = ['html', 'markdown', 'textarea'];
 
-    /**
-     * Fieldtypes that never carry a link, and whose contents would produce false positives.
-     *
-     * `code` holds source, and schema templates hold JSON whose string values are not links.
-     *
-     * @var list<string>
-     */
-    private const array EXCLUDED_TYPES = ['code'];
-
     /** @var list<LinkOccurrence> Occurrences collected during the current walk. */
     private array $occurrences = [];
 
@@ -388,12 +379,8 @@ final class LinkExtractor
         $type = \is_string($config['type'] ?? null) ? $config['type'] : 'text';
         $here = [...$path, $handle];
 
-        // Class 3 in this file's docblock: the strict flag on a string against `list<string>`.
-        // @pest-mutate-ignore: TrueToFalse
-        if (\in_array($type, self::EXCLUDED_TYPES, true)) {
-            return;
-        }
-
+        // A fieldtype no arm names, `code` among them, is not read: its contents would produce
+        // false positives, and schema templates hold JSON whose string values are not links
         match (
             // The coverage driver never counts the `match` subject as an executed line, so the plugin cannot run this mutant; every field test takes one arm by it
             // @pest-mutate-ignore: TrueToFalse

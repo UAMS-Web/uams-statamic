@@ -22,6 +22,7 @@ use Tests\Support\StacheIsolatedTestCase;
 uses(StacheIsolatedTestCase::class);
 
 const LXS_COLLECTION = 'lxs_pages';
+const LXS_KNOWN_ID = 'lxs-known-entry';
 
 /**
  * Persist a fixture entry, bypassing save listeners, and return the values the extractor found,
@@ -46,7 +47,7 @@ function lxsExtract(array $data): array
 
     $found = [];
 
-    foreach ((new LinkExtractor(new LinkClassifier(['www.uams.edu'], [])))->extract() as $occurrence) {
+    foreach ((new LinkExtractor(new LinkClassifier(['www.uams.edu'], [LXS_KNOWN_ID => true])))->extract() as $occurrence) {
         $found[$occurrence->location()] = $occurrence->value;
     }
 
@@ -134,4 +135,16 @@ it('reads a URL stored in every relation fieldtype', function (): void {
         'indexed.0' => 'https://example.com/indexed',
         'owners.0' => 'https://example.com/owners',
     ]);
+});
+
+it('reads a bare entry id as a relation only in an entries field', function (): void {
+    $found = lxsExtract([
+        'related' => [LXS_KNOWN_ID],
+        'files' => [LXS_KNOWN_ID],
+        'topics' => [LXS_KNOWN_ID],
+        'indexed' => [LXS_KNOWN_ID],
+        'owners' => [LXS_KNOWN_ID],
+    ]);
+
+    expect($found)->toBe(['related.0' => LXS_KNOWN_ID]);
 });
