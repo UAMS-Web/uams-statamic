@@ -36,28 +36,28 @@ class SchemaJsonLdCacheController extends CpController
         // Get the last bump metadata
         $lastBump = $cache->lastBumpMeta();
 
-        // Get the configured TTL, narrowing to a numeric scalar before casting
+        // Get the configured TTL, narrowing to a numeric scalar before casting, and never below zero
         $ttlConfig = config('schema_templates.json_ld_cache.ttl_seconds', 3600);
-        $ttlSeconds = \is_numeric($ttlConfig) ? (int) $ttlConfig : 0;
+        $ttlSeconds = \is_numeric($ttlConfig) ? max(0, (int) $ttlConfig) : 0;
+
+        // ---
+        // This utility manages the page output cache, so report the two switches that
+        // gate it: the master switch and the output-cache switch split from it in
+        // UAMS-Web/uams-statamic-archive#1842.
+        // ---
+        // `&&` below yields a bool whether or not this is cast, so dropping the cast changes nothing.
+        // @pest-mutate-ignore: RemoveBooleanCast
+        $masterEnabled = (bool) config('schema_templates.json_ld_cache.enabled', true);
+        // `&&` below yields a bool whether or not this is cast, so dropping the cast changes nothing.
+        // @pest-mutate-ignore: RemoveBooleanCast
+        $outputEnabled = (bool) config('schema_templates.json_ld_cache.output_enabled', true);
 
         // Render the schema JSON-LD cache utility
         return Inertia::render(
             'app::SchemaTemplatesJsonLdCache',
             [
-                // This utility manages the page output cache, so report the two
-                // switches that gate it: the master switch and the output-cache
-                // switch split from it in UAMS-Web/uams-statamic-archive#1842.
-                'enabled' => (bool) config(
-                    'schema_templates.json_ld_cache.enabled',
-                    true
-                ) && (bool) config(
-                    'schema_templates.json_ld_cache.output_enabled',
-                    true
-                ),
-                'ttlSeconds' => max(
-                    0,
-                    $ttlSeconds
-                ),
+                'enabled' => $masterEnabled && $outputEnabled,
+                'ttlSeconds' => $ttlSeconds,
                 'bust' => $cache->currentBust(),
                 'lastBump' => $lastBump,
                 'lastWarm' => $cache->lastWarmSummary(),

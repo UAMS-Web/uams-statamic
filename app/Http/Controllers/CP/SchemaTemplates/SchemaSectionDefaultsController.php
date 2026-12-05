@@ -70,8 +70,12 @@ class SchemaSectionDefaultsController extends CpController
             ? Collection::find($sectionHandle)
             : Taxonomy::find($sectionHandle);
         $rawSectionTitle = $section && method_exists($section, 'title') ? $section->title() : $sectionHandle;
+        // The title is only concatenated below, which turns any scalar into the same text the cast does.
+        // @pest-mutate-ignore: RemoveStringCast
         $sectionTitle = is_scalar($rawSectionTitle) ? (string) $rawSectionTitle : $sectionHandle;
 
+        // The `enabled` field's own default is also `inherit`, so the form shows it whether or not this sets it.
+        // @pest-mutate-ignore: RemoveArrayItem
         $values = array_merge(['enabled' => 'inherit'], $sectionDefaults);
 
         $updateRoute = cp_route('schema-templates.section-defaults.update', [$sectionType, $sectionHandle]);
@@ -80,7 +84,7 @@ class SchemaSectionDefaultsController extends CpController
             ->icon('folder')
             ->title($sectionTitle.' — '.__('Schema Section Defaults'))
             ->values($values)
-            ->submittingTo(is_scalar($updateRoute) ? (string) $updateRoute : '');
+            ->submittingTo(\is_string($updateRoute) ? $updateRoute : '');
     }
 
     /**
