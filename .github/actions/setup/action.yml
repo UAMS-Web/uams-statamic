@@ -61,3 +61,29 @@ runs:
     - name: Run Composer post-autoload-dump scripts
       shell: bash
       run: composer run-script post-autoload-dump --no-interaction
+
+    # SCRATCH BRANCH ONLY (#1662): the app's own Pest job runs the suite with zend.assertions=1 and
+    # pcre.jit=0 (setup-php ini-values in main's ci.yml); the chain's coverage and shard jobs set
+    # neither, and two Rules tests expect an AssertionError. A conf.d file reaches every PHP process,
+    # including ParaTest workers and mutant children. Linux only.
+    - name: Match the suite's PHP ini (zend.assertions, pcre.jit)
+      shell: bash
+      run: |
+        if [ "$RUNNER_OS" = Linux ]; then
+          dir="$(php -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')"
+          { echo "zend.assertions=1"; echo "pcre.jit=0"; } | sudo tee "$dir/99-suite.ini" >/dev/null
+          php -r 'echo "zend.assertions=", ini_get("zend.assertions"), " pcre.jit=", ini_get("pcre.jit"), PHP_EOL;'
+        fi
+
+    # SCRATCH BRANCH ONLY (#1662, as on #1341, #1159 and #1468): the suite needs the test Stache seed and route
+    # cache the app's own Pest job builds. Only where the content submodule is
+    # checked out, so the chain's pint, rector and phpstan jobs are unchanged.
+    - name: Build Stache seed and route cache (testing env)
+      shell: bash
+      run: |
+        if [ -e content/.git ]; then
+          DB_DATABASE=:memory: APP_ENV=testing php artisan test:seed-stache
+          APP_ENV=testing php artisan route:cache
+        else
+          echo "No content submodule: skipping the seed."
+        fi
