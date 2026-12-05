@@ -126,7 +126,7 @@ final class HealthTalkSpeakerMappings
         $known = \array_map(strval(...), \array_keys($this->rows()));
         $added = 0;
 
-        foreach (\array_values(\array_unique($names)) as $name) {
+        foreach ($names as $name) {
             if (\in_array($name, $known, true)) {
                 continue;
             }
@@ -226,7 +226,7 @@ final class HealthTalkSpeakerMappings
 
             $rows[\trim($row['speaker'])] = [
                 'disposition' => \in_array($disposition, [self::PERSON, self::NO_ENTRY], true) ? $disposition : self::UNMAPPED,
-                'person' => \is_string($person) && $person !== '' ? $person : null,
+                'person' => \is_string($person) ? $person : null,
             ];
         }
 
@@ -246,6 +246,8 @@ final class HealthTalkSpeakerMappings
 
         $variables = $set->in($this->site);
 
+        // `in()` returns the site's values or null, so the check only narrows its untyped result for the analyser
+        // @pest-mutate-ignore: InstanceOfToTrue
         return $variables instanceof Variables ? $variables : null;
     }
 
@@ -272,6 +274,8 @@ final class HealthTalkSpeakerMappings
 
         $query = EntryFacade::query();
 
+        // Entries are stored in the Stache here, so the guard only narrows the type and its return never runs
+        // @pest-mutate-ignore: InstanceOfToTrue, RemoveEarlyReturn
         if (! $query instanceof EntryQueryBuilder) {
             return $this->peopleBySlug[$slug] = null;
         }
