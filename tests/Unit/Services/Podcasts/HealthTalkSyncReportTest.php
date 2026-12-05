@@ -42,9 +42,9 @@ it('carries every count and list into its array form, in order', function (): vo
     $report->updated = ['2'];
     $report->unpublished = ['3'];
     $report->republished = ['4'];
-    $report->deferred = ['5' => ['A Person']];
-    $report->heldCredits = ['6' => ['B Person']];
-    $report->pageErrors = ['7' => 'HTTP 500'];
+    $report->deferred = ['item-5' => ['A Person']];
+    $report->heldCredits = ['item-6' => ['B Person']];
+    $report->pageErrors = ['item-7' => 'HTTP 500'];
     $report->mappingRowsAdded = 2;
 
     expect($report->completed())->toBeFalse()
@@ -57,17 +57,17 @@ it('carries every count and list into its array form, in order', function (): vo
             'updated' => ['2'],
             'unpublished' => ['3'],
             'republished' => ['4'],
-            'deferred' => ['5' => ['A Person']],
-            'held_credits' => ['6' => ['B Person']],
-            'page_errors' => ['7' => 'HTTP 500'],
+            'deferred' => ['item-5' => ['A Person']],
+            'held_credits' => ['item-6' => ['B Person']],
+            'page_errors' => ['item-7' => 'HTTP 500'],
             'mapping_rows_added' => 2,
         ]);
 });
 
 it('lists each unresolved speaker once, deferred first, as strings', function (): void {
     $report = healthTalkReport();
-    $report->deferred = ['100' => ['A Person', '2024'], '101' => ['B Person']];
-    $report->heldCredits = ['102' => ['A Person', 'C Person']];
+    $report->deferred = ['item-100' => ['A Person', '2024'], 'item-101' => ['B Person']];
+    $report->heldCredits = ['item-102' => ['A Person', 'C Person']];
 
     expect($report->unresolvedSpeakers())->toBe(['A Person', '2024', 'B Person', 'C Person']);
 });
