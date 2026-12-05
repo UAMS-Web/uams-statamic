@@ -49,6 +49,15 @@ it('exposes the warning icon and an empty config field list', function (): void 
         ->and($config->invoke($fieldtype))->toBe([]);
 });
 
+it('is neither pickable in blueprints nor offered in forms', function (): void {
+    $fieldtype = new OrphanBanner;
+
+    expect($fieldtype->selectable())->toBeFalse()
+        ->and($fieldtype->selectableInForms())->toBeFalse()
+        ->and($fieldtype->categories())->toBe([])
+        ->and($fieldtype->component())->toBe('orphan_banner');
+});
+
 it('flags an orphaned entry with its redirect destination and ancestor name', function (): void {
     $entry = Mockery::mock(Entry::class);
 
