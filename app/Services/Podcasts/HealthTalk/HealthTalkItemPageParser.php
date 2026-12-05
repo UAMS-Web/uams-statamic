@@ -122,8 +122,8 @@ final readonly class HealthTalkItemPageParser
         );
 
         foreach ($anchors as $anchor) {
-            // The expression selects only `a` elements, so this guard only narrows the type.
-            // @pest-mutate-ignore: InstanceOfToTrue
+            // The expression selects only `a` elements, so this guard only narrows the type and its `continue` never runs.
+            // @pest-mutate-ignore: InstanceOfToTrue, ContinueToBreak
             if (! $anchor instanceof DOMElement) {
                 continue;
             }
@@ -214,8 +214,8 @@ final readonly class HealthTalkItemPageParser
     ): array {
         $result = $xpath->query($expression, $context);
 
-        // Every expression is a constant this class wrote, so `false` cannot be reached from a test.
-        // @pest-mutate-ignore: FalseToTrue
+        // Every expression is a constant this class wrote, so `false` cannot be reached from a test, nor its return.
+        // @pest-mutate-ignore: FalseToTrue, RemoveEarlyReturn
         if ($result === false) {
             return [];
         }

@@ -253,6 +253,14 @@ it('credits no slug to a lone speaker whose page links two providers', function 
     )))->toBe([['A Person', null]]);
 });
 
+it('skips a provider link with no slug and reads the links after it', function (): void {
+    expect(healthTalkSpeakers(healthTalkPage(
+        '<span class="featured_speaker">Featured Speaker:</span><h6> A Person </h6>'
+        .'<a href="https://uamshealth.com/provider/_unreadable_/">Old</a>'
+        .'<a href="https://uamshealth.com/provider/a-person/">Learn more</a>'
+    )))->toBe([['A Person', 'a-person']]);
+});
+
 it('reads the transcript from its box, trimmed, and null when the box is absent or has no text', function (string $box, ?string $expected): void {
     expect((new HealthTalkItemPageParser)->parse(healthTalkPage('', $box))->transcriptHtml)->toBe($expected);
 })->with([
