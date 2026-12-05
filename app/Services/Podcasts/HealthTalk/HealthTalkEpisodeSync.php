@@ -214,8 +214,8 @@ final class HealthTalkEpisodeSync
             $this->create($item, $page, $report);
         }
 
-        foreach ($departed as $entry) {
-            $this->unpublish($entry, $report);
+        foreach ($departed as $sourceId => $entry) {
+            $this->unpublish($entry, (string) $sourceId, $report);
         }
 
         $report->mappingRowsAdded = $this->mappings->recordUnmapped($report->unresolvedSpeakers());
@@ -320,7 +320,6 @@ final class HealthTalkEpisodeSync
         $entry->locale($this->destination['site']);
         $entry->slug($this->uniqueSlug($item));
         $entry->date(($item->publishedAt ?? CarbonImmutable::now())->toMutable());
-        $entry->published(true);
         $entry->data($data);
         $entry->save();
 
@@ -422,20 +421,16 @@ final class HealthTalkEpisodeSync
 
     /**
      * Withdraw an entry whose id left the feed, keeping it and everything on it.
+     *
+     * @param  string  $sourceId  The source id the entry is keyed by
      */
     private function unpublish(
         Entry $entry,
+        string $sourceId,
         HealthTalkSyncReport $report
     ): void {
         $entry->published(false);
         $entry->save();
-
-        // A departed entry was keyed by a non-empty scalar source id, so the fallback never runs
-        $sourceId = $entry->get('source_item_id');
-        $sourceId = \is_scalar($sourceId)
-            ? (string) $sourceId
-            // @pest-mutate-ignore: EmptyStringToNotEmpty
-            : '';
 
         $title = $entry->get('title');
 

@@ -30,6 +30,7 @@ use Statamic\Auth\File\User as FileUser;
 use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Events\EntrySaved;
+use Statamic\Facades\Blueprint as BlueprintFacade;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
@@ -1075,6 +1076,14 @@ it('logs a deferred episode with its id, title and unresolved speakers', functio
 });
 
 it('creates an episode on the destination blueprint, published, under its title slug', function (): void {
+    // A second blueprint that the collection would pick first, so the entry must name its own
+    $other = BlueprintFacade::make('a_first');
+    $other->setNamespace('collections.clinical_resources');
+    $other->setContents(['title' => 'A first', 'tabs' => ['main' => ['sections' => [['fields' => [['handle' => 'title', 'field' => ['type' => 'text']]]]]]]]);
+    $other->save();
+    $default = mustBe(StatamicCollection::class, Collection::findByHandle('clinical_resources'), 'the episode collection')->entryBlueprint();
+    expect($default instanceof Blueprint ? $default->handle() : null)->toBe('a_first');
+
     fakeHealthTalk(healthTalkFeed(['69402']));
 
     runHealthTalkSync();
@@ -1292,4 +1301,69 @@ it('leaves an episode in another collection alone', function (): void {
 
     expect($report->unpublished)->toBe([])
         ->and(mustBe(StatamicEntry::class, Entry::find('other-collection'), 'the other collection entry')->published())->toBeTrue();
+});
+
+it('updates an episode whose feed item has no date, keeping its date', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402']));
+    runHealthTalkSync();
+    $before = healthTalkRequiredEntry('69402')->date();
+
+    fakeHealthTalk(healthTalkFeed(['69402'], function (DOMElement $item): void {
+        setHealthTalkItemText($item, 'title', 'A retitled episode');
+        $pubDate = $item->getElementsByTagName('pubDate')->item(0);
+        Assert::assertInstanceOf(DOMElement::class, $pubDate);
+        $item->removeChild($pubDate);
+    }));
+    $report = runHealthTalkSync();
+
+    $after = healthTalkRequiredEntry('69402')->date();
+    expect($report->updated)->toBe(['69402'])
+        ->and($after instanceof CarbonInterface ? $after->getTimestamp() : null)->toBe($before instanceof CarbonInterface ? $before->getTimestamp() : false);
+});
+
+it('updates an episode whose feed date alone changed', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402']));
+    runHealthTalkSync();
+
+    fakeHealthTalk(healthTalkFeed(['69402'], function (DOMElement $item): void {
+        setHealthTalkItemText($item, 'pubDate', 'Mon, 02 Mar 2026 10:15:00 +0000');
+    }));
+
+    expect(runHealthTalkSync()->updated)->toBe(['69402']);
+});
+
+it('updates an episode stored without a date', function (): void {
+    saveHealthTalkEpisode('no-date', ['title' => 'Undated', 'source_item_id' => '69402']);
+    fakeHealthTalk(healthTalkFeed(['69402']));
+
+    expect(runHealthTalkSync()->updated)->toBe(['69402']);
+});
+
+it('keeps the guests a list when a repeated person drops out of the middle', function (): void {
+    $page = (string) file_get_contents(HEALTH_TALK_FIXTURES.'/item-68170.html');
+    $page = str_replace('Lexie Vaughn, MD | Tyler Rives, M.D', 'Lexie Vaughn, MD | Tyler Rives, M.D | Laura Spradley', $page);
+    mapHealthTalkSpeakers(['Tyler Rives, M.D' => 'person-vaughn', 'Laura Spradley' => 'person-richter']);
+    fakeHealthTalk(healthTalkFeed(['68170']), pages: ['68170' => $page]);
+
+    runHealthTalkSync();
+
+    expect(healthTalkRequiredEntry('68170')->get('podcast_credits'))->toBe(['guest' => ['person-vaughn', 'person-richter']]);
+});
+
+it('leaves an episode in another collection on the same site alone', function (): void {
+    saveHealthTalkCollection('other_audio', 'health', dated: true);
+    saveHealthTalkEpisode('other-collection-health', ['title' => 'Elsewhere', 'source_item_id' => '55556'], collection: 'other_audio');
+    fakeHealthTalk(healthTalkFeed(['69402']));
+
+    expect(runHealthTalkSync()->unpublished)->toBe([]);
+});
+
+it('leaves an episode of the same collection on another site alone', function (): void {
+    $collection = mustBe(StatamicCollection::class, Collection::findByHandle('clinical_resources'), 'the episode collection');
+    $collection->sites(['health', 'default']);
+    $collection->save();
+    saveHealthTalkEpisode('other-site', ['title' => 'Elsewhere', 'source_item_id' => '55557'], site: 'default');
+    fakeHealthTalk(healthTalkFeed(['69402']));
+
+    expect(runHealthTalkSync()->unpublished)->toBe([]);
 });
