@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Services\Podcasts\HealthTalk\HealthTalkEntryFields;
 use App\Services\Podcasts\HealthTalk\HealthTalkFeedItem;
+use App\Services\Podcasts\HealthTalk\HealthTalkItemPage;
 use App\Services\Podcasts\HealthTalk\HealthTalkSourceException;
 use App\Services\Podcasts\HealthTalk\HealthTalkSpeaker;
 use PHPUnit\Framework\Assert;
@@ -19,6 +20,10 @@ uses(TestCase::class);
  * UAMS-Web/uams-statamic-archive#1803 — the feed-owned field builder, called directly against the real
  * `clinical_resources/audio` blueprint, so each conversion rule is pinned by an
  * input shaped for it rather than inferred from a whole sync run.
+ *
+ * Mutation: the #1367 record measured 210 mutants without --covered-only and 25 survivors.
+ * #918 killed each with the tests after `healthTalkFieldsPrivate()` below. The guards on
+ * converter output the converter never produces are reached through that helper.
  *
  * @command php artisan test --compact tests/Feature/Podcasts/HealthTalkEntryFieldsTest.php
  */
@@ -136,7 +141,7 @@ it('stores nothing for HTML with no text, and for a field it does not convert', 
 });
 
 it('refuses a destination whose collection or blueprint does not exist', function (string $collection, string $blueprint): void {
-    expect(fn () => HealthTalkEntryFields::for($collection, $blueprint))->toThrow(HealthTalkSourceException::class, "{$collection}/{$blueprint}");
+    expect(fn (): HealthTalkEntryFields => HealthTalkEntryFields::for($collection, $blueprint))->toThrow(HealthTalkSourceException::class, "{$collection}/{$blueprint}");
 })->with([
     'no collection' => ['no_such_collection', 'audio'],
     'no blueprint' => ['clinical_resources', 'no_such_blueprint'],
@@ -197,4 +202,132 @@ it('drops a mark the field cannot edit', function (): void {
     expect(healthTalkFields()->prosemirror('episode_transcript', '<p><s>Struck</s> <a href="https://uamshealth.com/">Linked</a></p>'))->toBe([
         ['type' => 'paragraph', 'attrs' => ['textAlign' => 'left'], 'content' => [['type' => 'text', 'text' => 'Struck'], ['type' => 'text', 'text' => ' '], ['type' => 'text', 'text' => 'Linked']]],
     ]);
+});
+
+/**
+ * Call one of the builder's private steps directly, for guards on converter output the
+ * converter itself never produces.
+ */
+function healthTalkFieldsPrivate(string $method, mixed ...$arguments): mixed
+{
+    return new ReflectionMethod(HealthTalkEntryFields::class, $method)->invoke(healthTalkFields(), ...$arguments);
+}
+
+it('gives a speaker with no provider an empty slug in the stored list', function (): void {
+    $fields = healthTalkFields()->feedOwned(
+        healthTalkFieldsItem(null),
+        new HealthTalkItemPage([new HealthTalkSpeaker('First', 'first-slug'), new HealthTalkSpeaker('Second', null)], null)
+    );
+
+    expect($fields['source_speaker_names'])->toBe(['First', 'Second'])
+        ->and($fields['source_speaker_slugs'])->toBe(['first-slug', '']);
+});
+
+it('keeps reading stored speakers after a name that is not text', function (): void {
+    $speakers = healthTalkFields()->storedSpeakers(healthTalkFieldsEntry([
+        'source_speaker_names' => [5, 'Second'],
+        'source_speaker_slugs' => ['five-slug', 'second-slug'],
+    ]));
+
+    expect(array_map(static fn (HealthTalkSpeaker $speaker): array => [$speaker->name, $speaker->providerSlug], $speakers))
+        ->toBe([['Second', 'second-slug']]);
+});
+
+it('keeps the line breaks, lists, list items and rules show notes can edit', function (): void {
+    expect(healthTalkFields()->prosemirror('show_notes', '<p>A<br>B</p><ul><li>One</li></ul><ol><li>Two</li></ol><hr>'))->toBe([
+        ['type' => 'paragraph', 'attrs' => ['textAlign' => 'left'], 'content' => [['type' => 'text', 'text' => 'A'], ['type' => 'hardBreak'], ['type' => 'text', 'text' => 'B']]],
+        ['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'One']]]]]]],
+        ['type' => 'orderedList', 'content' => [['type' => 'listItem', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Two']]]]]]],
+        ['type' => 'horizontalRule'],
+    ]);
+});
+
+it('keeps each mark show notes can edit', function (): void {
+    expect(healthTalkFields()->prosemirror('show_notes', '<p><em>i</em><s>s</s><sup>p</sup><sub>b</sub><code>c</code></p>'))->toBe([
+        ['type' => 'paragraph', 'attrs' => ['textAlign' => 'left'], 'content' => [
+            ['type' => 'text', 'text' => 'i', 'marks' => [['type' => 'italic']]],
+            ['type' => 'text', 'text' => 's', 'marks' => [['type' => 'strike']]],
+            ['type' => 'text', 'text' => 'p', 'marks' => [['type' => 'superscript']]],
+            ['type' => 'text', 'text' => 'b', 'marks' => [['type' => 'subscript']]],
+            ['type' => 'text', 'text' => 'c', 'marks' => [['type' => 'code']]],
+        ]],
+    ]);
+});
+
+it('keeps each mark a transcript can edit', function (): void {
+    expect(healthTalkFields()->prosemirror('episode_transcript', '<p><strong>b</strong><em>i</em><sup>p</sup><sub>s</sub></p>'))->toBe([
+        ['type' => 'paragraph', 'attrs' => ['textAlign' => 'left'], 'content' => [
+            ['type' => 'text', 'text' => 'b', 'marks' => [['type' => 'bold']]],
+            ['type' => 'text', 'text' => 'i', 'marks' => [['type' => 'italic']]],
+            ['type' => 'text', 'text' => 'p', 'marks' => [['type' => 'superscript']]],
+            ['type' => 'text', 'text' => 's', 'marks' => [['type' => 'subscript']]],
+        ]],
+    ]);
+});
+
+it('keeps an http link', function (): void {
+    expect(healthTalkFields()->prosemirror('show_notes', '<p><a href="http://uamshealth.com/">L</a></p>'))->toBe([
+        ['type' => 'paragraph', 'attrs' => ['textAlign' => 'left'], 'content' => [['type' => 'text', 'text' => 'L', 'marks' => [['type' => 'link', 'attrs' => ['href' => 'http://uamshealth.com/']]]]]],
+    ]);
+});
+
+it('keeps a line break inline with the text of a node it unwraps', function (): void {
+    expect(healthTalkFields()->prosemirror('episode_transcript', '<h2>A<br>B</h2>'))->toBe([
+        ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'A'], ['type' => 'hardBreak'], ['type' => 'text', 'text' => 'B']]],
+    ]);
+});
+
+it('wraps text a list item is left holding into a paragraph', function (): void {
+    expect(healthTalkFieldsPrivate('allowedNodes', [
+        ['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [['type' => 'text', 'text' => 'X']]]]],
+    ], ['nodes' => ['bulletList', 'listItem', 'text'], 'marks' => []]))->toBe([
+        ['type' => 'bulletList', 'content' => [['type' => 'listItem', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'X']]]]]]],
+    ]);
+});
+
+it('skips a node that is not an array, has no type, or is empty text, and keeps the nodes after it', function (): void {
+    expect(healthTalkFieldsPrivate('allowedNodes', [
+        'not a node',
+        ['content' => [['type' => 'text', 'text' => 'untyped']]],
+        ['type' => 'text', 'text' => ''],
+        ['type' => 'text', 'text' => 'Kept'],
+    ], ['nodes' => ['text'], 'marks' => []]))->toBe([['type' => 'text', 'text' => 'Kept']]);
+});
+
+it('skips a mark that is not an array, and a link with no usable href, and keeps the marks after them', function (): void {
+    expect(healthTalkFieldsPrivate('allowedMarks', [
+        'not a mark',
+        ['type' => 'link'],
+        ['type' => 'link', 'attrs' => ['href' => 5]],
+        ['type' => 'bold'],
+    ], ['bold', 'link']))->toBe([['type' => 'bold']]);
+});
+
+it('treats a link target that is not text as unsafe', function (mixed $href): void {
+    expect(healthTalkFieldsPrivate('isSafeHref', $href))->toBeFalse();
+})->with([
+    'null' => [null],
+    'integer' => [5],
+    'array' => [['https://uamshealth.com/']],
+]);
+
+it('builds every feed-owned field, and nothing else', function (): void {
+    $fields = healthTalkFields()->feedOwned(
+        new HealthTalkFeedItem('1', 'Episode title', null, '<p>Notes</p>', '00:21:14', 7, HEALTH_TALK_AUDIO_URL),
+        new HealthTalkItemPage([new HealthTalkSpeaker('First', 'first-slug')], '<p>Said</p>')
+    );
+
+    expect($fields)->toBe([
+        'title' => 'Episode title',
+        'show_notes' => [['type' => 'paragraph', 'attrs' => ['textAlign' => 'left'], 'content' => [['type' => 'text', 'text' => 'Notes']]]],
+        'episode_duration' => '00:21:14',
+        'episode_number' => 7,
+        'episode_transcript' => [['type' => 'paragraph', 'attrs' => ['textAlign' => 'left'], 'content' => [['type' => 'text', 'text' => 'Said']]]],
+        'source_speaker_names' => ['First'],
+        'source_speaker_slugs' => ['first-slug'],
+    ]);
+});
+
+it('stores no transcript when the item page has none', function (): void {
+    expect(healthTalkFields()->feedOwned(healthTalkFieldsItem(null), new HealthTalkItemPage([], null))['episode_transcript'])->toBeNull();
 });
