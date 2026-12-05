@@ -94,7 +94,12 @@ class AppServiceProvider extends ServiceProvider
                 $url = $site->absoluteUrl();
                 $host = \is_string($url) ? parse_url($url, PHP_URL_HOST) : null;
 
+                // Equivalent: parse_url() gives false, never '', for a URL with no
+                // host, so the empty-string test cannot change the outcome.
+                // @pest-mutate-ignore: EmptyStringToNotEmpty
                 if (\is_string($host) && $host !== '') {
+                    // Equivalent: only the keys are read, through array_keys() below.
+                    // @pest-mutate-ignore: TrueToFalse
                     $hosts[strtolower($host)] = true;
                 }
             }
