@@ -89,9 +89,7 @@ class BardContentSanitizerServiceProvider extends ServiceProvider
                 // ---
 
                 // Check if the file path is valid and the file exists (an empty
-                // path never exists). Equivalent as an `||`: a path that is not a
-                // string names no file, so the existence check is false for it too.
-                // @pest-mutate-ignore: BooleanAndToBooleanOr
+                // path never exists)
                 if (
                     is_string($filePath)
                     && LaravelFileFacade::exists($filePath)
