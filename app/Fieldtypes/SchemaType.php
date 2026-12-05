@@ -42,41 +42,56 @@ final class SchemaType extends Fieldtype
     /**
      * Search keywords for discovering this fieldtype in the CP.
      *
-     * @var array<int, string> Lowercase tokens for fieldtype search
+     * Returned from the method rather than held in the `$keywords` property, so that
+     * coverage attributes each entry to an executed line and a test can reach it.
+     *
+     * @return array<int, string> Tokens for fieldtype search
      */
-    protected $keywords = [
-        'Schema.org',
-        'schema.org',
-        'Schema',
-        'type',
-        'Thing',
-        'subtype',
-        'hierarchy',
-    ];
+    #[\Override]
+    public function keywords(): array
+    {
+        return [
+            'Schema.org',
+            'schema.org',
+            'Schema',
+            'type',
+            'Thing',
+            'subtype',
+            'hierarchy',
+        ];
+    }
 
     /**
      * Categories in the Statamic fieldtype selector.
      *
-     * @var array<int, string> Category slugs (e.g., special, structured)
+     * @return array<int, string> Category slugs (e.g., special, structured)
      */
-    protected $categories = [
-        'special',
-        'structured',
-    ];
+    #[\Override]
+    public function categories(): array
+    {
+        return [
+            'special',
+            'structured',
+        ];
+    }
 
     /**
      * Whether the fieldtype is selectable in collection blueprints.
-     *
-     * @var bool True when the fieldtype can be added to blueprints
      */
-    protected $selectable = true;
+    #[\Override]
+    public function selectable(): bool
+    {
+        return true;
+    }
 
     /**
-     * Whether the value can be localized.
-     *
-     * @var bool False so the field is not per-locale
+     * Whether the value can be localized: false, so the field is not per-locale.
      */
-    protected $localizable = false;
+    #[\Override]
+    public function localizable(): bool
+    {
+        return false;
+    }
 
     /**
      * Vue component name for the CP.
@@ -117,6 +132,8 @@ final class SchemaType extends Fieldtype
         // so members are selectable in the CP (not only via hand-edited YAML)
         $excludedTypeOptions = $typeOptions;
         foreach (SchemaEnumerationMember::cases() as $enumerationMember) {
+            // No enumeration member name is also a type option (none of 531 among 915), so `??=` and `=` agree
+            // @pest-mutate-ignore: CoalesceEqualToEqual
             $excludedTypeOptions[$enumerationMember->value] ??= $enumerationMember->value.' (enumeration member)';
         }
 
@@ -280,10 +297,15 @@ final class SchemaType extends Fieldtype
         $out = [];
         foreach ($this->mergedSubtreeTypesAndEnumerationMembers() as $name) {
             $desc = SchemaTypeEnum::typeDescriptionFor($name);
+
+            // Every type has a non-empty description and every other name here is a member, so only a member reaches the lookup
+            // @pest-mutate-ignore: EmptyStringToNotEmpty, RemoveNullSafeOperator
             if ($desc === null || $desc === '') {
                 $desc = SchemaEnumerationMember::tryFrom($name)?->description();
             }
 
+            // Every member has a non-empty description too, so this only narrows the type for the analyser
+            // @pest-mutate-ignore: BooleanAndToBooleanOr, EmptyStringToNotEmpty
             if ($desc !== null && $desc !== '') {
                 $out[$name] = $desc;
             }
@@ -328,10 +350,7 @@ final class SchemaType extends Fieldtype
         /** @var array<string, mixed> $config */
         $config = $field instanceof Field ? $field->config() : [];
 
-        if (
-            $field instanceof Field
-            && $this->blueprintConfigMarksFieldRequired($config)
-        ) {
+        if ($this->blueprintConfigMarksFieldRequired($config)) {
             $starts = $this->resolvedStartingTypes();
 
             if (\count($starts) === 1 && ! isset($this->resolvedExcludedNames()[$starts[0]])) {
@@ -508,13 +527,10 @@ final class SchemaType extends Fieldtype
     public function chainedDrilldownResolvedForRequired(mixed $value): bool
     {
         $normalized = $this->normalizeChainedStored($value);
-        $selections = $normalized['selections'] ?? [];
-        if (! \is_array($selections) || $selections === []) {
-            return true;
-        }
 
-        $last = $selections[\count($selections) - 1];
-        if (! \is_string($last) || $last === '') {
+        // The normalized `value` is the last selection, present exactly when a selection is
+        $last = $normalized['value'] ?? null;
+        if (! \is_string($last)) {
             return true;
         }
 
@@ -646,10 +662,7 @@ final class SchemaType extends Fieldtype
      */
     private function isMultipleSingleMode(): bool
     {
-        // Chained mode always follows one path; `multiple` applies only in single mode
-        if (! $this->isSingleMode()) {
-            return false;
-        }
+        // Called only on single-mode paths: chained mode always follows one path
 
         // Get the multiple config
         $multiple = $this->config('multiple');
@@ -682,20 +695,15 @@ final class SchemaType extends Fieldtype
         // Initialize the output array
         $out = [];
 
-        // Loop through the raw starting types
+        // Loop through the raw starting types, keeping each valid Schema type name once, in order
         foreach ($raw as $t) {
-            // Check if the type is a non-empty string and a valid Schema type enum case
-            if (
-                \is_string($t) && $t !== ''
-                && SchemaTypeEnum::tryFrom($t) !== null
-            ) {
-                // Add the type to the output array
-                $out[] = $t;
+            if (\is_string($t) && SchemaTypeEnum::tryFrom($t) !== null) {
+                $out[$t] = $t;
             }
         }
 
-        // Return the output array or ['Thing'] if it is empty
-        return $out !== [] ? array_values(array_unique($out)) : ['Thing'];
+        // Return the output list or ['Thing'] if it is empty
+        return $out !== [] ? array_values($out) : ['Thing'];
     }
 
     /**
@@ -703,7 +711,7 @@ final class SchemaType extends Fieldtype
      * entry plus, when it is a Schema type, all of its descendants. Enumeration
      * members are excluded by their own name.
      *
-     * @return array<string, true> Set of excluded type/member names
+     * @return array<string, string> Set of excluded type/member names, each keyed by itself
      */
     private function resolvedExcludedNames(): array
     {
@@ -711,7 +719,7 @@ final class SchemaType extends Fieldtype
         $raw = $this->config('excluded_types');
 
         // Return an empty set when nothing is excluded
-        if (! \is_array($raw) || $raw === []) {
+        if (! \is_array($raw)) {
             return [];
         }
 
@@ -720,22 +728,18 @@ final class SchemaType extends Fieldtype
 
         // Loop through the configured excluded entries
         foreach ($raw as $t) {
-            // Skip non-string or empty entries
+            // Skip non-string entries; an empty one names nothing, so excluding it changes nothing
             if (! \is_string($t)) {
                 continue;
             }
 
-            if ($t === '') {
-                continue;
-            }
-
             // Exclude the entry itself
-            $set[$t] = true;
+            $set[$t] = $t;
 
             // When the entry is a Schema type, also exclude its descendants
             if (SchemaTypeEnum::tryFrom($t) !== null) {
                 foreach (SchemaTypeEnum::descendantsOf($t) as $d) {
-                    $set[$d] = true;
+                    $set[$d] = $d;
                 }
             }
         }
@@ -753,6 +757,8 @@ final class SchemaType extends Fieldtype
         // chained mode even if a hand-edited blueprint sets the flag (the CP
         // toggle is already `if: mode=single`; this mirrors that for YAML and
         // keeps every consumer — extraRules, preload, augment — consistent).
+        // `&&` already yields a bool; the cast states the config's truthiness for the reader
+        // @pest-mutate-ignore: RemoveBooleanCast
         return $this->isSingleMode() && (bool) $this->config('none_option');
     }
 
@@ -807,12 +813,12 @@ final class SchemaType extends Fieldtype
         // Loop through the resolved starting types
         foreach ($this->resolvedStartingTypes() as $start) {
             // Add the starting type to the set array
-            $set[$start] = true;
+            $set[$start] = $start;
 
             // Loop through the descendants of the starting type
             foreach (SchemaTypeEnum::descendantsOf($start) as $d) {
                 // Add the descendant to the set array
-                $set[$d] = true;
+                $set[$d] = $d;
             }
         }
 
@@ -839,7 +845,7 @@ final class SchemaType extends Fieldtype
         // Loop through the relevant type names for the subtree
         foreach ($this->relevantTypeNamesForSubtree() as $t) {
             // Add the type to the set array
-            $set[$t] = true;
+            $set[$t] = $t;
         }
 
         // ---
@@ -853,7 +859,7 @@ final class SchemaType extends Fieldtype
                 SchemaEnumerationMember::memberNamesForEnumerationType($t) as $m
             ) {
                 // Add the enumeration member to the set array
-                $set[$m] = true;
+                $set[$m] = $m;
             }
         }
 
@@ -899,8 +905,8 @@ final class SchemaType extends Fieldtype
             );
 
             // Drop excluded types/members from this step's options
-            $children = array_values(array_filter($children, static fn (string $c): bool => ! isset($excluded[$c])));
-            $members = array_values(array_filter($members, static fn (string $m): bool => ! isset($excluded[$m])));
+            $children = array_filter($children, static fn (string $c): bool => ! isset($excluded[$c]));
+            $members = array_filter($members, static fn (string $m): bool => ! isset($excluded[$m]));
 
             // Check if the parent has both children and enumeration members
             $hasBoth = $children !== [] && $members !== [];
@@ -919,7 +925,9 @@ final class SchemaType extends Fieldtype
 
             // Loop through the enumeration members
             foreach ($members as $m) {
-                // Prefer subtype when the same name appears as child and member
+                // Prefer subtype when the same name appears as child and member. Names are identifiers, never
+                // numeric strings, so strict and loose comparison agree
+                // @pest-mutate-ignore: TrueToFalse
                 if (
                     \in_array(
                         $m,
@@ -964,7 +972,9 @@ final class SchemaType extends Fieldtype
     private function normalizeChainedStored(
         mixed $data
     ): array {
-        // Check if the data is an array
+        // Check if the data is an array. Without this return the reads below would find nothing in a
+        // scalar and give the same result; the guard narrows the type for the analyser
+        // @pest-mutate-ignore: RemoveEarlyReturn
         if (! \is_array($data)) {
             // Align with defaultValue(): only selections (never persist `value: null`)
             return [
@@ -982,14 +992,8 @@ final class SchemaType extends Fieldtype
         if (\is_array($selectionsRaw)) {
             // Loop through the selections raw data
             foreach ($selectionsRaw as $item) {
-                // Check if the item is a non-empty string and a valid Schema type enum case
+                // Skip a non-string item; an empty one is neither a type nor a member below
                 if (! \is_string($item)) {
-                    // Skip the item
-                    continue;
-                }
-
-                if ($item === '') {
-                    // Skip the item
                     continue;
                 }
 
@@ -1011,10 +1015,7 @@ final class SchemaType extends Fieldtype
         $starts = $this->resolvedStartingTypes();
 
         // Initialize the start set array
-        $startSet = array_fill_keys(
-            $starts,
-            true
-        );
+        $startSet = array_flip($starts);
 
         // Initialize the normalized array
         $normalized = [];
@@ -1082,23 +1083,8 @@ final class SchemaType extends Fieldtype
      */
     private function isChainedStorageCanonicallyEmpty(array $out): bool
     {
-        $selections = $out['selections'] ?? null;
-
-        if (! \is_array($selections) || $selections !== []) {
-            return false;
-        }
-
-        if (! empty($out['chain_complete'])) {
-            return false;
-        }
-
-        $value = $out['value'] ?? null;
-
-        if ($value !== null && $value !== '') {
-            return false;
-        }
-
-        return array_all(array_keys($out), fn (string $key): bool => \in_array($key, ['selections', 'value', 'chain_complete'], true));
+        // `normalizeChainedStored()` sets `value` only beside a selection, and no other key
+        return ($out['selections'] ?? null) === [] && empty($out['chain_complete']);
     }
 
     /**
@@ -1110,24 +1096,21 @@ final class SchemaType extends Fieldtype
     private function normalizeSingleStored(
         mixed $data
     ): string|array|null {
-        // Initialize the allowed array
-        $allowed = array_fill_keys(
-            $this->mergedSubtreeTypesAndEnumerationMembers(),
-            true
-        );
+        // Initialize the allowed names
+        $allowedNames = $this->mergedSubtreeTypesAndEnumerationMembers();
 
         // Allow the explicit None sentinel when the option is enabled
         if ($this->noneOptionEnabled()) {
-            $allowed[self::NONE_VALUE] = true;
+            $allowedNames[] = self::NONE_VALUE;
         }
+
+        // Key the allowed names for lookup; an empty string is never one of them
+        $allowed = array_flip($allowedNames);
 
         // Check if the field is in multiple single mode
         if ($this->isMultipleSingleMode()) {
-            // Check if the data is a non-empty string and a valid Schema type name
-            if (
-                \is_string($data) && $data !== ''
-                && isset($allowed[$data])
-            ) {
+            // Check if the data is an allowed name
+            if (\is_string($data) && isset($allowed[$data])) {
                 // Return the data as an array
                 return [$data];
             }
@@ -1143,17 +1126,16 @@ final class SchemaType extends Fieldtype
 
             // Loop through the data
             foreach ($data as $item) {
-                // Check if the item is a non-empty string and a valid Schema type name
-                if (
-                    \is_string($item) && $item !== ''
-                    && isset($allowed[$item])
-                ) {
+                // Check if the item is an allowed name
+                if (\is_string($item) && isset($allowed[$item])) {
                     // Add the item to the output array
                     $out[] = $item;
                 }
             }
 
-            // None is mutually exclusive with real selections
+            // None is mutually exclusive with real selections. The items are names, never numeric strings, so
+            // strict and loose comparison agree
+            // @pest-mutate-ignore: TrueToFalse
             if ($this->noneOptionEnabled() && \in_array(self::NONE_VALUE, $out, true)) {
                 return [self::NONE_VALUE];
             }
@@ -1167,29 +1149,14 @@ final class SchemaType extends Fieldtype
             // Get the first item
             $first = $data[0] ?? null;
 
-            // Check if the first item is a non-empty string and a valid Schema type name
-            return \is_string($first) && $first !== '' && isset($allowed[$first])
+            // Check if the first item is an allowed name
+            return \is_string($first) && isset($allowed[$first])
                 ? $first
                 : null;
         }
 
-        // Check if the data is a non-empty string and a valid Schema type name
-        if (
-            ! \is_string($data)
-            || $data === ''
-        ) {
-            // Return null to signal that the data is not a valid Schema type name
-            return null;
-        }
-
-        // Check if the data is a valid Schema type name
-        if (isset($allowed[$data])) {
-            // Return the data
-            return $data;
-        }
-
-        // Return null to signal that the data is not a valid Schema type name
-        return null;
+        // Return the data when it is an allowed name, or null
+        return \is_string($data) && isset($allowed[$data]) ? $data : null;
     }
 
     /**
@@ -1227,9 +1194,9 @@ final class SchemaType extends Fieldtype
             return false;
         }
 
-        // Check if the parent is a valid enumeration type for the enumeration member
-        // Return true to signal that the step is allowed after the parent
-        // Return false to signal that the step is not allowed after the parent
+        // Check if the parent is a valid enumeration type for the enumeration member. Type names are
+        // identifiers, never numeric strings, so strict and loose comparison agree
+        // @pest-mutate-ignore: TrueToFalse
         return \in_array($parent, $member->type(), true);
     }
 }
