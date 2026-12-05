@@ -88,10 +88,10 @@ class BardContentSanitizerServiceProvider extends ServiceProvider
                 // Only process if the file exists and is accessible
                 // ---
 
-                // Check if the file path is valid and the file exists
+                // Check if the file path is valid and the file exists (an empty
+                // path never exists)
                 if (
                     is_string($filePath)
-                    && $filePath !== ''
                     && LaravelFileFacade::exists($filePath)
                 ) {
                     // Read the raw file content for analysis

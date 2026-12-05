@@ -72,11 +72,6 @@ class PubMedEsummaryService implements PublicationCitations
     public function enrichResearchPublicationSelectSets(
         array $selectPublications
     ): array {
-        // Return early if the select publications are empty
-        if ($selectPublications === []) {
-            return $selectPublications;
-        }
-
         // Map the select publications to add the pubmed information (cache-only)
         return \array_map(
             function (mixed $set): mixed {
@@ -196,33 +191,14 @@ class PubMedEsummaryService implements PublicationCitations
             ->pluck('name')
             ->implode(', ').'.';
 
-        // Get the title from the pubmed data
-        $titleValue = $pubmedData['title'] ?? '';
-        $title = \is_scalar($titleValue) ? (string) $titleValue : '';
-
-        // Get the source from the pubmed data
-        $sourceValue = $pubmedData['source'] ?? '';
-        $source = \is_scalar($sourceValue) ? (string) $sourceValue : '';
-
-        // Get the publication date from the pubmed data
-        $pubdateValue = $pubmedData['pubdate'] ?? '';
-        $pubdate = \is_scalar($pubdateValue) ? (string) $pubdateValue : '';
-
-        // Get the volume from the pubmed data
-        $volumeValue = $pubmedData['volume'] ?? '';
-        $volume = \is_scalar($volumeValue) ? (string) $volumeValue : '';
-
-        // Get the issue from the pubmed data
-        $issueValue = $pubmedData['issue'] ?? '';
-        $issue = \is_scalar($issueValue) ? (string) $issueValue : '';
-
-        // Get the pages from the pubmed data
-        $pagesValue = $pubmedData['pages'] ?? '';
-        $pages = \is_scalar($pagesValue) ? (string) $pagesValue : '';
-
-        // Get the elocationid from the pubmed data
-        $elocationidValue = $pubmedData['elocationid'] ?? '';
-        $elocationid = \is_scalar($elocationidValue) ? (string) $elocationidValue : '';
+        // Get each text field from the pubmed data
+        $title = $this->textField($pubmedData, 'title');
+        $source = $this->textField($pubmedData, 'source');
+        $pubdate = $this->textField($pubmedData, 'pubdate');
+        $volume = $this->textField($pubmedData, 'volume');
+        $issue = $this->textField($pubmedData, 'issue');
+        $pages = $this->textField($pubmedData, 'pages');
+        $elocationid = $this->textField($pubmedData, 'elocationid');
 
         // Build the citation
         $citation = sprintf('%s %s %s. %s', $authors, $title, $source, $pubdate);
@@ -247,6 +223,22 @@ class PubMedEsummaryService implements PublicationCitations
 
         // Return the citation
         return $citation;
+    }
+
+    /**
+     * One field of a summary row as text, or empty when it is missing or not a scalar.
+     *
+     * @param  array<string, mixed>  $pubmedData  Decoded `result.{pmid}` payload from E-summary JSON
+     * @param  string  $key  Field name in the payload
+     * @return string The field's value as text
+     */
+    private function textField(
+        array $pubmedData,
+        string $key
+    ): string {
+        $value = $pubmedData[$key] ?? '';
+
+        return \is_scalar($value) ? (string) $value : '';
     }
 
     /**
@@ -457,13 +449,8 @@ class PubMedEsummaryService implements PublicationCitations
         // Get the data from the response
         $data = $response->json();
 
-        // Return false if the decoded response is not an array
-        if (! \is_array($data)) {
-            return false;
-        }
-
-        // Get the pubmed data from the result
-        $result = $data['result'] ?? null;
+        // Get the pubmed data from the result, when the decoded response is an array
+        $result = \is_array($data) ? ($data['result'] ?? null) : null;
         $pubmedData = \is_array($result) ? ($result[$pmid] ?? null) : null;
 
         // Return false if the pubmed data is not set or is not an array

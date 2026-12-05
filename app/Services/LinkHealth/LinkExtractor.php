@@ -42,7 +42,9 @@ use Statamic\Taxonomies\LocalizedTerm;
  * query are typed loosely enough that larastan cannot resolve the methods called on their members
  * at level 10, so each loop opens with an `instanceof` guard. No fixture reaches the false branch,
  * because the facade cannot hand back the wrong type — the guard exists to satisfy the analyser.
- * `InstanceOfToTrue` therefore survives at every such site. Deleting the guard would red one gate
+ * `InstanceOfToTrue` therefore survives at every such site, and so does `ContinueToBreak` on the
+ * `continue` the guard never reaches; the same holds for an `is_string()` or `is_iterable()` guard on
+ * an id, a handle or a localization list the facade always returns. Deleting the guard would red one gate
  * to green another, so this is a tension between two gates rather than a coverage gap.
  *
  * FALLBACKS FOR STATES THE CONTRACT EXCLUDES. The same narrowing produces `is_string($x) ? $x : ''`
@@ -85,19 +87,12 @@ final class LinkExtractor
      */
     private const array MARKUP_TYPES = ['html', 'markdown', 'textarea'];
 
-    /**
-     * Fieldtypes that never carry a link, and whose contents would produce false positives.
-     *
-     * `code` holds source, and schema templates hold JSON whose string values are not links.
-     *
-     * @var list<string>
-     */
-    private const array EXCLUDED_TYPES = ['code'];
-
     /** @var list<LinkOccurrence> Occurrences collected during the current walk. */
     private array $occurrences = [];
 
     /** @var int Entries loaded during the current walk, so scoping can be asserted on work. */
+    // A property default is not a line coverage reaches, so the plugin never runs its mutants; `extract()` and `extractScoped()` reset it before every walk
+    // @pest-mutate-ignore: DecrementInteger, IncrementInteger
     private int $entriesLoaded = 0;
 
     /**
@@ -198,13 +193,15 @@ final class LinkExtractor
 
             $id = $entry->id();
             $blueprint = $entry->blueprint();
+            // Class 1 in this file's docblock: the value is always the narrowed type, so the guard never fires.
+            // @pest-mutate-ignore: ContinueToBreak
             if (! \is_string($id)) {
                 continue;
             }
 
             // Class 1 in this file's docblock: a narrowing guard larastan requires at level 10. The
             // facade cannot hand back the wrong type, so no fixture reaches the false branch.
-            // @pest-mutate-ignore: InstanceOfToTrue
+            // @pest-mutate-ignore: InstanceOfToTrue, ContinueToBreak
             if (! $blueprint instanceof Blueprint) {
                 continue;
             }
@@ -240,7 +237,7 @@ final class LinkExtractor
         foreach (GlobalSet::all() as $set) {
             // Class 1 in this file's docblock: a narrowing guard larastan requires at level 10. The
             // facade cannot hand back the wrong type, so no fixture reaches the false branch.
-            // @pest-mutate-ignore: InstanceOfToTrue
+            // @pest-mutate-ignore: InstanceOfToTrue, ContinueToBreak
             if (! $set instanceof GlobalSetItem) {
                 continue;
             }
@@ -249,11 +246,13 @@ final class LinkExtractor
             $handle = $set->handle();
             // Class 1 in this file's docblock: a narrowing guard larastan requires at level 10. The
             // facade cannot hand back the wrong type, so no fixture reaches the false branch.
-            // @pest-mutate-ignore: InstanceOfToTrue
+            // @pest-mutate-ignore: InstanceOfToTrue, ContinueToBreak
             if (! $blueprint instanceof Blueprint) {
                 continue;
             }
 
+            // Class 1 in this file's docblock: the value is always the narrowed type, so the guard never fires.
+            // @pest-mutate-ignore: ContinueToBreak
             if (! \is_string($handle)) {
                 continue;
             }
@@ -261,6 +260,8 @@ final class LinkExtractor
             $fields = BlueprintFieldMap::fromFields($blueprint->fields());
             $localizations = $set->localizations();
 
+            // Class 1 in this file's docblock: the value is always the narrowed type, so the guard never fires.
+            // @pest-mutate-ignore: ContinueToBreak
             if (! is_iterable($localizations)) {
                 continue;
             }
@@ -268,7 +269,7 @@ final class LinkExtractor
             foreach ($localizations as $locale => $localization) {
                 // Class 1 in this file's docblock: a narrowing guard larastan requires at level 10. The
                 // facade cannot hand back the wrong type, so no fixture reaches the false branch.
-                // @pest-mutate-ignore: InstanceOfToTrue
+                // @pest-mutate-ignore: InstanceOfToTrue, ContinueToBreak
                 if (! $localization instanceof Variables) {
                     continue;
                 }
@@ -302,7 +303,7 @@ final class LinkExtractor
         foreach ($all as $term) {
             // Class 1 in this file's docblock: a narrowing guard larastan requires at level 10. The
             // facade cannot hand back the wrong type, so no fixture reaches the false branch.
-            // @pest-mutate-ignore: InstanceOfToTrue
+            // @pest-mutate-ignore: InstanceOfToTrue, ContinueToBreak
             if (! $term instanceof LocalizedTerm) {
                 continue;
             }
@@ -311,11 +312,13 @@ final class LinkExtractor
             $id = $term->id();
             // Class 1 in this file's docblock: a narrowing guard larastan requires at level 10. The
             // facade cannot hand back the wrong type, so no fixture reaches the false branch.
-            // @pest-mutate-ignore: InstanceOfToTrue
+            // @pest-mutate-ignore: InstanceOfToTrue, ContinueToBreak
             if (! $blueprint instanceof Blueprint) {
                 continue;
             }
 
+            // Class 1 in this file's docblock: the value is always the narrowed type, so the guard never fires.
+            // @pest-mutate-ignore: ContinueToBreak
             if (! \is_string($id)) {
                 continue;
             }
@@ -376,13 +379,13 @@ final class LinkExtractor
         $type = \is_string($config['type'] ?? null) ? $config['type'] : 'text';
         $here = [...$path, $handle];
 
-        // Class 3 in this file's docblock: the strict flag on a string against `list<string>`.
-        // @pest-mutate-ignore: TrueToFalse
-        if (\in_array($type, self::EXCLUDED_TYPES, true)) {
-            return;
-        }
-
-        match (true) {
+        // A fieldtype no arm names, `code` among them, is not read: its contents would produce
+        // false positives, and schema templates hold JSON whose string values are not links
+        match (
+            // The coverage driver never counts the `match` subject as an executed line, so the plugin cannot run this mutant; every field test takes one arm by it
+            // @pest-mutate-ignore: TrueToFalse
+            true
+        ) {
             $type === 'replicator' => $this->walkSets($value, BlueprintFieldMap::sets($config['sets'] ?? []), $context, $here),
             $type === 'bard' => $this->walkBard($value, BlueprintFieldMap::sets($config['sets'] ?? []), $context, $here),
             $type === 'grid' => $this->walkGrid($value, BlueprintFieldMap::normalize($config['fields'] ?? []), $context, $here),
@@ -443,10 +446,9 @@ final class LinkExtractor
      */
     private function walkBard(mixed $value, array $sets, OccurrenceContext $context, array $path): void
     {
+        // A Bard field saved as HTML holds markup; a string then fails the array check below
         if (\is_string($value)) {
             $this->collectMarkup($value, $context, $path);
-
-            return;
         }
 
         if (! \is_array($value)) {

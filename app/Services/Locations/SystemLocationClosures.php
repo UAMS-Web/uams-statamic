@@ -450,13 +450,8 @@ class SystemLocationClosures
             return [];
         }
 
-        // An inverted range (bad data) yields nothing
-        if ($end->lt($cursor)) {
-            // Nothing to walk
-            return [];
-        }
-
-        // Accumulate contiguous uncovered runs as [start, end] date pairs
+        // Accumulate contiguous uncovered runs as [start, end] date pairs (an
+        // inverted range walks no day, so it yields none)
         $runs = [];
 
         // Days of the current open run (contiguous uncovered dates)

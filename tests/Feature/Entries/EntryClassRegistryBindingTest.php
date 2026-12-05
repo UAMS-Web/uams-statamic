@@ -45,7 +45,7 @@ it('registers people under the configured collection handle', function (): void 
     app()->instance(EntryClassRegistry::class, $registry);
     config()->set('people.collection', 'staff');
 
-    (new PeopleCollectionServiceProvider(app()))->register();
+    new PeopleCollectionServiceProvider(app())->register();
 
     expect($registry->classFor('staff'))->toBe(PersonEntry::class)
         ->and($registry->classFor('people'))->toBeNull();
@@ -58,7 +58,7 @@ it('lets the cache unserialize every registered entry class', function (): void 
     'cache.serializable_classes allows every class here, so there is no list to extend',
 );
 
-it('builds a registered collection\'s entries as its class, and any other collection\'s as the stock entry', function (): void {
+it("builds a registered collection's entries as its class, and any other collection's as the stock entry", function (): void {
     app(EntryClassRegistry::class)->register('widgets', PersonEntry::class);
 
     expect(app(EntryContract::class, ['collectionHandle' => 'widgets']))->toBeInstanceOf(PersonEntry::class)
@@ -67,3 +67,30 @@ it('builds a registered collection\'s entries as its class, and any other collec
         ->and(app(EntryContract::class, ['collectionHandle' => 'pages'])::class)->toBe(Entry::class)
         ->and(app(EntryContract::class)::class)->toBe(Entry::class);
 });
+
+it('adds the registered entry classes to an allow list of serializable cache classes (#870)', function (): void {
+    config(['cache.serializable_classes' => ['App\\Listed']]);
+
+    new CustomEntryServiceProvider(app())->register();
+
+    expect(config('cache.serializable_classes'))->toBe(['App\\Listed', ...app(EntryClassRegistry::class)->classes()]);
+});
+
+it('allows only the registered entry classes when the cache allows no class (#870)', function (): void {
+    config(['cache.serializable_classes' => false]);
+
+    new CustomEntryServiceProvider(app())->register();
+
+    expect(config('cache.serializable_classes'))->toBe(app(EntryClassRegistry::class)->classes());
+});
+
+it('leaves the serializable cache classes alone when every class or no setting applies (#870)', function (?bool $existing): void {
+    config(['cache.serializable_classes' => $existing]);
+
+    new CustomEntryServiceProvider(app())->register();
+
+    expect(config('cache.serializable_classes'))->toBe($existing);
+})->with([
+    'true, which allows every class' => [true],
+    'not set' => [null],
+]);

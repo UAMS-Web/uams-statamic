@@ -714,4 +714,12 @@ it('counts the valid words when the joined text holds an invalid byte', function
     'a byte inside a word' => ['valid'."\xff".'words', 'valid words'],
     'a truncated sequence beside valid multibyte text' => ['naïve '."\xe2\x80".' café', 'naïve café'],
     'an overlong encoding and a surrogate' => ["\xc0\xaf".'one '."\xed\xa0\x80".'two', 'one two'],
+    // One case per multibyte branch of the valid-UTF-8 pattern: a character of that shape
+    // glued between two letters stays one word, where reading it as invalid would split it
+    'a three-byte E0 sequence (U+0800)' => ['a'."\xe0\xa0\x80".'b '."\xff", 'a'."\xe0\xa0\x80".'b'],
+    'a three-byte E1 to EF sequence (U+20AC)' => ['a'."\xe2\x82\xac".'b '."\xff", 'a'."\xe2\x82\xac".'b'],
+    'a three-byte ED sequence (U+D000)' => ['a'."\xed\x80\x80".'b '."\xff", 'a'."\xed\x80\x80".'b'],
+    'a four-byte F0 sequence (U+10000)' => ['a'."\xf0\x90\x80\x80".'b '."\xff", 'a'."\xf0\x90\x80\x80".'b'],
+    'a four-byte F1 to F3 sequence (U+40000)' => ['a'."\xf1\x80\x80\x80".'b '."\xff", 'a'."\xf1\x80\x80\x80".'b'],
+    'a four-byte F4 sequence (U+100000)' => ['a'."\xf4\x80\x80\x80".'b '."\xff", 'a'."\xf4\x80\x80\x80".'b'],
 ]);

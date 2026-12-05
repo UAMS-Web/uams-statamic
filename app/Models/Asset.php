@@ -34,6 +34,8 @@ class Asset extends AssetModel
     /**
      * When true, saved/deleted events do not write/delete YAML (e.g., during sync).
      */
+    // The suite turns the dual-write off in `TestCase::setUp()` for isolation, and a property default is not a line coverage reaches; `AssetModelBehaviorTest` reads the default by reflection
+    // @pest-mutate-ignore: FalseToTrue
     public static bool $skipYamlSync = false;
 
     /**
@@ -74,17 +76,17 @@ class Asset extends AssetModel
         // Initialize timestamp from disk or row timestamps
         $timestamp = null;
 
-        // Check if container handle and asset path are not empty
-        if (
-            $containerHandle !== ''
-            && $assetPath !== ''
-        ) {
+        // Check if the asset path is not empty: an empty path reads the disk root's own mtime. An
+        // empty container handle needs no check, since `AssetContainer::find('')` finds nothing.
+        if ($assetPath !== '') {
             // Attempt to read mtime from the asset container disk when possible
             try {
                 // Resolve the Statamic asset container
                 $container = AssetContainer::find($containerHandle);
 
                 // Check if container is the concrete Statamic implementation (has disk())
+                // A missing container fails on `disk()`, and the catch below treats that the same as no container
+                // @pest-mutate-ignore: InstanceOfToTrue
                 if ($container instanceof StatamicAssetContainer) {
                     // Get the container filesystem disk
                     /** @var FlysystemAdapter $disk */
@@ -206,29 +208,12 @@ class Asset extends AssetModel
 
         // Normalize meta.last_modified before every persist (CP, imports, API)
         static::saving(function (Asset $model): void {
-            // Read raw meta (array or object from casts / Statamic)
+            // Read meta through its `json` cast, which decodes an object to an array; a JSON scalar or
+            // a missing value is not meta to merge into
             $raw = $model->getAttribute('meta');
 
-            // ---
-            // Normalize meta to a plain array for merging
-            // ---
-
-            // Check if raw meta is an instance of \stdClass
-            if ($raw instanceof \stdClass) {
-                // Decode raw meta to an array
-                /** @var array<string, mixed> $meta */
-                $meta = json_decode(
-                    json_encode($raw, JSON_THROW_ON_ERROR),
-                    true
-                );
-            } elseif (\is_array($raw)) { // Check if raw meta is an array
-                // Set meta to raw meta
-                /** @var array<string, mixed> $meta */
-                $meta = $raw;
-            } else {
-                // Set meta to an empty array
-                $meta = [];
-            }
+            /** @var array<string, mixed> $meta */
+            $meta = \is_array($raw) ? $raw : [];
 
             // Check if last_modified is already a numeric Unix timestamp
             $hasLastModified = isset($meta['last_modified'])
@@ -256,17 +241,9 @@ class Asset extends AssetModel
                 'created_at'
             );
 
-            // Read container handle, coercing only scalar values to string
-            $containerRaw = $model->getAttribute('container');
-            $containerHandle = is_scalar($containerRaw)
-                ? (string) $containerRaw
-                : '';
-
-            // Read asset path, coercing only scalar values to string
-            $pathRaw = $model->getAttribute('path');
-            $assetPath = is_scalar($pathRaw)
-                ? (string) $pathRaw
-                : '';
+            // Read container handle and asset path, coercing only scalar values to string
+            $containerHandle = self::scalarString($model->getAttribute('container'));
+            $assetPath = self::scalarString($model->getAttribute('path'));
 
             // Merge last_modified using disk or row timestamps
             $model->setAttribute(
@@ -309,6 +286,41 @@ class Asset extends AssetModel
     }
 
     /**
+     * Coerce a scalar column value to a string, and anything else to an empty string.
+     *
+     * @param  mixed  $value  A container handle, asset path or primary key
+     * @return string The value as a string, or empty when it is not scalar
+     */
+    private static function scalarString(mixed $value): string
+    {
+        // A value that is not scalar has no string form
+        if (! is_scalar($value)) {
+            // A non-scalar container or path names no container or file whatever the string, and the key is cast to an integer, so it is never non-scalar
+            // @pest-mutate-ignore: EmptyStringToNotEmpty
+            return '';
+        }
+
+        // Return the scalar as a string
+        return (string) $value;
+    }
+
+    /**
+     * Read a timestamp attribute as a date, or null when it is not one.
+     *
+     * @param  string  $key  `created_at` or `updated_at`
+     * @return \DateTimeInterface|null The timestamp, or null when unset
+     */
+    private function dateAttribute(string $key): ?\DateTimeInterface
+    {
+        // Read the attribute through Eloquent's timestamp cast
+        $value = $this->getAttribute($key);
+
+        // Eloquent casts the timestamps, so the value is a date or null, and a value it cannot parse throws
+        // @pest-mutate-ignore: InstanceOfToTrue
+        return $value instanceof \DateTimeInterface ? $value : null;
+    }
+
+    /**
      * Absolute path to one row's metadata YAML file.
      *
      * Resolved from config rather than `base_path('content/…')` so the test env
@@ -346,7 +358,7 @@ class Asset extends AssetModel
         }
 
         // Coerce scalar key to string for the filename
-        $idString = is_scalar($id) ? (string) $id : '';
+        $idString = self::scalarString($id);
 
         // Build path to the YAML file in the configured metadata directory
         $path = self::metadataYamlPath($idString);
@@ -376,17 +388,9 @@ class Asset extends AssetModel
             ? $meta
             : json_encode($meta);
 
-        // Get created_at attribute (Carbon when set, null otherwise)
-        $createdAtRaw = $this->getAttribute('created_at');
-        $createdAt = $createdAtRaw instanceof \DateTimeInterface
-            ? $createdAtRaw
-            : null;
-
-        // Get updated_at attribute (Carbon when set, null otherwise)
-        $updatedAtRaw = $this->getAttribute('updated_at');
-        $updatedAt = $updatedAtRaw instanceof \DateTimeInterface
-            ? $updatedAtRaw
-            : null;
+        // Get the timestamps (Carbon when set, null otherwise)
+        $createdAt = $this->dateAttribute('created_at');
+        $updatedAt = $this->dateAttribute('updated_at');
 
         // Build array matching existing content/models/assets/*.yml structure
         $data = [
@@ -407,6 +411,8 @@ class Asset extends AssetModel
             $path,
             Yaml::dump(
                 $data,
+                // Every value written is a scalar, so any inline level of one or more dumps the same YAML
+                // @pest-mutate-ignore: DecrementInteger, IncrementInteger
                 4,
                 2,
                 Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK
@@ -433,7 +439,7 @@ class Asset extends AssetModel
         }
 
         // Coerce scalar key to string for the filename
-        $idString = is_scalar($id) ? (string) $id : '';
+        $idString = self::scalarString($id);
 
         // Build path to the metadata YAML file
         $path = self::metadataYamlPath($idString);
@@ -473,6 +479,8 @@ class Asset extends AssetModel
                     'meta',
                     'data',
                 ],
+                // Attribute keys are strings, which compare with these two the same loosely and strictly
+                // @pest-mutate-ignore: TrueToFalse
                 true
             )
             && \is_string($value)

@@ -25,15 +25,11 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * redirects), else the collection mount root, else the site root. Pure Mockery
  * doubles, so no content/ submodule is required.
  *
- * Accepted equivalent mutants (not killable without contriving inputs Statamic
- * never produces): the `$nearest === null || $topmost === null` guard (both are
- * always set-together or null-together, so `||` ≡ `&&`); the `$result instanceof
- * … ? $result : null` Blink narrowing (both branches yield the same value for a
- * null result); the `in_array(…, true)` strict flag (string handles compare
- * identically loose or strict); the Blink memoization-key concatenation (any
- * reordering stays unique per entry); and the `instanceof` / `is_string`
- * defensive guards that exist only to satisfy PHPStan on Statamic's untyped
- * getters (`sites()`, `mount()`, `site()`, `locale()`).
+ * One mutant is annotated in the class as equivalent: the
+ * `$nearest === null || $topmost === null` guard, whose two values are always
+ * set together, so `||` and `&&` agree. The doubles below reach the defensive
+ * guards on Statamic's untyped getters (`sites()`, `site()`, `locale()`), the
+ * strict `in_array()` flag and the exact Blink memoization key (#914).
  *
  * @command  php artisan test --compact tests/Feature/Services/OrphanedAncestors/OrphanedAncestorResolverTest.php
  */
@@ -71,9 +67,10 @@ function orphanEntry(array $ancestors, string $siteUrl = 'https://site.test', ?s
     $site->shouldReceive('url')->andReturn($siteUrl);
 
     $entry = Mockery::mock(Entry::class);
-    $entry->shouldReceive('id')->andReturn('descendant');
-    $entry->shouldReceive('locale')->andReturn('default');
-    $entry->shouldReceive('site')->andReturn($site);
+    // Defaults a test can replace with its own expectation
+    $entry->shouldReceive('id')->andReturn('descendant')->byDefault();
+    $entry->shouldReceive('locale')->andReturn('default')->byDefault();
+    $entry->shouldReceive('site')->andReturn($site)->byDefault();
     $entry->shouldReceive('collection')->andReturn($collection ?? orphanCollection(mountUrl: $mountUrl));
 
     // Build ancestor pages 1..N; page[N] parents to the (excluded) structure root.
@@ -505,4 +502,77 @@ it('respects the opt-out config for isEnabledFor', function () {
     $resolver = new OrphanedAncestorResolver;
     expect($resolver->isEnabledFor($enabled))->toBeTrue();
     expect($resolver->isEnabledFor($disabled))->toBeFalse();
+});
+
+/*
+|--------------------------------------------------------------------------
+| Defensive guards, the strict flag and the memoization key (#914)
+|--------------------------------------------------------------------------
+*/
+
+it('is routable from a plain array of sites when no site is given', function () {
+    $collection = Mockery::mock(Collection::class);
+    $collection->shouldReceive('hasStructure')->andReturn(true);
+    $collection->shouldReceive('sites')->andReturn(['default', 'health']);
+    $collection->shouldReceive('route')->with('default')->andReturnNull();
+    $collection->shouldReceive('route')->with('health')->andReturn('{slug}');
+
+    expect((new OrphanedAncestorResolver)->isRoutableAndHierarchical($collection))->toBeTrue();
+});
+
+it('matches opted-out handles strictly', function () {
+    config()->set('orphaned_ancestors.disabled_collections', [true]);
+
+    $collection = Mockery::mock(Collection::class);
+    $collection->shouldReceive('handle')->andReturn('clinical_expertise');
+
+    expect((new OrphanedAncestorResolver)->isEnabledFor($collection))->toBeTrue();
+});
+
+it('memoizes under the key orphaned_ancestor_{locale}_{id}', function () {
+    $entry = orphanEntry([
+        ['status' => 'draft', 'url' => '/parent', 'title' => 'Draft'],
+        ['status' => 'published', 'url' => '/grandparent'],
+    ]);
+
+    // A value already held under the key is returned in place of a walk, and it is not a result
+    Blink::put('orphaned_ancestor_default_descendant', 'not a result');
+
+    expectResolvesToNull($entry);
+});
+
+it('memoizes an entry whose locale is not a string under an empty locale', function () {
+    $entry = orphanEntry([
+        ['status' => 'draft', 'url' => '/parent', 'title' => 'Draft'],
+        ['status' => 'published', 'url' => '/grandparent'],
+    ]);
+    /** @var MockInterface&Entry $entry */
+    $entry->shouldReceive('locale')->andReturnNull();
+
+    Blink::put('orphaned_ancestor__descendant', 'not a result');
+
+    expectResolvesToNull($entry);
+});
+
+it('does not share a result between two unsaved entries in one request', function () {
+    $first = orphanEntry([['status' => 'draft', 'title' => 'Draft']], 'https://first.test');
+    /** @var MockInterface&Entry $first */
+    $first->shouldReceive('id')->andReturnNull();
+
+    $second = orphanEntry([['status' => 'draft', 'title' => 'Draft']], 'https://second.test');
+    /** @var MockInterface&Entry $second */
+    $second->shouldReceive('id')->andReturnNull();
+
+    $resolver = new OrphanedAncestorResolver;
+
+    expect($resolver->resolve($first)?->redirectUrl)->toBe('https://first.test')
+        ->and($resolver->resolve($second)?->redirectUrl)->toBe('https://second.test');
+});
+
+it('falls back to a slash when the entry has no site', function () {
+    $entry = orphanEntry([['status' => 'draft', 'title' => 'Draft']]);
+    /** @var MockInterface&Entry $entry */
+    $entry->shouldReceive('site')->andReturnNull();
+
+    expect((new OrphanedAncestorResolver)->resolve($entry)?->redirectUrl)->toBe('/');
 });

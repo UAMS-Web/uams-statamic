@@ -30,7 +30,7 @@ class SchemaSiteDefaultsController extends CpController
         $values = $repository->get($siteHandle);
 
         $route = cp_route('schema-templates.site-defaults.update');
-        $updateUrl = is_scalar($route) ? (string) $route : '';
+        $updateUrl = \is_string($route) ? $route : '';
 
         return PublishForm::make($this->siteBlueprint())
             ->icon('earth')

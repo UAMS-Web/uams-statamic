@@ -96,12 +96,12 @@ class OrphanedAncestorResolver
 
         $entryId = $entry->id();
         if (! \is_string($entryId)) {
-            return $this->computeResult($entry);
+            return $this->computeResult($entry, $collection);
         }
 
         $result = Blink::once(
             'orphaned_ancestor_'.$this->localeOf($entry).'_'.$entryId,
-            fn (): ?OrphanedAncestorResult => $this->computeResult($entry),
+            fn (): ?OrphanedAncestorResult => $this->computeResult($entry, $collection),
         );
 
         return $result instanceof OrphanedAncestorResult ? $result : null;
@@ -110,8 +110,10 @@ class OrphanedAncestorResolver
     /**
      * Walk the structure tree from the entry toward the root, applying the
      * nearest-live-ancestor redirect policy.
+     *
+     * @param  Collection  $collection  The entry's collection, already checked by `resolve()`
      */
-    private function computeResult(Entry $entry): ?OrphanedAncestorResult
+    private function computeResult(Entry $entry, Collection $collection): ?OrphanedAncestorResult
     {
         $page = $entry->page();
         if (! $page instanceof Page) {
@@ -148,6 +150,8 @@ class OrphanedAncestorResolver
             }
         }
 
+        // Both are set in the same branch, so `||` and `&&` agree; the pair narrows both for the analyser
+        // @pest-mutate-ignore: BooleanOrToBooleanAnd
         if ($nearestUnpublished === null || $topmostUnpublishedIndex === null) {
             return null;
         }
@@ -158,7 +162,7 @@ class OrphanedAncestorResolver
         $liveAncestor = $ancestors[$topmostUnpublishedIndex + 1] ?? null;
 
         $redirectUrl = $this->urlOf($liveAncestor)
-            ?? $this->mountRootUrl($entry)
+            ?? $this->mountRootUrl($collection)
             ?? $this->siteRootUrl($entry);
 
         $title = $nearestUnpublished->get('title');
@@ -194,17 +198,12 @@ class OrphanedAncestorResolver
     }
 
     /**
-     * The URL of the entry collection's mount root, or null when unmounted or
-     * when the mount landing is not itself published — an unpublished mount would
+     * The URL of the collection's mount root, or null when unmounted or
+     * when the mount landing is not itself published: an unpublished mount would
      * 302 the visitor onto a 404, so it is skipped in favour of the site root.
      */
-    private function mountRootUrl(Entry $entry): ?string
+    private function mountRootUrl(Collection $collection): ?string
     {
-        $collection = $entry->collection();
-        if (! $collection instanceof Collection) {
-            return null;
-        }
-
         $mount = $collection->mount();
         if (! $mount instanceof Entry || $mount->status() !== 'published') {
             return null;

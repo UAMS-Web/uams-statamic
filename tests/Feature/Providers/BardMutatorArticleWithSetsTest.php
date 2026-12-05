@@ -73,3 +73,25 @@ it('renders a stock bard body the same way', function () {
     // The control: the Bard Mutator's own hooks cover the stock fieldtype
     expect(renderBardMutatorBody('bard'))->toBe(renderBardMutatorBody('aether_article_with_sets'));
 });
+
+it('builds the listing preview of an aether_article_with_sets body through the same plugins', function () {
+    // The index preview runs the `pre-process-index` hook, the second of the two the
+    // provider registers on the subclass
+    $doc = [[
+        'type' => 'bulletList',
+        'content' => [[
+            'type' => 'listItem',
+            'content' => [[
+                'type' => 'paragraph',
+                'content' => [['type' => 'text', 'text' => 'Item']],
+            ]],
+        ]],
+    ], [
+        'type' => 'paragraph',
+        'content' => [['type' => 'text', 'text' => 'After']],
+    ]];
+
+    $fieldtype = mustBe(Bard::class, (new Field('body', ['type' => 'aether_article_with_sets']))->fieldtype(), 'the Bard fieldtype');
+
+    expect($fieldtype->preProcessIndex($doc))->toBe('<ul><li>Item</li></ul><p>After</p>');
+});
