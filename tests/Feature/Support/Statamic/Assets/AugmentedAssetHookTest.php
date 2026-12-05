@@ -16,8 +16,6 @@ use Tests\TestCase;
 use UAMSWeb\Aether\Shared\Assets\AugmentedAssetHook;
 use UAMSWeb\Aether\Shared\Assets\GenericAugmentedAssetWithCredit;
 
-covers(AugmentedAssetHook::class);
-
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
 /**

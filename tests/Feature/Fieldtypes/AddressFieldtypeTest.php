@@ -11,8 +11,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Address;
 
 uses(TestCase::class);
 
-covers(Address::class);
-
 /**
  * Unit tests for UAMSWeb\Aether\Fieldtypes\Fieldtypes\Address::process preset persistence and the
  * subfield validation rules contributed via the HasSubfields trait.

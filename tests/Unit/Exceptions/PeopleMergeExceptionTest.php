@@ -9,8 +9,6 @@ use UAMSWeb\Aether\People\Merge\PeopleMergeException;
  *
  * @command  php artisan test --compact tests/Unit/Exceptions/PeopleMergeExceptionTest.php
  */
-covers(PeopleMergeException::class);
-
 it('is a RuntimeException carrying the refusal message', function (): void {
     $exception = new PeopleMergeException('not enough candidates');
 

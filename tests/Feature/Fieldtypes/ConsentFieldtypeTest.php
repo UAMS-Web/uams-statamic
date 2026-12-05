@@ -9,8 +9,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Consent;
 
 uses(TestCase::class);
 
-covers(Consent::class);
-
 /**
  * Behavioral and mutation coverage for the Consent fieldtype preload and config.
  *

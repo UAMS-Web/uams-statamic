@@ -7,8 +7,6 @@ use UAMSWeb\Aether\Fieldtypes\Rules\ReplicatorRequireAtLeastOneEnabledSet;
 
 uses(TestCase::class);
 
-covers(ReplicatorRequireAtLeastOneEnabledSet::class);
-
 /**
  * Behavior of UAMSWeb\Aether\Fieldtypes\Rules\ReplicatorRequireAtLeastOneEnabledSet: when the field is
  * required for the request (via FieldRequiredHelper — required* rules, "sometimes"

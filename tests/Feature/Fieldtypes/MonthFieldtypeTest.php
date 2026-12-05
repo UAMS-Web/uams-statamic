@@ -16,8 +16,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Month;
  */
 uses(TestCase::class);
 
-covers(Month::class);
-
 /**
  * Build a Month fieldtype bound to a Field with the given config.
  *

@@ -11,8 +11,6 @@ use UAMSWeb\Aether\People\Support\RoleTitleValue;
 
 uses(TestCase::class);
 
-covers(RoleTitlePerConfigurationOptionRule::class);
-
 /**
  * Behavior of `RoleTitlePerConfigurationOptionRule`: a role_title radios
  * subfield value must be one of the option keys its parent's `configuration`

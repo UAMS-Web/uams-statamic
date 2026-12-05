@@ -15,8 +15,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Email;
  */
 uses(TestCase::class);
 
-covers(Email::class);
-
 /**
  * Build a Email fieldtype bound to a Field with the given config.
  *

@@ -8,8 +8,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Lists;
 
 uses(TestCase::class);
 
-covers(Lists::class);
-
 /**
  * The validation rules the `Lists` fieldtype derives from its `min_items` and
  * `max_items` config: always `array`, so Laravel words a count error in items

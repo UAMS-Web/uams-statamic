@@ -7,8 +7,6 @@ use UAMSWeb\Aether\Fieldtypes\Rules\IdentifierRegex;
 
 uses(TestCase::class);
 
-covers(IdentifierRegex::class);
-
 /**
  * Narrow mutate coverage for UAMSWeb\Aether\Fieldtypes\Rules\IdentifierRegex.
  *

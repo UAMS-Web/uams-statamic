@@ -7,8 +7,6 @@ use UAMSWeb\Aether\Fieldtypes\Rules\ZipCode;
 
 uses(TestCase::class);
 
-covers(ZipCode::class);
-
 /**
  * @covers \App\Rules\ZipCode
  *

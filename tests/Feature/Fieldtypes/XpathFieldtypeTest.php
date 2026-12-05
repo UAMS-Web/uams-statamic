@@ -15,8 +15,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Xpath;
  */
 uses(TestCase::class);
 
-covers(Xpath::class);
-
 /**
  * Build a Xpath fieldtype bound to a Field with the given config.
  *

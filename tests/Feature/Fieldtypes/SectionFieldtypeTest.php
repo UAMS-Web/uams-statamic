@@ -8,8 +8,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Section;
 
 uses(TestCase::class);
 
-covers(Section::class);
-
 /**
  * The application `Section` fieldtype differs from Statamic's in one setting: it
  * can be added to a form blueprint (UAMS-Web/uams-statamic#312).

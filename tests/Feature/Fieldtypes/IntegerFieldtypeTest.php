@@ -15,8 +15,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Integer;
  */
 uses(TestCase::class);
 
-covers(Integer::class);
-
 /**
  * Build a Integer fieldtype bound to a Field with the given config.
  *

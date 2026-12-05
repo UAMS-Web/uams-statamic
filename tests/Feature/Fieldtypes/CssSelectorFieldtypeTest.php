@@ -15,8 +15,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\CssSelector;
  */
 uses(TestCase::class);
 
-covers(CssSelector::class);
-
 /**
  * Build a CssSelector fieldtype bound to a Field with the given config.
  *

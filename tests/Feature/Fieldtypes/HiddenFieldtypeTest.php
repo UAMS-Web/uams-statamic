@@ -9,8 +9,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Hidden;
 
 uses(TestCase::class);
 
-covers(Hidden::class);
-
 /**
  * Behavioral and mutation coverage for the Hidden fieldtype contract, config
  * overrides, and hidden-config handle list.

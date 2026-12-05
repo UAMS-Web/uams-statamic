@@ -12,13 +12,9 @@ use Statamic\Assets\AugmentedAsset as StatamicAugmentedAsset;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\AssetContainer;
 use Tests\TestCase;
-use UAMSWeb\Aether\Shared\Assets\Concerns\ComputesAssetCreditText;
-use UAMSWeb\Aether\Shared\Assets\Concerns\ComputesAssetIptcDigitalSourceValues;
 use UAMSWeb\Aether\Shared\Assets\GenericAugmentedAssetWithCredit;
 
 uses(TestCase::class);
-
-covers(ComputesAssetCreditText::class, ComputesAssetIptcDigitalSourceValues::class);
 
 /**
  * The computed fields the fallback augmented asset adds: `credit_text` and the IPTC digital

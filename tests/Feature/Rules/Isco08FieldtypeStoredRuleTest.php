@@ -9,8 +9,6 @@ use UAMSWeb\Aether\People\Rules\Isco08FieldtypeStoredRule;
 
 uses(TestCase::class);
 
-covers(Isco08FieldtypeStoredRule::class);
-
 /**
  * Behavior of the stored `isco_08` rule (UAMSWeb\Aether\People\Rules\Isco08FieldtypeStoredRule): a
  * value that is not an array is refused, and a field whose chain has no valid

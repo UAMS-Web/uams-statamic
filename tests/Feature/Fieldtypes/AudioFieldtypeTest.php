@@ -9,8 +9,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Video;
 
 uses(TestCase::class);
 
-covers(Audio::class);
-
 /**
  * Unit tests for {@see Audio} (UAMS-Web/uams-statamic-archive#590).
  *

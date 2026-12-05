@@ -12,8 +12,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Select;
 
 uses(TestCase::class);
 
-covers(Select::class, Radio::class);
-
 /**
  * The renderable field data the Select and Radio fieldtypes hand their public-form
  * templates: Statamic's option map, plus the option values that have reached their

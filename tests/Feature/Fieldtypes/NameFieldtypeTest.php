@@ -7,8 +7,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Name;
 
 uses(TestCase::class);
 
-covers(Name::class);
-
 /**
  * How the `Name` fieldtype presents itself: the Vue component, the icon, and that
  * it can be added to a form blueprint (UAMS-Web/uams-statamic#312). Its subfields

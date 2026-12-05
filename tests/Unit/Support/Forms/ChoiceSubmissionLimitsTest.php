@@ -7,8 +7,6 @@ use Statamic\Fields\Field;
 use Statamic\Forms\Form;
 use UAMSWeb\Aether\Fieldtypes\Support\Forms\ChoiceSubmissionLimits;
 
-covers(ChoiceSubmissionLimits::class);
-
 /**
  * Unit tests for the config parsing in {@see ChoiceSubmissionLimits::enabledFor()} (the
  * `enable_choice_limits` toggle coercion, including imported string values, and the

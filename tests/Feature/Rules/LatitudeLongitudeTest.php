@@ -9,8 +9,6 @@ use UAMSWeb\Aether\Fieldtypes\Rules\Longitude;
 
 uses(TestCase::class);
 
-covers(Latitude::class, Longitude::class);
-
 /**
  * Behavior of the decimal coordinate rules (`Latitude`, `Longitude`): numeric
  * input within the inclusive range passes, numeric input just outside it fails

@@ -19,8 +19,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\DateFieldSelect;
  */
 uses(TestCase::class);
 
-covers(DateFieldSelect::class);
-
 /**
  * Find a config field by handle across all of the Date fieldtype's config sections.
  *

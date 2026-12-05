@@ -7,8 +7,6 @@ use UAMSWeb\Aether\Shared\Assets\CreditTextResolver;
 
 uses(TestCase::class);
 
-covers(CreditTextResolver::class);
-
 /**
  * Unit tests for asset credit text joining rules.
  *

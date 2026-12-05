@@ -7,8 +7,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Select;
 
 uses(TestCase::class);
 
-covers(Select::class);
-
 /**
  * The blueprint config the application `Select` fieldtype builds on Statamic's own:
  * the preset field before the options, the randomize and per-choice limit fields
