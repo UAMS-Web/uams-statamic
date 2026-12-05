@@ -121,12 +121,15 @@ it('answers the emailed password-reset link with the front-end form, throttled',
 });
 
 it('hands the reset token to the front-end form', function (): void {
-    $route = Route::getRoutes()->getByName('statamic.password.reset');
+    // Match and run the route as the router does: under cached routes the action is a
+    // serialized closure, which Route::run() unserializes and a direct call cannot
+    $request = Request::create('/!/auth/password/reset/reset-token-1');
+    $route = Route::getRoutes()->match($request);
+    $view = $route->run();
 
-    /** @var Closure(string): View $action */
-    $action = $route?->getAction('uses');
-    $view = $action('reset-token-1');
+    expect($view)->toBeInstanceOf(View::class);
 
+    /** @var View $view */
     expect($view->name())->toBe('account.reset_password')
         ->and($view->getData())->toBe(['token' => 'reset-token-1']);
 });

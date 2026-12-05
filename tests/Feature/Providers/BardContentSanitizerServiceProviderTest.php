@@ -82,8 +82,8 @@ it('leaves a saved entry file that needs nothing alone', function (): void {
 });
 
 it('does nothing for an entry with no file to read', function (mixed $path): void {
-    // Reading a missing file would throw, so returning at all is the assertion
-    expect(fn () => bardSanitizerProviderSave($path))->not->toThrow(Throwable::class);
+    // Reading a missing file would throw, so returning without a throwable is the assertion
+    expect(throwableFrom(fn () => bardSanitizerProviderSave($path)))->toBeNull();
 })->with([
     'no path' => [null],
     'an empty path' => [''],
