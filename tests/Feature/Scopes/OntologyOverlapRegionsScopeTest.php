@@ -177,3 +177,83 @@ it('returns no providers when no location sits in the requested region', functio
 it('leaves the query unfiltered when no region is provided', function (): void {
     expect(ontologyRegionSlugs(''))->toBe(['provider-central', 'provider-nw']);
 });
+
+/**
+ * Apply the scope to a recording builder, with the location lookup faked, and
+ * return what each `whereJsonOverlaps()` received.
+ *
+ * @param  array<string, mixed>  $values  The scope values
+ * @param  list<mixed>  $locationIds  The ids the faked location lookup returns
+ * @return array{candidates: list<string>|null, locations: list<string>|null, returned: bool}
+ */
+function regionsScopeRecording(array $values, array $locationIds = ['loc-1']): array
+{
+    /** @var list<string>|null $candidates */
+    $candidates = null;
+
+    /** @var list<string>|null $locations */
+    $locations = null;
+
+    $lookup = Mockery::mock(EntryQueryBuilder::class);
+    $lookup->shouldReceive('where')->with('collection', 'clinical_locations')->andReturnSelf();
+    $lookup->shouldReceive('whereJsonOverlaps')
+        ->with('regions', Mockery::type('array'))
+        ->andReturnUsing(function (string $field, array $values) use (&$candidates, $lookup): EntryQueryBuilder {
+            /** @var list<string> $values */
+            $candidates = $values;
+
+            return $lookup;
+        });
+    $lookup->shouldReceive('get')->andReturn(new Collection(array_map(
+        static function (mixed $id): object {
+            $location = Mockery::mock(Statamic\Entries\Entry::class);
+            $location->shouldReceive('id')->andReturn($id);
+
+            return $location;
+        },
+        $locationIds,
+    )));
+
+    Entry::shouldReceive('query')->andReturn($lookup);
+
+    $query = Mockery::mock(EntryQueryBuilder::class);
+    $query->shouldReceive('whereJsonOverlaps')
+        ->with('clinical_locations', Mockery::type('array'))
+        ->andReturnUsing(function (string $field, array $values) use (&$locations, $query): EntryQueryBuilder {
+            /** @var list<string> $values */
+            $locations = $values;
+
+            return $query;
+        });
+
+    $returned = (new OntologyOverlapRegions)->apply($query, $values);
+
+    return ['candidates' => $candidates, 'locations' => $locations, 'returned' => $returned === $query];
+}
+
+it('looks up each region once in both stored forms, and returns the query it constrained', function (): void {
+    expect(regionsScopeRecording(['regions' => ['north', 'regions::north', 'south', 'north']]))->toBe([
+        'candidates' => ['north', 'regions::north', 'south', 'regions::south'],
+        'locations' => ['loc-1'],
+        'returned' => true,
+    ]);
+});
+
+it('reads a numeric region and a numeric location id as strings, and skips a non-scalar region', function (): void {
+    expect(regionsScopeRecording(['regions' => [['north'], 7]], [12, 'loc-2', null]))->toBe([
+        'candidates' => ['7', 'regions::7'],
+        'locations' => ['12', 'loc-2'],
+        'returned' => true,
+    ]);
+});
+
+it('leaves the query untouched when the regions value is not a list or a string', function (mixed $regions): void {
+    expect(regionsScopeRecording(['regions' => $regions]))->toBe([
+        'candidates' => null,
+        'locations' => null,
+        'returned' => true,
+    ]);
+})->with([
+    'a number' => [5],
+    'null' => [null],
+]);
