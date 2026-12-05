@@ -203,6 +203,25 @@ it('asks for US English categories in the basic view, a hundred a page, with a m
     Http::assertSentCount(3);
 });
 
+it('gives every request to Google a thirty-second timeout', function (): void {
+    /** @var list<mixed> $timeouts */
+    $timeouts = [];
+
+    Http::preventStrayRequests();
+    Http::fake(static function (Request $request, array $options) use (&$timeouts): mixed {
+        $timeouts[] = $options['timeout'] ?? null;
+
+        if ($request->url() === ApiCategorySource::TOKEN_URL) {
+            return Http::response(['access_token' => 'placeholder-access-token', 'expires_in' => 3599, 'token_type' => 'Bearer']);
+        }
+
+        return Http::response(gbpApiPage(($request->data()['pageToken'] ?? null) === 'fixture-page-2' ? 2 : 1));
+    });
+
+    expect(Artisan::call('gbp:check-categories', ['--api' => true]))->toBe(0)
+        ->and($timeouts)->toBe([30, 30, 30]);
+});
+
 it('records nothing, logs the failure and keeps the last good check when the fetch fails', function (Closure $fake, string $reason): void {
     // A good check from the pasted file, as the widget would be showing it
     expect(Artisan::call('gbp:check-categories', ['file' => base_path('tests/Fixtures/GoogleBusinessProfile/categories.tsv')]))->toBe(0);
@@ -258,6 +277,13 @@ it('records nothing, logs the failure and keeps the last good check when the fet
     'the network down' => [
         static fn () => gbpApiFake(pages: static fn (): never => throw new ConnectionException('cURL error 6: Could not resolve host')),
         'Could not reach categories.list for page 1: cURL error 6',
+    ],
+    'the network down at the token endpoint' => [
+        static function (): void {
+            Http::preventStrayRequests();
+            Http::fake([ApiCategorySource::TOKEN_URL => static fn (): never => throw new ConnectionException('cURL error 7: Failed to connect')]);
+        },
+        'Could not reach Google for an access token: cURL error 7: Failed to connect',
     ],
     'a first page with no categories' => [
         static fn () => gbpApiFake(pages: static fn (): mixed => Http::response(['categories' => []])),
