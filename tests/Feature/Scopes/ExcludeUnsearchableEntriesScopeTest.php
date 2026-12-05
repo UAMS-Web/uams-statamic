@@ -309,3 +309,33 @@ it('indexes a missing searchable toggle as false, which is why the gate scans st
         ->and($slugsFor($isNull))->toBe([])
         ->and($slugsFor($notFalse))->toBe(['oncology']);
 });
+
+it('excludes exactly the listed non-searchable collections on the contains() path', function (): void {
+    // The literal list, so a collection dropped from the constant fails here rather
+    // than leaving the expectation with it.
+    $excluded = [
+        'calculators', 'clinical_conditions', 'clinical_specializations', 'clinical_services',
+        'facilities', 'faq_categories', 'geographic_locations', 'knowledge_base_tags',
+        'logo_list_items', 'logos_item_categories', 'logos_item_labels', 'organizations',
+        'patient_types', 'people_groups', 'post_categories', 'post_tags', 'redirect_domains',
+        'redirect_hosts', 'reusable_content', 'schema_objects', 'subject_matter', 'tables',
+    ];
+
+    // The status guard throws on the positive clause, which sends the scope to the
+    // negative one.
+    $query = Mockery::mock(EntryQueryBuilder::class);
+    $query->shouldReceive('whereIn')
+        ->once()
+        ->with('collection', Mockery::type('array'))
+        ->andThrow(new LogicException('collection clause must come before the status clause'));
+    $query->shouldReceive('whereNotIn')
+        ->once()
+        ->with('collection', $excluded)
+        ->andReturnSelf();
+    $query->shouldReceive('whereNotIn')
+        ->with('id', Mockery::type('array'))
+        ->zeroOrMoreTimes()
+        ->andReturnSelf();
+
+    (new ExcludeNonSearchableCollections)->apply($query, []);
+});

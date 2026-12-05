@@ -107,8 +107,9 @@ class OntologyOverlapRegions extends Scope
             }
         }
 
-        // Dedupe for a stable, minimal candidate set.
-        return \array_values(\array_unique($slugs));
+        // Dedupe for a stable, minimal candidate set. The keys are left as they
+        // are: the caller only iterates the slugs and compares them to [].
+        return \array_unique($slugs);
     }
 
     /**
