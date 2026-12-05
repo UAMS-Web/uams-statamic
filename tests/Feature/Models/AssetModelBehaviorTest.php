@@ -334,8 +334,12 @@ it('creates a missing nested YAML directory with mode 0755', function (): void {
         umask($previous);
     }
 
-    expect(File::exists($this->assetModelRoot.'/yaml/nested/deeper/10.yml'))->toBeTrue()
-        ->and(fileperms($this->assetModelRoot.'/yaml/nested/deeper') & 0o777)->toBe(0o755);
+    expect(File::exists($this->assetModelRoot.'/yaml/nested/deeper/10.yml'))->toBeTrue();
+
+    // Windows keeps no POSIX mode: it reports 0777 for any directory, so the mode is read on macOS and Linux
+    if (PHP_OS_FAMILY !== 'Windows') {
+        expect(fileperms($this->assetModelRoot.'/yaml/nested/deeper') & 0o777)->toBe(0o755);
+    }
 });
 
 // --- The constructor and setAttribute() ---------------------------------------------
