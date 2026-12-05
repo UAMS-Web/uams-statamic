@@ -26,26 +26,41 @@ class SchemaObject extends Fieldtype
     /**
      * Categories in the Statamic fieldtype selector.
      *
-     * @var array<int, string> Category slugs (e.g., special, structured)
+     * Returned from the method rather than held in the `$categories` property, so that
+     * coverage attributes each entry to an executed line and a test can reach it.
+     *
+     * @return array<int, string> Category slugs (e.g., special, structured)
      */
-    protected $categories = [
-        'special',
-        'structured',
-    ];
+    #[\Override]
+    public function categories(): array
+    {
+        return [
+            'special',
+            'structured',
+        ];
+    }
 
     /**
      * Whether the fieldtype is selectable in collection blueprints.
      *
-     * @var bool True when the fieldtype can be added to collection blueprints
+     * @return bool True when the fieldtype can be added to collection blueprints
      */
-    protected $selectable = true;
+    #[\Override]
+    public function selectable(): bool
+    {
+        return true;
+    }
 
     /**
      * Whether the value can be localized.
      *
-     * @var bool False so the field is not per-locale
+     * @return bool False so the field is not per-locale
      */
-    protected $localizable = false;
+    #[\Override]
+    public function localizable(): bool
+    {
+        return false;
+    }
 
     /**
      * Vue component name for the CP.
@@ -143,16 +158,10 @@ class SchemaObject extends Fieldtype
         $propertiesByType = [];
 
         // Loop through the type options.
-        // Each option maps a type name to itself and no name is empty, so the
-        // keys equal the values and the empty-name guard never fires
-        // @pest-mutate-ignore: UnwrapArrayKeys, EmptyStringToNotEmpty
+        // Each option maps a type name to itself (an enum backing value, never empty),
+        // so the keys equal the values
+        // @pest-mutate-ignore: UnwrapArrayKeys
         foreach (array_keys($typeOptions) as $type) {
-            // Check if the type is empty.
-            if ($type === '') {
-                // Skip the empty type.
-                continue;
-            }
-
             // Get the valid properties for the type
             $propertiesByType[$type] = SchemaPropertyValidator::validPropertiesForType($type);
         }
