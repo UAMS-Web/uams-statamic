@@ -217,3 +217,42 @@ it('matches every pagination shape and nothing else', function (string $path, bo
     'non-numeric' => ['/news/page/two', false],
     'page not last' => ['/news/page/2/extra', false],
 ]);
+
+it('plans an ugly permalink for the first WordPress post id', function (): void {
+    expect(planned((new StructuralRedirectSynthesizer)->queryPermalink(1, '/a-post'))->source)->toBe('/?p=1');
+});
+
+it('trims the attachment page URL before reading its path', function (): void {
+    $plan = planned((new StructuralRedirectSynthesizer)->attachmentPage(
+        "  https://old.uams.test/2019/05/a-post/brochure/\n",
+        '/assets/2019/brochure.pdf',
+    ));
+
+    expect($plan->source)->toBe('/2019/05/a-post/brochure');
+});
+
+it('compares against an asset URL that has a host and no path', function (): void {
+    $plan = planned((new StructuralRedirectSynthesizer)->attachmentPage(
+        'https://old.uams.test/a-post/brochure/',
+        'https://cdn.uams.test',
+    ));
+
+    expect($plan->source)->toBe('/a-post/brochure')
+        ->and($plan->target)->toBe('https://cdn.uams.test');
+});
+
+it('sorts the date archives whatever order the dates arrive in', function (): void {
+    $plans = (new StructuralRedirectSynthesizer)->dateArchives(
+        [new DateTimeImmutable('2020-11-02'), new DateTimeImmutable('2019-05-06')],
+        goneDisposition(),
+    );
+
+    expect(array_map(static fn (MigrationRedirect $r): string => $r->source, $plans))
+        ->toBe(['/2019', '/2019/05', '/2020', '/2020/11']);
+});
+
+it('skips a login whose slug comes out empty and goes on to the next', function (): void {
+    $plans = (new StructuralRedirectSynthesizer)->authorArchives(['---', 'Bob'], goneDisposition());
+
+    expect(array_map(static fn (MigrationRedirect $r): string => $r->source, $plans))->toBe(['/author/bob']);
+});
