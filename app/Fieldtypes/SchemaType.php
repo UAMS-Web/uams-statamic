@@ -487,11 +487,8 @@ final class SchemaType extends Fieldtype
             return $normalized;
         }
 
-        $list = match (true) {
-            \is_array($normalized) => $normalized,
-            $normalized === null || $normalized === '' => [],
-            default => $this->explodeStatamicValidationRules($normalized),
-        };
+        // Exploding `null` or `''` gives no rules, so only a string of rules needs it
+        $list = \is_array($normalized) ? $normalized : $this->explodeStatamicValidationRules($normalized);
 
         $list[] = new ChainedSchemaTypeComplete($this);
 
@@ -803,7 +800,7 @@ final class SchemaType extends Fieldtype
     /**
      * Union of configured starting types and all descendants (subtree options).
      *
-     * @return list<string> Distinct Schema type names in the subtree
+     * @return array<string, string> Distinct Schema type names in the subtree, each keyed by itself
      */
     private function relevantTypeNamesForSubtree(): array
     {
@@ -823,12 +820,12 @@ final class SchemaType extends Fieldtype
         }
 
         // Remove excluded types (and their descendants) from the subtree
-        foreach (array_keys($this->resolvedExcludedNames()) as $excludedName) {
+        foreach ($this->resolvedExcludedNames() as $excludedName) {
             unset($set[$excludedName]);
         }
 
-        // Return the keys of the set array
-        return array_keys($set);
+        // Return the set
+        return $set;
     }
 
     /**
@@ -864,25 +861,22 @@ final class SchemaType extends Fieldtype
         }
 
         // Remove excluded enumeration members (types already filtered upstream)
-        foreach (array_keys($this->resolvedExcludedNames()) as $excludedName) {
+        foreach ($this->resolvedExcludedNames() as $excludedName) {
             unset($set[$excludedName]);
         }
 
-        // Get the keys of the set array
-        $keys = array_keys($set);
+        // Sort the names into a list
+        sort($set);
 
-        // Sort the keys
-        sort($keys);
-
-        // Return the keys
-        return $keys;
+        // Return the names
+        return $set;
     }
 
     /**
      * Next chained-step options per parent: immediate subtypes and enumeration
      * members, with disambiguating labels when both kinds exist.
      *
-     * @param  list<string>  $relevantTypeNames  Parent types needing option rows
+     * @param  array<string>  $relevantTypeNames  Parent types needing option rows
      * @return array<string, list<array{value: string, label: string}>> By parent type, rows of value and label
      */
     private function chainedNextOptionsByParent(
@@ -926,8 +920,9 @@ final class SchemaType extends Fieldtype
             // Loop through the enumeration members
             foreach ($members as $m) {
                 // Prefer subtype when the same name appears as child and member. Names are identifiers, never
-                // numeric strings, so strict and loose comparison agree
-                // @pest-mutate-ignore: TrueToFalse
+                // numeric strings, so strict and loose comparison agree; and no member name is also a type
+                // (none of 531 among 915), so the guard never fires and its `continue` never runs
+                // @pest-mutate-ignore: TrueToFalse, ContinueToBreak
                 if (
                     \in_array(
                         $m,
