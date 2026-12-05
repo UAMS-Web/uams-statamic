@@ -248,7 +248,11 @@ final readonly class RoleTitleScopeJoinerMigrator
 
         $hasObject = RoleTitleValue::objectSelected($title);
 
-        return match (true) {
+        return match (
+            // The coverage driver never counts the `match` subject as an executed line, so the plugin cannot run this mutant; every status test takes one arm by it
+            // @pest-mutate-ignore: TrueToFalse
+            true
+        ) {
             $linked && $hasObject => self::LINKED_WITH_OBJECT,
             $linked && ! $hadArticle => self::GAINS_ARTICLE,
             ! $linked && $hadArticle && $hasObject => self::OBJECT_WOULD_APPEAR,
