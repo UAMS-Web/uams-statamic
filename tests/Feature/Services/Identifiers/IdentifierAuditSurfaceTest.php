@@ -149,7 +149,8 @@ it('reads the host override of the person blueprint when there is one', function
         app()->setBasePath($original);
     }
 
-    expect($path)->toBe($override);
+    // `resource_path()` joins the base path with the platform's separator, so compare the files, not the strings
+    expect(is_string($path) ? realpath($path) : null)->toBe(realpath($override));
 });
 
 it('lists every audited group once, as a list', function (): void {
