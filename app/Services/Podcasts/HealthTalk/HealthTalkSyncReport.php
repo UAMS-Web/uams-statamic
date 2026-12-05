@@ -66,11 +66,17 @@ final class HealthTalkSyncReport
     /**
      * How many mapping rows this run added for newly seen speakers.
      */
+    // A property default is never a covered line, so the mutation runner skips it as uncovered.
+    // Applied by hand, 1 and -1 each fail `reads a new report as completed with nothing done`.
+    // @pest-mutate-ignore: DecrementInteger, IncrementInteger
     public int $mappingRowsAdded = 0;
 
     /**
      * How many episodes the feed carried.
      */
+    // A property default is never a covered line, so the mutation runner skips it as uncovered.
+    // Applied by hand, 1 and -1 each fail `reads a new report as completed with nothing done`.
+    // @pest-mutate-ignore: DecrementInteger, IncrementInteger
     public int $feedItems = 0;
 
     /**
@@ -102,13 +108,15 @@ final class HealthTalkSyncReport
     {
         $names = [];
 
-        foreach ([...\array_values($this->deferred), ...\array_values($this->heldCredits)] as $speakers) {
-            foreach ($speakers as $speaker) {
-                $names[$speaker] = true;
+        foreach ([$this->deferred, $this->heldCredits] as $episodes) {
+            foreach ($episodes as $speakers) {
+                foreach ($speakers as $speaker) {
+                    $names[$speaker] = $speaker;
+                }
             }
         }
 
-        return \array_map(strval(...), \array_keys($names));
+        return \array_values($names);
     }
 
     /**
