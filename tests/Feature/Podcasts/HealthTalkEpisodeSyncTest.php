@@ -7,7 +7,9 @@ use App\Services\Podcasts\HealthTalk\HealthTalkEpisodeSync;
 use App\Services\Podcasts\HealthTalk\HealthTalkSpeakerMappings;
 use App\Services\Podcasts\HealthTalk\HealthTalkSyncReport;
 use App\Widgets\HealthTalkSync;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Cache\ArrayStore;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\ConnectionException;
@@ -15,15 +17,19 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event as EventFacade;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 use Illuminate\View\View as IlluminateView;
 use PHPUnit\Framework\Assert;
 use Psr\Log\LoggerInterface;
 use Statamic\Auth\File\User as FileUser;
 use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Entries\Entry as StatamicEntry;
+use Statamic\Events\EntrySaved;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
@@ -905,4 +911,385 @@ it('starts the same sync job from the Control Panel action', function (): void {
     post($url)->assertRedirect();
 
     Bus::assertDispatchedAfterResponse(SyncHealthTalkEpisodes::class);
+});
+
+/*
+|--------------------------------------------------------------------------
+| The run's edges, logs and lookups (#919)
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * The records the sync logged with this message.
+ *
+ * @return list<array{level: string, message: string, context: array<mixed>}>
+ */
+function healthTalkLogged(string $message): array
+{
+    return array_values(array_filter(healthTalkLogger()->records, static fn (array $record): bool => $record['message'] === $message));
+}
+
+/**
+ * Entry ids saved while the callback runs.
+ *
+ * @return list<mixed>
+ */
+function healthTalkSavesDuring(Closure $callback): array
+{
+    $saved = [];
+    EventFacade::listen(EntrySaved::class, static function (EntrySaved $event) use (&$saved): void {
+        $saved[] = $event->entry instanceof StatamicEntry ? $event->entry->id() : null;
+    });
+
+    $callback();
+
+    return $saved;
+}
+
+/**
+ * Save an episode entry outside the sync, as an editor or an import would.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function saveHealthTalkEpisode(string $id, array $data, string $collection = 'clinical_resources', string $site = 'health'): StatamicEntry
+{
+    $entry = newHealthTalkEntry();
+    $entry->collection($collection);
+    $entry->locale($site);
+    $entry->id($id);
+    $entry->slug($id);
+    $entry->data($data);
+    $entry->saveQuietly();
+
+    return $entry;
+}
+
+it('holds the run lock for an hour', function (): void {
+    // The array store keeps each lock's expiry, read here while the run holds the lock
+    Cache::setDefaultDriver('array');
+    $now = CarbonImmutable::parse('2026-12-05 00:00:00');
+    CarbonImmutable::setTestNow($now);
+    config()->set('uams_health_talk.source.pause_ms', 1);
+    Sleep::fake();
+
+    $expiresAt = null;
+    Sleep::whenFakingSleep(static function () use (&$expiresAt): void {
+        $store = Cache::store()->getStore();
+        Assert::assertInstanceOf(ArrayStore::class, $store);
+        $expiresAt ??= $store->locks[HealthTalkEpisodeSync::LOCK_KEY]['expiresAt'] ?? null;
+    });
+    fakeHealthTalk(healthTalkFeed(['69402', '69184']));
+
+    try {
+        runHealthTalkSync();
+    } finally {
+        CarbonImmutable::setTestNow();
+    }
+
+    expect($expiresAt instanceof CarbonInterface ? $expiresAt->getTimestamp() : null)->toBe($now->addHour()->getTimestamp());
+});
+
+it('logs why it refused to start while another run holds the lock', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402']));
+    $lock = Cache::lock(HealthTalkEpisodeSync::LOCK_KEY, 60);
+    expect($lock->get())->toBeTrue();
+
+    runHealthTalkSync();
+    $lock->release();
+
+    expect(healthTalkLogged('Another UAMS Health Talk sync is already running.'))->toHaveCount(1);
+});
+
+it('aborts, logging the reason, when the destination blueprint does not exist', function (): void {
+    config()->set('uams_health_talk.destination.blueprint', 'missing_blueprint');
+    fakeHealthTalk(healthTalkFeed(['69402']));
+
+    $report = runHealthTalkSync();
+
+    expect($report->aborted)->toBe('The clinical_resources/missing_blueprint blueprint does not exist.')
+        ->and(healthTalkEntryCount())->toBe(0)
+        ->and(healthTalkLogged('UAMS Health Talk sync aborted; no entries were changed.')[0]['context'] ?? null)
+        ->toBe(['reason' => 'The clinical_resources/missing_blueprint blueprint does not exist.']);
+});
+
+it('pauses between item-page requests, not before the first', function (): void {
+    config()->set('uams_health_talk.source.pause_ms', 1);
+    Sleep::fake();
+    fakeHealthTalk(healthTalkFeed(['69402', '69184', '68170']));
+
+    runHealthTalkSync();
+
+    expect(healthTalkPageRequests())->toBe(3);
+    Sleep::assertSequence([Sleep::for(1)->milliseconds(), Sleep::for(1)->milliseconds()]);
+});
+
+it('never pauses when the pause is zero', function (): void {
+    Sleep::fake();
+    fakeHealthTalk(healthTalkFeed(['69402', '69184', '68170']));
+
+    runHealthTalkSync();
+
+    expect(healthTalkPageRequests())->toBe(3);
+    Sleep::assertNeverSlept();
+});
+
+it('logs a failed item page with its id, title and error', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402']), failingPages: ['69402']);
+
+    runHealthTalkSync();
+
+    $context = healthTalkLogged('UAMS Health Talk item page could not be fetched; its feed changes wait for the next run.')[0]['context'] ?? [];
+    expect(array_keys($context))->toBe(['source_item_id', 'title', 'error'])
+        ->and($context['source_item_id'])->toBe('69402')
+        ->and($context['title'])->toBeString()->not->toBe('')
+        ->and($context['error'])->toBeString()->not->toBe('');
+});
+
+it('logs the run summary with every count', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402', '43833']));
+
+    runHealthTalkSync();
+
+    expect(healthTalkLogged('UAMS Health Talk sync finished.')[0]['context'] ?? null)->toBe([
+        'feed_items' => 2,
+        'created' => 1,
+        'updated' => 0,
+        'unpublished' => 0,
+        'republished' => 0,
+        'deferred' => 1,
+        'page_errors' => 0,
+        'mapping_rows_added' => 1,
+    ]);
+});
+
+it('logs a deferred episode with its id, title and unresolved speakers', function (): void {
+    fakeHealthTalk(healthTalkFeed(['43833']));
+
+    runHealthTalkSync();
+
+    $context = healthTalkLogged('UAMS Health Talk episode deferred: a speaker is not mapped yet.')[0]['context'] ?? [];
+    expect(array_keys($context))->toBe(['source_item_id', 'title', 'unresolved_speakers'])
+        ->and($context['source_item_id'])->toBe('43833')
+        ->and($context['title'])->toBeString()->not->toBe('')
+        ->and($context['unresolved_speakers'])->toBe(['Laura Spradley']);
+});
+
+it('creates an episode on the destination blueprint, published, under its title slug', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402']));
+
+    runHealthTalkSync();
+
+    $entry = healthTalkRequiredEntry('69402');
+    $blueprint = $entry->blueprint();
+    $title = $entry->get('title');
+    expect($blueprint instanceof Blueprint ? $blueprint->handle() : null)->toBe('audio')
+        ->and($entry->published())->toBeTrue()
+        ->and($entry->slug())->toBe(Str::slug(is_string($title) ? $title : ''));
+});
+
+it('slugs an episode whose title has no letters from its source id', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402'], function (DOMElement $item): void {
+        setHealthTalkItemText($item, 'title', '!!!');
+    }));
+
+    runHealthTalkSync();
+
+    expect(healthTalkRequiredEntry('69402')->slug())->toBe('uams-health-talk-69402');
+});
+
+it('suffixes the slug with the source id only when another episode holds it', function (): void {
+    saveHealthTalkEpisode('editor-episode', ['title' => 'Editor episode']);
+    fakeHealthTalk(healthTalkFeed(['69402', '69184'], function (DOMElement $item, string $id): void {
+        if ($id === '69402') {
+            setHealthTalkItemText($item, 'title', 'Editor episode');
+        }
+    }));
+
+    runHealthTalkSync();
+
+    $richter = healthTalkRequiredEntry('69184');
+    $title = $richter->get('title');
+    expect(healthTalkRequiredEntry('69402')->slug())->toBe('editor-episode-69402')
+        ->and($richter->slug())->toBe(Str::slug(is_string($title) ? $title : ''));
+});
+
+it('updates the date, audio and log of an episode whose feed item changed', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402']));
+    runHealthTalkSync();
+
+    fakeHealthTalk(healthTalkFeed(['69402'], function (DOMElement $item): void {
+        setHealthTalkItemText($item, 'pubDate', 'Mon, 02 Mar 2026 10:15:00 +0000');
+        $enclosure = $item->getElementsByTagName('enclosure')->item(0);
+        Assert::assertInstanceOf(DOMElement::class, $enclosure);
+        $enclosure->setAttribute('url', 'https://support.doctorpodcasting.com/download/69402/arkansas_medical_sciences/new-audio.mp3');
+    }));
+    $report = runHealthTalkSync();
+
+    $entry = healthTalkRequiredEntry('69402');
+    $date = $entry->date();
+    expect($report->updated)->toBe(['69402'])
+        ->and($date instanceof CarbonInterface ? $date->format('Y-m-d H:i') : null)->toBe('2026-03-02 10:15')
+        ->and((string) json_encode(healthTalkSegments($entry)))->toContain('new-audio.mp3')
+        ->and(array_keys(healthTalkLogged('UAMS Health Talk episode updated from the feed.')[0]['context'] ?? []))->toBe(['source_item_id', 'title']);
+});
+
+it('reads a feed item without a date as matching on its date', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402']));
+    runHealthTalkSync();
+
+    fakeHealthTalk(healthTalkFeed(['69402'], function (DOMElement $item): void {
+        $pubDate = $item->getElementsByTagName('pubDate')->item(0);
+        Assert::assertInstanceOf(DOMElement::class, $pubDate);
+        $item->removeChild($pubDate);
+    }));
+
+    expect(runHealthTalkSync()->updated)->toBe([]);
+});
+
+it('keeps walking the feed after updating an episode', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402']));
+    runHealthTalkSync();
+
+    fakeHealthTalk(healthTalkFeed(['69402', '69184'], function (DOMElement $item, string $id): void {
+        if ($id === '69402') {
+            setHealthTalkItemText($item, 'title', 'A retitled episode');
+        }
+    }));
+    $report = runHealthTalkSync();
+
+    expect($report->updated)->toBe(['69402'])
+        ->and($report->created)->toBe(['69184']);
+});
+
+it('reads show notes stored with their keys in another order as unchanged', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402']));
+    runHealthTalkSync();
+
+    $entry = healthTalkRequiredEntry('69402');
+    $notes = $entry->get('show_notes');
+    expect($notes)->toBeArray();
+    $entry->set('show_notes', array_map(static fn (mixed $node): mixed => is_array($node) ? array_reverse($node, true) : $node, is_array($notes) ? $notes : []));
+    $entry->saveQuietly();
+
+    expect(runHealthTalkSync()->updated)->toBe([]);
+});
+
+it('logs an episode returning to the feed as published again', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402', '69184']));
+    runHealthTalkSync();
+    fakeHealthTalk(healthTalkFeed(['69184']));
+    runHealthTalkSync();
+
+    fakeHealthTalk(healthTalkFeed(['69402', '69184']));
+    runHealthTalkSync();
+
+    expect(healthTalkLogged('UAMS Health Talk episode published: returned to the feed.'))->toHaveCount(1);
+});
+
+it('republishes a returning episode whose item page fails', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402', '69184']));
+    runHealthTalkSync();
+    fakeHealthTalk(healthTalkFeed(['69184']));
+    runHealthTalkSync();
+
+    fakeHealthTalk(healthTalkFeed(['69402', '69184'], function (DOMElement $item, string $id): void {
+        if ($id === '69402') {
+            setHealthTalkItemText($item, 'title', 'A retitled episode');
+        }
+    }), failingPages: ['69402']);
+    $report = runHealthTalkSync();
+
+    expect(healthTalkIds($report->pageErrors))->toBe(['69402'])
+        ->and($report->republished)->toBe(['69402'])
+        ->and(healthTalkRequiredEntry('69402')->published())->toBeTrue();
+});
+
+/**
+ * @param  list<string>  $failingPages
+ */
+function healthTalkHeldCreditsSaves(Closure $edit, array $failingPages): void
+{
+    fakeHealthTalk(healthTalkFeed(['69402']));
+    runHealthTalkSync();
+    $id = healthTalkRequiredEntry('69402')->id();
+    mapHealthTalkSpeakers([]);
+
+    fakeHealthTalk(healthTalkFeed(['69402'], $edit), failingPages: $failingPages);
+    $saved = healthTalkSavesDuring(static fn (): HealthTalkSyncReport => runHealthTalkSync());
+
+    expect($saved)->not->toContain($id);
+}
+
+it('saves no unchanged episode whose credits are held', function (Closure $edit, array $failingPages): void {
+    healthTalkHeldCreditsSaves($edit, array_values(array_filter($failingPages, 'is_string')));
+})->with([
+    'the feed item is unchanged' => [static function (DOMElement $item): void {}, []],
+    'the item changed and its page fails' => [static function (DOMElement $item): void {
+        setHealthTalkItemText($item, 'title', 'A retitled episode');
+    }, ['69402']],
+]);
+
+it('credits a person once when two speakers map to them', function (): void {
+    mapHealthTalkSpeakers(['Lexie Vaughn, MD' => 'person-vaughn', 'Tyler Rives, M.D' => 'person-vaughn']);
+    fakeHealthTalk(healthTalkFeed(['68170']));
+
+    runHealthTalkSync();
+
+    expect(healthTalkRequiredEntry('68170')->get('podcast_credits'))->toBe(['guest' => ['person-vaughn']]);
+});
+
+it('keys existing episodes by source id: the first wins, and an empty or non-scalar id is skipped', function (): void {
+    saveHealthTalkEpisode('dup-a', ['title' => 'Duplicate A', 'source_item_id' => '77777']);
+    saveHealthTalkEpisode('dup-b', ['title' => 'Duplicate B', 'source_item_id' => '77777']);
+    saveHealthTalkEpisode('empty-id', ['title' => 'Empty id', 'source_item_id' => '']);
+    saveHealthTalkEpisode('list-id', ['title' => 'List id', 'source_item_id' => ['77777']]);
+    // The Stache cannot filter on a field that holds a list in one entry, so the first duplicate is read in order
+    $first = null;
+    $all = healthTalkQuery()->get();
+    foreach (is_iterable($all) ? $all : [] as $candidate) {
+        if ($candidate instanceof StatamicEntry && $candidate->get('source_item_id') === '77777') {
+            $first = $candidate;
+
+            break;
+        }
+    }
+    Assert::assertInstanceOf(StatamicEntry::class, $first);
+    fakeHealthTalk(healthTalkFeed(['69402']));
+
+    $report = runHealthTalkSync();
+
+    $published = static function (mixed $id): ?bool {
+        $entry = is_string($id) ? Entry::find($id) : null;
+
+        return $entry instanceof StatamicEntry ? $entry->published() === true : null;
+    };
+    $other = $first->id() === 'dup-a' ? 'dup-b' : 'dup-a';
+    expect($report->unpublished)->toBe(['77777'])
+        ->and($published($first->id()))->toBeFalse()
+        ->and($published($other))->toBeTrue()
+        ->and($published('empty-id'))->toBeTrue()
+        ->and($published('list-id'))->toBeTrue();
+});
+
+it('logs an unpublished episode with an integer source id and no title', function (): void {
+    saveHealthTalkEpisode('int-id', ['source_item_id' => 88888]);
+    fakeHealthTalk(healthTalkFeed(['69402']));
+
+    runHealthTalkSync();
+
+    expect(healthTalkLogger()->transitions('unpublished')[0]['context'] ?? null)->toBe([
+        'source_item_id' => '88888',
+        'title' => '',
+        'direction' => 'unpublished',
+    ]);
+});
+
+it('leaves an episode in another collection alone', function (): void {
+    saveHealthTalkEpisode('other-collection', ['title' => 'Elsewhere', 'source_item_id' => '55555'], collection: 'people', site: 'default');
+    fakeHealthTalk(healthTalkFeed(['69402']));
+
+    $report = runHealthTalkSync();
+
+    expect($report->unpublished)->toBe([])
+        ->and(mustBe(StatamicEntry::class, Entry::find('other-collection'), 'the other collection entry')->published())->toBeTrue();
 });
