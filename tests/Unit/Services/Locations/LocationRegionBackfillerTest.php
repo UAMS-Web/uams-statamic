@@ -258,3 +258,17 @@ it('falls back to a list when the regions field is absent from the blueprint', f
 
     expect((new LocationRegionBackfiller(stubResolver(['central-arkansas'])))->backfill($entry))->toBeTrue();
 });
+
+it('reads a coordinate stored as numeric strings as floats', function (): void {
+    // A map field saved through the CP can carry its coordinate as strings; the
+    // resolver takes floats, so the backfiller converts them before the call
+    $entry = mockLocationEntry('clinical_locations', null, ['lat' => '34.7465', 'lng' => '-92.2896'], maxItems: 1);
+    $entry->shouldReceive('set')->once()->with('regions', 'central-arkansas');
+    $entry->shouldReceive('saveQuietly')->once();
+
+    $resolver = Mockery::mock(LocationRegionResolver::class);
+    $resolver->shouldReceive('regionsForCoordinate')->once()->with(34.7465, -92.2896)
+        ->andReturn(['central-arkansas']);
+
+    expect((new LocationRegionBackfiller($resolver))->backfill($entry))->toBeTrue();
+});
