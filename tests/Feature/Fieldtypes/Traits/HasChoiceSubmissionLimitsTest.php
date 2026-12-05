@@ -10,8 +10,6 @@ use Tests\Support\Doubles\ChoiceSubmissionLimitsHarness;
 use Tests\TestCase;
 use UAMSWeb\Aether\Fieldtypes\Traits\HasChoiceSubmissionLimits;
 
-covers(HasChoiceSubmissionLimits::class);
-
 uses(TestCase::class);
 
 /**

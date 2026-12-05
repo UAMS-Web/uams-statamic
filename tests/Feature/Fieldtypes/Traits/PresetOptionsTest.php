@@ -13,8 +13,6 @@ use UAMSWeb\Aether\Enums\MimeType;
 use UAMSWeb\Aether\Enums\State;
 use UAMSWeb\Aether\Fieldtypes\Traits\PresetOptions;
 
-covers(PresetOptions::class);
-
 uses(TestCase::class);
 
 /**

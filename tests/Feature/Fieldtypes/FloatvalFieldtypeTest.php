@@ -15,8 +15,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Floatval;
  */
 uses(TestCase::class);
 
-covers(Floatval::class);
-
 /**
  * Build a Floatval fieldtype bound to a Field with the given config.
  *

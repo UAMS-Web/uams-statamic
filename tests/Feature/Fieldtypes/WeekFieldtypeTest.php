@@ -16,8 +16,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Week;
  */
 uses(TestCase::class);
 
-covers(Week::class);
-
 /**
  * Build a Week fieldtype bound to a Field with the given config.
  *

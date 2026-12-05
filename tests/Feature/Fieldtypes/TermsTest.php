@@ -11,8 +11,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Terms;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
-covers(Terms::class);
-
 /**
  * Unit tests for `UAMSWeb\Aether\Fieldtypes\Fieldtypes\Terms` index query-scope merging.
  *

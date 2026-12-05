@@ -6,8 +6,6 @@ use Tests\Support\AugmentedKeysStub;
 use UAMSWeb\Aether\Shared\Assets\Concerns\ComputesAssetIptcDigitalSourceValues;
 use UAMSWeb\Aether\Shared\Iptc\IptcDigitalSourceValueResolver;
 
-covers(ComputesAssetIptcDigitalSourceValues::class);
-
 /**
  * Pure unit coverage for {@see ComputesAssetIptcDigitalSourceValues}.
  *

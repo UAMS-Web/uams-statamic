@@ -11,8 +11,6 @@ use UAMSWeb\Aether\Fieldtypes\Rules\Longitude;
 uses(TestCase::class);
 
 // Explicitly define the target class for this file
-covers(Gps::class);
-
 /**
  * Behavioral and mutation coverage for the Gps fieldtype process, preload, and
  * config maps.

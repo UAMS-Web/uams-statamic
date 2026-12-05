@@ -15,8 +15,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Url;
  */
 uses(TestCase::class);
 
-covers(Url::class);
-
 /**
  * Build a Url fieldtype bound to a Field with the given config.
  *

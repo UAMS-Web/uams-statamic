@@ -35,8 +35,6 @@ use UAMSWeb\Aether\People\Lenses\Gates\OrgRoleLensGate;
 uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
 
 // Institutional already scored narrow yes; Academic has a dedicated unit file.
-covers(InstitutionalLensGate::class);
-
 beforeEach(function (): void {
     // resolvePeople memoizes per (org, role); flush so each case is independent.
     Blink::flush();

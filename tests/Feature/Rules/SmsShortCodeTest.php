@@ -7,8 +7,6 @@ use UAMSWeb\Aether\Fieldtypes\Rules\SmsShortCode;
 
 uses(TestCase::class);
 
-covers(SmsShortCode::class);
-
 /**
  * Behavior of the U.S. SMS short code rule (`SmsShortCode`): five or six digits
  * whose first digit is `0` or `2`-`9`, with nothing before or after them.

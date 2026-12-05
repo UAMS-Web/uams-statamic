@@ -8,8 +8,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Html;
 
 uses(TestCase::class);
 
-covers(Html::class);
-
 /**
  * Guards that the application `Html` fieldtype is not selectable in form
  * blueprints (UAMS-Web/uams-statamic-archive#869). The published form partial `html.antlers.html` emits its

@@ -16,8 +16,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Currency;
  */
 uses(TestCase::class);
 
-covers(Currency::class);
-
 /**
  * Build a Currency fieldtype bound to a Field with the given config.
  *

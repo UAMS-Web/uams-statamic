@@ -15,8 +15,6 @@ use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Time;
  */
 uses(TestCase::class);
 
-covers(Time::class);
-
 /**
  * Build a Time fieldtype bound to a Field with the given config.
  *

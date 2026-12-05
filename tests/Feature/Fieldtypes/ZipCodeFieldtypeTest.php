@@ -16,8 +16,6 @@ use UAMSWeb\Aether\Fieldtypes\Rules\ZipCode as ZipCodeRule;
  */
 uses(TestCase::class);
 
-covers(ZipCode::class);
-
 /**
  * Build a ZipCode fieldtype bound to a Field with the given config.
  *

@@ -9,8 +9,6 @@ use UAMSWeb\Aether\Fieldtypes\Rules\NationalPhone;
 
 uses(TestCase::class);
 
-covers(InternationalPhone::class, NationalPhone::class);
-
 /**
  * Behavior of the phone number rules: `InternationalPhone` accepts any valid
  * number once a missing `+` is supplied, and `NationalPhone` accepts a number
