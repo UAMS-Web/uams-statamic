@@ -75,7 +75,9 @@ final class LocationRegionBackfiller
         $coordinate = $this->coordinate($entry);
 
         // Guaranteed non-null by shouldBackfill(); the narrowing keeps the static
-        // analyzer honest without changing behavior.
+        // analyzer honest without changing behavior. Unreachable, so no test can run
+        // either mutant on its return.
+        // @pest-mutate-ignore: FalseToTrue, RemoveEarlyReturn
         if ($coordinate === null) {
             return false;
         }

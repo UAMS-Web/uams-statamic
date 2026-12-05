@@ -503,3 +503,39 @@ it('reads an option row by its value when it carries no key', function () {
     expect($merged[1]['rules'])->toHaveCount(1)
         ->and($merged[1]['rules'][0])->toMatchArray(['date' => '2026-11-26', 'through' => null]);
 });
+
+it('reads no global as no central closures, and looks it up once', function () {
+    GlobalSet::shouldReceive('findByHandle')->once()->with('uams_fad_settings')->andReturn(null);
+
+    $closures = closures();
+
+    expect($closures->centralClosureRows())->toBe([])
+        ->and($closures->centralClosureRows())->toBe([]);
+});
+
+it('reads a local holiday past a dateless rule to a dated one that covers the central date', function () {
+    $local = [closureHoliday('Local', [
+        ['type' => 'rule', 'date' => null, 'through' => null, 'service_mode' => 'in_person', 'status' => 'open', 'time_span' => []],
+        closureRule('2026-11-26', status: 'open'),
+    ])];
+    $central = [closureHoliday('Thanksgiving', [closureRule('2026-11-26')])];
+
+    expect(closures()->merge($local, $central, true))->toBe($local);
+});
+
+it('reads past a temporary change that covers nothing to one that covers the central date', function (array $coversNothing) {
+    // 2026-11-26 is a Thursday
+    $local = [$coversNothing, closureTempChange('Covering', '2026-11-26', '2026-11-26', [closureRule('2026-11-26', days: ['thursday'])])];
+    $central = [closureHoliday('Thanksgiving', [closureRule('2026-11-26')])];
+
+    expect(closures()->merge($local, $central, true))->toBe($local);
+})->with([
+    'no in-person weekday' => [closureTempChange('Telemedicine only', '2026-11-26', '2026-11-26', [closureRule('2026-11-26', mode: 'telemedicine', days: ['thursday'])])],
+    'no start date' => [['type' => 'temporary_change', 'title' => 'Undated', 'valid_from' => null, 'valid_through' => null, 'rules' => [closureRule('2026-11-26', days: ['thursday'])]]],
+]);
+
+it('broadcasts only holiday entries from the central closures', function () {
+    $central = [closureTempChange('Central change', '2026-11-26', null, [closureRule('2026-11-26', days: ['thursday'])])];
+
+    expect(closures()->merge([], $central, true))->toBe([]);
+});
