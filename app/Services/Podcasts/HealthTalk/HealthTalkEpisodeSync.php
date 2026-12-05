@@ -465,7 +465,13 @@ final class HealthTalkEpisodeSync
 
         // Entry dates are stored to the minute, so the feed's date is compared to the minute
         $dateMatches = ! $item->publishedAt instanceof CarbonImmutable
-            || ($date instanceof CarbonInterface && \intdiv($date->getTimestamp(), 60) === \intdiv($item->publishedAt->getTimestamp(), 60));
+            || (
+                // The destination collection is dated, so `date()` always returns a date: the stored one, the
+                // origin's or the last-modified time; the check narrows the type for the analyser
+                // @pest-mutate-ignore: InstanceOfToTrue
+                $date instanceof CarbonInterface
+                && \intdiv($date->getTimestamp(), 60) === \intdiv($item->publishedAt->getTimestamp(), 60)
+            );
 
         return $entry->get('title') === $item->title
             && $dateMatches
