@@ -27,148 +27,163 @@ class CtdlClass extends Fieldtype
     protected static $title = 'Credential Transparency Description Language Class';
 
     /**
-     * Fieldtype Keywords
+     * Search keywords used to find this fieldtype in the Control Panel.
      *
-     * @var array<string> Search keywords used to find this fieldtype in the Control Panel
+     * Returned from the method rather than held in the `$keywords` property, so that
+     * coverage attributes each entry to an executed line and a test can reach it.
+     *
+     * @return array<int, string>
      */
-    protected $keywords = [
-        'CTDL',
-        'CredentialRegistry',
-        'Credential Registry',
-        'CredentialEngine',
-        'Credential Engine',
-        'AccreditAction',
-        'AdvancedStandingAction',
-        'Agent',
-        'AggregateDataProfile',
-        'AlignmentMap',
-        'ApprenticeshipCertificate',
-        'ApproveAction',
-        'Assessment',
-        'AssessmentComponent',
-        'AssessmentProfile',
-        'AssociateDegree',
-        'AssociateOfAppliedArtsDegree',
-        'AssociateOfAppliedScienceDegree',
-        'AssociateOfArtsDegree',
-        'AssociateOfScienceDegree',
-        'BachelorDegree',
-        'BachelorOfArtsDegree',
-        'BachelorOfScienceDegree',
-        'Badge',
-        'BasicComponent',
-        'Certificate',
-        'CertificateOfCompletion',
-        'Certification',
-        'CocurricularComponent',
-        'Collection',
-        'CollectionMember',
-        'CompetencyComponent',
-        'ComponentCondition',
-        'ConditionManifest',
-        'ConditionProfile',
-        'ContactPoint',
-        'CostManifest',
-        'CostProfile',
-        'Course',
-        'CourseComponent',
-        'Credential',
-        'CredentialAlignmentObject',
-        'CredentialAssertion',
-        'CredentialComponent',
-        'CredentialFramework',
-        'CredentialOrganization',
-        'CredentialPerson',
-        'CredentialingAction',
-        'Degree',
-        'DigitalBadge',
-        'Diploma',
-        'DoctoralDegree',
-        'DurationProfile',
-        'EarningsProfile',
-        'EmploymentOutcomeProfile',
-        'ExtracurricularComponent',
-        'FinancialAssistanceProfile',
-        'GeneralEducationDevelopment',
-        'GeoCoordinates',
-        'HoldersProfile',
-        'IdentifierValue',
-        'IndustryClassification',
-        'InstructionalProgramClassification',
-        'Job',
-        'JobComponent',
-        'JourneymanCertificate',
-        'JurisdictionProfile',
-        'LearningOpportunity',
-        'LearningOpportunityProfile',
-        'LearningProgram',
-        'LearningResource',
-        'License',
-        'MasterCertificate',
-        'MasterDegree',
-        'MasterOfArtsDegree',
-        'MasterOfScienceDegree',
-        'MicroCredential',
-        'Occupation',
-        'OccupationClassification',
-        'OfferAction',
-        'OpenBadge',
-        'Organization',
-        'Pathway',
-        'PathwayComponent',
-        'PathwaySet',
-        'Place',
-        'PostalAddress',
-        'ProcessProfile',
-        'ProfessionalDoctorate',
-        'QACredentialOrganization',
-        'QualityAssuranceCredential',
-        'RecognizeAction',
-        'RegulateAction',
-        'RenewAction',
-        'ResearchDoctorate',
-        'RevocationProfile',
-        'RevokeAction',
-        'RightsAction',
-        'RuleSet',
-        'RuleSetProfile',
-        'ScheduledOffering',
-        'SecondarySchoolDiploma',
-        'SelectionComponent',
-        'SpecialistDegree',
-        'Task',
-        'TransferIntermediary',
-        'TransferValueProfile',
-        'ValueProfile',
-        'VerificationServiceProfile',
-        'WorkExperienceComponent',
-        'WorkRole',
-        'WorkforceDemandAction',
-    ];
+    #[\Override]
+    public function keywords(): array
+    {
+        return [
+            'CTDL',
+            'CredentialRegistry',
+            'Credential Registry',
+            'CredentialEngine',
+            'Credential Engine',
+            'AccreditAction',
+            'AdvancedStandingAction',
+            'Agent',
+            'AggregateDataProfile',
+            'AlignmentMap',
+            'ApprenticeshipCertificate',
+            'ApproveAction',
+            'Assessment',
+            'AssessmentComponent',
+            'AssessmentProfile',
+            'AssociateDegree',
+            'AssociateOfAppliedArtsDegree',
+            'AssociateOfAppliedScienceDegree',
+            'AssociateOfArtsDegree',
+            'AssociateOfScienceDegree',
+            'BachelorDegree',
+            'BachelorOfArtsDegree',
+            'BachelorOfScienceDegree',
+            'Badge',
+            'BasicComponent',
+            'Certificate',
+            'CertificateOfCompletion',
+            'Certification',
+            'CocurricularComponent',
+            'Collection',
+            'CollectionMember',
+            'CompetencyComponent',
+            'ComponentCondition',
+            'ConditionManifest',
+            'ConditionProfile',
+            'ContactPoint',
+            'CostManifest',
+            'CostProfile',
+            'Course',
+            'CourseComponent',
+            'Credential',
+            'CredentialAlignmentObject',
+            'CredentialAssertion',
+            'CredentialComponent',
+            'CredentialFramework',
+            'CredentialOrganization',
+            'CredentialPerson',
+            'CredentialingAction',
+            'Degree',
+            'DigitalBadge',
+            'Diploma',
+            'DoctoralDegree',
+            'DurationProfile',
+            'EarningsProfile',
+            'EmploymentOutcomeProfile',
+            'ExtracurricularComponent',
+            'FinancialAssistanceProfile',
+            'GeneralEducationDevelopment',
+            'GeoCoordinates',
+            'HoldersProfile',
+            'IdentifierValue',
+            'IndustryClassification',
+            'InstructionalProgramClassification',
+            'Job',
+            'JobComponent',
+            'JourneymanCertificate',
+            'JurisdictionProfile',
+            'LearningOpportunity',
+            'LearningOpportunityProfile',
+            'LearningProgram',
+            'LearningResource',
+            'License',
+            'MasterCertificate',
+            'MasterDegree',
+            'MasterOfArtsDegree',
+            'MasterOfScienceDegree',
+            'MicroCredential',
+            'Occupation',
+            'OccupationClassification',
+            'OfferAction',
+            'OpenBadge',
+            'Organization',
+            'Pathway',
+            'PathwayComponent',
+            'PathwaySet',
+            'Place',
+            'PostalAddress',
+            'ProcessProfile',
+            'ProfessionalDoctorate',
+            'QACredentialOrganization',
+            'QualityAssuranceCredential',
+            'RecognizeAction',
+            'RegulateAction',
+            'RenewAction',
+            'ResearchDoctorate',
+            'RevocationProfile',
+            'RevokeAction',
+            'RightsAction',
+            'RuleSet',
+            'RuleSetProfile',
+            'ScheduledOffering',
+            'SecondarySchoolDiploma',
+            'SelectionComponent',
+            'SpecialistDegree',
+            'Task',
+            'TransferIntermediary',
+            'TransferValueProfile',
+            'ValueProfile',
+            'VerificationServiceProfile',
+            'WorkExperienceComponent',
+            'WorkRole',
+            'WorkforceDemandAction',
+        ];
+    }
 
     /**
      * Categories in the Statamic fieldtype selector.
      *
-     * @var array<int, string>
+     * @return array<int, string>
      */
-    protected $categories = [
-        'special',
-        'structured',
-    ];
+    #[\Override]
+    public function categories(): array
+    {
+        return [
+            'special',
+            'structured',
+        ];
+    }
 
     /**
      * Whether the fieldtype is selectable in blueprints.
-     *
-     * @var bool
      */
-    protected $selectable = true;
+    #[\Override]
+    public function selectable(): bool
+    {
+        return true;
+    }
 
     /**
      * Whether the value can be localized.
-     *
-     * @var bool
      */
-    protected $localizable = false;
+    #[\Override]
+    public function localizable(): bool
+    {
+        return false;
+    }
 
     /**
      * Vue component handle for the CP (see cp.js registration).
@@ -496,18 +511,15 @@ class CtdlClass extends Fieldtype
      */
     private function pascalSlugToSnake(string $slug): string
     {
-        $snake = preg_replace('/([a-z\d])([A-Z])/', '$1_$2', $slug);
+        // Split a lower-case letter or digit from the capital after it, then an acronym from the
+        // word after it; preg_replace() applies the two patterns in order, as two calls would
+        $snake = preg_replace(
+            ['/([a-z\d])([A-Z])/', '/([A-Z]+)([A-Z][a-z])/'],
+            ['$1_$2', '$1_$2'],
+            $slug,
+        );
 
-        if (! \is_string($snake)) {
-            return strtolower($slug);
-        }
-
-        $snake = preg_replace('/([A-Z]+)([A-Z][a-z])/', '$1_$2', $snake);
-
-        if (! \is_string($snake)) {
-            return strtolower($slug);
-        }
-
-        return strtolower($snake);
+        // A failed replacement leaves the slug as it came, lowercased
+        return strtolower(\is_string($snake) ? $snake : $slug);
     }
 }
