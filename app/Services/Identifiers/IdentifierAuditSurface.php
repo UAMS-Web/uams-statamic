@@ -145,14 +145,9 @@ class IdentifierAuditSurface
             return null;
         }
 
-        // Parameters are collection, the entry-id placeholder, then the rest
+        // Parameters are collection, the entry-id placeholder, then the rest; a rule with fewer
+        // than three leaves the tail below empty, and is rejected there
         $arguments = array_map(trim(...), explode(',', $parameters));
-
-        // A usable rule names at least a collection and one path or row key
-        if (\count($arguments) < 3) {
-            // Report no group
-            return null;
-        }
 
         // The rule's own collection argument wins over the file it was found in
         $ruleCollection = $arguments[0] !== '' ? $arguments[0] : $collection;
