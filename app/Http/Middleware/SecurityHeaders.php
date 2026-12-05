@@ -51,7 +51,9 @@ class SecurityHeaders
         Request $request,
         Closure $next
     ): Response {
-        // Check if security headers are disabled globally
+        // Check if security headers are disabled globally. Equivalent without the
+        // cast: the value is only ever read as a condition.
+        // @pest-mutate-ignore: RemoveBooleanCast
         $enabled = (bool) config(
             'security-headers.enabled',
             true
@@ -266,6 +268,10 @@ class SecurityHeaders
             'security-headers.csp.exclude_paths',
             []
         ) as $pattern) {
+            // Equivalent: Str::is() casts the pattern to a string itself, and no
+            // request path is the fallback, so neither the cast nor the empty
+            // fallback changes which paths match.
+            // @pest-mutate-ignore: RemoveStringCast, EmptyStringToNotEmpty
             if (
                 Str::is(
                     is_scalar($pattern) ? (string) $pattern : '',
@@ -346,10 +352,10 @@ class SecurityHeaders
             // Normalize sources to a non-empty string list
             $sources = array_map(
                 static fn ($s): string => is_scalar($s) ? (string) $s : '',
-                array_values(array_filter(
+                array_filter(
                     (array) $sources,
                     fn ($s): bool => $s !== null && $s !== ''
-                ))
+                )
             );
 
             // Inject the per-request nonce into directives configured for it
@@ -375,6 +381,9 @@ class SecurityHeaders
 
         // Append report-uri when configured
         if ($reportUri) {
+            // Equivalent without the cast: concatenation below turns a scalar
+            // into the same string.
+            // @pest-mutate-ignore: RemoveStringCast
             $reportUriValue = is_scalar($reportUri) ? (string) $reportUri : '';
             $parts[] = 'report-uri '.$reportUriValue;
         }
