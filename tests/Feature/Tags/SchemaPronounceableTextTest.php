@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Tags\SchemaPronounceableText;
 use Statamic\Facades\Antlers;
+use Statamic\Fields\Value;
 use Statamic\Fields\Values;
 use Tests\TestCase;
 
@@ -11,8 +12,6 @@ uses(TestCase::class);
 
 /**
  * Unit tests for the `schema_pronounceable_text` Antlers tag.
- *
- * Mutation: 100% on App\Tags\SchemaPronounceableText (188 mutants, --covered-only).
  *
  * @command  php artisan test --compact tests/Feature/Tags/SchemaPronounceableTextTest.php
  */
@@ -497,4 +496,398 @@ it('pairs accepts values row objects', function () {
     expect(data_get($decoded, '1.phoneticText'))->toBe(
         '<speak><phoneme alphabet="ipa" ph="dʒɑʃ">Josh</phoneme></speak>'
     );
+});
+
+// --- Direct calls (mutation) -------------------------------------------------
+//
+// Parameters::make() unwraps one `Value` level and turns the string 'true'
+// into `true`, so a nested `Value` and a non-string value reach the tag only
+// through a direct call.
+
+/**
+ * Run the tag directly with the given parameters and return its raw output.
+ *
+ * @param  array<string, mixed>  $params
+ */
+function pronounceableDirect(array $params): string
+{
+    $tag = app(SchemaPronounceableText::class);
+    $tag->setContext([]);
+    $tag->setParameters($params);
+
+    return $tag->index();
+}
+
+/**
+ * Decode a JSON array output of the tag.
+ *
+ * @return array<int, mixed>
+ */
+function pronounceableDecoded(string $output): array
+{
+    $decoded = json_decode($output, true);
+
+    expect($decoded)->toBeArray();
+
+    /** @var array<int, mixed> $decoded */
+    return $decoded;
+}
+
+// unwrapParam(): the `$raw instanceof Value` unwrap.
+it('unwraps a nested Value text value', function () {
+    expect(pronounceableDirect([
+        'text_value' => new Value(new Value('Siobhan')),
+    ]))->toBe('"Siobhan"');
+});
+
+// index(): the `$standardRaw instanceof Value` unwrap of language_standard.
+it('unwraps a nested Value language standard', function () {
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'text_value' => 'Hi',
+        'phonetic_text' => 'haɪ',
+        'in_language' => 'eng',
+        'language_standard' => new Value(new Value('iso639')),
+    ]));
+
+    expect(data_get($decoded, '0.inLanguage'))->toBe([
+        '@type' => 'Language',
+        'name' => 'English',
+        'alternateName' => 'eng',
+    ]);
+});
+
+// computeOutput(): a text value that is not a string emits nothing.
+it('emits nothing for a non-string text value', function () {
+    expect(pronounceableDirect(['text_value' => 123]))->toBe('');
+});
+
+// computeOutput(): the text value is trimmed.
+it('trims the text value', function () {
+    expect(pronounceableDirect(['text_value' => '  Siobhan  ']))->toBe('"Siobhan"');
+});
+
+// computeOutput(): a text value that is blank after trim emits nothing.
+it('emits nothing for a blank text value', function () {
+    expect(pronounceableDirect([
+        'text_value' => '   ',
+        'phonetic_text' => 'x',
+    ]))->toBe('');
+});
+
+// computeOutput(): the phonetic text is trimmed before the slashes are added.
+it('trims the phonetic text', function () {
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'text_value' => 'Josh',
+        'phonetic_text' => '  dʒɑʃ  ',
+    ]));
+
+    expect(data_get($decoded, '0.phoneticText'))->toBe('/dʒɑʃ/');
+});
+
+// markupHint(): the markup is trimmed, so a padded IPA still derives SSML.
+it('trims the speech-to-text markup', function () {
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'text_value' => 'Josh',
+        'phonetic_text' => 'dʒɑʃ',
+        'speech_to_text_markup' => '  IPA  ',
+    ]));
+
+    expect(array_column($decoded, 'speechToTextMarkup'))->toBe(['IPA', 'SSML']);
+});
+
+// pairFragments(): the markup is upper-cased.
+it('upper-cases the speech-to-text markup', function () {
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'text_value' => 'Josh',
+        'phonetic_text' => 'dZAS',
+        'speech_to_text_markup' => 'x-sampa',
+    ]));
+
+    expect(array_column($decoded, 'speechToTextMarkup'))->toBe(['X-SAMPA']);
+});
+
+// resolveInLanguage(): a language that is not a string is omitted.
+it('omits inLanguage for a non-string language', function () {
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'text_value' => 'Josh',
+        'phonetic_text' => 'dʒɑʃ',
+        'in_language' => ['en'],
+    ]));
+
+    expect($decoded[0])->not->toHaveKey('inLanguage');
+});
+
+// basePronounceableNode(): a blank language resolves to an empty Text string,
+// which is omitted.
+it('omits inLanguage for a blank language', function () {
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'text_value' => 'Josh',
+        'phonetic_text' => 'dʒɑʃ',
+        'in_language' => '   ',
+    ]));
+
+    expect($decoded[0])->not->toHaveKey('inLanguage');
+});
+
+// basePronounceableNode(): no language omits the property.
+it('omits inLanguage when no language is given', function () {
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'text_value' => 'Josh',
+        'phonetic_text' => 'dʒɑʃ',
+    ]));
+
+    expect($decoded[0])->not->toHaveKey('inLanguage')
+        ->and($decoded[1])->not->toHaveKey('inLanguage');
+});
+
+// ssmlPhonemeFromIpa(): an apostrophe in the surface text is escaped for XML.
+it('escapes an apostrophe in the ssml surface text', function () {
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'text_value' => "O'Brien",
+        'phonetic_text' => 'ʃɪˈvɔːn',
+    ]));
+
+    expect(data_get($decoded, '1.phoneticText'))->toBe(
+        '<speak><phoneme alphabet="ipa" ph="ʃɪˈvɔːn">O&apos;Brien</phoneme></speak>'
+    );
+});
+
+// ssmlPhonemeFromIpa(): existing entities are not encoded twice.
+it('does not double-encode entities in the ssml document', function () {
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'text_value' => 'A &amp; B',
+        'phonetic_text' => 'a&amp;b',
+    ]));
+
+    expect(data_get($decoded, '1.phoneticText'))->toBe(
+        '<speak><phoneme alphabet="ipa" ph="a&amp;b">A &amp; B</phoneme></speak>'
+    );
+});
+
+// encodeFragments(): a plain Text string keeps slashes and Unicode unescaped.
+it('emits a plain Text string with unescaped slashes and unicode', function () {
+    expect(pronounceableDirect(['text_value' => 'A/B é']))->toBe('"A/B é"');
+});
+
+// encodeFragments(): a PronounceableText array keeps slashes and Unicode unescaped.
+it('emits a pronounceable array with unescaped slashes and unicode', function () {
+    $raw = pronounceableDirect([
+        'text_value' => 'A/B',
+        'phonetic_text' => 'ʃ',
+        'speech_to_text_markup' => 'X-SAMPA',
+    ]);
+
+    expect($raw)->toBe('[{"@type":"PronounceableText","textValue":"A/B","speechToTextMarkup":"X-SAMPA","phoneticText":"/ʃ/"}]');
+});
+
+// cacheKeyFromUnwrappedInputs(): a value JSON cannot encode fails at the cache
+// key, before any output is encoded.
+it('throws on a text value that is not valid utf-8', function () {
+    pronounceableDirect(['text_value' => "Jos\xFF"]);
+})->throws(JsonException::class);
+
+// --- Request cache keys (mutation) ---------------------------------------------
+//
+// Two calls in one request that differ in one parameter must not share a
+// cache entry, or the second returns the first call's output.
+
+it('keys the flat request cache on the text value', function () {
+    pronounceableDirect(['text_value' => 'Ann']);
+
+    expect(pronounceableDirect(['text_value' => 'Bea']))->toBe('"Bea"');
+});
+
+it('keys the flat request cache on the phonetic text', function () {
+    pronounceableDirect(['text_value' => 'Ann', 'phonetic_text' => 'æn']);
+
+    $decoded = pronounceableDecoded(pronounceableDirect(['text_value' => 'Ann', 'phonetic_text' => 'ɑn']));
+
+    expect(data_get($decoded, '0.phoneticText'))->toBe('/ɑn/');
+});
+
+it('keys the flat request cache on the markup', function () {
+    pronounceableDirect(['text_value' => 'Ann', 'phonetic_text' => 'an', 'speech_to_text_markup' => 'IPA']);
+
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'text_value' => 'Ann', 'phonetic_text' => 'an', 'speech_to_text_markup' => 'X-SAMPA',
+    ]));
+
+    expect(array_column($decoded, 'speechToTextMarkup'))->toBe(['X-SAMPA']);
+});
+
+it('keys the flat request cache on the language', function () {
+    pronounceableDirect(['text_value' => 'Ann', 'phonetic_text' => 'æn', 'in_language' => 'en']);
+
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'text_value' => 'Ann', 'phonetic_text' => 'æn', 'in_language' => 'es',
+    ]));
+
+    expect(data_get($decoded, '0.inLanguage.alternateName'))->toBe('es');
+});
+
+it('keys the flat request cache on the language standard', function () {
+    pronounceableDirect([
+        'text_value' => 'Ann', 'phonetic_text' => 'æn', 'in_language' => 'eng', 'language_standard' => 'bcp47',
+    ]);
+
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'text_value' => 'Ann', 'phonetic_text' => 'æn', 'in_language' => 'eng', 'language_standard' => 'iso639',
+    ]));
+
+    expect(data_get($decoded, '0.inLanguage.@type'))->toBe('Language');
+});
+
+it('keys the pairs request cache on the rows', function () {
+    pronounceableDirect(['pairs' => [['text' => 'Ann', 'phonetic_text' => 'æn']]]);
+
+    $decoded = pronounceableDecoded(pronounceableDirect(['pairs' => [['text' => 'Bea', 'phonetic_text' => 'bi']]]));
+
+    expect(data_get($decoded, '0.textValue'))->toBe('Bea');
+});
+
+it('keys the pairs request cache on the markup', function () {
+    pronounceableDirect(['pairs' => [['text' => 'Ann', 'phonetic_text' => 'an']], 'speech_to_text_markup' => 'IPA']);
+
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'pairs' => [['text' => 'Ann', 'phonetic_text' => 'an']], 'speech_to_text_markup' => 'X-SAMPA',
+    ]));
+
+    expect(array_column($decoded, 'speechToTextMarkup'))->toBe(['X-SAMPA']);
+});
+
+it('keys the pairs request cache on the language', function () {
+    pronounceableDirect(['pairs' => [['text' => 'Ann', 'phonetic_text' => 'æn']], 'in_language' => 'en']);
+
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'pairs' => [['text' => 'Ann', 'phonetic_text' => 'æn']], 'in_language' => 'es',
+    ]));
+
+    expect(data_get($decoded, '0.inLanguage.alternateName'))->toBe('es');
+});
+
+it('keys the pairs request cache on the language standard', function () {
+    pronounceableDirect([
+        'pairs' => [['text' => 'Ann', 'phonetic_text' => 'æn']], 'in_language' => 'eng', 'language_standard' => 'bcp47',
+    ]);
+
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'pairs' => [['text' => 'Ann', 'phonetic_text' => 'æn']], 'in_language' => 'eng', 'language_standard' => 'iso639',
+    ]));
+
+    expect(data_get($decoded, '0.inLanguage.@type'))->toBe('Language');
+});
+
+// --- Pairs input shapes (mutation) ---------------------------------------------
+
+// normalizePairsList(): a single row passed as a `Values` set.
+it('reads a single pairs row passed as a Values set', function () {
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'pairs' => new Values(['text' => 'Josh', 'phonetic_text' => 'dZAS']),
+        'speech_to_text_markup' => 'X-SAMPA',
+    ]));
+
+    expect(data_get($decoded, '0.textValue'))->toBe('Josh');
+});
+
+// normalizePairsList(): a pairs value that is not an array emits nothing.
+it('emits nothing for a pairs value that is not an array', function () {
+    expect(pronounceableDirect(['pairs' => 'Josh']))->toBe('');
+});
+
+// normalizePairsList(): a `Value`-wrapped row inside the list is unwrapped.
+it('unwraps a Value row inside the pairs list', function () {
+    expect(pronounceableDirect([
+        'pairs' => [new Value(['text' => 'Josh'])],
+    ]))->toBe('"Josh"');
+});
+
+// normalizePairsList(): a row that is not an array is skipped and the rows
+// after it are still read.
+it('skips a non-array pairs row and reads the rows after it', function () {
+    expect(pronounceableDirect([
+        'pairs' => ['junk', ['text' => 'Josh']],
+    ]))->toBe('"Josh"');
+});
+
+// computeOutputFromPairs(): a list whose rows all normalize away emits nothing.
+it('emits nothing when every pairs row lacks text', function () {
+    expect(pronounceableDirect([
+        'pairs' => [['text' => ''], ['phonetic_text' => 'x']],
+    ]))->toBe('');
+});
+
+// normalizeOnePairRow(): a `Value`-wrapped surface text is unwrapped.
+it('unwraps a Value surface text in a pairs row', function () {
+    expect(pronounceableDirect([
+        'pairs' => [['text' => new Value('Josh')]],
+    ]))->toBe('"Josh"');
+});
+
+// normalizeOnePairRow(): a surface text that is not a string skips the row.
+it('skips a pairs row whose text is not a string', function () {
+    expect(pronounceableDirect([
+        'pairs' => [['text' => 123]],
+    ]))->toBe('');
+});
+
+// normalizeOnePairRow(): the surface text is trimmed.
+it('trims the surface text of a pairs row', function () {
+    expect(pronounceableDirect([
+        'pairs' => [['text' => '  Josh  ']],
+    ]))->toBe('"Josh"');
+});
+
+// normalizeOnePairRow(): a row whose text is empty after stripping tags is skipped.
+it('skips a pairs row whose text is only markup', function () {
+    expect(pronounceableDirect([
+        'pairs' => [['text' => '<b></b>']],
+    ]))->toBe('');
+});
+
+// normalizeOnePairRow(): a `Value`-wrapped phonetic text is unwrapped.
+it('unwraps a Value phonetic text in a pairs row', function () {
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'pairs' => [['text' => 'Josh', 'phonetic_text' => new Value('dZAS')]],
+        'speech_to_text_markup' => 'X-SAMPA',
+    ]));
+
+    expect(data_get($decoded, '0.phoneticText'))->toBe('/dZAS/');
+});
+
+// normalizeOnePairRow(): the phonetic text is trimmed.
+it('trims the phonetic text of a pairs row', function () {
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'pairs' => [['text' => 'Josh', 'phonetic_text' => '  dZAS  ']],
+        'speech_to_text_markup' => 'X-SAMPA',
+    ]));
+
+    expect(data_get($decoded, '0.phoneticText'))->toBe('/dZAS/');
+});
+
+// preparePairsSurfaceText(): existing entities are not encoded twice.
+it('does not double-encode entities in pairs surface text', function () {
+    expect(pronounceableDirect([
+        'pairs' => [['text' => 'A &amp; B']],
+    ]))->toBe('"A &amp; B"');
+});
+
+// preparePairsSurfaceText(): a configured charset that is not a string falls
+// back to UTF-8.
+it('falls back to UTF-8 when the configured charset is not a string', function () {
+    config(['statamic.system.charset' => 5]);
+
+    expect(pronounceableDirect([
+        'pairs' => [['text' => 'A & B']],
+    ]))->toBe('"A &amp; B"');
+});
+
+// computeOutputFromPairs(): the language applies to pairs rows.
+it('adds inLanguage to pairs rows', function () {
+    $decoded = pronounceableDecoded(pronounceableDirect([
+        'pairs' => [['text' => 'Josh', 'phonetic_text' => 'dZAS']],
+        'speech_to_text_markup' => 'X-SAMPA',
+        'in_language' => 'en',
+    ]));
+
+    expect(data_get($decoded, '0.inLanguage.alternateName'))->toBe('en');
 });

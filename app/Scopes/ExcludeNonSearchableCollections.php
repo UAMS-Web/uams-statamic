@@ -134,6 +134,10 @@ final class ExcludeNonSearchableCollections extends Scope
     {
         $handles = [];
         foreach (CollectionFacade::handles() as $handle) {
+            // Equivalent: the handle is checked to be a string and every listed
+            // collection is a non-numeric string, so a loose in_array() matches as
+            // the strict one does.
+            // @pest-mutate-ignore: TrueToFalse
             if (\is_string($handle) && ! \in_array($handle, self::EXCLUDED_COLLECTIONS, true)) {
                 $handles[] = $handle;
             }

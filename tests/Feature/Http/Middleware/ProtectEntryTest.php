@@ -663,3 +663,26 @@ it('stops at an entry whose origin is itself when verifying a password', functio
     expect($response)->toBeInstanceOf(RedirectResponse::class);
     expect(Session::get('entry_password_verified_entry-cycle'))->toBeTrue();
 });
+
+it('asks a throttled client to retry after the full one-minute decay', function (): void {
+    $entry = protectEntryFakeEntry(protected: true, id: 'entry-decay', password: 'audit-secret-pw');
+    $url = 'http://localhost/2024/01/01/secret';
+    $ip = '203.0.113.30';
+
+    Data::shouldReceive('findByRequestUrl')->andReturn($entry);
+
+    RateLimiter::clear(ProtectEntry::passwordAttemptKey('entry-decay', $ip));
+
+    // Frozen time makes the remaining decay exact: no second passes between the
+    // last counted attempt and the refusal.
+    $this->freezeTime();
+
+    foreach (range(1, 10) as $attempt) {
+        protectEntryMiddleware()->handle(protectEntryPasswordPost($url, 'wrong-'.$attempt, $ip), fn () => response('PROTECTED BODY'));
+    }
+
+    $response = protectEntryMiddleware()->handle(protectEntryPasswordPost($url, 'audit-secret-pw', $ip), fn () => response('PROTECTED BODY'));
+
+    expect($response->getStatusCode())->toBe(429)
+        ->and($response->headers->get('Retry-After'))->toBe('60');
+});
