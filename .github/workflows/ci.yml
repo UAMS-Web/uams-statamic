@@ -1,10 +1,11 @@
 name: CI
 
 # SCRATCH BRANCH ONLY (UAMS-Web/uams-statamic#1662). Never merged, no pull request.
-# One measured full mutation pass over `app`, from one manual dispatch: a single shared
-# coverage job (the full suite, the chain's default command), then 20 shards that load
-# its report instead of running the suite themselves. Everything else the chain runs is
-# switched off or is its cheap Linux-only set. The per-shard times go on #1662.
+# A diagnostic dispatch on the four files whose single mutants ran 88 to 105 minutes in the
+# full pass. One shard per file. The suite seconds are set to 750, so each mutant's limit is
+# 900 seconds: a mutant past it is run again, then once without the mutation. A result of
+# timeout means the mutation caused the overrun; untested means the covering tests alone run
+# past the limit. The results go on #1662.
 
 on:
   workflow_dispatch:
@@ -18,8 +19,8 @@ jobs:
     with:
       pest: false
       mutate: true
-      mutate-paths: app
-      mutate-shards: 20
+      mutate-paths: app/Services/SchemaTemplates/SchemaOutputService.php app/Services/SchemaTemplates/SchemaThingFromRelationshipResolver.php app/Services/SchemaTemplates/SchemaThingRefsResolver.php app/Tags/SchemaPronounceableText.php
+      mutate-shards: 4
       mutate-submodules: content users resources/forms
       mutate-shared-coverage: true
       # The chain's default command plus two flags: under coverage the suite raises PHPUnit warnings
@@ -27,6 +28,7 @@ jobs:
       # job before it keeps the report. The display flags print what the warnings are.
       mutate-coverage-command: vendor/bin/pest --parallel --exclude-group=serial --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings --coverage-php="$MUTATE_COVERAGE_OUT"
       mutate-coverage-timeout-minutes: 180
-      mutate-full-timeout-minutes: 180
+      mutate-full-timeout-minutes: 75
+      mutate-coverage-suite-seconds: 750
     secrets:
       mutate-submodules-token: ${{ secrets.COMPOSER_AUTH_TOKEN }}
