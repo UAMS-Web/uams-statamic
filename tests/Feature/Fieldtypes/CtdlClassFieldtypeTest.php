@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore xceterms
+// cspell:ignore qacredentialorganization xceterms
 
 use App\Fieldtypes\CtdlClass;
 use App\Services\CredentialRegistry\CtdlClassHierarchyBuilder;
@@ -17,7 +17,7 @@ uses(TestCase::class);
  * recomputed `value`). The hierarchy comes from the bundled
  * UAMSWeb\Aether\Enums\CredentialRegistry enum, so these tests are not content-dependent.
  *
- * Mutation: 100% on App\Fieldtypes\CtdlClass (110 mutants, --covered-only).
+ * Mutation, without --covered-only: see UAMS-Web/uams-statamic#935 for the closing record.
  *
  * @command  php artisan test --compact tests/Feature/Fieldtypes/CtdlClassFieldtypeTest.php
  */
@@ -362,4 +362,21 @@ it('turns a PascalCase class name into a snake_case tier name', function (string
 it('drops a root that only loosely matches an allowed class', function (): void {
     // true equals any non-empty string loosely, so the match must be strict
     expect(ctdlClassFieldtype(['ceterms_type_filter' => ['Credential', 'Agent']])->process(['ceterms_type' => true]))->toBe([]);
+});
+
+it('lowercases the class name as it came when the snake_case replacement fails', function (): void {
+    // With the JIT off and a backtrack limit of one, preg_replace() fails and returns null
+    $limit = ini_get('pcre.backtrack_limit');
+    $jit = ini_get('pcre.jit');
+    ini_set('pcre.jit', '0');
+    ini_set('pcre.backtrack_limit', '1');
+
+    try {
+        $snake = ctdlClassCall('pascalSlugToSnake', ['QACredentialOrganization']);
+    } finally {
+        ini_set('pcre.backtrack_limit', (string) $limit);
+        ini_set('pcre.jit', (string) $jit);
+    }
+
+    expect($snake)->toBe('qacredentialorganization');
 });
