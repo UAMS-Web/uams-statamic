@@ -6,6 +6,7 @@ namespace App\Services\PublishDependencies;
 
 use App\Scopes\ExcludeSuppressedDependents;
 use Illuminate\Support\Collection as SupportCollection;
+use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blink;
@@ -171,7 +172,7 @@ class PublishDependencyResolver
                 continue;
             }
 
-            $downTitles[] = $this->titleOf($source instanceof Entry ? $source : null, $id);
+            $downTitles[] = $this->titleOf($source, $id);
         }
 
         $requireAll = $this->policyRequiresAll($field);
@@ -283,7 +284,7 @@ class PublishDependencyResolver
      * title when it has a readable one, else its id (a deleted source resolves to
      * no entry, so only its id remains).
      */
-    private function titleOf(?Entry $source, string $id): string
+    private function titleOf(?EntryContract $source, string $id): string
     {
         if ($source instanceof Entry) {
             $title = $source->value('title');

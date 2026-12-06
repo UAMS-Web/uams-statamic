@@ -30,22 +30,9 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * root, else the site root, and never mutates any stored status. Pure Mockery
  * doubles, so no content/ submodule is required.
  *
- * Accepted equivalent / structurally-unreachable mutants (the core policy, AND/OR
- * boundary, down-detection, and redirect-target logic are all killed): the
- * defensive `instanceof` / `is_string` guards on Statamic's untyped getters
- * (`collection()`, `mount()`, `site()`, `locale()`, and the blueprint field/value
- * accessors) — a real entry never yields the non-object/non-string they guard
- * against; the Blink memoization internals — the per-request key concatenation
- * (any ordering stays unique per locale+id), the `instanceof … ? : null`
- * narrowing (both branches yield null for a null result), and removing the
- * `Blink::once` wrapper (memoization is an optimization; the uncached result is
- * identical); and the `suppressedEntryIds()` query internals (`where('collection',
- * …)`, `array_unique` / `array_values`, and the per-collection `isEnabledFor`
- * guard), which the facade-mocked `EntryFacade::query()` returns fixed entries
- * past regardless of the filter — those are covered behaviorally by the
- * unit-tested `resolve()` plus the `ExcludeSuppressedDependents` scope, and a
- * real-entry integration test is deliberately omitted (this repo's parallel
- * real-entry tests have a documented shared-state flake history).
+ * Mutation-clean without `--covered-only` (#926): every survivor the #1351 measuring
+ * record listed is killed by a case in this file, and the class carries no
+ * `@pest-mutate-ignore` marker.
  *
  * @command  php artisan test --compact tests/Feature/Services/PublishDependencies/PublishDependencyResolverTest.php
  */
@@ -83,7 +70,7 @@ function dependentCollection(string $handle = 'test_dependents', ?string $mountU
  *
  * @param  list<array{id: string, status: string|null, title?: string|null}>  $sources  Each source's id and status; a null status is a deleted (unresolvable) source.
  * @param  Field|null  $field  The tether field, or null to model a blueprint that did not opt in.
- * @param  string|list<string>|null  $rawValue  Override the raw tether value (defaults to the source ids); use to model the single-string (max_items:1) storage shape.
+ * @param  string|list<mixed>|null  $rawValue  Override the raw tether value (defaults to the source ids); use to model the single-string (max_items:1) storage shape.
  */
 function dependentEntry(
     array $sources,
@@ -419,11 +406,214 @@ it('collects the ids of every suppressed dependent across opted-in collections',
     );
 
     $builder = Mockery::mock(Builder::class);
-    $builder->shouldReceive('where')->with('collection', 'test_dependents')->andReturnSelf();
+    $builder->shouldReceive('where')->with('collection', 'test_dependents')->once()->andReturnSelf();
     // Live entry first so the down entry is only reached if the scan `continue`s
     // past a non-suppressed entry rather than breaking out of the loop.
     $builder->shouldReceive('get')->andReturn(collect([$live, $down]));
     EntryFacade::shouldReceive('query')->andReturn($builder);
 
     expect((new PublishDependencyResolver)->suppressedEntryIds())->toBe(['down-resource']);
+});
+
+// --- Kill-phase cases (#926) --------------------------------------------------
+
+/**
+ * An entry double built field by field, for the shapes `dependentEntry()` does not model.
+ *
+ * @param  mixed  $tether  The raw tether value.
+ */
+function bareDependent(
+    mixed $collection,
+    mixed $blueprint = null,
+    mixed $id = 'dependent',
+    mixed $locale = 'default',
+    mixed $tether = null,
+    mixed $site = null,
+): Entry {
+    $entry = Mockery::mock(Entry::class);
+    $entry->shouldReceive('collection')->andReturn($collection);
+    $entry->shouldReceive('blueprint')->andReturn($blueprint);
+    $entry->shouldReceive('id')->andReturn($id);
+    $entry->shouldReceive('locale')->andReturn($locale);
+    $entry->shouldReceive('value')->with('publish_depends_on')->andReturn($tether);
+    $entry->shouldReceive('site')->andReturn($site);
+
+    return $entry;
+}
+
+/** A blueprint double that declares the tether field. */
+function tetherBlueprint(?string $policy = null): Blueprint
+{
+    $blueprint = Mockery::mock(Blueprint::class);
+    $blueprint->shouldReceive('field')->with('publish_depends_on')->andReturn(tetherField($policy));
+
+    return $blueprint;
+}
+
+it('returns null for an entry with no collection', function (): void {
+    expect((new PublishDependencyResolver)->resolve(bareDependent(null)))->toBeNull();
+});
+
+it('returns null for an entry with no blueprint', function (): void {
+    expect((new PublishDependencyResolver)->resolve(bareDependent(dependentCollection())))->toBeNull();
+});
+
+it('reads a memoized result from the per-request key named by the site and the entry id', function (): void {
+    $memoized = new PublishDependencyResult('https://memo.test/', ['Memoized source'], true);
+    Blink::put('publish_dependency_default_dependent', $memoized);
+
+    $entry = dependentEntry(sources: [['id' => 'p1', 'status' => 'published']], field: tetherField());
+
+    expect((new PublishDependencyResolver)->resolve($entry))->toBe($memoized);
+});
+
+it('keys the memo on an empty site handle when the entry has no locale', function (): void {
+    $memoized = new PublishDependencyResult('https://memo.test/', ['Memoized source'], true);
+    Blink::put('publish_dependency__dependent', $memoized);
+
+    expect((new PublishDependencyResolver)->resolve(bareDependent(dependentCollection(), tetherBlueprint(), locale: null)))->toBe($memoized);
+});
+
+it('treats a memoized value that is not a result as no result', function (): void {
+    Blink::put('publish_dependency_default_dependent', 'not a result');
+
+    $entry = dependentEntry(sources: [['id' => 'p1', 'status' => 'draft']], field: tetherField());
+
+    expect((new PublishDependencyResolver)->resolve($entry))->toBeNull();
+});
+
+it('names a down source with an empty title by its id', function (): void {
+    $entry = dependentEntry(sources: [['id' => 'p1', 'status' => 'draft', 'title' => '']], field: tetherField());
+
+    expect(suppressed($entry)->downSourceTitles)->toBe(['p1']);
+});
+
+it('reads an empty single-string tether value as no sources', function (): void {
+    $entry = dependentEntry(sources: [], field: tetherField(), rawValue: '');
+
+    expect((new PublishDependencyResolver)->resolve($entry))->toBeNull();
+});
+
+it('skips tether items that are not non-empty strings', function (): void {
+    // Only `p1` may be looked up: a lookup of the integer or the empty string fails the double
+    $entry = dependentEntry(sources: [['id' => 'p1', 'status' => 'draft']], field: tetherField(), rawValue: [5, '', 'p1']);
+
+    expect(suppressed($entry)->downSourceTitles)->toBe(['p1']);
+});
+
+it('falls back to the site root when the published mount has an empty URL', function (): void {
+    $entry = dependentEntry(
+        sources: [['id' => 'p1', 'status' => 'draft']],
+        field: tetherField(),
+        collection: dependentCollection(mountUrl: ''),
+    );
+
+    expect(suppressed($entry)->redirectUrl)->toBe('https://site.test');
+});
+
+it('falls back to the path root when the site has an empty URL', function (): void {
+    $entry = dependentEntry(sources: [['id' => 'p1', 'status' => 'draft']], field: tetherField(), siteUrl: '');
+
+    expect(suppressed($entry)->redirectUrl)->toBe('/');
+});
+
+it('resolves each entry without a string id afresh rather than from a shared memo', function (): void {
+    EntryFacade::shouldReceive('find')->with('p1')->andReturnNull();
+    $published = Mockery::mock(Entry::class);
+    $published->shouldReceive('status')->andReturn('published');
+    EntryFacade::shouldReceive('find')->with('p2')->andReturn($published);
+
+    $resolver = new PublishDependencyResolver;
+    $site = Mockery::mock(Site::class);
+    $site->shouldReceive('url')->andReturn('https://site.test');
+
+    // Two id-less entries: the first is suppressed, the second is not
+    expect($resolver->resolve(bareDependent(dependentCollection(), tetherBlueprint(), id: null, tether: ['p1'], site: $site)))
+        ->toBeInstanceOf(PublishDependencyResult::class)
+        ->and($resolver->resolve(bareDependent(dependentCollection(), tetherBlueprint(), id: null, tether: ['p2'], site: $site)))
+        ->toBeNull();
+});
+
+it('reads a tether value that is neither a string nor a list as no sources', function (): void {
+    expect((new PublishDependencyResolver)->resolve(bareDependent(dependentCollection(), tetherBlueprint(), tether: 42)))->toBeNull();
+});
+
+it('falls back to the path root when the entry has no site', function (): void {
+    EntryFacade::shouldReceive('find')->with('p1')->andReturnNull();
+
+    expect(suppressed(bareDependent(dependentCollection(), tetherBlueprint(), tether: ['p1']))->redirectUrl)->toBe('/');
+});
+
+it('narrows a tether field that is not a field to no field', function (): void {
+    $blueprint = Mockery::mock(Blueprint::class);
+    $blueprint->shouldReceive('field')->with('publish_depends_on')->andReturn(new stdClass);
+
+    expect((new PublishDependencyResolver)->resolve(bareDependent(dependentCollection(), $blueprint, tether: ['p1'])))->toBeNull();
+});
+
+it('falls back to the site root when the collection is gone by the time the mount is read', function (): void {
+    EntryFacade::shouldReceive('find')->with('p1')->andReturnNull();
+    $site = Mockery::mock(Site::class);
+    $site->shouldReceive('url')->andReturn('https://site.test');
+
+    $entry = Mockery::mock(Entry::class);
+    // The first read passes the opt-in guard; the second is the mount lookup
+    $entry->shouldReceive('collection')->andReturn(dependentCollection(mountUrl: 'https://site.test/resources'), null);
+    $entry->shouldReceive('blueprint')->andReturn(tetherBlueprint());
+    $entry->shouldReceive('id')->andReturn('dependent');
+    $entry->shouldReceive('locale')->andReturn('default');
+    $entry->shouldReceive('value')->with('publish_depends_on')->andReturn(['p1']);
+    $entry->shouldReceive('site')->andReturn($site);
+
+    expect(suppressed($entry)->redirectUrl)->toBe('https://site.test');
+});
+
+it('scans only the enabled collections that declare the tether, past every other kind', function (): void {
+    config()->set('publish_dependencies.disabled_collections', ['switched_off']);
+
+    $disabled = dependentCollection(handle: 'switched_off');
+
+    $plainBlueprint = Mockery::mock(Blueprint::class);
+    $plainBlueprint->shouldReceive('hasField')->with('publish_depends_on')->andReturn(false);
+    /** @var Collection&MockInterface $plain */
+    $plain = dependentCollection(handle: 'plain');
+    $plain->shouldReceive('entryBlueprints')->andReturn(collect([$plainBlueprint]));
+
+    $tetherBlueprint = Mockery::mock(Blueprint::class);
+    $tetherBlueprint->shouldReceive('hasField')->with('publish_depends_on')->andReturn(true);
+    /** @var Collection&MockInterface $optedIn */
+    $optedIn = dependentCollection(handle: 'test_dependents', mountUrl: 'https://site.test/resources');
+    $optedIn->shouldReceive('entryBlueprints')->andReturn(collect([$tetherBlueprint]));
+
+    // Each kind the scan skips sits ahead of the one collection it keeps
+    CollectionFacade::shouldReceive('all')->andReturn(collect([new stdClass, $disabled, $plain, $optedIn]));
+
+    $down = dependentEntry(sources: [['id' => 'p1', 'status' => 'draft']], field: tetherField(), collection: $optedIn, id: 'down-resource');
+
+    $builder = Mockery::mock(Builder::class);
+    $builder->shouldReceive('where')->with('collection', 'test_dependents')->once()->andReturnSelf();
+    $builder->shouldReceive('get')->andReturn(collect([$down]));
+    EntryFacade::shouldReceive('query')->andReturn($builder);
+
+    expect((new PublishDependencyResolver)->suppressedEntryIds())->toBe(['down-resource']);
+});
+
+it('lists each suppressed id once, as a list', function (): void {
+    $tetherBlueprint = Mockery::mock(Blueprint::class);
+    $tetherBlueprint->shouldReceive('hasField')->with('publish_depends_on')->andReturn(true);
+    /** @var Collection&MockInterface $collection */
+    $collection = dependentCollection(handle: 'test_dependents', mountUrl: 'https://site.test/resources');
+    $collection->shouldReceive('entryBlueprints')->andReturn(collect([$tetherBlueprint]));
+    CollectionFacade::shouldReceive('all')->andReturn(collect([$collection]));
+
+    $first = dependentEntry(sources: [['id' => 'p1', 'status' => 'draft']], field: tetherField(), collection: $collection, id: 'first-down');
+    $second = dependentEntry(sources: [['id' => 'p2', 'status' => 'draft']], field: tetherField(), collection: $collection, id: 'second-down');
+
+    // A repeated entry ahead of a second one: dropping the repeat leaves a gap in the keys
+    $builder = Mockery::mock(Builder::class);
+    $builder->shouldReceive('where')->with('collection', 'test_dependents')->andReturnSelf();
+    $builder->shouldReceive('get')->andReturn(collect([$first, $first, $second]));
+    EntryFacade::shouldReceive('query')->andReturn($builder);
+
+    expect((new PublishDependencyResolver)->suppressedEntryIds())->toBe(['first-down', 'second-down']);
 });

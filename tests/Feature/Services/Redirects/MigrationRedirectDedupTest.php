@@ -623,3 +623,55 @@ it('looks a pair\'s post id up among the --dedup-site site\'s entries only (#296
     'the news site' => ['news'],
     'the default site' => ['default'],
 ]);
+
+it('goes on to the next pair after a target post id no entry carries or two entries carry (#2960)', function (): void {
+    makeDedupKeptPostWithId('one', 'https://uams-news.test/?p=40', 40);
+    makeDedupKeptPostWithId('two', 'https://uams-other.test/?p=40', 40);
+    makeDedupKeptPostWithId('kept', 'https://uams-news.test/?p=50', 50);
+
+    $result = app(MigrationRedirectGenerator::class)->planDedupRedirects([
+        dedupPairWithIds('https://news.uams.edu/miss/', 'https://news.uams.edu/missing/', null, 12240),
+        dedupPairWithIds('https://news.uams.edu/ambiguous/', 'https://news.uams.edu/one/', null, 40),
+        dedupPairWithIds('https://news.uams.edu/dropped/', 'https://news.uams.edu/kept/', null, 50),
+    ]);
+
+    expect(array_column($result['refused'], 'source'))->toBe(['https://news.uams.edu/miss/', 'https://news.uams.edu/ambiguous/'])
+        ->and(collect($result['moves'])->pluck('target', 'source')->all())->toBe(['/dropped' => '/news/kept']);
+});
+
+it('refuses a pair whose target post id only an entry with no URL carries (#2960)', function (): void {
+    // No route, so the entry has no Statamic URL to send the dropped post to
+    /** @var Statamic\Entries\Collection $collection */
+    $collection = Collection::make('dedup_unrouted');
+    $collection->sites(['default']);
+    $collection->save();
+
+    makeDedupKeptPostWithId('unrouted', 'https://uams-news.test/?p=600', 600, 'dedup_unrouted');
+
+    $result = app(MigrationRedirectGenerator::class)->planDedupRedirects([
+        dedupPairWithIds('https://news.uams.edu/dropped/', 'https://news.uams.edu/unrouted/', null, 600),
+    ]);
+
+    expect($result['moves'])->toBe([])
+        ->and(array_column($result['refused'], 'reason'))->toBe(["no entry has the target's WordPress post id 600"]);
+});
+
+it('reads a stamped post id of zero as no post id (#2960)', function (int|string $zero): void {
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = Entry::make();
+    $entry->collection('dedup');
+    $entry->id('dedup-zero');
+    $entry->slug('zero');
+    $entry->data(['title' => 'Zero', 'original_wordpress_url' => 'https://uams-news.test/zero/', 'wordpress_post_id' => $zero]);
+    $entry->saveQuietly();
+
+    $result = app(MigrationRedirectGenerator::class)->planDedupRedirects([
+        dedupPairWithIds('https://news.uams.edu/dropped/', 'https://news.uams.edu/zero/', null, 0),
+    ]);
+
+    expect($result['moves'])->toBe([])
+        ->and(array_column($result['refused'], 'reason'))->toBe(["no entry has the target's WordPress post id 0"]);
+})->with([
+    'the integer 0' => [0],
+    'the string 0' => ['0'],
+]);
