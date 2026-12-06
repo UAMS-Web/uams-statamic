@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bfb9586c6025cecc257d0c3a7034a2e7",
+    "content-hash": "3f6e11248aca7c1629753921348078b1",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12561,16 +12561,16 @@
         },
         {
             "name": "uams-web/aether-clinical",
-            "version": "v0.4.2",
+            "version": "v0.4.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-clinical.git",
-                "reference": "0da1750778b62e97dffe8c07e15ba72e52d3a225"
+                "reference": "bfe84000160e7c3e479bc611baca12fe7fccf46f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/0da1750778b62e97dffe8c07e15ba72e52d3a225",
-                "reference": "0da1750778b62e97dffe8c07e15ba72e52d3a225",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/bfe84000160e7c3e479bc611baca12fe7fccf46f",
+                "reference": "bfe84000160e7c3e479bc611baca12fe7fccf46f",
                 "shasum": ""
             },
             "require": {
@@ -12580,7 +12580,7 @@
                 "uams-web/aether-fieldtypes": ">=0.1 <1.0",
                 "uams-web/aether-geography": ">=0.1 <1.0",
                 "uams-web/aether-page-builder": ">=0.1 <1.0",
-                "uams-web/aether-people": ">=0.1 <1.0",
+                "uams-web/aether-people": ">=0.9 <1.0",
                 "uams-web/aether-search": ">=0.1 <1.0",
                 "uams-web/aether-shared": ">=0.1 <1.0"
             },
@@ -12640,8 +12640,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-clinical/issues",
                 "source": "https://github.com/UAMS-Web/aether-clinical"
             },
-            "time": "2026-12-06T00:27:30+00:00",
-            "published-time": "2026-12-06T00:32:04+00:00"
+            "time": "2026-12-06T01:53:51+00:00",
+            "published-time": "2026-12-06T01:56:31+00:00"
         },
         {
             "name": "uams-web/aether-enums",
