@@ -329,3 +329,45 @@ it('synthesizes a 301 from an attachment page to the migrated asset', function (
         File::deleteDirectory($root);
     }
 });
+
+it('synthesizes the ugly permalink of an imported entry listed after a natively authored one', function (): void {
+    // Saved first, and first by id and slug, so the walk meets it before the imported post
+    /** @var Statamic\Entries\Entry $native */
+    $native = Entry::make();
+    $native->collection('posts');
+    $native->id('posts-aaa-native');
+    $native->slug('aaa-native');
+    $native->date('2019-05-06');
+    $native->data(['title' => 'Native']);
+    $native->saveQuietly();
+
+    makeImportedPost('zzz-post', '2019-05-06', ['wordpress_post_id' => 4207]);
+
+    $plans = structuralBySource(app(MigrationRedirectGenerator::class));
+
+    expect($plans)->toHaveKey('/?p=4207')
+        ->and($plans['/?p=4207']->target)->toBe('/news/zzz-post');
+});
+
+it('treats a blank original WordPress URL as no import marker', function (string $blank): void {
+    makeImportedPost('a-post', '2019-05-06', ['original_wordpress_url' => $blank, 'wordpress_post_id' => 4207]);
+
+    $plans = structuralBySource(app(MigrationRedirectGenerator::class));
+
+    expect($plans)->not->toHaveKey('/?p=4207')
+        ->and($plans)->not->toHaveKey('/2019');
+})->with([
+    'empty' => [''],
+    'whitespace only' => ['   '],
+]);
+
+it('reads a stamped post id of one, and one padded with whitespace or led by a NUL byte', function (int|string $stamped, string $source): void {
+    makeImportedPost('a-post', '2019-05-06', ['wordpress_post_id' => $stamped]);
+
+    expect(structuralBySource(app(MigrationRedirectGenerator::class)))->toHaveKey($source);
+})->with([
+    'the integer 1' => [1, '/?p=1'],
+    'the string 1' => ['1', '/?p=1'],
+    'padded with spaces' => [' 4207 ', '/?p=4207'],
+    'led by a NUL byte' => ["\x004207", '/?p=4207'],
+]);
