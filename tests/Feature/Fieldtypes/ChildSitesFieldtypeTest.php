@@ -83,7 +83,7 @@ it('returns nothing when the editing site has no children', function (): void {
 });
 
 it('registers the child_site_link blueprint with the child_sites field', function (): void {
-    $blueprint = mustBe(Statamic\Fields\Blueprint::class, Blueprint::find('collections.pages.child_site_link'), 'blueprint');
+    $blueprint = mustBe(Statamic\Fields\Blueprint::class, Blueprint::find('collections.pages::child_site_link'), 'blueprint');
     $childSiteField = mustBe(Field::class, $blueprint->field('child_site'), 'child site field');
 
     expect($blueprint)->not->toBeNull()

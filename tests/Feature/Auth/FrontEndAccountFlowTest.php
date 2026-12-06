@@ -135,7 +135,7 @@ it('signs a member out', function (): void {
  * guard, which is why this drives the branch directly.
  */
 it('shows a sign-in prompt on the profile page when signed out', function (): void {
-    $template = (string) file_get_contents(resource_path('views/pages/account_profile.antlers.html'));
+    $template = (string) file_get_contents(servedResourcePath('views/pages/account_profile.antlers.html'));
     $body = str($template)->after('{{ if logged_out }}')->before('{{ else }}')->toString();
 
     $out = (string) Antlers::parse($body, ['logged_out' => true]);

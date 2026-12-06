@@ -34,17 +34,18 @@ const REUSABLE_BLOCK_HEADING = 'ReusableBlockHeading';
  * Copy a real blueprint into the isolated blueprint repository.
  *
  * The reusable_content blueprints are served by aether-reusable-content (#1622), so
- * they are read from the add-on; every other collection's from the site.
+ * they are read from the add-on; every other collection's from wherever the site
+ * serves it, which for pages is aether-pages (#1623).
  */
 function copyRealBlueprint(string $collection, string $handle): void
 {
     // Read the blueprint from wherever the site now gets it
-    $directory = $collection === ReusableContentServiceProvider::COLLECTION
-        ? ReusableContentServiceProvider::collectionBlueprintPath()
-        : resource_path("blueprints/collections/{$collection}");
+    $path = $collection === ReusableContentServiceProvider::COLLECTION
+        ? ReusableContentServiceProvider::collectionBlueprintPath()."/{$handle}.yaml"
+        : servedResourcePath("blueprints/collections/{$collection}/{$handle}.yaml");
 
     /** @var array<string, mixed> $contents */
-    $contents = YAML::parse(File::get("{$directory}/{$handle}.yaml"));
+    $contents = YAML::parse(File::get($path));
 
     /** @var Statamic\Fields\Blueprint $blueprint */
     $blueprint = Blueprint::make($handle);
