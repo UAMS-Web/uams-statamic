@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "91438efb2a1d7e5e3323f5d6d4c99969",
+    "content-hash": "12b92638edde91878b65da645ecb7914",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -9200,6 +9200,87 @@
             "time": "2026-11-27T14:09:33+00:00"
         },
         {
+            "name": "symfony/html-sanitizer",
+            "version": "v8.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/html-sanitizer.git",
+                "reference": "4940c3127e1c353df0e87decce41ec604623dbf8"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/html-sanitizer/zipball/4940c3127e1c353df0e87decce41ec604623dbf8",
+                "reference": "4940c3127e1c353df0e87decce41ec604623dbf8",
+                "shasum": ""
+            },
+            "require": {
+                "ext-dom": "*",
+                "league/uri": "^6.5|^7.0",
+                "php": ">=8.4.1"
+            },
+            "conflict": {
+                "symfony/config": "<8.2",
+                "symfony/dependency-injection": "<8.2"
+            },
+            "require-dev": {
+                "symfony/config": "^8.2",
+                "symfony/dependency-injection": "^8.2"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\Component\\HtmlSanitizer\\": ""
+                },
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Titouan Galopin",
+                    "email": "galopintitouan@gmail.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Provides an object-oriented API to sanitize untrusted HTML input for safe insertion into a document's DOM.",
+            "homepage": "https://symfony.com",
+            "keywords": [
+                "Purifier",
+                "html",
+                "sanitizer"
+            ],
+            "support": {
+                "source": "https://github.com/symfony/html-sanitizer/tree/v8.2.0"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-11-27T13:28:56+00:00",
+            "published-time": "2026-11-28T12:11:26+00:00"
+        },
+        {
             "name": "symfony/http-foundation",
             "version": "v8.2.0",
             "source": {
@@ -13325,6 +13406,85 @@
             },
             "time": "2026-12-03T03:27:39+00:00",
             "published-time": "2026-12-03T03:28:14+00:00"
+        },
+        {
+            "name": "uams-web/aether-passcal",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-passcal.git",
+                "reference": "8763caaa8fa164718bcfa1a793a00a0544055ed3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-passcal/zipball/8763caaa8fa164718bcfa1a793a00a0544055ed3",
+                "reference": "8763caaa8fa164718bcfa1a793a00a0544055ed3",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.35",
+                "symfony/html-sanitizer": "^7.4.24 || ^8.1.12"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.3.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWeb\\Aether\\Passcal\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "PassCal",
+                    "description": "PassCal events on UAMS Statamic sites through a server-rendered tag."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\Passcal\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "PassCal events on UAMS Statamic sites through a server-rendered tag.",
+            "homepage": "https://github.com/UAMS-Web/aether-passcal",
+            "keywords": [
+                "calendar",
+                "events",
+                "passcal",
+                "statamic",
+                "statamic-addon"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-passcal/issues",
+                "source": "https://github.com/UAMS-Web/aether-passcal"
+            },
+            "time": "2026-12-04T01:56:55+00:00",
+            "published-time": "2026-12-04T02:04:13+00:00"
         },
         {
             "name": "uams-web/aether-people",
