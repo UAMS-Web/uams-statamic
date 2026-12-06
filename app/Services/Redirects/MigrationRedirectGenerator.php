@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Redirects;
 
-use App\Http\Controllers\Feed\PostsFeedController;
 use App\Support\Redirects\MigrationRedirect;
 use Closure;
 use DateTimeInterface;
@@ -22,6 +21,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Redirects\Services\MarketingRedirectStore;
 use UAMSWeb\Aether\Redirects\Support\RedirectSource;
 use UAMSWeb\Aether\Redirects\Tags\FindRedirectRule;
+use UAMSWebAetherPosts\Http\Controllers\Feed\PostsFeedController;
 
 /**
  * Generates the WordPress → Statamic migration redirect map (UAMS-Web/uams-statamic-archive#1641).

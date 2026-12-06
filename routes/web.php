@@ -4,19 +4,14 @@ declare(strict_types=1);
 
 use App\Events\TriggerActivated;
 use App\Http\Controllers\ClinicalExpertiseSectionController;
-use App\Http\Controllers\Feed\PostsFeedController;
 use App\Http\Controllers\Seo\RobotsController;
 use App\Http\Controllers\Seo\SitemapIndexController;
-use App\Http\Middleware\ServePostsFeedOnlyWherePostsAreEnabled;
 use App\Providers\AppServiceProvider;
 use App\Services\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
-use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
-use Statamic\Facades\Site;
-use Statamic\Facades\URL;
 use Statamic\Http\Controllers\FrontendController;
 use Statamic\Http\Middleware\CP\AuthGuard as CpAuthGuard;
 use Statamic\Http\Middleware\CP\Authorize as CpAuthorize;
@@ -41,23 +36,7 @@ use UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator;
 Route::get('/robots.txt', RobotsController::class);
 Route::get('/sitemaps.xml', SitemapIndexController::class);
 
-// Per-site outbound RSS 2.0 feed at {site}/feed.xml (UAMS-Web/uams-statamic-archive#1042), the WordPress
-// /feed/ analog. Registered under every site's prefix; PostsFeedController scopes
-// each feed to the request's site, and ServePostsFeedOnlyWherePostsAreEnabled hands
-// a site without the `posts` collection to the normal front end, which 404s it as
-// before. Which sites have `posts` is decided per request rather than here,
-// because reading a collection while routes load runs on every boot, console
-// commands included, and a stale cached collection class would then stop every
-// `artisan` command, the cache clears among them (#1705). Site::all() reads the
-// sites config, not the Stache. Fixed paths are matched before Statamic's
-// catch-all, so /feed.xml always wins.
-Site::all()
-    ->map(fn ($site) => URL::makeRelative($site->url()))
-    ->unique()
-    ->each(fn ($prefix) => Route::prefix($prefix)->group(function () {
-        Route::get('feed.xml', PostsFeedController::class)
-            ->middleware(ServePostsFeedOnlyWherePostsAreEnabled::class);
-    }));
+// `uams-web/aether-posts` serves the per-site posts feed at `{site}/feed.xml` (#1819)
 
 // Route for Statamic entries with password protection
 // (equivalent to Route::statamic(), which is a runtime macro on the router)
