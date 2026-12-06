@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Services\NewsRelease\NewsReleasePdfGenerator;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Assets\Asset;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -13,7 +13,7 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * Ensures `news_release_pdf` entry data uses paths Statamic's Assets field can
  * augment (`whereIn('path', ...)`), not full asset ids.
  *
- * Mutation: 100% on App\Services\NewsRelease\NewsReleasePdfGenerator (5 mutants, --covered-only).
+ * Mutation: 100% on UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator (5 mutants, --covered-only).
  *
  * @command  php artisan test --compact tests/Feature/Services/NewsRelease/NewsReleasePdfFieldValueTest.php
  */

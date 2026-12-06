@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Tags\NewsSpringboard;
 use Illuminate\Support\Carbon;
 use Statamic\Entries\Collection;
 use Statamic\Facades\Antlers;
@@ -11,6 +10,7 @@ use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
 use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
+use UAMSWebAetherPosts\Tags\NewsSpringboard;
 
 covers(NewsSpringboard::class);
 
@@ -23,7 +23,7 @@ covers(NewsSpringboard::class);
  * Renders against a real augmented grid entry, so the tag's Value/Values row
  * unwrapping is exercised, not just its array path.
  *
- * Mutation: tracked under App\Tags\NewsSpringboard (--covered-only).
+ * Mutation: tracked under UAMSWebAetherPosts\Tags\NewsSpringboard (--covered-only).
  *
  * @command  php artisan test --compact tests/Feature/Tags/NewsSpringboardTagTest.php
  */

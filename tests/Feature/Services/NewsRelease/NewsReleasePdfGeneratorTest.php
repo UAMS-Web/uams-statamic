@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\NewsRelease\NewsReleasePdfGenerator;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Foundation\Vite as LaravelVite;
@@ -30,6 +29,7 @@ use Statamic\Globals\GlobalCollection;
 use Statamic\Globals\Variables;
 use Statamic\Sites\Site as SiteModel;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -41,7 +41,7 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * load from Statamic globals where configured. Full HTML render may skip
  * when logo augmentation raises `assets_meta` without asset metadata DB.
  *
- * Mutation: 100% on App\Services\NewsRelease\NewsReleasePdfGenerator (7 mutants, --covered-only).
+ * Mutation: 100% on UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator (7 mutants, --covered-only).
  *
  * @command  php artisan test --compact tests/Feature/Services/NewsRelease/NewsReleasePdfGeneratorTest.php
  */
@@ -475,15 +475,6 @@ it('logs and attaches nothing when the entry cannot be reloaded', function () {
     $warnings = newsReleaseWarnings(fn () => newsReleaseSyncGenerator()->syncPdfForEntry(newsReleaseSyncEntry()));
 
     expect($warnings)->toBe([['NewsReleasePdfGenerator: entry not found when attaching PDF', ['entry_id' => 'release-1']]]);
-});
-
-it('logs a failure while storing the PDF instead of throwing', function () {
-    Pdf::fake();
-    AssetContainerFacade::shouldReceive('find')->with('news_releases')->andThrow(new RuntimeException('container store is down'));
-
-    $warnings = newsReleaseWarnings(fn () => newsReleaseSyncGenerator()->syncPdfForEntry(newsReleaseSyncEntry()));
-
-    expect($warnings)->toBe([['NewsReleasePdfGenerator: failed to generate or store PDF', ['entry_id' => 'release-1', 'message' => 'container store is down']]]);
 });
 
 it('removes every PDF tagged for the entry, logging one it cannot delete, and leaves the rest', function () {

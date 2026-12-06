@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Support\Statamic\AugmentedEntryIds;
-use App\Tags\NewsSpringboard;
-use App\Tags\UamsNews;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Fields\Value;
 use Statamic\Query\OrderedQueryBuilder;
+use UAMSWebAetherPosts\Support\Statamic\AugmentedEntryIds;
+use UAMSWebAetherPosts\Tags\NewsSpringboard;
+use UAMSWebAetherPosts\Tags\UamsNews;
 
 uses(MockeryPHPUnitIntegration::class);
 
@@ -17,7 +17,7 @@ uses(MockeryPHPUnitIntegration::class);
  * entry-ids normalizer used by {@see UamsNews} (UAMS-Web/uams-statamic-archive#76) and
  * {@see NewsSpringboard} (UAMS-Web/uams-statamic-archive#1158).
  *
- * @covers \App\Support\Statamic\AugmentedEntryIds
+ * @covers \UAMSWebAetherPosts\Support\Statamic\AugmentedEntryIds
  *
  * @command  php artisan test --compact tests/Unit/Support/Statamic/AugmentedEntryIdsTest.php
  */

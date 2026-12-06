@@ -7,9 +7,9 @@ namespace App\Services\ComputedFields\Registration;
 use App\Statamic\Eloquent\Assets\Asset as AppEloquentStatamicAsset;
 use App\Support\Statamic\Assets\Logos\AugmentedAsset as LogosAugmentedAsset;
 use App\Support\Statamic\Assets\LogosUnrestricted\AugmentedAsset as LogosUnrestrictedAugmentedAsset;
-use App\Support\Statamic\Assets\NewsReleases\AugmentedAsset as NewsReleasesAugmentedAsset;
 use UAMSWeb\Aether\Shared\Assets\AugmentedAssetHook;
 use UAMSWeb\Aether\Shared\Assets\GenericAugmentedAssetWithCredit;
+use UAMSWebAetherPosts\Support\Statamic\Assets\NewsReleases\AugmentedAsset as NewsReleasesAugmentedAsset;
 
 /**
  * Registers Statamic asset augmented pipeline hooks for logos containers, the
@@ -35,13 +35,15 @@ final class AugmentedAssetComputedPipelinesRegistrar
         );
 
         // Register the news_releases container augmented pipeline (UAMS-Web/uams-statamic-archive#1376): the
-        // computed in_use / used_by usage indicator from the news_release_entry link
+        // computed in_use / used_by usage indicator from the news_release_entry link. `aether-posts`
+        // registers it on the default asset classes only, and Statamic keys hooks by exact class, so
+        // the site registers it on its own Eloquent asset class (#1819)
         AugmentedAssetHook::registerPipelineHook(
             AugmentedAssetHook::pipelineHook(
                 'news_releases',
                 NewsReleasesAugmentedAsset::class
             ),
-            $assetClasses
+            [AppEloquentStatamicAsset::class]
         );
 
         // Register the logos container augmented pipeline

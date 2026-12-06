@@ -10,7 +10,6 @@ use App\Http\Controllers\Seo\SitemapIndexController;
 use App\Http\Middleware\ServePostsFeedOnlyWherePostsAreEnabled;
 use App\Providers\AppServiceProvider;
 use App\Services\ClinicalExpertise\ClinicalExpertiseSectionResolver;
-use App\Services\NewsRelease\NewsReleasePdfGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +21,7 @@ use Statamic\Http\Controllers\FrontendController;
 use Statamic\Http\Middleware\CP\AuthGuard as CpAuthGuard;
 use Statamic\Http\Middleware\CP\Authorize as CpAuthorize;
 use Statamic\Http\Middleware\CP\BootPermissions as CpBootPermissions;
+use UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator;
 
 /*
 |--------------------------------------------------------------------------

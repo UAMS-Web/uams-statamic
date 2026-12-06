@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Tags\NewsSpringboard;
 use Statamic\Facades\Blueprint;
 use Statamic\Fields\Field;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Tags\NewsSpringboard;
 
 uses(TestCase::class);
 

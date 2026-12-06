@@ -22,7 +22,7 @@ use UAMSWeb\Aether\People\Organizations\DepartmentHubResolver;
  * against real `posts` / `people` / `organizations` in an isolated Stache without
  * standing up the multisite global. Helpers are prefixed `hub*`.
  *
- * @covers \App\Tags\DepartmentHub
+ * @covers \UAMSWebAetherPosts\Tags\DepartmentHub
  *
  * @command  php artisan test --compact tests/Feature/Tags/DepartmentHubTagTest.php
  */

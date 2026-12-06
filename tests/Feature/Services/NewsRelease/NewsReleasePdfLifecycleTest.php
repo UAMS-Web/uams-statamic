@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-use App\Services\NewsRelease\NewsReleasePdfGenerator;
 use Illuminate\Support\Collection;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Assets\Asset;
 use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
 /**
  * Unit tests for NewsReleasePdfGenerator::persistNewsReleasePdfOwnershipAndRemoveSuperseded().
  *
- * Mutation: 100% on App\Services\NewsRelease\NewsReleasePdfGenerator (10 mutants, --covered-only).
+ * Mutation: 100% on UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator (10 mutants, --covered-only).
  *
  * @command  php artisan test --compact tests/Feature/Services/NewsRelease/NewsReleasePdfLifecycleTest.php
  */
