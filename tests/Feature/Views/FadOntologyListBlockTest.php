@@ -22,10 +22,10 @@ uses(TestCase::class);
  * @command php artisan test --compact tests/Feature/Views/FadOntologyListBlockTest.php
  */
 
-/** Absolute path to the page_builder views the Find-a-Doc blocks live in, in `uams-web/aether-people` (#696). */
+/** Absolute path to the page_builder views the Find-a-Doc blocks live in, in `uams-web/aether-clinical` (#1612). */
 function fadOntologyViewDir(): string
 {
-    $path = mustNotBeFalse(realpath(base_path('vendor/uams-web/aether-people/resources/views/page_builder')), 'path');
+    $path = mustNotBeFalse(realpath(base_path('vendor/uams-web/aether-clinical/resources/views/page_builder')), 'path');
 
     return $path;
 }

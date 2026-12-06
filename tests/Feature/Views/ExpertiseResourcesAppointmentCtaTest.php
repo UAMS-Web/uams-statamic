@@ -94,7 +94,7 @@ function renderResourceShowForAppointment(string $blueprint, array $data = []): 
     $scope = $entry->toAugmentedArray();
 
     return (string) Antlers::parse(
-        (string) file_get_contents(resource_path('views/clinical_resources/show.antlers.html')),
+        (string) file_get_contents(servedResourcePath('views/clinical_resources/show.antlers.html')),
         $scope,
         true,
     );
@@ -152,7 +152,7 @@ it('still shows the authored call to action when cta_inherit_disabled is on', fu
 });
 
 it('renders the area of expertise show template through the appointment partial', function (): void {
-    $source = (string) file_get_contents(resource_path('views/clinical_expertise/show.antlers.html'));
+    $source = (string) file_get_contents(servedResourcePath('views/clinical_expertise/show.antlers.html'));
 
     expect(substr_count($source, '{{ partial:clinical_expertise/appointment }}'))->toBe(1);
 });

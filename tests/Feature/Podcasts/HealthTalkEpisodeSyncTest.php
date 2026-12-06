@@ -84,7 +84,7 @@ beforeEach(function (): void {
         'globals/podcast_speaker_mappings.yaml',
     ] as $path) {
         File::ensureDirectoryExists(dirname($this->fakeBlueprintDirectory.'/'.$path));
-        File::copy(resource_path('blueprints/'.$path), $this->fakeBlueprintDirectory.'/'.$path);
+        File::copy(servedResourcePath('blueprints/'.$path), $this->fakeBlueprintDirectory.'/'.$path);
     }
 
     saveHealthTalkCollection('clinical_resources', 'health', dated: true);

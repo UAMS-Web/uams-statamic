@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Services\Locations\SystemLocationClosures;
-use App\Support\Locations\ResolvesSpecialHoursValues;
 use Statamic\Fields\LabeledValue;
 use Statamic\Fields\Value;
 use Statamic\Tags\Context;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\Clinical\Locations\SystemLocationClosures;
+use UAMSWeb\Aether\Clinical\Support\Locations\ResolvesSpecialHoursValues;
 
 /**
  * Antlers tag: emit a location's hours rules as JSON-LD

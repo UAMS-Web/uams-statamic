@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Search\AreaOfExpertiseSectionDocument;
 use Illuminate\Http\Request;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Collection;
@@ -12,6 +11,7 @@ use Statamic\Facades\Site;
 use Statamic\Facades\User;
 use Statamic\Search\Result;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionDocument;
 use UAMSWeb\Aether\Search\Http\Controllers\SuggestionsController;
 
 uses(StacheIsolatedTestCase::class);

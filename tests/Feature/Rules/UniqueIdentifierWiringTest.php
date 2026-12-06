@@ -98,7 +98,7 @@ function identifierRulesFor(string $relative, string $handle): array
 const SEMANTICS = 'compared ignoring capitalization and surrounding spaces';
 
 const PERSON_BLUEPRINT = 'vendor/uams-web/aether-people/resources/collection-blueprints/people/person.yaml';
-const LOCATION_BLUEPRINT = 'resources/blueprints/collections/clinical_locations/location.yaml';
+const LOCATION_BLUEPRINT = 'vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_locations/location.yaml';
 
 it('reads rules out of a blueprint at all', function (): void {
     // Positive control for the walker: without this, every "no rule found"
@@ -166,7 +166,7 @@ it('leaves the scheduling widget dep field free of any uniqueness rule', functio
 it('keeps the uniqueness rule out of the shared fieldset, which is what protects the widget', function (): void {
     // Both the declared list and the widget draw on this one fieldset, so a
     // rule placed here would reach the widget too.
-    $rules = identifierRulesIn(identifierYaml('resources/fieldsets/uamsweb_common_fad.yaml'));
+    $rules = identifierRulesIn(identifierYaml('vendor/uams-web/aether-clinical/resources/fieldsets/uamsweb_common_fad.yaml'));
 
     foreach ($rules as $row) {
         expect(str_starts_with($row['rule'], 'unique_identifier'))->toBeFalse();

@@ -303,9 +303,9 @@ it('offers no clinical title when no listed provider carries one', function (arr
 ]);
 
 it('reads the specialty options from the providers in the section bar, and the block\'s own providers in the Find-a-Doc block (UAMS-Web/aether-people#119)', function (): void {
-    $section = (string) file_get_contents(resource_path('views/clinical_expertise/_section_filter.antlers.html'));
-    $block = (string) file_get_contents(aetherPeopleResourcePath('views/page_builder/components/_block_fad_filter.antlers.html'));
-    $page = (string) file_get_contents(resource_path('views/clinical_expertise/section.antlers.html'));
+    $section = (string) file_get_contents(servedResourcePath('views/clinical_expertise/_section_filter.antlers.html'));
+    $block = (string) file_get_contents(servedResourcePath('views/page_builder/components/_block_fad_filter.antlers.html'));
+    $page = (string) file_get_contents(servedResourcePath('views/clinical_expertise/section.antlers.html'));
 
     expect($section)->not->toContain('collection:clinical_specializations')
         ->and($section)->toContain('merge_array(clinical_specializations)')
@@ -365,7 +365,7 @@ it('gives every coded entry a well-formed, unique NUCC code, and a grouping or e
 });
 
 it('refuses an extension with no accreditor or examination, and accepts one with both (#3169)', function (bool $answer, array $errors): void {
-    $blueprint = mustBe(Blueprint::class, BlueprintFacade::find('collections/clinical_specializations/clinical_specialization'), 'the clinical_specialization blueprint');
+    $blueprint = mustBe(Blueprint::class, BlueprintFacade::find('collections.clinical_specializations::clinical_specialization'), 'the clinical_specialization blueprint');
     $handles = ['extension_training_accreditation_query', 'extension_accrediting_authority_query', 'extension_examination_query'];
 
     $config = array_map(

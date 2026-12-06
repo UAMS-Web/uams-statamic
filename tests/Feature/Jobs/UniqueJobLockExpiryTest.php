@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 use UAMSWeb\Aether\Classifieds\Jobs\UnpublishExpiredClassifieds;
-use UAMSWeb\Aether\People\Jobs\RefreshProviderEligibilityForDatedLocations;
+use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 
 /**
  * Tests that a unique job's lock holds during a run and expires after one that never finished (#488).
@@ -16,7 +16,7 @@ use UAMSWeb\Aether\People\Jobs\RefreshProviderEligibilityForDatedLocations;
  * A faked queue never runs the job, so nothing releases the lock, which is the state a killed worker
  * leaves. The array store keeps the lock inside this process, so a parallel worker cannot see it.
  *
- * @covers \UAMSWeb\Aether\People\Jobs\RefreshProviderEligibilityForDatedLocations
+ * @covers \UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations
  * @covers \UAMSWeb\Aether\Classifieds\Jobs\UnpublishExpiredClassifieds
  *
  * @command  php artisan test --compact tests/Feature/Jobs/UniqueJobLockExpiryTest.php

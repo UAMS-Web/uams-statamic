@@ -16,7 +16,8 @@ declare(strict_types=1);
  * label that suits it.
  *
  * Reads the YAML directly rather than through `Blueprint`, so the assertions are
- * about the committed source and need no booted application.
+ * about the source and need no booted application. The clinical location blueprint
+ * ships in `uams-web/aether-clinical` (#1612), so it is read from the installed add-on.
  */
 function npiResourcePath(string $relative): string
 {
@@ -25,7 +26,7 @@ function npiResourcePath(string $relative): string
 
 it('labels the clinical location npi row as organizational, not individual', function (): void {
     $yaml = file_get_contents(
-        npiResourcePath('blueprints/collections/clinical_locations/location.yaml')
+        dirname(__DIR__, 3).'/vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_locations/location.yaml'
     );
 
     expect($yaml)->toBeString()
@@ -43,9 +44,14 @@ it('leaves the shared fieldset label neutral, so other consumers are unaffected'
 
 it('applies the organizational label to exactly one blueprint', function (): void {
     $matches = [];
-    $iterator = new RecursiveIteratorIterator(
-        new RecursiveDirectoryIterator(dirname(__DIR__, 3).'/resources', FilesystemIterator::SKIP_DOTS)
-    );
+    $iterator = new AppendIterator;
+
+    // The site's resources and the clinical add-on's, which carries the location blueprint (#1612)
+    foreach (['/resources', '/vendor/uams-web/aether-clinical/resources'] as $root) {
+        $iterator->append(new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator(dirname(__DIR__, 3).$root, FilesystemIterator::SKIP_DOTS)
+        ));
+    }
 
     foreach ($iterator as $file) {
         // The iterator is typed `mixed`, so narrow before touching SplFileInfo's API.

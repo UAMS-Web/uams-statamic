@@ -186,6 +186,6 @@ it('names only classes under app/ in every covers() call under tests/', function
     sort($files);
 
     // A sweep that read no covers() call would pass on nothing, so the count it read is part of the assertion
-    expect($calls)->toBeGreaterThan(200)
+    expect($calls)->toBeGreaterThan(150)
         ->and($files)->toBe([]);
 });

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\ComputedFields\Registration\ClinicalLocationsInheritedParkingComputedsRegistrar;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Statamic\Entries\Entry;
@@ -11,16 +10,14 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
 use Tests\TestCase;
 use UAMSWeb\Aether\Campus\Services\FacilityInheritedParkingService;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\LocationsInheritedParkingComputedsRegistrar;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
-covers(ClinicalLocationsInheritedParkingComputedsRegistrar::class);
-
 /**
  * The `clinical_locations` half of the parking computeds, which the site kept when the
- * `facilities` half moved to `uams-web/aether-campus` (UAMS-Web/uams-statamic#1613).
- *
- * @covers \App\Services\ComputedFields\Registration\ClinicalLocationsInheritedParkingComputedsRegistrar
+ * `facilities` half moved to `uams-web/aether-campus` (UAMS-Web/uams-statamic#1613), and
+ * which `uams-web/aether-clinical` now registers (UAMS-Web/uams-statamic#1612).
  *
  * @command  php artisan test --compact tests/Feature/Services/ComputedFields/Registration/ClinicalLocationsInheritedParkingComputedsRegistrarTest.php
  */
@@ -81,7 +78,7 @@ it('exposes the six parking computeds on clinical_locations and facilities once 
 });
 
 it('registers the six parking computeds on clinical_locations only', function (): void {
-    $registrar = new ClinicalLocationsInheritedParkingComputedsRegistrar(new FacilityInheritedParkingService);
+    $registrar = new LocationsInheritedParkingComputedsRegistrar(new FacilityInheritedParkingService);
 
     // Capture every registration keyed by "collection|handle"
     $captured = [];
@@ -101,7 +98,7 @@ it('registers the six parking computeds on clinical_locations only', function ()
 });
 
 it('wires each parking computed through the service and ignores the stored value', function (): void {
-    $registrar = new ClinicalLocationsInheritedParkingComputedsRegistrar(new FacilityInheritedParkingService);
+    $registrar = new LocationsInheritedParkingComputedsRegistrar(new FacilityInheritedParkingService);
 
     $captured = [];
     Collection::shouldReceive('computed')->andReturnUsing(

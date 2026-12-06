@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modifiers;
 
 use Statamic\Modifiers\Modifier;
-use UAMSWeb\Aether\People\Support\ProviderNarrativeLanguage;
+use UAMSWeb\Aether\Clinical\Support\ProviderNarrativeLanguage;
 
 /**
  * Antlers modifier `{{ value | indefinite_article }}`: the indefinite article

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Listeners\ValidateClinicalExpertiseEntry;
-use App\Listeners\ValidateClinicalLocationsEntry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -15,6 +14,7 @@ use Statamic\Structures\Page;
 use Statamic\Structures\Structure;
 use Statamic\Structures\Tree;
 use Tests\TestCase;
+use UAMSWeb\Aether\Clinical\Listeners\ValidateClinicalLocationsEntry;
 use UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseEntry;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
@@ -31,7 +31,7 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  *
  * @covers \UAMSWebAetherKnowledgeBase\Listeners\ValidateKnowledgeBaseEntry
  * @covers \App\Listeners\ValidateClinicalExpertiseEntry
- * @covers \App\Listeners\ValidateClinicalLocationsEntry
+ * @covers \UAMSWeb\Aether\Clinical\Listeners\ValidateClinicalLocationsEntry
  *
  * @command  php artisan test --compact tests/Feature/Listeners/StructuredEntryParentResolutionTest.php
  */

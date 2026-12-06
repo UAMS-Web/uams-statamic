@@ -8,36 +8,26 @@ use App\Listeners\AppendOrphanBanner;
 use App\Listeners\AppendPublishDependencyBanner;
 use App\Listeners\CaptureRedirectOnEntryDelete;
 use App\Listeners\DeleteYamlAssetMetadata;
-use App\Listeners\DeriveSpotlightTitleAndSlug;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\DispatchLocationRegionBackfill;
 use App\Listeners\ForgetSiteTree;
-use App\Listeners\GenerateNewsReleasePdf;
 use App\Listeners\HashVisibilityPassword;
 use App\Listeners\InvalidateSchemaJsonLdCache;
-use App\Listeners\MirrorSpotlightFeaturedProviderRelationships;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
 use App\Listeners\RedirectOrphanedDescendants;
 use App\Listeners\RedirectSuppressedDependents;
-use App\Listeners\RemoveNewsReleasePdfOnDelete;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
-use App\Listeners\SyncAreaOfExpertiseSectionSearchIndex;
 use App\Listeners\SyncEntryPublishedStatus;
 use App\Listeners\ValidateClinicalExpertiseEntry;
-use App\Listeners\ValidateClinicalExpertiseTree;
-use App\Listeners\ValidateClinicalLocationsEntry;
-use App\Listeners\ValidateClinicalLocationsTree;
-use App\Listeners\ValidateSpecialInterestsScope;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as BaseServiceProvider;
 use Statamic\Events\AssetDeleting;
 use Statamic\Events\AssetReuploaded;
 use Statamic\Events\AssetUploaded;
 use Statamic\Events\CollectionSaving;
-use Statamic\Events\CollectionTreeSaving;
 use Statamic\Events\EntryBlueprintFound;
 use Statamic\Events\EntryDeleted;
 use Statamic\Events\EntryDeleting;
@@ -81,22 +71,15 @@ class EventServiceProvider extends BaseServiceProvider
         // values) are registered by `uams-web/aether-people` (#696), and the
         // calculator entry validation by `uams-web/aether-calculators` (#1621), and the
         // knowledge base entry and tree validation and mount URI refresh by
-        // `uams-web/aether-knowledge-base` (#1619).
+        // `uams-web/aether-knowledge-base` (#1619). The clinical locations entry and tree
+        // validation, the special-interest scope, the provider spotlight listeners and the
+        // Area of Expertise section index sync are registered by `uams-web/aether-clinical`
+        // (#1612).
         EntrySaving::class => [
             SetCurrentEntryForTitleFormat::class,
             ValidateClinicalExpertiseEntry::class,
-            ValidateClinicalLocationsEntry::class,
-            ValidateSpecialInterestsScope::class,
             SyncEntryPublishedStatus::class,
-            MirrorSpotlightFeaturedProviderRelationships::class,
-            DeriveSpotlightTitleAndSlug::class,
             HashVisibilityPassword::class,
-        ],
-
-        // Validate clinical expertise + clinical locations tree structure when saving
-        CollectionTreeSaving::class => [
-            ValidateClinicalExpertiseTree::class,
-            ValidateClinicalLocationsTree::class,
         ],
 
         // Reject saving a collection whose mount resolves to its target site
@@ -151,18 +134,15 @@ class EventServiceProvider extends BaseServiceProvider
             ScanLinksOnPublish::class,
             DisambiguateEntryTitle::class,
             SetCurrentEntryForTitleFormat::class,
-            GenerateNewsReleasePdf::class,
             InvalidateSchemaJsonLdCache::class,
             DispatchLocationRegionBackfill::class,
-            SyncAreaOfExpertiseSectionSearchIndex::class,
         ],
 
-        // Remove a deleted news release's public PDF; drop a deleted Area of Expertise's
+        // Capture a redirect for a deleted entry; `aether-posts` removes a deleted news
+        // release's public PDF and `aether-clinical` drops a deleted Area of Expertise's
         // synthetic section search documents (UAMS-Web/uams-statamic-archive#1527)
         EntryDeleted::class => [
             CaptureRedirectOnEntryDelete::class,
-            RemoveNewsReleasePdfOnDelete::class,
-            SyncAreaOfExpertiseSectionSearchIndex::class,
         ],
 
         // Refuse deleting an entry another collection is mounted on

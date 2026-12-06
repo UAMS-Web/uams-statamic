@@ -8,6 +8,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Fields\Field;
+use Tests\Support\ServedResources;
 use Tests\Support\StacheIsolatedTestCase;
 
 /**
@@ -145,7 +146,7 @@ it('escapes a title carrying markup in the expertise lists', function (string $h
 })->with(['clinical_locations', 'clinical_conditions', 'clinical_services']);
 
 it('keeps no hand-written copy of the list block in the expertise view', function (): void {
-    $source = File::get(resource_path('views/clinical_expertise/_related.antlers.html'));
+    $source = File::get(servedResourcePath('views/clinical_expertise/_related.antlers.html'));
 
     expect(substr_count($source, 'partial:related_list'))->toBe(4)
         ->and($source)->not->toContain('{{ /clinical_locations }}')
@@ -155,12 +156,24 @@ it('keeps no hand-written copy of the list block in the expertise view', functio
 });
 
 it('leaves no view carrying the unused card-list-expertise class', function (): void {
+    // Every view the site serves, the add-ons' included (UAMS-Web/uams-statamic#1810).
     $carrying = [];
-    foreach (File::allFiles(resource_path('views')) as $file) {
-        if (str_contains($file->getContents(), 'card-list-expertise')) {
-            $carrying[] = $file->getRelativePathname();
+    $read = 0;
+    $readInAddons = 0;
+
+    foreach (ServedResources::viewDirectories() as $directory) {
+        foreach (File::allFiles($directory) as $file) {
+            $read++;
+            $readInAddons += ServedResources::isAddon($directory) ? 1 : 0;
+
+            if (str_contains($file->getContents(), 'card-list-expertise')) {
+                $carrying[] = ServedResources::label($file->getPathname());
+            }
         }
     }
 
+    // Both floors: the scan read the site's views and the add-ons'.
+    expect($read)->toBeGreaterThan($readInAddons);
+    expect($readInAddons)->toBeGreaterThan(0);
     expect($carrying)->toBe([]);
 });

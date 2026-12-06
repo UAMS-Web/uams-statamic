@@ -92,7 +92,7 @@ it('emits no meta keywords on another collection', function (): void {
 });
 
 it('places Also called before the page content and the video after it on the show template', function (): void {
-    $show = File::get(resource_path('views/clinical_expertise/show.antlers.html'));
+    $show = File::get(servedResourcePath('views/clinical_expertise/show.antlers.html'));
     $alsoCalled = strpos($show, '{{ partial:clinical_expertise/also_called }}');
     $content = strpos($show, '{{ page_builder scope="block" }}');
     $video = strpos($show, '{{ partial:clinical_expertise/featured_video }}');

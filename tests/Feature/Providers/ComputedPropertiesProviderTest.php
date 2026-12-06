@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use App\Services\ComputedFields\Registration\IptcDigitalSourceCollectionComputedsRegistrar;
-use App\Services\ComputedFields\Registration\PostsReadingMetricsCollectionComputedsRegistrar;
-use App\Services\Posts\PostsReadingMetricsService;
 use Mockery\MockInterface;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
@@ -388,35 +386,6 @@ it('registers IPTC digital source computed fields for the posts collection', fun
     // Run registrar registration. The Collection::computed expectations above are the
     // verification — Mockery fails the test if they go unmet, and its expectation
     // count is folded into PHPUnit's, so no placeholder assertion is needed.
-    $registrar->register();
-});
-
-it('registers posts reading metrics computed fields', function (): void {
-    // Build the registrar with the real posts reading metrics service from the container
-    $registrar = new PostsReadingMetricsCollectionComputedsRegistrar(
-        app()->make(PostsReadingMetricsService::class)
-    );
-
-    // Expect word_count registration on the posts collection with a callable callback
-    Collection::shouldReceive('computed')
-        ->withArgs(
-            fn ($collection, $key, $callback): bool => $collection === 'posts'
-                && $key === 'word_count'
-                && \is_callable($callback)
-        )
-        ->once();
-
-    // Expect reading_time registration on the posts collection with a callable callback
-    Collection::shouldReceive('computed')
-        ->withArgs(
-            fn ($collection, $key, $callback): bool => $collection === 'posts'
-                && $key === 'reading_time'
-                && \is_callable($callback)
-        )
-        ->once();
-
-    // Run registrar registration. The Collection::computed expectation above is the
-    // verification — Mockery fails the test if it goes unmet.
     $registrar->register();
 });
 

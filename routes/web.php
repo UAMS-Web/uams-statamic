@@ -3,25 +3,18 @@
 declare(strict_types=1);
 
 use App\Events\TriggerActivated;
-use App\Http\Controllers\ClinicalExpertiseSectionController;
-use App\Http\Controllers\Feed\PostsFeedController;
 use App\Http\Controllers\Seo\RobotsController;
 use App\Http\Controllers\Seo\SitemapIndexController;
-use App\Http\Middleware\ServePostsFeedOnlyWherePostsAreEnabled;
 use App\Providers\AppServiceProvider;
-use App\Services\ClinicalExpertise\ClinicalExpertiseSectionResolver;
-use App\Services\NewsRelease\NewsReleasePdfGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
-use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
-use Statamic\Facades\Site;
-use Statamic\Facades\URL;
 use Statamic\Http\Controllers\FrontendController;
 use Statamic\Http\Middleware\CP\AuthGuard as CpAuthGuard;
 use Statamic\Http\Middleware\CP\Authorize as CpAuthorize;
 use Statamic\Http\Middleware\CP\BootPermissions as CpBootPermissions;
+use UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator;
 
 /*
 |--------------------------------------------------------------------------
@@ -41,23 +34,7 @@ use Statamic\Http\Middleware\CP\BootPermissions as CpBootPermissions;
 Route::get('/robots.txt', RobotsController::class);
 Route::get('/sitemaps.xml', SitemapIndexController::class);
 
-// Per-site outbound RSS 2.0 feed at {site}/feed.xml (UAMS-Web/uams-statamic-archive#1042), the WordPress
-// /feed/ analog. Registered under every site's prefix; PostsFeedController scopes
-// each feed to the request's site, and ServePostsFeedOnlyWherePostsAreEnabled hands
-// a site without the `posts` collection to the normal front end, which 404s it as
-// before. Which sites have `posts` is decided per request rather than here,
-// because reading a collection while routes load runs on every boot, console
-// commands included, and a stale cached collection class would then stop every
-// `artisan` command, the cache clears among them (#1705). Site::all() reads the
-// sites config, not the Stache. Fixed paths are matched before Statamic's
-// catch-all, so /feed.xml always wins.
-Site::all()
-    ->map(fn ($site) => URL::makeRelative($site->url()))
-    ->unique()
-    ->each(fn ($prefix) => Route::prefix($prefix)->group(function () {
-        Route::get('feed.xml', PostsFeedController::class)
-            ->middleware(ServePostsFeedOnlyWherePostsAreEnabled::class);
-    }));
+// `uams-web/aether-posts` serves the per-site posts feed at `{site}/feed.xml` (#1819)
 
 // Route for Statamic entries with password protection
 // (equivalent to Route::statamic(), which is a runtime macro on the router)
@@ -68,24 +45,8 @@ Route::get('entries/{entry}', [FrontendController::class, 'route'])
         'title' => 'Entry',
     ]);
 
-// Area-of-Expertise virtual subpages (UAMS-Web/uams-statamic-archive#1058). One wildcard route renders each
-// relationship-derived section of a `clinical_expertise` entry at its own SEO URL
-// at any nesting depth: `/{entry-uri}/{section}`. `{section}` is constrained to
-// the enum single-sourced from ClinicalExpertiseSectionResolver, so only URLs
-// ending in a section token reach the controller; app routes are matched before
-// the Statamic catch-all, so this rule wins for those URLs. The controller renders
-// the section ONLY for a published, publicly-visible AoE whose section resolves,
-// and otherwise DELEGATES to the normal front end for the full URL — so it never
-// discloses draft/restricted content and never 404s (shadows) a real page whose
-// last segment merely happens to be a section token (e.g. `/about/locations`).
-//
-// `{entry}` never starts with `api/`: the Find-a-Doc read API, which `uams-web/aether-people`
-// registers after these routes (#696), serves `/api/v1/find-a-doc/providers`, and
-// `providers` is a section token, so an unconstrained `{entry}` would take that URL.
-Route::get('{entry}/{section}', ClinicalExpertiseSectionController::class)
-    ->middleware('statamic.web')
-    ->where('entry', '(?!api/).*')
-    ->where('section', ClinicalExpertiseSectionResolver::routeConstraint());
+// The Area of Expertise virtual subpages route, `{entry}/{section}`, is registered by
+// `uams-web/aether-clinical` (UAMS-Web/aether-clinical#14, UAMS-Web/uams-statamic#1612).
 
 /**
  * Route to handle trigger actions from the Statamic control panel.

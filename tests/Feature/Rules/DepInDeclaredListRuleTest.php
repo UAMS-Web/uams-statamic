@@ -197,7 +197,7 @@ it('mirrors the object rule through the registered dep_in_declared_list string a
 
 it('wires dep_in_declared_list onto only the widget dep field in the clinical_locations blueprint', function () {
     /** @var Statamic\Fields\Blueprint $blueprint */
-    $blueprint = Blueprint::find('collections.clinical_locations.location');
+    $blueprint = Blueprint::find('collections.clinical_locations::location');
 
     /** @var Fields $fields */
     $fields = $blueprint->fields()->addValues([

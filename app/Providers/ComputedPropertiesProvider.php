@@ -5,24 +5,14 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Services\ComputedFields\Registration\AugmentedAssetComputedPipelinesRegistrar;
-use App\Services\ComputedFields\Registration\ClinicalExpertiseCollectionComputedsRegistrar;
-use App\Services\ComputedFields\Registration\ClinicalExpertiseStructureComputedsRegistrar;
-use App\Services\ComputedFields\Registration\ClinicalLocationsInheritedParkingComputedsRegistrar;
-use App\Services\ComputedFields\Registration\ClinicalLocationsStructureComputedsRegistrar;
-use App\Services\ComputedFields\Registration\ClinicalResourcesProviderSpotlightComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ContentUsageComputedsRegistrar;
 use App\Services\ComputedFields\Registration\DocumentTitleComputedsRegistrar;
-use App\Services\ComputedFields\Registration\ImpliedOntologyCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\IptcDigitalSourceCollectionComputedsRegistrar;
-use App\Services\ComputedFields\Registration\LocationsInheritedAddressComputedsRegistrar;
-use App\Services\ComputedFields\Registration\LocationsInheritedGalleryComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleOnlyCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleReverseReferenceComputedsRegistrar;
-use App\Services\ComputedFields\Registration\PostsReadingMetricsCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar;
 use App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
-use App\Services\ComputedFields\Registration\SpecialInterestInverseComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SubsiteContentPageHubComputedsRegistrar;
 use Illuminate\Support\ServiceProvider;
 
@@ -31,7 +21,6 @@ use Illuminate\Support\ServiceProvider;
  * pipelines by delegating to focused registrar classes in registration order.
  *
  * @see AugmentedAssetComputedPipelinesRegistrar
- * @see PostsReadingMetricsCollectionComputedsRegistrar
  * @see RoleTitleMirroredComputedsRegistrar
  * @see QuantitativeValueDurationComputedsRegistrar
  * @see IptcDigitalSourceCollectionComputedsRegistrar
@@ -47,24 +36,10 @@ class ComputedPropertiesProvider extends ServiceProvider
         // Register logos and credit-text asset augmented pipeline hooks
         $this->app->make(AugmentedAssetComputedPipelinesRegistrar::class)->register();
 
-        // Register clinical_expertise AoE subsite chrome computeds (primary nav)
-        $this->app->make(ClinicalExpertiseCollectionComputedsRegistrar::class)->register();
-
         // Register the subsite-hub computed (UAMS-Web/uams-statamic-archive#1414): the nearest clinical_expertise
         // / clinical_locations ancestor a content page's WebPage node links via
         // isPartOf, on both virtual-subsite collections
         $this->app->make(SubsiteContentPageHubComputedsRegistrar::class)->register();
-
-        // Register the transitive implied-services / implied-conditions computeds
-        // for Provider (people) and Location profiles (D9 transitive inference)
-        $this->app->make(ImpliedOntologyCollectionComputedsRegistrar::class)->register();
-
-        // Register the special-interest inverse computeds on the Condition/Service
-        // collections (the computed inverse of the one-sided special-interest fields)
-        $this->app->make(SpecialInterestInverseComputedsRegistrar::class)->register();
-
-        // Register posts reading metrics computeds
-        $this->app->make(PostsReadingMetricsCollectionComputedsRegistrar::class)->register();
 
         // Register optional role-title mirrored string computeds
         $this->app->make(RoleTitleMirroredComputedsRegistrar::class)->register();
@@ -85,27 +60,13 @@ class ComputedPropertiesProvider extends ServiceProvider
         // orphaned-ancestor signal from the universal OrphanedAncestorResolver (UAMS-Web/uams-statamic-archive#1455).
         $this->app->make(SitemapInclusionComputedsRegistrar::class)->register();
 
+        // The clinical computeds (the Area of Expertise chrome, the implied ontology, the special-interest
+        // inverse, the clinical_locations inherited address, parking and gallery, the structure parents and
+        // the provider spotlight) are registered by uams-web/aether-clinical (UAMS-Web/uams-statamic#1612).
         // The facilities address, parking and reverse-reference computeds are registered by
         // uams-web/aether-campus (UAMS-Web/uams-statamic#1613). The recognition list series terms, and the
         // `organizations` title, reverse-reference and department people-zone computeds, are registered
         // by uams-web/aether-people (UAMS-Web/aether-people#183)
-
-        // Register clinical_locations own-or-inherited parking computeds; the add-on registers facilities only
-        $this->app->make(ClinicalLocationsInheritedParkingComputedsRegistrar::class)->register();
-
-        // The same computed handle on clinical_locations, resolving a different chain (UAMS-Web/uams-statamic-archive#1269)
-        $this->app->make(LocationsInheritedAddressComputedsRegistrar::class)->register();
-
-        // Register the clinical_locations own-or-inherited photo gallery (UAMS-Web/uams-statamic#1578)
-        $this->app->make(LocationsInheritedGalleryComputedsRegistrar::class)->register();
-
-        // Register clinical_locations structure-tree parent computeds (UAMS-Web/uams-statamic-archive#1465): the
-        // parent location's name + URL for the directory card's "Part of {parent}" subtitle
-        $this->app->make(ClinicalLocationsStructureComputedsRegistrar::class)->register();
-
-        // Register clinical_expertise structure-tree parent computeds (UAMS-Web/uams-statamic-archive#1467): the
-        // parent Area of Expertise's name + URL for the index card's "Part of {parent}" subtitle
-        $this->app->make(ClinicalExpertiseStructureComputedsRegistrar::class)->register();
 
         // Register people reverse-reference computeds (UAMS-Web/uams-statamic-archive#1374): the content crediting
         // this person in a creator role + the clinical-provider record that wraps them
@@ -119,11 +80,6 @@ class ComputedPropertiesProvider extends ServiceProvider
         // locations (Name | Specialty | City, ST | UAMS Health), kept unique
         // per collection/site
         $this->app->make(DocumentTitleComputedsRegistrar::class)->register();
-
-        // Register the provider-spotlight computeds (UAMS-Web/uams-statamic-archive#1425): the fallback intro
-        // prose, the auto excerpt, and the precedence-resolved featured image,
-        // all derived from the spotlight's featured provider
-        $this->app->make(ClinicalResourcesProviderSpotlightComputedsRegistrar::class)->register();
 
         // `StripProviderPeopleVirtualFieldsOnEntrySaving` removes these virtual
         // fields before a save; it is listed in `EventServiceProvider::$listen`
