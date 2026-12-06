@@ -264,7 +264,7 @@ it('imports the sitemap fieldset into the pages blueprints and defines the toggl
     // or the fieldset would leave every other test green.
     foreach (['basic_page', 'landing_page'] as $blueprint) {
         /** @var array{tabs?: array<string, array{sections?: array<int, array{fields?: array<int, array<string, mixed>>}>}>} $parsed */
-        $parsed = YAML::parse(File::get(resource_path("blueprints/collections/pages/{$blueprint}.yaml")));
+        $parsed = YAML::parse(File::get(servedResourcePath("blueprints/collections/pages/{$blueprint}.yaml")));
 
         $imports = collect($parsed['tabs'] ?? [])
             ->flatMap(fn ($tab) => $tab['sections'] ?? [])

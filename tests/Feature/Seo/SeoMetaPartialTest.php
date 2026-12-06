@@ -152,8 +152,8 @@ it('requires the excerpt field on every front-end-view blueprint that carries on
     $excerpt = $found->field('excerpt');
     expect($excerpt->isRequired())->toBeTrue();
 })->with([
-    'collections.pages.basic_page',
-    'collections.pages.landing_page',
+    'collections.pages::basic_page',
+    'collections.pages::landing_page',
     // Served by uams-web/aether-knowledge-base since #1619
     'collections.knowledge_bases::knowledge_base',
     'collections.knowledge_bases::article',
@@ -175,8 +175,8 @@ it('retires the meta_description field from every blueprint that carried it', fu
     expect($found)->not->toBeNull()
         ->and($found->hasField('meta_description'))->toBeFalse();
 })->with([
-    'collections.pages.basic_page',
-    'collections.pages.landing_page',
+    'collections.pages::basic_page',
+    'collections.pages::landing_page',
     'collections.posts::post',
     'collections.posts::news_release',
     'collections.posts::audio',
@@ -188,7 +188,7 @@ it('retires the meta_description field from every blueprint that carried it', fu
 it('keeps canonical_from_origin on the SEO-meta blueprints after retiring meta_description', function (): void {
     // Retiring `meta_description` must not take the co-located canonical toggle (UAMS-Web/uams-statamic-archive#189) with it.
     /** @var Statamic\Fields\Blueprint $found */
-    $found = Blueprint::find('collections.pages.basic_page');
+    $found = Blueprint::find('collections.pages::basic_page');
 
     expect($found)->not->toBeNull()
         ->and($found->hasField('canonical_from_origin'))->toBeTrue();
