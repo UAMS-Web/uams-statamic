@@ -1,8 +1,8 @@
 name: CI
 
 # SCRATCH BRANCH ONLY. Never merged, no pull request. One Linux confirming mutation run for
-# the four providers of slice 873 (the third run on this branch; the first two, at 2f9c2b94e
-# and 98fe2fb78, covered fifteen other slices): one job per source file, each scoped to the test files its kill-phase
+# AppServiceProvider (slice 869) again WITHOUT route:cache, which hid its booted() reset route
+# from coverage in the first run at 2f9c2b94e: one job per source file, each scoped to the test files its kill-phase
 # measurement used, with --path set to the file and without --covered-only. The results go
 # on each confirm ticket.
 
@@ -22,21 +22,9 @@ jobs:
       max-parallel: 15
       matrix:
         include:
-          - name: "873-SearchServiceProvider"
-            path: app/Providers/SearchServiceProvider.php
-            tests: tests/Feature/Providers/SearchServiceProviderTest.php
-            extra: ''
-          - name: "873-SecurityDefaultsServiceProvider"
-            path: app/Providers/SecurityDefaultsServiceProvider.php
-            tests: tests/Feature/Providers/SecurityDefaultsServiceProviderTest.php
-            extra: ''
-          - name: "873-SiteClearGuardServiceProvider"
-            path: app/Providers/SiteClearGuardServiceProvider.php
-            tests: tests/Feature/Console/SiteClearGuardTest.php
-            extra: ''
-          - name: "873-StillatRelationshipsServiceProvider"
-            path: app/Providers/StillatRelationshipsServiceProvider.php
-            tests: tests/Feature/Providers/StillatRelationshipsServiceProviderTest.php tests/Feature/Relationships/BoundedRelationshipProcessorTest.php
+          - name: "869-AppServiceProvider-no-route-cache"
+            path: app/Providers/AppServiceProvider.php
+            tests: tests/Feature/Providers/AppServiceProviderRegistrationTest.php tests/Feature/Providers/AppServiceProviderViteTest.php
             extra: ''
     steps:
       - uses: actions/checkout@v7
@@ -60,10 +48,9 @@ jobs:
           { echo "zend.assertions=1"; echo "pcre.jit=0"; } | sudo tee "$dir/99-suite.ini" >/dev/null
           php -r 'echo "PHP ", PHP_VERSION, " zend.assertions=", ini_get("zend.assertions"), " pcre.jit=", ini_get("pcre.jit"), " pcov=", phpversion("pcov"), PHP_EOL;'
 
-      - name: Build Stache seed and route cache (testing env)
+      - name: Build Stache seed (testing env, no route cache)
         run: |
           DB_DATABASE=:memory: APP_ENV=testing php artisan test:seed-stache
-          APP_ENV=testing php artisan route:cache
 
       # matrix.extra carries an optional Pest argument (the TrustHosts --filter), passed
       # through the environment so its regex never reaches the shell unquoted.
