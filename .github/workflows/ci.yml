@@ -1,8 +1,8 @@
 name: CI
 
 # SCRATCH BRANCH ONLY. Never merged, no pull request. One Linux confirming mutation run for
-# the confirm tickets of the coverage slices 786, 797, 799, 834, 835, 836, 837, 850, 853,
-# 854, 869 and 870: one job per source file, each scoped to the test files its kill-phase
+# the confirm tickets of the coverage slices 785 and 847 (the second run on this branch; the
+# first, for twelve other slices, ran at 2f9c2b94e): one job per source file, each scoped to the test files its kill-phase
 # measurement used, with --path set to the file and without --covered-only. The results go
 # on each confirm ticket.
 
@@ -22,109 +22,17 @@ jobs:
       max-parallel: 15
       matrix:
         include:
-          - name: "786-SchemaAmenityFeatures"
-            path: app/Tags/SchemaAmenityFeatures.php
-            tests: tests/Feature/Tags/SchemaAmenityFeaturesTest.php
+          - name: "785-SchemaPropertyValidator"
+            path: app/Tags/Schema/SchemaPropertyValidator.php
+            tests: tests/Unit/Tags/Schema/SchemaPropertyValidatorTest.php tests/Feature/Fieldtypes/SchemaObjectFieldtypeTest.php tests/Feature/Http/Controllers/CP/SchemaObjectReplicatorDataControllerTest.php tests/Feature/SchemaJsonLdLocationAvailableServiceTest.php tests/Feature/Tags/SchemaAdministrativeAreasTest.php
             extra: ''
-          - name: "797-SchemaPronouns"
-            path: app/Tags/SchemaPronouns.php
-            tests: tests/Feature/Tags/SchemaPronounsTest.php
+          - name: "785-SchemaAdministrativeAreas"
+            path: app/Tags/SchemaAdministrativeAreas.php
+            tests: tests/Unit/Tags/Schema/SchemaPropertyValidatorTest.php tests/Feature/Fieldtypes/SchemaObjectFieldtypeTest.php tests/Feature/Http/Controllers/CP/SchemaObjectReplicatorDataControllerTest.php tests/Feature/SchemaJsonLdLocationAvailableServiceTest.php tests/Feature/Tags/SchemaAdministrativeAreasTest.php
             extra: ''
-          - name: "797-SchemaSubjectMatterKeywords"
-            path: app/Tags/SchemaSubjectMatterKeywords.php
-            tests: tests/Feature/Tags/SchemaSubjectMatterKeywordsTagTest.php tests/Feature/SubjectMatterCollectionTest.php
-            extra: ''
-          - name: "799-SchemaThingFromRelationship"
-            path: app/Tags/SchemaThingFromRelationship.php
-            tests: tests/Feature/Tags/SchemaThingFromRelationshipTest.php
-            extra: ''
-          - name: "799-SchemaThingRefs"
-            path: app/Tags/SchemaThingRefs.php
-            tests: tests/Feature/Tags/SchemaThingRefsTest.php
-            extra: ''
-          - name: "834-BoardCertifications"
-            path: app/Scopes/BoardCertifications.php
-            tests: tests/Unit/Scopes/BoardCertificationsTest.php tests/Feature/Blueprints/CertificationCredentialKindBlueprintTest.php
-            extra: ''
-          - name: "834-ClinicalResourcesForProvider"
-            path: app/Scopes/ClinicalResourcesForProvider.php
-            tests: tests/Unit/Scopes/ClinicalResourcesForProviderMutationTest.php tests/Feature/Scopes/ClinicalResourcesForProviderTest.php
-            extra: ''
-          - name: "835-CredentialTypeCertification"
-            path: app/Scopes/CredentialTypeCertification.php
-            tests: tests/Unit/Services/SchemaTemplates/SchemaThingFromRelationshipResolverHelpersTest.php tests/Feature/Blueprints/CertificationCredentialKindBlueprintTest.php tests/Feature/Rules/CredentialTypeCertificationRuleTest.php tests/Feature/Scopes/CredentialTypeCertificationScopeTest.php tests/Feature/Services/SchemaTemplates/SchemaThingFromRelationshipResolverTest.php
-            extra: ''
-          - name: "835-EntriesByBlueprint"
-            path: app/Scopes/EntriesByBlueprint.php
-            tests: tests/Feature/Scopes/EntriesByBlueprintDynamicDerivationTest.php tests/Feature/Scopes/EntriesByBlueprintScopeTest.php tests/Feature/Scopes/EntriesByBlueprintRegistrationTest.php
-            extra: ''
-          - name: "836-EntriesByOrganizationRole"
-            path: app/Scopes/EntriesByOrganizationRole.php
-            tests: tests/Unit/Scopes/EntriesByOrganizationRoleScopeTest.php
-            extra: ''
-          - name: "836-EntriesBySchemaType"
-            path: app/Scopes/EntriesBySchemaType.php
-            tests: tests/Unit/Scopes/EntriesBySchemaTypeScopeTest.php tests/Feature/Blueprints/ClinicalConditionBlueprintTest.php tests/Feature/Addons/FieldtypeFoundationAddonsTest.php tests/Feature/Blueprints/TreatmentSchemaTypeConsolidationTest.php tests/Feature/Scopes/EntriesBySchemaTypeUnifiedScopeTest.php tests/Feature/Scopes/EntriesBySchemaTypeAliasCacheTest.php tests/Feature/Console/ScopeAliasCacheCommandTest.php
-            extra: ''
-          - name: "837-ExcludeDescendants"
-            path: app/Scopes/ExcludeDescendants.php
-            tests: tests/Feature/Scopes/ExcludeDescendantsScopeTest.php
-            extra: ''
-          - name: "837-ExcludeNonSearchableCollections"
-            path: app/Scopes/ExcludeNonSearchableCollections.php
-            tests: tests/Feature/Scopes/ExcludeUnsearchableEntriesScopeTest.php tests/Feature/SiteSearchTest.php
-            extra: ''
-          - name: "837-ExcludeSelf"
-            path: app/Scopes/ExcludeSelf.php
-            tests: tests/Feature/Scopes/ExcludeSelfScopeTest.php
-            extra: ''
-          - name: "837-ExcludeSuppressedDependents"
-            path: app/Scopes/ExcludeSuppressedDependents.php
-            tests: tests/Feature/Scopes/ExcludeSuppressedDependentsTest.php tests/Feature/Services/PublishDependencies/PublishDependencyResolverTest.php
-            extra: ''
-          - name: "850-ClinicalExpertiseSectionController"
-            path: app/Http/Controllers/ClinicalExpertiseSectionController.php
-            tests: tests/Feature/ClinicalExpertise/ClinicalExpertiseSectionRouteTest.php tests/Unit/Http/Controllers/ClinicalExpertiseSectionControllerTest.php
-            extra: ''
-          - name: "853-ProtectEntry"
-            path: app/Http/Middleware/ProtectEntry.php
-            tests: tests/Feature/Http/Middleware/ProtectEntryTest.php tests/Feature/Http/Middleware/ProtectEntryLocalizationTest.php tests/Feature/Http/Middleware/ProtectEntryStaticCacheHeadersTest.php
-            extra: ''
-          - name: "853-RedirectWordPressQueryPermalinks"
-            path: app/Http/Middleware/RedirectWordPressQueryPermalinks.php
-            tests: tests/Feature/Http/Middleware/RedirectWordPressQueryPermalinksTest.php
-            extra: ''
-          - name: "854-SecurityHeaders"
-            path: app/Http/Middleware/SecurityHeaders.php
-            tests: tests/Feature/Http/SecurityHeadersMiddlewareTest.php tests/Feature/Search/SecurityHeadersResponseAllowanceTest.php tests/Feature/Tags/CspNonceTagTest.php
-            extra: ''
-          - name: "854-TrustHosts"
-            path: app/Http/Middleware/TrustHosts.php
-            tests: tests/Feature/Http/TrustedHostsTest.php tests/Feature/Redirects/TrustedRedirectDomainsTest.php
-            extra: '--filter=^(?!.*emails a password reset link).*$'
-          - name: "869-AppServiceProvider"
-            path: app/Providers/AppServiceProvider.php
-            tests: tests/Feature/Providers/AppServiceProviderRegistrationTest.php tests/Feature/Providers/AppServiceProviderViteTest.php
-            extra: ''
-          - name: "869-BardContentSanitizerServiceProvider"
-            path: app/Providers/BardContentSanitizerServiceProvider.php
-            tests: tests/Feature/Providers/BardContentSanitizerServiceProviderTest.php
-            extra: ''
-          - name: "869-BardMutatorServiceProvider"
-            path: app/Providers/BardMutatorServiceProvider.php
-            tests: tests/Feature/Providers/BardMutatorArticleWithSetsTest.php
-            extra: ''
-          - name: "870-ComputedPropertiesProvider"
-            path: app/Providers/ComputedPropertiesProvider.php
-            tests: tests/Feature/Providers/ComputedPropertiesProviderRegistrationTest.php tests/Feature/Providers/ComputedPropertiesProviderTest.php tests/Feature/Seo/DocumentTitleTest.php tests/Feature/Views/FadProvidersBlockTest.php
-            extra: ''
-          - name: "870-CustomEntryServiceProvider"
-            path: app/Providers/CustomEntryServiceProvider.php
-            tests: tests/Feature/Entries/EntryClassRegistryBindingTest.php tests/Feature/Entries/EntryRepositoryFindPreservesDatedEntryTimeTest.php tests/Feature/Entries/KnowledgeBaseEntryLocalizationTest.php tests/Feature/Support/Collections/CollectionExtensionsTest.php tests/Feature/CP/Collections/LocalizeEntryControllerLocalizationTest.php tests/Feature/CP/Collections/LocalizeEntryControllerTest.php tests/Feature/Jobs/BackfillLocationRegionTest.php
-            extra: ''
-          - name: "870-CustomFieldComposerServiceProvider"
-            path: app/Providers/CustomFieldComposerServiceProvider.php
-            tests: tests/Feature/Providers/CustomFieldComposerServiceProviderTest.php tests/Feature/Http/View/Composers/CustomFieldComposerTest.php
+          - name: "847-LocalizeEntryController"
+            path: app/Http/Controllers/CP/Collections/LocalizeEntryController.php
+            tests: tests/Feature/CP/Collections/LocalizeEntryControllerTest.php tests/Feature/CP/Collections/LocalizeEntryControllerLocalizationTest.php tests/Feature/Entries/KnowledgeBaseEntryLocalizationTest.php
             extra: ''
     steps:
       - uses: actions/checkout@v7
