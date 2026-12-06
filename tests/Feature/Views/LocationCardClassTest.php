@@ -81,7 +81,7 @@ it('gives the related-location cards on a resource page their own class inside a
 });
 
 it('leaves the other location card callers without a card_class', function (string $view): void {
-    $source = File::get(resource_path("views/{$view}"));
+    $source = File::get(servedResourcePath("views/{$view}"));
 
     // Control: the scan reads the caller it names.
     expect($source)->toContain('partial:clinical_locations/card')

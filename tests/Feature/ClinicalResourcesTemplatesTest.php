@@ -106,7 +106,7 @@ it('escapes the image alt (override or asset) in the card (no attribute XSS)', f
 });
 
 it('wires the resources listing query, type filter, empty state, and pagination', function (): void {
-    $template = File::get(resource_path('views/clinical_resources/_listing.antlers.html'));
+    $template = File::get(servedResourcePath('views/clinical_resources/_listing.antlers.html'));
 
     expect($template)
         ->toContain('collection:clinical_resources')
@@ -124,7 +124,7 @@ it('wires the resources listing query, type filter, empty state, and pagination'
 });
 
 it('wires the provider filter, its notice, and the way back out (#1692)', function (): void {
-    $template = File::get(resource_path('views/clinical_resources/_listing.antlers.html'));
+    $template = File::get(servedResourcePath('views/clinical_resources/_listing.antlers.html'));
 
     expect($template)
         // The ?provider= filter reaches the scope, and the notice's name comes from
@@ -151,7 +151,7 @@ it('wires the provider filter, its notice, and the way back out (#1692)', functi
 it('composes the empty state as one clause per filter combination (#1692)', function (): void {
     // Concatenating the two conditional fragments produced the ungrammatical
     // "No clinical resources found for this type for this provider."
-    $template = File::get(resource_path('views/clinical_resources/_listing.antlers.html'));
+    $template = File::get(servedResourcePath('views/clinical_resources/_listing.antlers.html'));
 
     expect($template)
         ->toContain('No clinical resources of this type found for {{ $filter_provider_name | sanitize }}.')
@@ -215,7 +215,7 @@ it('renders a syndicated NCI embed verbatim — markup and scripts intact', func
 });
 
 it('gates the verbatim NCI embed on the syndication flag in the show template', function (): void {
-    $show = File::get(resource_path('views/clinical_resources/show.antlers.html'));
+    $show = File::get(servedResourcePath('views/clinical_resources/show.antlers.html'));
 
     expect($show)
         ->toContain('{{ if syndication_query && nci_embed }}')

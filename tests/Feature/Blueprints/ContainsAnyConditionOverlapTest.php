@@ -21,7 +21,8 @@ uses(TestCase::class);
  * fieldset, the fieldtype's config fields, or the fieldtype itself for a path into a
  * `schema_type` or `ctdl_class` value. A rule that needs membership should use `includes_any`.
  *
- * The corpus covers `resources/blueprints`, `resources/fieldsets`, the config fields of every
+ * The corpus covers `resources/blueprints`, `resources/fieldsets`, the clinical blueprints and
+ * fieldsets `aether-clinical` serves (#1612), the config fields of every
  * fieldtype in `app/Fieldtypes`, and the confirmation fields built for CP forms. Blueprints under
  * `content/` are not read: none carries a `contains_any` rule.
  *
@@ -29,7 +30,8 @@ uses(TestCase::class);
  */
 function containsAnyOverlapAudit(): ContainsAnyOverlapAudit
 {
-    return new ContainsAnyOverlapAudit(resource_path('fieldsets'));
+    return (new ContainsAnyOverlapAudit(resource_path('fieldsets')))
+        ->withNamespacedFieldsets('aether-clinical', base_path('vendor/uams-web/aether-clinical/resources/fieldsets'));
 }
 
 /**
@@ -59,6 +61,9 @@ function containsAnyCorpusAudit(): ContainsAnyOverlapAudit
         ->auditYamlDirectories([
             'resources/blueprints' => resource_path('blueprints'),
             'resources/fieldsets' => resource_path('fieldsets'),
+            // The clinical blueprints and fieldsets the site served before #1612
+            'vendor/uams-web/aether-clinical/resources/collection-blueprints' => base_path('vendor/uams-web/aether-clinical/resources/collection-blueprints'),
+            'vendor/uams-web/aether-clinical/resources/fieldsets' => base_path('vendor/uams-web/aether-clinical/resources/fieldsets'),
         ])
         ->auditFieldtypeClasses(app_path('Fieldtypes'), 'App\\Fieldtypes')
         ->auditItems(array_values((new ConfirmationSettingsFieldBuilder)->build('confirmation_settings_default')), ConfirmationSettingsFieldBuilder::class);
@@ -89,7 +94,7 @@ it('reads every contains_any rule written in blueprint and fieldset YAML', funct
     $missed = [];
     $written = 0;
 
-    foreach (['resources/blueprints', 'resources/fieldsets'] as $directory) {
+    foreach (['resources/blueprints', 'resources/fieldsets', 'vendor/uams-web/aether-clinical/resources/collection-blueprints', 'vendor/uams-web/aether-clinical/resources/fieldsets'] as $directory) {
         foreach (File::allFiles(base_path($directory)) as $file) {
             if ($file->getExtension() !== 'yaml') {
                 continue;
@@ -149,7 +154,7 @@ it('resolves every rule to a target whose options it can read', function (): voi
 
     // An `entries` field compared with two entry UUIDs, which cannot be part of one another.
     expect($unmodeled)->toBe([
-        'resources/blueprints/collections/clinical_locations/location.yaml va_substation_id -> brand_organization (no-static-options)',
+        'vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_locations/location.yaml va_substation_id -> brand_organization (no-static-options)',
     ]);
 });
 

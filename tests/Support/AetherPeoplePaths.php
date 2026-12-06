@@ -119,6 +119,13 @@ function servedResourcePath(string $siteRelative): string
         return $logoListPath;
     }
 
+    // A clinical file that moved into the clinical add-on (#1612)
+    $clinicalPath = aetherClinicalResourcePathOrNull($relative);
+
+    if ($clinicalPath !== null) {
+        return $clinicalPath;
+    }
+
     // Fall back to aether-people, which throws when it has no such file either
     return aetherPeopleResourcePath($relative);
 }
@@ -263,6 +270,41 @@ function aetherLogoListResourcePathOrNull(string $siteRelative): ?string
 
     // Build the path inside the installed add-on
     $path = base_path('vendor/uams-web/aether-logo-list/resources/'.$relative);
+
+    return is_file($path) ? $path : null;
+}
+
+/**
+ * Return the `uams-web/aether-clinical` copy of a former site resource, or null.
+ *
+ * The add-on keeps every path relative to `resources/` except two renamed directories (#1612).
+ *
+ * @param  string  $siteRelative  The file's former site path, relative to `resources/`
+ *                                (with or without that prefix).
+ * @return string|null The absolute path of the add-on's copy, or null when it ships none.
+ */
+function aetherClinicalResourcePathOrNull(string $siteRelative): ?string
+{
+    // Drop the leading `resources/` a caller may have kept
+    $relative = preg_replace('#^resources/#', '', $siteRelative) ?? $siteRelative;
+
+    // Map the two directories the add-on renamed
+    $renamed = [
+        'blueprints/collections/' => 'collection-blueprints/',
+        'views/vendor/aether-search/cards/' => 'search-views/cards/',
+    ];
+
+    foreach ($renamed as $from => $to) {
+        // Check whether the path sits under a renamed directory
+        if (str_starts_with($relative, $from)) {
+            $relative = $to.substr($relative, strlen($from));
+
+            break;
+        }
+    }
+
+    // Build the path inside the installed add-on
+    $path = base_path('vendor/uams-web/aether-clinical/resources/'.$relative);
 
     return is_file($path) ? $path : null;
 }

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Statamic\Facades\Antlers;
-use Statamic\Facades\Blueprint as BlueprintFacade;
+use Statamic\Facades\Collection;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\Field;
 use Tests\TestCase;
@@ -54,9 +54,12 @@ it('depends on clinical_locations being an entries field, so it augments', funct
     // Asserted because nothing else pins it and the failure is remote from the cause: the
     // card throws a ViewException from inside a core modifier, naming neither this partial
     // nor the blueprint.
+    //
+    // Read through the collection, as the site does: `aether-clinical` injects the field on
+    // `EntryBlueprintFound`, which a bare blueprint read does not fire (#1612).
     $blueprint = mustBe(
         Blueprint::class,
-        BlueprintFacade::find('collections.people::person'),
+        Collection::findByHandle('people')?->entryBlueprint('person'),
         'the people person blueprint'
     );
 

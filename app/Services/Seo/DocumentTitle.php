@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Seo;
 
-use App\Services\Locations\LocationInheritedAddressService;
 use App\Services\TitleDisambiguator;
 use Illuminate\Support\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Stache\Repositories\EntryRepository as StacheEntryRepository;
+use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ClinicalTitleResolver;
+use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
 use UAMSWeb\Aether\Enums\State;
-use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ClinicalTitleResolver;
 
 /**
  * Composes the SEO `<title>` for the templated `people` (provider profiles) and

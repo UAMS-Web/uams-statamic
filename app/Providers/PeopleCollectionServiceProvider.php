@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
-use App\Services\Locations\LocationInheritedAddressService;
 use App\Services\PubMed\PubMedEsummaryService;
 use App\Services\Seo\DocumentTitle;
 use App\Support\Collections\CollectionExtensions;
@@ -13,7 +12,6 @@ use App\Support\References\EntryReferenceRepointer;
 use Illuminate\Support\ServiceProvider;
 use Statamic\Entries\Entry;
 use UAMSWeb\Aether\People\Contracts\EntryReferenceRepointer as EntryReferenceRepointerContract;
-use UAMSWeb\Aether\People\Contracts\LocationRegions;
 use UAMSWeb\Aether\People\Contracts\MergeRedirectWriter;
 use UAMSWeb\Aether\People\Contracts\PublicationCitations;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
@@ -37,8 +35,6 @@ use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
  * - **`MergeRedirectWriter`:** the add-on's {@see RedirectsGlobalWriter}, which appends the
  *   merge's redirects to each site's localization of the `redirects` global, as the site
  *   did before the move (UAMS-Web/aether-people#101).
- * - **`LocationRegions`:** {@see LocationInheritedAddressService}, which resolves a clinical
- *   location's regions through the facility that contains it.
  * - **`PublicationCitations`:** {@see PubMedEsummaryService}, which reads the PubMed
  *   E-summary cache the site warms.
  *
@@ -50,9 +46,9 @@ use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
  *
  * - **Entry class:** `people` rows are built as {@see PersonEntry}, which suppresses the route of a
  *   person opted out of a profile page. It is registered on `aether-shared`'s
- *   {@see EntryClassRegistry} (#1653). `aether-people` registers it itself from v0.11.0, which
- *   the site cannot take until it adopts `aether-clinical` (#1612); this registration goes then
- *   (#1767).
+ *   {@see EntryClassRegistry} (#1653). `aether-people` registers the same class itself from
+ *   v0.11.0, which the site takes with `aether-clinical` (#1612), so this registration is a
+ *   harmless duplicate until #1767 removes it.
  * - **Sitemap inclusion:** the shared status gate, plus exclusion of a person with no profile page (UAMS-Web/uams-statamic-archive#43).
  * - **Document title:** Name | Primary Specialty | City, ST | UAMS Health (UAMS-Web/uams-statamic-archive#1329).
  * - **Scheduled publishing:** `people` is undated and its blueprints carry `publish_at` and `unpublish_at`.
@@ -67,7 +63,6 @@ final class PeopleCollectionServiceProvider extends ServiceProvider
     public const array CONTRACT_BINDINGS = [
         EntryReferenceRepointerContract::class => EntryReferenceRepointer::class,
         MergeRedirectWriter::class => RedirectsGlobalWriter::class,
-        LocationRegions::class => LocationInheritedAddressService::class,
         PublicationCitations::class => PubMedEsummaryService::class,
     ];
 
@@ -87,7 +82,7 @@ final class PeopleCollectionServiceProvider extends ServiceProvider
         $extensions = $this->app->make(CollectionExtensions::class);
         $people = PeopleCollection::handle();
 
-        // Build `people` rows as the add-on's entry class, until the add-on registers it itself (#1767)
+        // Build `people` rows as the add-on's entry class; the add-on registers the same one (#1767)
         $this->app->make(EntryClassRegistry::class)->register($people, PersonEntry::class);
 
         // Exclude a person with no profile page from the sitemap

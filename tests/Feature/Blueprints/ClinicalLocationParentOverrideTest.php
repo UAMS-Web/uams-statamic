@@ -24,7 +24,7 @@ function locationBlueprintField(string $handle): Field
 {
     $blueprint = mustBe(
         Blueprint::class,
-        BlueprintFacade::find('collections/clinical_locations/location'),
+        BlueprintFacade::find('collections.clinical_locations::location'),
         'the clinical_locations location blueprint'
     );
 

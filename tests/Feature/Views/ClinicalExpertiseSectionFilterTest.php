@@ -517,7 +517,7 @@ it('uses the shipped section template item data-* expressions (guards the heredo
     // pins the SHIPPED template to those exact expressions, so a drift there (e.g. the `language`
     // select's `pluck:'value'` slipping to `pluck:'slug'`, which would silently break the facet)
     // turns a test red rather than staying green against the duplicated copy.
-    $section = File::get(resource_path('views/clinical_expertise/section.antlers.html'));
+    $section = File::get(servedResourcePath('views/clinical_expertise/section.antlers.html'));
 
     expect($section)
         // Providers list item (UAMS-Web/uams-statamic-archive#1490 optional facets).

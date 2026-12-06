@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Providers\PeopleCollectionServiceProvider;
-use App\Services\Locations\LocationInheritedAddressService;
 use App\Services\PubMed\PubMedEsummaryService;
 use App\Services\Seo\DocumentTitle;
 use App\Support\Collections\CollectionExtensions;
@@ -13,7 +12,6 @@ use Statamic\Facades\Entry as EntryFacade;
 use Tests\TestCase;
 use UAMSWeb\Aether\People\Contracts\DepartmentHubRoster;
 use UAMSWeb\Aether\People\Contracts\EntryReferenceRepointer as EntryReferenceRepointerContract;
-use UAMSWeb\Aether\People\Contracts\LocationRegions;
 use UAMSWeb\Aether\People\Contracts\MergeRedirectWriter;
 use UAMSWeb\Aether\People\Contracts\OrganizationDisplayName;
 use UAMSWeb\Aether\People\Contracts\PublicationCitations;
@@ -75,7 +73,6 @@ it('names each add-on contract and the class bound to it', function (): void {
     expect(PeopleCollectionServiceProvider::CONTRACT_BINDINGS)->toBe([
         EntryReferenceRepointerContract::class => EntryReferenceRepointer::class,
         MergeRedirectWriter::class => RedirectsGlobalWriter::class,
-        LocationRegions::class => LocationInheritedAddressService::class,
         PublicationCitations::class => PubMedEsummaryService::class,
     ]);
 });
@@ -89,7 +86,6 @@ it('binds each contract to its implementation, unshared', function (string $cont
 })->with([
     'the reference repointer' => [EntryReferenceRepointerContract::class, EntryReferenceRepointer::class],
     'the merge redirect writer' => [MergeRedirectWriter::class, RedirectsGlobalWriter::class],
-    'the location regions' => [LocationRegions::class, LocationInheritedAddressService::class],
     'the publication citations' => [PublicationCitations::class, PubMedEsummaryService::class],
     // The add-on binds these two itself (UAMS-Web/aether-people#183)
     'the department hub roster' => [DepartmentHubRoster::class, DepartmentHubPeopleRoster::class],

@@ -9,7 +9,6 @@ use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use Tests\TestCase;
-use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ProviderPeopleListingComputedValues;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
@@ -26,9 +25,8 @@ beforeEach(function (): void {
  *
  * @command php artisan test --compact tests/Feature/Services/ComputedFields/Registration/PeopleOnlyCollectionComputedsRegistrarTest.php
  */
-it('registers the five people computeds, each bound to its own service', function (): void {
+it('registers the four people computeds, each bound to its own service', function (): void {
     $validity = app(CertificationActivityValidity::class);
-    $listing = Mockery::mock(ProviderPeopleListingComputedValues::class);
     $knowsAbout = app(PersonKnowsAboutComputer::class);
 
     $captured = [];
@@ -38,17 +36,16 @@ it('registers the five people computeds, each bound to its own service', functio
         }
     );
 
-    (new PeopleOnlyCollectionComputedsRegistrar($validity, $listing, $knowsAbout))->register();
+    (new PeopleOnlyCollectionComputedsRegistrar($validity, $knowsAbout))->register();
 
     $people = PeopleCollection::handle();
 
     expect(array_keys($captured))->toBe([
         'certifications',
-        'clinical_provider_profile_eligible_query',
         'knows_about_terms',
         'knows_about_entries',
         'knows_about_strings',
-    ])->and(array_column($captured, 0))->toBe(array_fill(0, 5, $people));
+    ])->and(array_column($captured, 0))->toBe(array_fill(0, 4, $people));
 
     // Certifications pass the stored rows through the merge: the output gains
     // the computed keys, so it is neither the stored value nor null.
@@ -59,16 +56,14 @@ it('registers the five people computeds, each bound to its own service', functio
         ->and($merged)->not->toBe($stored)
         ->and($merged)->not->toBeNull();
 
-    // The other four are first-class callables on the injected instances.
+    // The other three are first-class callables on the injected instances.
     $bound = static function (callable $callback): array {
         $function = new ReflectionFunction(Closure::fromCallable($callback));
 
         return [$function->getName(), $function->getClosureThis()];
     };
 
-    expect($bound($captured['clinical_provider_profile_eligible_query'][1]))
-        ->toBe(['computeClinicalProviderProfileEligibleQuery', $listing])
-        ->and($bound($captured['knows_about_terms'][1]))->toBe(['computeTerms', $knowsAbout])
+    expect($bound($captured['knows_about_terms'][1]))->toBe(['computeTerms', $knowsAbout])
         ->and($bound($captured['knows_about_entries'][1]))->toBe(['computeEntries', $knowsAbout])
         ->and($bound($captured['knows_about_strings'][1]))->toBe(['computeStrings', $knowsAbout]);
 });

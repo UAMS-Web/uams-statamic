@@ -264,12 +264,12 @@ it('dispatches each hit to a per-type card and paginates via the shared componen
         ->not->toContain('partial:page_builder/components/fad_provider_card');
     expect(File::get(resource_path('views/vendor/aether-search/cards/_posts.antlers.html')))
         ->toContain('partial:posts/card');
-    expect(File::get(resource_path('views/vendor/aether-search/cards/_clinical_locations.antlers.html')))
+    expect(File::get(servedResourcePath('views/vendor/aether-search/cards/_clinical_locations.antlers.html')))
         ->toContain('partial:clinical_locations/card');
-    expect(File::get(resource_path('views/vendor/aether-search/cards/_clinical_resources.antlers.html')))
+    expect(File::get(servedResourcePath('views/vendor/aether-search/cards/_clinical_resources.antlers.html')))
         ->toContain('partial:clinical_resources/card');
     // Areas of Expertise get their own card (UAMS-Web/uams-statamic-archive#1510), through the shared compact card.
-    expect(File::get(resource_path('views/vendor/aether-search/cards/_clinical_expertise.antlers.html')))
+    expect(File::get(servedResourcePath('views/vendor/aether-search/cards/_clinical_expertise.antlers.html')))
         ->toContain('partial:aether-search::cards/compact');
     // The generic fallback renders the compact card, which escapes editor/importer
     // content (Antlers output is raw by default).

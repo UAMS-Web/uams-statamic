@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Listeners\ValidateSpecialInterestsScope;
-use App\Services\ComputedFields\Ontology\ImpliedOntologyComputedValues;
-use App\Services\ComputedFields\Ontology\SpecialInterestInverseComputedValues;
-use Statamic\Facades\Blueprint;
+use Statamic\Facades\Collection;
+use Statamic\Fields\Blueprint;
 use Statamic\Fields\Field;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
+use UAMSWeb\Aether\Clinical\Computeds\Ontology\ImpliedOntologyComputedValues;
+use UAMSWeb\Aether\Clinical\Computeds\Ontology\SpecialInterestInverseComputedValues;
+use UAMSWeb\Aether\Clinical\Listeners\ValidateSpecialInterestsScope;
 
 uses(TestCase::class);
 
@@ -34,6 +35,17 @@ uses(TestCase::class);
 | @command php artisan test --compact tests/Feature/Blueprints/SpecialInterestsFieldTest.php
 */
 
+/**
+ * A collection's entry blueprint as the site resolves it, with the fields an add-on injects.
+ *
+ * `aether-clinical` adds the provider fields to the person blueprint on `EntryBlueprintFound`
+ * (#1612), which fires from the collection's lookup and not from a bare blueprint read.
+ */
+function specialInterestEntryBlueprint(string $collection, string $handle): Blueprint
+{
+    return mustBe(Blueprint::class, Collection::findByHandle($collection)?->entryBlueprint($handle), "the {$collection} {$handle} blueprint");
+}
+
 /** The two typed special-interest fields, keyed by their one target C/T collection. */
 const SPECIAL_INTEREST_FIELDS = [
     'clinical_conditions' => 'special_interest_clinical_conditions',
@@ -42,7 +54,7 @@ const SPECIAL_INTEREST_FIELDS = [
 
 it('defines each special-interest field as a shared entries field targeting its one C/T collection', function (string $collection, string $handle) {
     /** @var array{fields: array<int, array<string, mixed>>} $fieldset */
-    $fieldset = Yaml::parseFile(base_path('resources/fieldsets/uamsweb_common_fad.yaml'));
+    $fieldset = Yaml::parseFile(base_path('vendor/uams-web/aether-clinical/resources/fieldsets/uamsweb_common_fad.yaml'));
     /** @var array{field: array<string, mixed>} $field */
     $field = collect($fieldset['fields'])->firstWhere('handle', $handle);
 
@@ -56,9 +68,8 @@ it('defines each special-interest field as a shared entries field targeting its 
     'services' => ['clinical_services', 'special_interest_clinical_services'],
 ]);
 
-it('references both special-interest fields as authored entries fields on Provider and Location', function (string $namespace, string $handle) {
-    /** @var Statamic\Fields\Blueprint $blueprint */
-    $blueprint = Blueprint::in($namespace)->get($handle);
+it('references both special-interest fields as authored entries fields on Provider and Location', function (string $collection, string $handle) {
+    $blueprint = specialInterestEntryBlueprint($collection, $handle);
 
     foreach (SPECIAL_INTEREST_FIELDS as $collection => $field) {
         /** @var Field $blueprintField */
@@ -67,17 +78,15 @@ it('references both special-interest fields as authored entries fields on Provid
             ->and($blueprintField->get('collections'))->toBe([$collection]);
     }
 })->with([
-    'provider' => ['collections/people', 'person'],
-    'location' => ['collections/clinical_locations', 'location'],
+    'provider' => ['people', 'person'],
+    'location' => ['clinical_locations', 'location'],
 ]);
 
 it('configures the references independently: Provider fields gated on clinical-role queries, Location fields ungated', function (string $field) {
-    /** @var Statamic\Fields\Blueprint $providerBlueprint */
-    $providerBlueprint = Blueprint::in('collections/people')->get('person');
+    $providerBlueprint = specialInterestEntryBlueprint('people', 'person');
     /** @var Field $providerField */
     $providerField = $providerBlueprint->field($field);
-    /** @var Statamic\Fields\Blueprint $locationBlueprint */
-    $locationBlueprint = Blueprint::in('collections/clinical_locations')->get('location');
+    $locationBlueprint = specialInterestEntryBlueprint('clinical_locations', 'location');
     /** @var Field $locationField */
     $locationField = $locationBlueprint->field($field);
 
@@ -117,7 +126,7 @@ it('configures the references independently: Provider fields gated on clinical-r
 function specialInterestFieldsetHandles(): array
 {
     /** @var array{fields: array<int, array{handle: string, field: array<string, mixed>}>} $fieldset */
-    $fieldset = Yaml::parseFile(base_path('resources/fieldsets/uamsweb_common_fad.yaml'));
+    $fieldset = Yaml::parseFile(base_path('vendor/uams-web/aether-clinical/resources/fieldsets/uamsweb_common_fad.yaml'));
 
     $map = [];
     foreach ($fieldset['fields'] as $f) {
@@ -170,8 +179,20 @@ it('names the special-interest fields with one handle per collection across the 
     expect($impliedMap)->toBe($handles)
         ->and($inverseMap)->toBe($handles);
 
-    // Both blueprints import each fieldset field under the same handle.
-    foreach (['collections/people/person', 'collections/clinical_locations/location'] as $blueprintPath) {
+    // The provider fields aether-clinical injects into the person blueprint name each fieldset field under the same handle (#1612)
+    /** @var array{fields: array<int, array<string, mixed>>} $injected */
+    $injected = Yaml::parseFile(base_path('vendor/uams-web/aether-clinical/resources/person-blueprint-fields.yaml'));
+
+    foreach ($handles as $handle) {
+        $injectedHandles = collect($injected['fields'])
+            ->filter(fn (array $f): bool => ($f['field'] ?? null) === "aether-clinical::uamsweb_common_fad.{$handle}")
+            ->pluck('handle')->all();
+
+        expect($injectedHandles)->toBe([$handle]);
+    }
+
+    // The location blueprint imports each fieldset field under the same handle.
+    foreach (['collections/clinical_locations/location'] as $blueprintPath) {
         /** @var array{tabs: array<int, array{sections?: array<int, array{fields?: array<int, array<string, mixed>>}>}>} $parsed */
         $parsed = Yaml::parseFile(servedResourcePath("blueprints/{$blueprintPath}.yaml"));
         $tabs = $parsed['tabs'];
@@ -180,7 +201,8 @@ it('names the special-interest fields with one handle per collection across the 
             $refHandles = collect($tabs)->flatMap(
                 fn (array $tab): array => collect($tab['sections'] ?? [])->flatMap(
                     fn (array $section): array => collect($section['fields'] ?? [])
-                        ->filter(fn (array $f): bool => ($f['field'] ?? null) === "uamsweb_common_fad.{$handle}")
+                        // aether-clinical serves the location blueprint, which names the fieldset with its namespace (#1612)
+                        ->filter(fn (array $f): bool => \in_array($f['field'] ?? null, ["uamsweb_common_fad.{$handle}", "aether-clinical::uamsweb_common_fad.{$handle}"], true))
                         ->pluck('handle')->all()
                 )->all()
             )->all();

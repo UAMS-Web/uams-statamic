@@ -3,13 +3,11 @@
 declare(strict_types=1);
 
 use App\Events\TriggerActivated;
-use App\Http\Controllers\ClinicalExpertiseSectionController;
 use App\Http\Controllers\Feed\PostsFeedController;
 use App\Http\Controllers\Seo\RobotsController;
 use App\Http\Controllers\Seo\SitemapIndexController;
 use App\Http\Middleware\ServePostsFeedOnlyWherePostsAreEnabled;
 use App\Providers\AppServiceProvider;
-use App\Services\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 use App\Services\NewsRelease\NewsReleasePdfGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -68,24 +66,8 @@ Route::get('entries/{entry}', [FrontendController::class, 'route'])
         'title' => 'Entry',
     ]);
 
-// Area-of-Expertise virtual subpages (UAMS-Web/uams-statamic-archive#1058). One wildcard route renders each
-// relationship-derived section of a `clinical_expertise` entry at its own SEO URL
-// at any nesting depth: `/{entry-uri}/{section}`. `{section}` is constrained to
-// the enum single-sourced from ClinicalExpertiseSectionResolver, so only URLs
-// ending in a section token reach the controller; app routes are matched before
-// the Statamic catch-all, so this rule wins for those URLs. The controller renders
-// the section ONLY for a published, publicly-visible AoE whose section resolves,
-// and otherwise DELEGATES to the normal front end for the full URL — so it never
-// discloses draft/restricted content and never 404s (shadows) a real page whose
-// last segment merely happens to be a section token (e.g. `/about/locations`).
-//
-// `{entry}` never starts with `api/`: the Find-a-Doc read API, which `uams-web/aether-people`
-// registers after these routes (#696), serves `/api/v1/find-a-doc/providers`, and
-// `providers` is a section token, so an unconstrained `{entry}` would take that URL.
-Route::get('{entry}/{section}', ClinicalExpertiseSectionController::class)
-    ->middleware('statamic.web')
-    ->where('entry', '(?!api/).*')
-    ->where('section', ClinicalExpertiseSectionResolver::routeConstraint());
+// The Area of Expertise virtual subpages route, `{entry}/{section}`, is registered by
+// `uams-web/aether-clinical` (UAMS-Web/aether-clinical#14, UAMS-Web/uams-statamic#1612).
 
 /**
  * Route to handle trigger actions from the Statamic control panel.

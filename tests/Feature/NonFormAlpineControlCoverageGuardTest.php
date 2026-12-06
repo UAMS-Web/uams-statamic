@@ -44,9 +44,9 @@ function nonFormAlpineSurfaces(): array
         'galleryLightbox' => ['vendor/uams-web/aether-page-builder/resources/views/sets/_gallery.antlers.html'],
         'liteVideo' => ['vendor/uams-web/aether-page-builder/resources/views/sets/_video.antlers.html'],
         'fadFilter' => [
-            'resources/views/clinical_expertise/section.antlers.html',
-            'vendor/uams-web/aether-people/resources/views/page_builder/_uamsweb_block_fad_clinical_resources.antlers.html',
-            'vendor/uams-web/aether-people/resources/views/page_builder/_uamsweb_block_fad_providers.antlers.html',
+            'vendor/uams-web/aether-clinical/resources/views/clinical_expertise/section.antlers.html',
+            'vendor/uams-web/aether-clinical/resources/views/page_builder/_uamsweb_block_fad_clinical_resources.antlers.html',
+            'vendor/uams-web/aether-clinical/resources/views/page_builder/_uamsweb_block_fad_providers.antlers.html',
         ],
         'calculator' => ['vendor/uams-web/aether-page-builder/resources/views/sets/_calculator.antlers.html'],
         'siteSearchTypeahead' => ['vendor/uams-web/aether-search/resources/views/index.antlers.html'],
@@ -71,7 +71,8 @@ function alpineComponentIsDeclaredIn(string $source, string $component): bool
 
 /**
  * Every view this application serves: its own, the search add-on's, the people
- * add-on's (#696), and the page-builder add-on's (#1615).
+ * add-on's (#696), the page-builder add-on's (#1615), the posts add-on's, and the
+ * clinical add-on's (#1612).
  *
  * @return list<SplFileInfo>
  */
@@ -83,6 +84,7 @@ function viewsServedByThisApplication(): array
         ...File::allFiles(base_path('vendor/uams-web/aether-people/resources/views')),
         ...File::allFiles(base_path('vendor/uams-web/aether-page-builder/resources/views')),
         ...File::allFiles(base_path('vendor/uams-web/aether-posts/resources/views')),
+        ...File::allFiles(base_path('vendor/uams-web/aether-clinical/resources/views')),
     ]);
 }
 

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\ComputedFields\Registration\ClinicalExpertiseStructureComputedsRegistrar;
 use Statamic\Entries\Collection;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Blueprint;
@@ -11,6 +10,7 @@ use Statamic\Facades\Entry;
 use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\CollectionTree;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Clinical\Computeds\Registration\ClinicalExpertiseStructureComputedsRegistrar;
 
 /**
  * End-to-end coverage for the clinical_expertise structure-tree parent computeds
