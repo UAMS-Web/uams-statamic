@@ -138,7 +138,7 @@ Only when both slots are held, for file-disjoint fan-out, or for subagents (`iso
 - **Name it `t<N>-<slug>`**, never digit-first.
 - **Prefer `EnterWorktree` to `git worktree add`** (session metadata); for a branch name, `git checkout -b` inside it. Go manual only for a pre-existing branch you must not re-create.
 
-- `composer test:tia` refuses where `pest --tia` cannot fingerprint the tree ([`scripts/check-tia-safe.php`](../../../scripts/check-tia-safe.php)); do not move slots under an ignored path without re-measuring.
+- `composer test:tia` refuses for a dirty, drifted or moved submodule and for a missing coverage driver ([`scripts/check-tia-safe.php`](../../../scripts/check-tia-safe.php)); it no longer checks the Tia fingerprint, which reads correctly under an ignored path on current Pest and Finder.
 
 ## Committing and pushing needs nothing extra
 
