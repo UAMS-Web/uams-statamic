@@ -77,7 +77,7 @@ function recFilterMatchedSlugs(string $recognitionParam): Collection
 }
 
 it('wires the recognition_list_membership scope into the provider block query', function () {
-    $partial = File::get(aetherPeopleResourcePath('views/page_builder/_uamsweb_block_fad_providers.antlers.html'));
+    $partial = File::get(servedResourcePath('views/page_builder/_uamsweb_block_fad_providers.antlers.html'));
 
     // The block composes the recognition filter with the expertise pre-filter as a
     // pipe-listed second scope, passing the block's selected ids.

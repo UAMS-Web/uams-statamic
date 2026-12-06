@@ -34,14 +34,14 @@ it('exposes an editor searchable toggle defaulting to on', function (string $blu
     expect($field->type())->toBe('toggle');
     expect($field->config()['default'] ?? null)->toBeTrue();
 })->with([
-    'clinical_expertise' => ['collections.clinical_expertise.clinical_expertise'],
-    'clinical_condition' => ['collections.clinical_conditions.clinical_condition'],
-    'clinical_service' => ['collections.clinical_services.clinical_service'],
+    'clinical_expertise' => ['collections.clinical_expertise::clinical_expertise'],
+    'clinical_condition' => ['collections.clinical_conditions::clinical_condition'],
+    'clinical_service' => ['collections.clinical_services::clinical_service'],
 ]);
 
 it('adds a fresh searchable toggle without reviving the dropped searchable_query field', function () {
     /** @var Statamic\Fields\Blueprint $blueprint */
-    $blueprint = Blueprint::find('collections.clinical_conditions.clinical_condition');
+    $blueprint = Blueprint::find('collections.clinical_conditions::clinical_condition');
     $fields = $blueprint->fields()->all();
 
     // The new editor gate is present…

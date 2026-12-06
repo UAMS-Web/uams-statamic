@@ -26,9 +26,9 @@ uses(TestCase::class);
  *
  * @return array<string, mixed>|null
  */
-function computedPersonField(string $handle): ?array
+function computedPersonField(string $handle, ?string $path = null): ?array
 {
-    $path = aetherPeopleResourcePath('fieldsets/uamsweb_computed_person.yaml');
+    $path ??= aetherPeopleResourcePath('fieldsets/uamsweb_computed_person.yaml');
     /** @var array<string, mixed> $parsed */
     $parsed = Yaml::parseFile($path);
 
@@ -61,7 +61,11 @@ it('exposes credited_content as a read-only computed entries field with instruct
 });
 
 it('exposes clinical_provider_entry as a read-only single (max_items 1) computed entries field', function (): void {
-    $field = computedPersonField('clinical_provider_entry');
+    // aether-clinical injects this field into the person blueprint (#1612)
+    $field = computedPersonField(
+        'clinical_provider_entry',
+        base_path('vendor/uams-web/aether-clinical/resources/person-blueprint-fields.yaml'),
+    );
 
     expect($field)->not->toBeNull();
 

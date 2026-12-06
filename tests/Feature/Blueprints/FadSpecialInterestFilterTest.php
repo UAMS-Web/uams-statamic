@@ -41,8 +41,8 @@ const SPECIAL_INTEREST_FILTER_REFS = [
  * Split a field ref into the fieldset file it resolves from and its bare `<fieldset>.<handle>` ref.
  *
  * `aether-page-builder` v0.3.0 names the shared fields under `aether-shared::` (#1734), and
- * `aether-shared` serves its own copy of `uamsweb_common_fad`, so a qualified ref is checked
- * against that copy and an unqualified one against the site's.
+ * `aether-shared` serves its own copy of `uamsweb_common_fad`, so a ref qualified with it is
+ * checked against that copy, and any other against the copy `aether-clinical` serves (#1612).
  *
  * @return array{file: string, ref: string}
  */
@@ -56,7 +56,11 @@ function fadSharedRef(string $ref): array
         ];
     }
 
-    return ['file' => base_path('resources/fieldsets/uamsweb_common_fad.yaml'), 'ref' => $ref];
+    // The clinical add-on serves the site's former copy, qualified or not (#1612)
+    return [
+        'file' => base_path('vendor/uams-web/aether-clinical/resources/fieldsets/uamsweb_common_fad.yaml'),
+        'ref' => str_starts_with($ref, 'aether-clinical::') ? substr($ref, strlen('aether-clinical::')) : $ref,
+    ];
 }
 
 /**

@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Storage;
+use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
@@ -31,6 +34,13 @@ beforeEach(function (): void {
     $collection = CollectionFacade::make(PROVIDER_LENS_RESOURCES_COLLECTION);
     $collection->title('Clinical Resources');
     $collection->save();
+
+    // A resource card augments image fields that name this container; `aether-clinical`
+    // serves that blueprint in every test environment (#1612)
+    Storage::fake('images');
+    $images = mustBe(StatamicAssetContainer::class, AssetContainer::make('images'), 'the images container');
+    $images->disk('images');
+    $images->save();
 });
 
 /**

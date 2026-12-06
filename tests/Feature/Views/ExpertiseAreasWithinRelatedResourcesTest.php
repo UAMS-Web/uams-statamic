@@ -190,7 +190,7 @@ it('shows nothing for an area without children', function (): void {
 });
 
 it('includes the Areas Within partial on the show template', function (): void {
-    $source = (string) file_get_contents(resource_path('views/clinical_expertise/show.antlers.html'));
+    $source = (string) file_get_contents(servedResourcePath('views/clinical_expertise/show.antlers.html'));
 
     expect(substr_count($source, '{{ partial:clinical_expertise/areas_within }}'))->toBe(1);
 });

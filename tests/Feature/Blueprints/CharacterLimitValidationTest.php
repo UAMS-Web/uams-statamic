@@ -55,14 +55,14 @@ const CHARACTER_LIMIT_ENFORCED = [
  * @var array<string, int>
  */
 const CHARACTER_LIMIT_HINT_ONLY = [
-    'resources/blueprints/collections/clinical_locations/location.yaml' => 3,
     'resources/blueprints/globals/uams_fad_settings.yaml' => 75,
-    'resources/fieldsets/uamsweb_common_fad.yaml' => 2,
     'resources/fieldsets/uamsweb_common_table.yaml' => 1,
     'resources/fieldsets/uamsweb_header_graphic.yaml' => 1,
     'resources/fieldsets/uamsweb_header_hero.yaml' => 3,
     'resources/fieldsets/uamsweb_header_marketing_landing_page.yaml' => 2,
     'resources/fieldsets/uamsweb_post_curation.yaml' => 1,
+    'vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_locations/location.yaml' => 3,
+    'vendor/uams-web/aether-clinical/resources/fieldsets/uamsweb_common_fad.yaml' => 2,
     'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints/knowledge_bases/knowledge_base.yaml' => 1,
     'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints/knowledge_bases/topic.yaml' => 1,
     'vendor/uams-web/aether-logo-list/resources/collection-blueprints/logo_list_items/logo_list_item.yaml' => 1,
@@ -90,15 +90,6 @@ const CHARACTER_LIMIT_HINT_ONLY = [
  * @var list<string>
  */
 const CHARACTER_LIMIT_KNOWN_RULE_DROPS = [
-    // HIDDEN IN THIS BLUEPRINT. Both fields carry `visibility: hidden` beside the
-    // empty override, and `title_options` documents itself as legacy WordPress
-    // page-header configuration that is not rendered (UAMS-Web/uams-statamic-archive#800). A `required` rule on
-    // a field an editor cannot see cannot be satisfied, so restoring it would make
-    // the blueprint unsavable rather than catch anything.
-    'resources/blueprints/collections/clinical_expertise/clinical_expertise.yaml#header_hero drops `required` from uamsweb_header_selector_landing.header_hero',
-    'resources/blueprints/collections/clinical_expertise/clinical_expertise.yaml#header_hero drops `sometimes` from uamsweb_header_selector_landing.header_hero',
-    'resources/blueprints/collections/clinical_expertise/clinical_expertise.yaml#title_options drops `required` from uamsweb_header_selector_landing.title_options',
-
     // NARROWED TO ONE PROVIDER. `uams_video_url` is literally
     // `YouTubeUrl || VimeoUrl || BoxSharedStaticVideoUrl` (see App\Rules\UamsVideoUrl),
     // and each of these overrides names exactly the one arm its set accepts. A URL
@@ -107,6 +98,17 @@ const CHARACTER_LIMIT_KNOWN_RULE_DROPS = [
     // real loss"; they are the opposite — the override is strictly stronger.
     'resources/fieldsets/uamsweb_video_segment_box.yaml#url drops `uams_video_url` from uamsweb_common_video.video_url',
     'resources/fieldsets/uamsweb_video_segment_vimeo.yaml#url drops `uams_video_url` from uamsweb_common_video.video_url',
+
+    // HIDDEN IN THIS BLUEPRINT. Both fields carry `visibility: hidden` beside the
+    // empty override, and `title_options` documents itself as legacy WordPress
+    // page-header configuration that is not rendered (UAMS-Web/uams-statamic-archive#800). A `required` rule on
+    // a field an editor cannot see cannot be satisfied, so restoring it would make
+    // the blueprint unsavable rather than catch anything.
+    'vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_expertise/clinical_expertise.yaml#header_hero drops `required` from uamsweb_header_selector_landing.header_hero',
+    'vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_expertise/clinical_expertise.yaml#header_hero drops `sometimes` from uamsweb_header_selector_landing.header_hero',
+    'vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_expertise/clinical_expertise.yaml#title_options drops `required` from uamsweb_header_selector_landing.title_options',
+
+    // NARROWED TO ONE PROVIDER, as above, in the page builder's own video sets.
     'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_video_box.yaml#url drops `uams_video_url` from aether-shared::uamsweb_common_video.video_url',
     'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_video_vimeo.yaml#url drops `uams_video_url` from aether-shared::uamsweb_common_video.video_url',
 
@@ -198,8 +200,8 @@ function characterLimitYamlFiles(): array
 
     $files = [];
 
-    // The site's own YAML, and the people (#696), page-builder (#1615), tables (#1616), posts (#1617), knowledge base (#1619), logo list (#1620) and pages (#1623) add-ons', which the site serves
-    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints', 'vendor/uams-web/aether-posts/resources/collection-blueprints', 'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints', 'vendor/uams-web/aether-logo-list/resources/fieldsets', 'vendor/uams-web/aether-logo-list/resources/collection-blueprints', 'vendor/uams-web/aether-pages/resources/collection-blueprints'] as $directory) {
+    // The site's own YAML, and the people (#696), page-builder (#1615), tables (#1616), posts (#1617), knowledge base (#1619), logo list (#1620), pages (#1623) and clinical (#1612) add-ons', which the site serves
+    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints', 'vendor/uams-web/aether-posts/resources/collection-blueprints', 'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints', 'vendor/uams-web/aether-logo-list/resources/fieldsets', 'vendor/uams-web/aether-logo-list/resources/collection-blueprints', 'vendor/uams-web/aether-pages/resources/collection-blueprints', 'vendor/uams-web/aether-clinical/resources/fieldsets', 'vendor/uams-web/aether-clinical/resources/collection-blueprints'] as $directory) {
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($directory)));
 
         /** @var SplFileInfo $file */
@@ -276,8 +278,8 @@ function fieldsetReferenceMap(): array
         $fieldsets[$file] = 'aether-tables::'.basename($file, '.yaml');
     }
 
-    // The shared and logo list add-ons' fieldsets, also under their namespaces (#1620, #1734)
-    foreach (['aether-shared', 'aether-logo-list'] as $addon) {
+    // The shared, logo list and clinical add-ons' fieldsets, also under their namespaces (#1620, #1734, #1612)
+    foreach (['aether-shared', 'aether-logo-list', 'aether-clinical'] as $addon) {
         foreach (glob(base_path("vendor/uams-web/{$addon}/resources/fieldsets/*.yaml")) ?: [] as $file) {
             $fieldsets[$file] = "{$addon}::".basename($file, '.yaml');
         }
@@ -565,7 +567,7 @@ it('never lets an import override drop a rule the referenced field declares', fu
  * blueprint actually enforces. This closes that gap from the other side.
  */
 it('resolves the restored image minimum on the location blueprint', function (): void {
-    $blueprint = Blueprint::find('collections.clinical_locations.location');
+    $blueprint = Blueprint::find('collections.clinical_locations::location');
 
     expect($blueprint)->toBeInstanceOf(Statamic\Fields\Blueprint::class);
     Assert::assertInstanceOf(Statamic\Fields\Blueprint::class, $blueprint);

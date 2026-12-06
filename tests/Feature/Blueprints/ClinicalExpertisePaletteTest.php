@@ -19,7 +19,7 @@ uses(TestCase::class);
  * @command  php artisan test --compact tests/Feature/Blueprints/ClinicalExpertisePaletteTest.php
  */
 beforeEach(function () {
-    $bp = mustBe(Statamic\Fields\Blueprint::class, Blueprint::find('collections.clinical_expertise.clinical_expertise'), 'bp');
+    $bp = mustBe(Statamic\Fields\Blueprint::class, Blueprint::find('collections.clinical_expertise::clinical_expertise'), 'bp');
     $this->bp = $bp;
     $this->fields = $bp->fields()->all();
 });

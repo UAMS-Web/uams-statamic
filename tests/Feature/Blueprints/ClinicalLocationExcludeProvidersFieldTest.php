@@ -24,7 +24,7 @@ const EXCLUDE_PROVIDERS_HANDLE = 'google_business_profile_exclude_providers_quer
 /** The resolved `location` blueprint. */
 function excludeProvidersBlueprint(): BlueprintInstance
 {
-    return mustBe(BlueprintInstance::class, Blueprint::find('collections/clinical_locations/location'), 'the location blueprint');
+    return mustBe(BlueprintInstance::class, Blueprint::find('collections.clinical_locations::location'), 'the location blueprint');
 }
 
 /** The provider-exclusion field, resolved through its fieldset import. */
@@ -43,7 +43,7 @@ it('adds a required yes-or-no toggle that defaults to including the providers', 
 });
 
 it("places the toggle directly after the location's own exclusion toggle, in the same section", function (): void {
-    $source = mustBeString(file_get_contents(resource_path('blueprints/collections/clinical_locations/location.yaml')), 'the location blueprint source');
+    $source = mustBeString(file_get_contents(servedResourcePath('blueprints/collections/clinical_locations/location.yaml')), 'the location blueprint source');
 
     preg_match_all('/^\s+handle: (\S+)$/m', $source, $matches);
     $handles = $matches[1];

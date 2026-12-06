@@ -302,8 +302,8 @@ it('escapes editor-controlled phone and parent name on the card (no raw HTML sin
 });
 
 it('wires the locations listing query, empty state, and pagination', function (): void {
-    $listing = File::get(resource_path('views/clinical_locations/_listing.antlers.html'));
-    $body = File::get(resource_path('views/clinical_locations/_list_body.antlers.html'));
+    $listing = File::get(servedResourcePath('views/clinical_locations/_listing.antlers.html'));
+    $body = File::get(servedResourcePath('views/clinical_locations/_list_body.antlers.html'));
 
     // The listing owns the query and delegates the card grid to the shared body
     // (which the Find-a-Doc locations block reuses too — UAMS-Web/uams-statamic-archive#63).
@@ -320,7 +320,7 @@ it('wires the locations listing query, empty state, and pagination', function ()
 });
 
 it('renders the map, website, and related entities in the location show', function (): void {
-    $show = File::get(resource_path('views/clinical_locations/show.antlers.html'));
+    $show = File::get(servedResourcePath('views/clinical_locations/show.antlers.html'));
 
     expect($show)
         // Interactive map from the resolved coordinate, via the shared viewer: a child that

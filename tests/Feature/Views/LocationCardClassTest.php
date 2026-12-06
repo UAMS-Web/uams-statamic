@@ -113,21 +113,21 @@ it('leaves the other location card callers without a card_class', function (stri
     expect($source)->toContain('partial:clinical_locations/card')
         ->and($source)->not->toContain('card_class');
 })->with([
-    'location listing' => 'resources/views/clinical_locations/_list_body.antlers.html',
-    'child locations' => 'resources/views/clinical_locations/_child_locations.antlers.html',
-    'search result card' => 'resources/views/vendor/aether-search/cards/_clinical_locations.antlers.html',
-    'provider profile' => 'vendor/uams-web/aether-people/resources/views/people/provider/_profile.antlers.html',
+    'location listing' => 'vendor/uams-web/aether-clinical/resources/views/clinical_locations/_list_body.antlers.html',
+    'child locations' => 'vendor/uams-web/aether-clinical/resources/views/clinical_locations/_child_locations.antlers.html',
+    'search result card' => 'vendor/uams-web/aether-clinical/resources/search-views/cards/_clinical_locations.antlers.html',
+    'provider profile' => 'vendor/uams-web/aether-clinical/resources/views/people/provider/_profile.antlers.html',
 ]);
 
 it('names every location card caller the site serves', function (): void {
     // The callers above plus the related-locations section, which passes the class. A new
     // caller, in the site or in an add-on, fails here until it is added to one of the two.
     expect(locationCardCallers())->toBe([
-        'resources/views/clinical_locations/_child_locations.antlers.html',
-        'resources/views/clinical_locations/_list_body.antlers.html',
-        'resources/views/clinical_resources/_related.antlers.html',
-        'resources/views/vendor/aether-search/cards/_clinical_locations.antlers.html',
-        'vendor/uams-web/aether-people/resources/views/people/provider/_profile.antlers.html',
+        'vendor/uams-web/aether-clinical/resources/search-views/cards/_clinical_locations.antlers.html',
+        'vendor/uams-web/aether-clinical/resources/views/clinical_locations/_child_locations.antlers.html',
+        'vendor/uams-web/aether-clinical/resources/views/clinical_locations/_list_body.antlers.html',
+        'vendor/uams-web/aether-clinical/resources/views/clinical_resources/_related.antlers.html',
+        'vendor/uams-web/aether-clinical/resources/views/people/provider/_profile.antlers.html',
     ]);
 });
 

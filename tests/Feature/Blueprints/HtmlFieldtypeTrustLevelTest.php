@@ -115,17 +115,17 @@ function servedHtmlFieldtypeDeclarations(): array
 }
 
 it('finds the html fieldtype surfaces it is meant to be auditing', function (): void {
-    // Without this the two assertions below would pass vacuously if the scan ever
+    // Without this the assertion below would pass vacuously if the scan ever
     // stopped matching (a moved directory, a changed YAML shape).
-    expect(htmlFieldtypeDeclarations(resource_path('blueprints')))->not->toBeEmpty();
+    expect(servedHtmlFieldtypeDeclarations())->not->toBeEmpty();
 
-    // And the add-ons' YAML is part of the scan, not only the site's. No add-on declares an
-    // `html` field today, so the floor is the files read rather than the fields found.
-    $addonYaml = collect(servedHtmlFieldtypeDirectories())
+    // And the add-ons' YAML is part of the scan, not only the site's: the clinical location and
+    // specialization blueprints, which carry most of these fields, ship in `aether-clinical` (#1612)
+    $addonFields = collect(servedHtmlFieldtypeDirectories())
         ->filter(fn (string $directory): bool => ServedResources::isAddon($directory))
-        ->sum(fn (string $directory): int => count(glob($directory.'/{,*/}*.yaml', GLOB_BRACE) ?: []));
+        ->sum(fn (string $directory): int => count(htmlFieldtypeDeclarations($directory)));
 
-    expect($addonYaml)->toBeGreaterThan(0);
+    expect($addonFields)->toBeGreaterThan(0);
 });
 
 it('never disables sanitization on an html fieldtype', function (): void {

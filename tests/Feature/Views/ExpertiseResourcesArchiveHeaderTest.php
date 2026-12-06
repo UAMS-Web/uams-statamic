@@ -165,7 +165,7 @@ it('falls back to the clinical resources archive name when the heading setting i
 });
 
 it('opens each archive index with its header partial', function (string $view, string $partial): void {
-    $source = (string) file_get_contents(resource_path("views/$view.antlers.html"));
+    $source = (string) file_get_contents(servedResourcePath("views/$view.antlers.html"));
 
     expect(substr_count($source, '{{ partial:'.$partial.' }}'))->toBe(1);
 })->with([
