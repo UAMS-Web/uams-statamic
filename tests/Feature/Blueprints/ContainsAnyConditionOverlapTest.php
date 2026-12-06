@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\File;
 use Statamic\Fields\Fieldtype;
 use Tests\Support\ContainsAnyOverlapAudit;
 use Tests\Support\ServedResources;
+use Tests\Support\ThrowawayRoot;
 use Tests\TestCase;
 use UAMSWeb\Aether\Forms\Settings\CpForms\ConfirmationSettingsFieldBuilder;
 
@@ -225,6 +226,30 @@ it('reads a referenced field rule against the options the consuming blueprint se
 
     expect($audit->overlaps())->toHaveCount(1);
     expect($audit->overlaps()[0]['overlaps'])->toBe(['published -> unpublished']);
+});
+
+it('reads a site override of an add-on fieldset ahead of the add-on copy', function (): void {
+    $root = storage_path('framework/testing/contains-any-override/'.ThrowawayRoot::segment());
+    File::deleteDirectory($root);
+
+    try {
+        // The add-on's copy offers only `date`; the site's override adds `datetime-local`.
+        $fieldset = fn (string $options): string => "title: Bridge\nfields:\n  -\n    handle: kind\n    field:\n      type: select\n      options:\n{$options}";
+        File::ensureDirectoryExists($root.'/addon');
+        File::ensureDirectoryExists($root.'/site/vendor/aether-enterprise');
+        File::put($root.'/addon/bridge.yaml', $fieldset("        - date\n"));
+        File::put($root.'/site/vendor/aether-enterprise/bridge.yaml', $fieldset("        - date\n        - datetime-local\n"));
+
+        $audit = (new ContainsAnyOverlapAudit(['' => $root.'/site', 'aether-enterprise' => $root.'/addon']))->auditContents(containsAnyBlueprint([
+            ['handle' => 'kind', 'field' => 'aether-enterprise::bridge.kind'],
+            ['handle' => 'shown', 'field' => ['type' => 'text', 'if' => ['kind' => 'contains_any date']]],
+        ]), 'planted');
+
+        expect($audit->overlaps())->toHaveCount(1);
+        expect($audit->overlaps()[0]['overlaps'])->toBe(['date -> datetime-local']);
+    } finally {
+        File::deleteDirectory($root);
+    }
 });
 
 it('reads every condition key, including the _any forms', function (string $key): void {

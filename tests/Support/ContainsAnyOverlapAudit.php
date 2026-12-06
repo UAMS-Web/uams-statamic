@@ -78,6 +78,15 @@ final class ContainsAnyOverlapAudit
                 $this->fieldsets[$namespace === '' ? $handle : $namespace.'::'.$handle] = self::mapOf(Yaml::parseFile($path));
             }
         }
+
+        // A site copy at `vendor/<namespace>/<handle>.yaml` overrides the add-on's fieldset, as
+        // Statamic serves it (`FieldsetRepository::findNamespacedFieldsetPath()`), so a reference
+        // to `<namespace>::<handle>` reads the override.
+        foreach ($this->fieldsets as $handle => $contents) {
+            if (preg_match('/^vendor\.([^.:]+)\.(.+)$/', $handle, $override) === 1) {
+                $this->fieldsets[$override[1].'::'.$override[2]] = $contents;
+            }
+        }
     }
 
     /**

@@ -23,8 +23,10 @@ use Statamic\Fields\Fieldset as StatamicFieldset;
  * Sitemapamic) are left out: the guards hold this repository's files and its own add-ons to its
  * rules, not someone else's.
  *
- * Every directory is returned as an absolute path with forward slashes, keyed by its path relative
- * to the project root, so a source label reads the same on Windows as on macOS.
+ * Every directory is returned as an absolute path with forward slashes. Blueprint and view
+ * directories are keyed by their path relative to the project root, so a source label reads the
+ * same on Windows as on macOS; fieldset directories are keyed by namespace, and `label()` gives
+ * their path.
  */
 final class ServedResources
 {
