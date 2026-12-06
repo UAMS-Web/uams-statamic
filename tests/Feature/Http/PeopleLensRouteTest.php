@@ -12,8 +12,8 @@ use Statamic\Http\Controllers\FrontendController;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\Clinical\Support\ClinicalProviderProfileEligibility;
 use UAMSWeb\Aether\People\Http\Controllers\PeopleLensController;
-use UAMSWeb\Aether\People\Support\ClinicalProviderProfileEligibility;
 use UAMSWeb\Aether\People\Support\ResearcherProfileEligibility;
 
 use function Pest\Laravel\get;

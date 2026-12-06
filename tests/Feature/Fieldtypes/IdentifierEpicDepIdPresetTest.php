@@ -14,7 +14,7 @@ it('wires the fad epic_dep_ids dep subfield to the epic_dep_id identifier preset
     // identifier fieldtype + epic_dep_id preset (not the interim type:text + regex),
     // and still validates required-when-present.
     /** @var array{fields: array<int, array{handle: string, field: array{sets: array{new_set_group: array{sets: array{new_set: array{fields: array<int, array{field: array<string, mixed>}>}}}}}}>} $fad */
-    $fad = Yaml::parseFile(resource_path('fieldsets/uamsweb_common_fad.yaml'));
+    $fad = Yaml::parseFile(servedResourcePath('fieldsets/uamsweb_common_fad.yaml'));
     $epicDepIds = $fad['fields'][0];
     $dep = $epicDepIds['field']['sets']['new_set_group']['sets']['new_set']['fields'][0]['field'];
 

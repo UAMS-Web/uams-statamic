@@ -6,8 +6,8 @@ use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
-use UAMSWeb\Aether\People\Api\FindADoc\ProviderPayloadTransformer;
-use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ClinicalTitleResolver;
+use UAMSWeb\Aether\Clinical\Api\FindADoc\ProviderPayloadTransformer;
+use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ClinicalTitleResolver;
 use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ProviderPeoplePersonNameComputedValues;
 
 /**

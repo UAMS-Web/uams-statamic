@@ -90,7 +90,7 @@ fields:
               fields:
                 -
                   handle: open
-                  field: uamsweb_common_fad.open
+                  field: aether-clinical::uamsweb_common_fad.open
                   config:
                     replicator_preview: true
                     validate:
@@ -98,7 +98,7 @@ fields:
                       - sometimes
                 -
                   handle: close
-                  field: uamsweb_common_fad.close
+                  field: aether-clinical::uamsweb_common_fad.close
                   config:
                     replicator_preview: true
                     validate:
@@ -106,7 +106,7 @@ fields:
                       - sometimes
                 -
                   handle: comment
-                  field: uamsweb_common_fad.time_comment
+                  field: aether-clinical::uamsweb_common_fad.time_comment
                   config:
                     display: Comment
                     replicator_preview: true

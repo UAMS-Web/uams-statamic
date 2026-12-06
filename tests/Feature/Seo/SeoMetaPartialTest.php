@@ -158,9 +158,10 @@ it('requires the excerpt field on every front-end-view blueprint that carries on
     'collections.knowledge_bases::knowledge_base',
     'collections.knowledge_bases::article',
     'collections.knowledge_bases::topic',
-    'collections.clinical_expertise.basic_page',
-    'collections.clinical_expertise.landing_page',
-    'collections.clinical_expertise.clinical_expertise',
+    // Served by uams-web/aether-clinical since #1612
+    'collections.clinical_expertise::basic_page',
+    'collections.clinical_expertise::landing_page',
+    'collections.clinical_expertise::clinical_expertise',
     // posts already required their excerpt before UAMS-Web/uams-statamic-archive#1378 — guard against regression.
     'collections.posts::post',
     'collections.posts::news_release',
@@ -181,8 +182,8 @@ it('retires the meta_description field from every blueprint that carried it', fu
     'collections.posts::news_release',
     'collections.posts::audio',
     'collections.posts::video',
-    'collections.clinical_expertise.basic_page',
-    'collections.clinical_expertise.landing_page',
+    'collections.clinical_expertise::basic_page',
+    'collections.clinical_expertise::landing_page',
 ]);
 
 it('keeps canonical_from_origin on the SEO-meta blueprints after retiring meta_description', function (): void {

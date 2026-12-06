@@ -7,7 +7,7 @@ use Statamic\Facades\Antlers;
 use Statamic\Facades\Blink;
 use Statamic\Modifiers\Modifier;
 use Tests\TestCase;
-use UAMSWeb\Aether\People\Modifiers\ClinicalProviderEligible;
+use UAMSWeb\Aether\Clinical\Modifiers\ClinicalProviderEligible;
 
 uses(TestCase::class);
 
@@ -277,7 +277,7 @@ it('escapes the document label', function (): void {
 });
 
 it('renders the document list through the document link partial on the show page', function (): void {
-    $src = File::get(resource_path('views/clinical_resources/show.antlers.html'));
+    $src = File::get(servedResourcePath('views/clinical_resources/show.antlers.html'));
 
     expect($src)->toContain('partial:clinical_resources/document_link :label="$doc_label"');
 });

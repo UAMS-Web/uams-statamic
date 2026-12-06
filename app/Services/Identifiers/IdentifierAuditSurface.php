@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Identifiers;
 
 use Symfony\Component\Yaml\Yaml;
+use UAMSWeb\Aether\Clinical\ServiceProvider as AetherClinicalServiceProvider;
 use UAMSWeb\Aether\People\ServiceProvider as AetherPeopleServiceProvider;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 
@@ -43,31 +44,43 @@ class IdentifierAuditSurface
     private static function blueprints(): array
     {
         return [
-            PeopleCollection::handle() => self::personBlueprintPath(),
-            'clinical_locations' => resource_path('blueprints/collections/clinical_locations/location.yaml'),
+            PeopleCollection::handle() => self::servedBlueprintPath(
+                PeopleCollection::handle(),
+                'person',
+                AetherPeopleServiceProvider::collectionBlueprintPath(PeopleCollection::handle()),
+            ),
+            'clinical_locations' => self::servedBlueprintPath(
+                'clinical_locations',
+                'location',
+                AetherClinicalServiceProvider::collectionBlueprintPath('clinical_locations'),
+            ),
         ];
     }
 
     /**
-     * The person blueprint the site serves.
+     * The blueprint the site serves for one collection.
      *
-     * The blueprint ships in `uams-web/aether-people` (#696). A host override under
-     * `resources/blueprints/vendor/collections/people/` replaces it, as Statamic
+     * The person blueprint ships in `uams-web/aether-people` (#696) and the clinical location
+     * blueprint in `uams-web/aether-clinical` (#1612). A host override under
+     * `resources/blueprints/vendor/collections/<collection>/` replaces either, as Statamic
      * resolves a namespaced blueprint, so the override is read when it exists.
      *
+     * @param  string  $collection  The collection handle.
+     * @param  string  $blueprint  The blueprint handle.
+     * @param  string  $addonDirectory  The add-on's blueprint directory for the collection.
      * @return string The absolute path of the override, or of the add-on's file.
      */
-    private static function personBlueprintPath(): string
+    private static function servedBlueprintPath(string $collection, string $blueprint, string $addonDirectory): string
     {
         // Read the host's override when there is one
-        $override = resource_path('blueprints/vendor/collections/'.PeopleCollection::handle().'/person.yaml');
+        $override = resource_path('blueprints/vendor/collections/'.$collection.'/'.$blueprint.'.yaml');
 
         if (is_file($override)) {
             return $override;
         }
 
         // Otherwise read the add-on's own blueprint
-        return AetherPeopleServiceProvider::collectionBlueprintPath(PeopleCollection::handle()).'/person.yaml';
+        return $addonDirectory.'/'.$blueprint.'.yaml';
     }
 
     /**

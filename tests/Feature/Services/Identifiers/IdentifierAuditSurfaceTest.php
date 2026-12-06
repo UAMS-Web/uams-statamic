@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Services\Identifiers\IdentifierAuditSurface;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
+use UAMSWeb\Aether\Clinical\ServiceProvider as AetherClinicalServiceProvider;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 
 /**
@@ -144,13 +145,23 @@ it('reads the host override of the person blueprint when there is one', function
     try {
         app()->setBasePath($this->auditSurfaceRoot);
 
-        $path = (new ReflectionMethod(IdentifierAuditSurface::class, 'personBlueprintPath'))->invoke(null);
+        $path = (new ReflectionMethod(IdentifierAuditSurface::class, 'servedBlueprintPath'))
+            ->invoke(null, PeopleCollection::handle(), 'person', $this->auditSurfaceRoot.'/addon');
     } finally {
         app()->setBasePath($original);
     }
 
     // `resource_path()` joins the base path with the platform's separator, so compare the files, not the strings
     expect(is_string($path) ? realpath($path) : null)->toBe(realpath($override));
+});
+
+it('reads the add-on blueprint when the host has no override', function (): void {
+    $path = (new ReflectionMethod(IdentifierAuditSurface::class, 'servedBlueprintPath'))
+        ->invoke(null, 'clinical_locations', 'location', AetherClinicalServiceProvider::collectionBlueprintPath('clinical_locations'));
+
+    // The clinical location blueprint ships in aether-clinical, and the site keeps no copy (#1612)
+    expect(is_string($path) && is_file($path))->toBeTrue()
+        ->and(is_string($path) ? realpath($path) : null)->toBe(realpath(base_path('vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_locations/location.yaml')));
 });
 
 it('lists every audited group once, as a list', function (): void {

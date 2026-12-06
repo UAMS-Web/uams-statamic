@@ -96,6 +96,15 @@ return [
         'news_springboard:*',
         'uams_news',
         'uams_news:*',
+        // Served by uams-web/aether-clinical since #1612
+        'clinical_resource_facets',
+        'clinical_resource_facets:*',
+        'clinical_resource_filter',
+        'clinical_resource_filter:*',
+        'location_modified_hours_notice',
+        'location_modified_hours_notice:*',
+        'location_regular_hours',
+        'location_regular_hours:*',
     ],
 
     /*

@@ -20,7 +20,7 @@ uses(TestCase::class);
  * @command  php artisan test --compact tests/Feature/Blueprints/ClinicalServiceConditionsDeprecationTest.php
  */
 beforeEach(function () {
-    $bp = Blueprint::find('collections.clinical_services.clinical_service');
+    $bp = Blueprint::find('collections.clinical_services::clinical_service');
     expect($bp)->not->toBeNull();
     /** @var Statamic\Fields\Blueprint $bp */
     $this->field = $bp->fields()->all()->get('clinical_conditions');

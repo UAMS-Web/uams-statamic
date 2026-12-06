@@ -119,6 +119,13 @@ function servedResourcePath(string $siteRelative): string
         return $logoListPath;
     }
 
+    // A clinical file that moved into the clinical add-on (#1612)
+    $clinicalPath = aetherClinicalResourcePathOrNull($relative);
+
+    if ($clinicalPath !== null) {
+        return $clinicalPath;
+    }
+
     // A pages file that moved into the pages add-on (#1623)
     $pagesPath = aetherPagesResourcePathOrNull($relative);
 
@@ -275,6 +282,41 @@ function aetherLogoListResourcePathOrNull(string $siteRelative): ?string
 }
 
 /**
+ * Return the `uams-web/aether-clinical` copy of a former site resource, or null.
+ *
+ * The add-on keeps every path relative to `resources/` except two renamed directories (#1612).
+ *
+ * @param  string  $siteRelative  The file's former site path, relative to `resources/`
+ *                                (with or without that prefix).
+ * @return string|null The absolute path of the add-on's copy, or null when it ships none.
+ */
+function aetherClinicalResourcePathOrNull(string $siteRelative): ?string
+{
+    // Drop the leading `resources/` a caller may have kept
+    $relative = preg_replace('#^resources/#', '', $siteRelative) ?? $siteRelative;
+
+    // Map the two directories the add-on renamed
+    $renamed = [
+        'blueprints/collections/' => 'collection-blueprints/',
+        'views/vendor/aether-search/cards/' => 'search-views/cards/',
+    ];
+
+    foreach ($renamed as $from => $to) {
+        // Check whether the path sits under a renamed directory
+        if (str_starts_with($relative, $from)) {
+            $relative = $to.substr($relative, strlen($from));
+
+            break;
+        }
+    }
+
+    // Build the path inside the installed add-on
+    $path = base_path('vendor/uams-web/aether-clinical/resources/'.$relative);
+
+    return is_file($path) ? $path : null;
+}
+
+/**
  * Return the `uams-web/aether-pages` copy of a former site resource, or null.
  *
  * The add-on keeps every path relative to `resources/` except collection blueprints, which
@@ -302,7 +344,8 @@ function aetherPagesResourcePathOrNull(string $siteRelative): ?string
 
 /**
  * Resolve a resource the site serves from the site, the page-builder add-on, the posts add-on,
- * the classifieds add-on, the knowledge base add-on, the logo list add-on or the pages add-on.
+ * the classifieds add-on, the knowledge base add-on, the logo list add-on, the pages add-on or
+ * the clinical add-on.
  *
  * The site's copy shadows the add-ons', and the call throws when none has the file.
  *
@@ -347,6 +390,13 @@ function siteOrPageBuilderResourcePath(string $siteRelative): string
 
     if ($logoListPath !== null) {
         return $logoListPath;
+    }
+
+    // A clinical file that moved into the clinical add-on (#1612)
+    $clinicalPath = aetherClinicalResourcePathOrNull($relative);
+
+    if ($clinicalPath !== null) {
+        return $clinicalPath;
     }
 
     // A pages file that moved into the pages add-on (#1623)

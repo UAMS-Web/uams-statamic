@@ -95,7 +95,7 @@ function renderClinicalResourceShow(string $blueprint, array $data): string
     $scope = $entry->toAugmentedArray();
 
     return (string) Antlers::parse(
-        (string) file_get_contents(resource_path('views/clinical_resources/show.antlers.html')),
+        (string) file_get_contents(servedResourcePath('views/clinical_resources/show.antlers.html')),
         $scope,
         true,
     );

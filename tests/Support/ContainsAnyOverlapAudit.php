@@ -90,6 +90,26 @@ final class ContainsAnyOverlapAudit
     }
 
     /**
+     * Also resolve an add-on's fieldsets, under the namespace its blueprints name them with.
+     *
+     * A reference such as `aether-clinical::uamsweb_common.standard_content_modification`
+     * resolves against `uamsweb_common` in the given directory (#1612).
+     *
+     * @param  string  $namespace  The add-on's fieldset namespace, without the `::`.
+     * @param  string  $fieldsetDirectory  Directory holding the add-on's fieldset YAML.
+     */
+    public function withNamespacedFieldsets(string $namespace, string $fieldsetDirectory): self
+    {
+        // Key each fieldset as `<namespace>::<handle>`
+        foreach ($this->yamlFiles($fieldsetDirectory) as $relative => $path) {
+            $handle = str_replace('/', '.', substr($relative, 0, -5));
+            $this->fieldsets["{$namespace}::{$handle}"] = self::mapOf(Yaml::parseFile($path));
+        }
+
+        return $this;
+    }
+
+    /**
      * Audit every blueprint and fieldset YAML file under the given directories.
      *
      * @param  array<string, string>  $directories  Label (used as the source prefix) => directory.

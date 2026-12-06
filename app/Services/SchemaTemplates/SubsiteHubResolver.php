@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\SchemaTemplates;
 
-use App\Services\ClinicalExpertise\ClinicalExpertiseComputedFieldsService;
 use App\Support\ContentAncestorIds;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
+use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseComputedFieldsService;
 
 /**
  * Resolves the nearest virtual-subsite hub for a content page (issue UAMS-Web/uams-statamic-archive#1414).

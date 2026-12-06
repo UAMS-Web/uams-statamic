@@ -169,7 +169,7 @@ it('resolves every rule to a target whose options it can read', function (): voi
 
     // An `entries` field compared with two entry UUIDs, which cannot be part of one another.
     expect($unmodeled)->toBe([
-        'resources/blueprints/collections/clinical_locations/location.yaml va_substation_id -> brand_organization (no-static-options)',
+        'vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_locations/location.yaml va_substation_id -> brand_organization (no-static-options)',
     ]);
 });
 

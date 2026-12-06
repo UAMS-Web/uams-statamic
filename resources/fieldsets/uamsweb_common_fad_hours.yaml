@@ -51,20 +51,20 @@ fields:
               fields:
                 -
                   handle: open
-                  field: uamsweb_common_fad.open
+                  field: aether-clinical::uamsweb_common_fad.open
                   config:
                     validate:
                       - required
                       - sometimes
                 -
                   handle: close
-                  field: uamsweb_common_fad.close
+                  field: aether-clinical::uamsweb_common_fad.close
                   config:
                     validate:
                       - required
                       - sometimes
                 -
                   handle: comment
-                  field: uamsweb_common_fad.time_comment
+                  field: aether-clinical::uamsweb_common_fad.time_comment
                   config:
                     display: Comment

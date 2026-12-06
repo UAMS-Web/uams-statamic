@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Storage;
+use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Entries\Collection;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Taxonomy;
@@ -43,6 +46,13 @@ beforeEach(function (): void {
     $locationTypes = Taxonomy::make('location_types');
     $locationTypes->title('Location Types');
     $locationTypes->save();
+
+    // A location card augments the location blueprint's image fields, which name this
+    // container; `aether-clinical` serves that blueprint in every test environment (#1612)
+    Storage::fake('images');
+    $images = mustBe(StatamicAssetContainer::class, AssetContainer::make('images'), 'the images container');
+    $images->disk('images');
+    $images->save();
 });
 
 /** Render the locations block with a valid block context (the validity gate satisfied). */
@@ -61,7 +71,7 @@ function fadLocationsRender(): string
 
 it('wires the block to the shared list body, gating the filter, with no ontology delegation', function (): void {
     $src = file_get_contents(
-        aetherPeopleResourcePath('views/page_builder/_uamsweb_block_fad_locations.antlers.html')
+        servedResourcePath('views/page_builder/_uamsweb_block_fad_locations.antlers.html')
     );
 
     // The full block validity gate (not just a prefix) and the FaD wrapper are present.

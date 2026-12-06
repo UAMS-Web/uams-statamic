@@ -4,23 +4,14 @@ declare(strict_types=1);
 
 use App\Providers\ComputedPropertiesProvider;
 use App\Services\ComputedFields\Registration\AugmentedAssetComputedPipelinesRegistrar;
-use App\Services\ComputedFields\Registration\ClinicalExpertiseCollectionComputedsRegistrar;
-use App\Services\ComputedFields\Registration\ClinicalExpertiseStructureComputedsRegistrar;
-use App\Services\ComputedFields\Registration\ClinicalLocationsInheritedParkingComputedsRegistrar;
-use App\Services\ComputedFields\Registration\ClinicalLocationsStructureComputedsRegistrar;
-use App\Services\ComputedFields\Registration\ClinicalResourcesProviderSpotlightComputedsRegistrar;
 use App\Services\ComputedFields\Registration\ContentUsageComputedsRegistrar;
 use App\Services\ComputedFields\Registration\DocumentTitleComputedsRegistrar;
-use App\Services\ComputedFields\Registration\ImpliedOntologyCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\IptcDigitalSourceCollectionComputedsRegistrar;
-use App\Services\ComputedFields\Registration\LocationsInheritedAddressComputedsRegistrar;
-use App\Services\ComputedFields\Registration\LocationsInheritedGalleryComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleOnlyCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleReverseReferenceComputedsRegistrar;
 use App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar;
 use App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
-use App\Services\ComputedFields\Registration\SpecialInterestInverseComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SubsiteContentPageHubComputedsRegistrar;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
@@ -145,24 +136,15 @@ it('writes nothing back for a people entry with no certifications', function ():
 it('registers every computed-field registrar, in order, when the provider boots (#870)', function (): void {
     $registrars = [
         AugmentedAssetComputedPipelinesRegistrar::class,
-        ClinicalExpertiseCollectionComputedsRegistrar::class,
         SubsiteContentPageHubComputedsRegistrar::class,
-        ImpliedOntologyCollectionComputedsRegistrar::class,
-        SpecialInterestInverseComputedsRegistrar::class,
         RoleTitleMirroredComputedsRegistrar::class,
         QuantitativeValueDurationComputedsRegistrar::class,
         IptcDigitalSourceCollectionComputedsRegistrar::class,
         PeopleOnlyCollectionComputedsRegistrar::class,
         SitemapInclusionComputedsRegistrar::class,
-        ClinicalLocationsInheritedParkingComputedsRegistrar::class,
-        LocationsInheritedAddressComputedsRegistrar::class,
-        LocationsInheritedGalleryComputedsRegistrar::class,
-        ClinicalLocationsStructureComputedsRegistrar::class,
-        ClinicalExpertiseStructureComputedsRegistrar::class,
         PeopleReverseReferenceComputedsRegistrar::class,
         ContentUsageComputedsRegistrar::class,
         DocumentTitleComputedsRegistrar::class,
-        ClinicalResourcesProviderSpotlightComputedsRegistrar::class,
     ];
 
     // The registrars are final, so each is bound to a stand-in that records its register() call

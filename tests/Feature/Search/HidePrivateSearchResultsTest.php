@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Scopes\HidePrivateSearchResults;
-use App\Search\AreaOfExpertiseSectionDocument;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\File;
@@ -24,6 +23,7 @@ use Statamic\Search\QueryBuilder as SearchQueryBuilder;
 use Statamic\Search\Result;
 use Tests\Support\Doubles\RecordingCallerSearchScope;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionDocument;
 use UAMSWeb\Aether\Search\Tags\AetherSearch;
 
 use function Pest\Laravel\actingAs;

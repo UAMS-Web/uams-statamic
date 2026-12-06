@@ -22,7 +22,7 @@ uses(TestCase::class);
  * @command  php artisan test --compact tests/Feature/Blueprints/ClinicalConditionBlueprintTest.php
  */
 beforeEach(function () {
-    expect(Blueprint::find('collections.clinical_conditions.clinical_condition'))->not->toBeNull();
+    expect(Blueprint::find('collections.clinical_conditions::clinical_condition'))->not->toBeNull();
 });
 
 /**
@@ -33,7 +33,7 @@ beforeEach(function () {
 function clinicalConditionFields(): Collection
 {
     /** @var Statamic\Fields\Blueprint $blueprint */
-    $blueprint = Blueprint::find('collections.clinical_conditions.clinical_condition');
+    $blueprint = Blueprint::find('collections.clinical_conditions::clinical_condition');
     /** @var Collection<string, Field> $fields */
     $fields = $blueprint->fields()->all();
 

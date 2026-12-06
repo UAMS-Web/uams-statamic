@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c503c82913242d5af0196406f16e0d46",
+    "content-hash": "b933285a72fb040dd1686372a336f6ff",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -3552,7 +3552,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-28T14:19:41+00:00"
+            "time": "2026-11-28T14:19:41+00:00",
+            "published-time": "2026-11-28T14:27:14+00:00"
         },
         {
             "name": "league/uri-interfaces",
@@ -3636,7 +3637,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-28T14:18:10+00:00"
+            "time": "2026-11-28T14:18:10+00:00",
+            "published-time": "2026-11-28T14:27:18+00:00"
         },
         {
             "name": "loupe/loupe",
@@ -5807,7 +5809,8 @@
             "support": {
                 "source": "https://github.com/php-fig/http-factory"
             },
-            "time": "2024-04-15T12:06:14+00:00"
+            "time": "2024-04-15T12:06:14+00:00",
+            "published-time": "2024-05-10T07:32:19+00:00"
         },
         {
             "name": "psr/http-message",
@@ -5860,7 +5863,8 @@
             "support": {
                 "source": "https://github.com/php-fig/http-message/tree/2.0"
             },
-            "time": "2023-04-04T09:54:51+00:00"
+            "time": "2023-04-04T09:54:51+00:00",
+            "published-time": "2023-04-04T09:55:35+00:00"
         },
         {
             "name": "psr/log",
@@ -8218,7 +8222,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-09-16T14:15:10+00:00"
+            "time": "2026-09-16T14:15:10+00:00",
+            "published-time": "2026-11-04T11:25:34+00:00"
         },
         {
             "name": "symfony/error-handler",
@@ -11979,6 +11984,90 @@
             "published-time": "2026-12-03T01:16:25+00:00"
         },
         {
+            "name": "uams-web/aether-clinical",
+            "version": "v0.4.3",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-clinical.git",
+                "reference": "bfe84000160e7c3e479bc611baca12fe7fccf46f"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/bfe84000160e7c3e479bc611baca12fe7fccf46f",
+                "reference": "bfe84000160e7c3e479bc611baca12fe7fccf46f",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.35",
+                "uams-web/aether-campus": ">=0.1 <1.0",
+                "uams-web/aether-fieldtypes": ">=0.1 <1.0",
+                "uams-web/aether-geography": ">=0.1 <1.0",
+                "uams-web/aether-page-builder": ">=0.1 <1.0",
+                "uams-web/aether-people": ">=0.9 <1.0",
+                "uams-web/aether-search": ">=0.1 <1.0",
+                "uams-web/aether-shared": ">=0.1 <1.0"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "phpstan/phpstan-mockery": "^2.0",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.3.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0",
+                "uams-web/patches-statamic-cms": "^1.4"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWeb\\Aether\\Clinical\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "Aether Clinical",
+                    "description": "The clinical collections, the clinical provider layer and the Find a Doc blocks."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\Clinical\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "The clinical collections, the clinical provider layer and the Find a Doc blocks for UAMS Statamic sites.",
+            "homepage": "https://github.com/UAMS-Web/aether-clinical",
+            "keywords": [
+                "statamic",
+                "statamic-addon"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-clinical/issues",
+                "source": "https://github.com/UAMS-Web/aether-clinical"
+            },
+            "time": "2026-12-06T01:53:51+00:00",
+            "published-time": "2026-12-06T01:56:31+00:00"
+        },
+        {
             "name": "uams-web/aether-enums",
             "version": "v0.2.2",
             "source": {
@@ -12670,16 +12759,16 @@
         },
         {
             "name": "uams-web/aether-page-builder",
-            "version": "v0.3.0",
+            "version": "v0.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-page-builder.git",
-                "reference": "98cfb06fac9d961ac27426f8b11e0ae63ffa658a"
+                "reference": "fe0f43547abd65f92dd55ddc92741a60dedcb82d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/98cfb06fac9d961ac27426f8b11e0ae63ffa658a",
-                "reference": "98cfb06fac9d961ac27426f8b11e0ae63ffa658a",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/fe0f43547abd65f92dd55ddc92741a60dedcb82d",
+                "reference": "fe0f43547abd65f92dd55ddc92741a60dedcb82d",
                 "shasum": ""
             },
             "require": {
@@ -12742,8 +12831,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-page-builder/issues",
                 "source": "https://github.com/UAMS-Web/aether-page-builder"
             },
-            "time": "2026-12-03T03:27:39+00:00",
-            "published-time": "2026-12-03T03:28:14+00:00"
+            "time": "2026-12-03T13:26:18+00:00",
+            "published-time": "2026-12-03T13:28:05+00:00"
         },
         {
             "name": "uams-web/aether-pages",
@@ -12902,16 +12991,16 @@
         },
         {
             "name": "uams-web/aether-people",
-            "version": "v0.8.0",
+            "version": "v0.11.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-people.git",
-                "reference": "4ea0a2ebbbda30f3d0419cf9f08e039611f33040"
+                "reference": "c7580c5937bff5390fb0d1534bdc62567061aac2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/4ea0a2ebbbda30f3d0419cf9f08e039611f33040",
-                "reference": "4ea0a2ebbbda30f3d0419cf9f08e039611f33040",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/c7580c5937bff5390fb0d1534bdc62567061aac2",
+                "reference": "c7580c5937bff5390fb0d1534bdc62567061aac2",
                 "shasum": ""
             },
             "require": {
@@ -12919,18 +13008,20 @@
                 "statamic/cms": "^6.35",
                 "uams-web/aether-enums": ">=0.1 <1.0",
                 "uams-web/aether-fieldtypes": ">=0.1 <1.0",
-                "uams-web/aether-page-builder": ">=0.1 <1.0"
+                "uams-web/aether-page-builder": ">=0.1 <1.0",
+                "uams-web/aether-shared": ">=0.4 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
                 "driftingly/rector-laravel": "^2.6",
                 "larastan/larastan": "^3.13",
                 "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
                 "orchestra/testbench": "^11.3",
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "rector/rector": "^2.7",
-                "uams-web/patches-orchestra-testbench-core": "^1.1",
+                "uams-web/patches-orchestra-testbench-core": "^1.3",
                 "uams-web/patches-pest-plugin-mutate": "^1.4",
                 "uams-web/patches-statamic-cms": "^1.3"
             },
@@ -12942,8 +13033,8 @@
                     ]
                 },
                 "statamic": {
-                    "name": "People",
-                    "description": "The people collection, its lenses and the clinical provider layer."
+                    "name": "Aether People",
+                    "description": "The people collection and its lenses."
                 },
                 "composer-exit-on-patch-failure": true
             },
@@ -12965,7 +13056,7 @@
                     "role": "Web Developer"
                 }
             ],
-            "description": "The people collection for Statamic, its lenses and the clinical provider layer.",
+            "description": "The people collection for Statamic and its lenses.",
             "homepage": "https://github.com/UAMS-Web/aether-people",
             "keywords": [
                 "people",
@@ -12977,7 +13068,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-people/issues",
                 "source": "https://github.com/UAMS-Web/aether-people"
             },
-            "time": "2026-11-29T14:15:44+00:00"
+            "time": "2026-12-03T21:00:46+00:00",
+            "published-time": "2026-12-03T21:05:37+00:00"
         },
         {
             "name": "uams-web/aether-posts",
