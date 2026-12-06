@@ -1,8 +1,8 @@
 name: CI
 
 # SCRATCH BRANCH ONLY. Never merged, no pull request. One Linux confirming mutation run for
-# the confirm tickets of the coverage slices 785 and 847 (the second run on this branch; the
-# first, for twelve other slices, ran at 2f9c2b94e): one job per source file, each scoped to the test files its kill-phase
+# the four providers of slice 873 (the third run on this branch; the first two, at 2f9c2b94e
+# and 98fe2fb78, covered fifteen other slices): one job per source file, each scoped to the test files its kill-phase
 # measurement used, with --path set to the file and without --covered-only. The results go
 # on each confirm ticket.
 
@@ -22,17 +22,21 @@ jobs:
       max-parallel: 15
       matrix:
         include:
-          - name: "785-SchemaPropertyValidator"
-            path: app/Tags/Schema/SchemaPropertyValidator.php
-            tests: tests/Unit/Tags/Schema/SchemaPropertyValidatorTest.php tests/Feature/Fieldtypes/SchemaObjectFieldtypeTest.php tests/Feature/Http/Controllers/CP/SchemaObjectReplicatorDataControllerTest.php tests/Feature/SchemaJsonLdLocationAvailableServiceTest.php tests/Feature/Tags/SchemaAdministrativeAreasTest.php
+          - name: "873-SearchServiceProvider"
+            path: app/Providers/SearchServiceProvider.php
+            tests: tests/Feature/Providers/SearchServiceProviderTest.php
             extra: ''
-          - name: "785-SchemaAdministrativeAreas"
-            path: app/Tags/SchemaAdministrativeAreas.php
-            tests: tests/Unit/Tags/Schema/SchemaPropertyValidatorTest.php tests/Feature/Fieldtypes/SchemaObjectFieldtypeTest.php tests/Feature/Http/Controllers/CP/SchemaObjectReplicatorDataControllerTest.php tests/Feature/SchemaJsonLdLocationAvailableServiceTest.php tests/Feature/Tags/SchemaAdministrativeAreasTest.php
+          - name: "873-SecurityDefaultsServiceProvider"
+            path: app/Providers/SecurityDefaultsServiceProvider.php
+            tests: tests/Feature/Providers/SecurityDefaultsServiceProviderTest.php
             extra: ''
-          - name: "847-LocalizeEntryController"
-            path: app/Http/Controllers/CP/Collections/LocalizeEntryController.php
-            tests: tests/Feature/CP/Collections/LocalizeEntryControllerTest.php tests/Feature/CP/Collections/LocalizeEntryControllerLocalizationTest.php tests/Feature/Entries/KnowledgeBaseEntryLocalizationTest.php
+          - name: "873-SiteClearGuardServiceProvider"
+            path: app/Providers/SiteClearGuardServiceProvider.php
+            tests: tests/Feature/Console/SiteClearGuardTest.php
+            extra: ''
+          - name: "873-StillatRelationshipsServiceProvider"
+            path: app/Providers/StillatRelationshipsServiceProvider.php
+            tests: tests/Feature/Providers/StillatRelationshipsServiceProviderTest.php tests/Feature/Relationships/BoundedRelationshipProcessorTest.php
             extra: ''
     steps:
       - uses: actions/checkout@v7
