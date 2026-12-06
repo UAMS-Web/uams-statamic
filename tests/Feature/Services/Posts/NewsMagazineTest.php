@@ -28,13 +28,11 @@ use UAMSWebAetherPosts\Tags\NewsHome;
  * disk). Helpers are prefixed `mag*` so they never collide with other suites'
  * top-level functions.
  *
- * Mutation: tracked under UAMSWebAetherPosts\Tags\NewsHome (--covered-only).
+ * Mutation: measured in `aether-posts`, which serves the tag since #1819.
  *
  * @command  php artisan test --compact tests/Feature/Services/Posts/NewsMagazineTest.php
  */
 uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
-
-covers(NewsHome::class);
 
 /**
  * Pad Pest's mutant-child timeout once per process under ``--mutate``.

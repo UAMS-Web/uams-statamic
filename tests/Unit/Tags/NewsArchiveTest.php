@@ -15,8 +15,6 @@ use UAMSWeb\Aether\Shared\Contracts\DepartmentHubOrganizationLookup;
 use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 use UAMSWebAetherPosts\Tags\NewsArchive;
 
-covers(NewsArchive::class);
-
 beforeEach(function (): void {
     $this->previousContainer = Container::getInstance();
     $this->previousFacadeApp = Facade::getFacadeApplication();

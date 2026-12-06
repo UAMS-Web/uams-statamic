@@ -16,8 +16,6 @@ use UAMSWebAetherPosts\Tags\DepartmentHub;
 
 uses(TestCase::class);
 
-covers(DepartmentHub::class);
-
 /**
  * The `{{ department_hub }}` tag's own wiring (served by `aether-posts`, reading the department lookups the site binds, #1819), with its
  * three collaborators replaced in the container: the site handle it asks the resolver

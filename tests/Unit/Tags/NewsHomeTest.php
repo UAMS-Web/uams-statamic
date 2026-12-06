@@ -13,8 +13,6 @@ use Statamic\Sites\Site as SiteModel;
 use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
 use UAMSWebAetherPosts\Tags\NewsHome;
 
-covers(NewsHome::class);
-
 beforeEach(function (): void {
     $this->previousContainer = Container::getInstance();
     $this->previousFacadeApp = Facade::getFacadeApplication();
