@@ -82,15 +82,39 @@ function htmlFieldtypeDeclarations(string $directory): array
     return $found;
 }
 
+/**
+ * Every `html`-fieldtype field the site serves, from its own YAML and the clinical add-on's.
+ *
+ * The clinical location and specialization blueprints, which carry most of these fields,
+ * ship in `uams-web/aether-clinical` (#1612), so its blueprints and fieldsets are scanned too.
+ *
+ * @return array<string, array<mixed>> `<file>:<nth>` => the field config
+ */
+function servedHtmlFieldtypeDeclarations(): array
+{
+    $found = [];
+
+    // Scan the site's roots, then the clinical add-on's
+    foreach ([
+        resource_path('blueprints'),
+        resource_path('fieldsets'),
+        base_path('vendor/uams-web/aether-clinical/resources/collection-blueprints'),
+        base_path('vendor/uams-web/aether-clinical/resources/fieldsets'),
+    ] as $directory) {
+        $found += htmlFieldtypeDeclarations($directory);
+    }
+
+    return $found;
+}
+
 it('finds the html fieldtype surfaces it is meant to be auditing', function (): void {
-    // Without this the two assertions below would pass vacuously if the scan ever
+    // Without this the assertion below would pass vacuously if the scan ever
     // stopped matching (a moved directory, a changed YAML shape).
-    expect(htmlFieldtypeDeclarations(resource_path('blueprints')))->not->toBeEmpty();
+    expect(servedHtmlFieldtypeDeclarations())->not->toBeEmpty();
 });
 
 it('never disables sanitization on an html fieldtype', function (): void {
-    $optedOut = collect(htmlFieldtypeDeclarations(resource_path('blueprints')))
-        ->merge(htmlFieldtypeDeclarations(resource_path('fieldsets')))
+    $optedOut = collect(servedHtmlFieldtypeDeclarations())
         ->filter(fn (array $field): bool => ($field['sanitize'] ?? true) === false)
         ->keys()
         ->all();

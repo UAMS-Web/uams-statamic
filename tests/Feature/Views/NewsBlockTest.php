@@ -207,7 +207,7 @@ it('gates the require-featured-image toggle to the image-led layouts (#1154)', f
     /** @var array{if: array<string, mixed>, default: mixed} $config */
     $config = $field['config'];
 
-    expect($field['field'])->toBe('uamsweb_common.true_false')
+    expect($field['field'])->toBe('aether-shared::uamsweb_common.true_false')
         ->and($config['if']['format'])->toBe('contains_any cards, grid, side')
         ->and($config['default'])->toBeFalse();
 });
@@ -219,7 +219,7 @@ it('gates the hide-meta toggle to the byline-rendering layouts (#1175)', functio
     /** @var array{if: array<string, mixed>, default: mixed} $config */
     $config = $field['config'];
 
-    expect($field['field'])->toBe('uamsweb_common.true_false')
+    expect($field['field'])->toBe('aether-shared::uamsweb_common.true_false')
         ->and($config['if']['format'])->toBe('contains_any excerpts, full')
         ->and($config['default'])->toBeFalse();
 });

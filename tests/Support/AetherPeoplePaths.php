@@ -392,6 +392,13 @@ function siteOrPageBuilderResourcePath(string $siteRelative): string
         return $logoListPath;
     }
 
+    // A clinical file that moved into the clinical add-on (#1612)
+    $clinicalPath = aetherClinicalResourcePathOrNull($relative);
+
+    if ($clinicalPath !== null) {
+        return $clinicalPath;
+    }
+
     // A pages file that moved into the pages add-on (#1623)
     $pagesPath = aetherPagesResourcePathOrNull($relative);
 

@@ -122,7 +122,7 @@ it('lists a related-entities group only when the caller names a link', function 
 });
 
 it('wraps each profile view section list in the tag', function (string $view, string $first): void {
-    $source = File::get(resource_path('views/'.$view.'/show.antlers.html'));
+    $source = File::get(servedResourcePath('views/'.$view.'/show.antlers.html'));
     $open = strpos($source, '{{ jump_links }}');
     $close = strpos($source, '{{ /jump_links }}');
 
@@ -136,7 +136,7 @@ it('wraps each profile view section list in the tag', function (string $view, st
 ]);
 
 it('marks the sections Find-a-Doc links to on each profile', function (string $file, int $marked): void {
-    $source = File::get(resource_path('views/'.$file));
+    $source = File::get(servedResourcePath('views/'.$file));
 
     expect(substr_count($source, 'data-jump-link=').substr_count($source, 'jump_link="'))->not->toBe('00')
         ->and(substr_count($source, 'data-jump-link=') + substr_count($source, ' jump_link="'))->toBe($marked);

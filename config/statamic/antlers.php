@@ -85,6 +85,20 @@ return [
         // Served by uams-web/aether-posts since #1617, so `@default` no longer covers it
         'posts_category_link_url',
         'posts_category_link_url:*',
+        // Served by uams-web/aether-posts v0.2.0, whose registration replaces the site's copies (#1612)
+        'news_home',
+        'news_home:*',
+        'news_springboard',
+        'news_springboard:*',
+        // Served by uams-web/aether-clinical since #1612
+        'clinical_resource_facets',
+        'clinical_resource_facets:*',
+        'clinical_resource_filter',
+        'clinical_resource_filter:*',
+        'location_modified_hours_notice',
+        'location_modified_hours_notice:*',
+        'location_regular_hours',
+        'location_regular_hours:*',
     ],
 
     /*
