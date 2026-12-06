@@ -74,35 +74,6 @@ fields:
       display: Image
       always_save: false
   -
-    handle: portrait
-    field:
-      container: portraits
-      max_files: 1
-      type: assets
-      localizable: true
-      display: Portrait
-      always_save: false
-  -
-    handle: portrait_wide
-    field:
-      container: portraits_wide
-      max_files: 1
-      type: assets
-      localizable: true
-      display: 'Wide Portrait'
-      always_save: false
-  -
-    handle: image_1920x1080
-    field:
-      max_files: 1
-      container: images
-      type: assets
-      display: 'Image, Min 1920x1080'
-      instructions: 'Recommended image dimensions: 5120x2880. Minimum image dimensions: 1920x1080.'
-      validate:
-        - 'dimensions:min_width=1920,min_height=1080'
-      localizable: false
-  -
     handle: image_1920x720
     field:
       max_files: 1
@@ -112,17 +83,6 @@ fields:
       instructions: 'Recommended image dimensions: 5120x1920. Minimum image dimensions: 1920x720.'
       validate:
         - 'dimensions:min_width=1920,min_height=720'
-      localizable: false
-  -
-    handle: image_1920x960
-    field:
-      max_files: 1
-      container: images
-      type: assets
-      display: 'Image, Min 1920x960'
-      instructions: 'Recommended image dimensions: 5120x2560. Minimum image dimensions: 1920x960.'
-      validate:
-        - 'dimensions:min_width=1920,min_height=960'
       localizable: false
   -
     handle: image_1227x1635
@@ -191,17 +151,6 @@ fields:
         - 'dimensions:min_width=992,min_height=806'
       localizable: false
   -
-    handle: image_455x256
-    field:
-      max_files: 1
-      container: images
-      type: assets
-      display: 'Image, Min 455x256'
-      instructions: 'Recommended image dimensions: 910x512. Minimum image dimensions: 455x256.'
-      validate:
-        - 'dimensions:min_width=455,min_height=256'
-      localizable: false
-  -
     handle: image_1200x1600
     field:
       max_files: 1
@@ -222,17 +171,6 @@ fields:
       instructions: 'Recommended image dimensions: 2400x3200. Minimum image dimensions: 1200x1600. Required aspect ratio: 3:4.'
       validate:
         - 'dimensions:min_width=1200,min_height=1600,ratio=3/4'
-      localizable: false
-  -
-    handle: image_1200x1600_3_4_recommended
-    field:
-      max_files: 1
-      container: images
-      type: assets
-      display: 'Image, Min 1200x1600 and 3:4 aspect ratio'
-      instructions: 'Recommended image dimensions: 2400x3200. Minimum image dimensions: 1200x1600. Recommended aspect ratio: 3:4.'
-      validate:
-        - 'dimensions:min_width=1200,min_height=1600'
       localizable: false
   -
     handle: image_1200x675

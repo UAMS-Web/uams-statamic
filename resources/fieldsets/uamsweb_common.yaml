@@ -275,49 +275,6 @@ fields:
       always_save: false
       localizable: false
   -
-    handle: bard_simple_lists_links_h4
-    field:
-      type: bard
-      display: 'Simple Rich Text With Subheading, Lists and Links'
-      replicator_preview: false
-      buttons:
-        - h4
-        - bold
-        - italic
-        - unorderedlist
-        - orderedlist
-        - removeformat
-        - anchor
-      allow_source: false
-      reading_time: true
-      word_count: true
-      remove_empty_nodes: true
-      always_save: false
-      localizable: false
-  -
-    handle: standard_content_modification
-    field:
-      type: radio
-      display: 'Standard Content'
-      instructions: 'How should your content combine with the standard content?'
-      options:
-        -
-          key: inherit
-          value: 'Use the standard content as-is'
-        -
-          key: prepend
-          value: 'Insert my content before the standard content'
-        -
-          key: append
-          value: 'Insert my content after the standard content'
-        -
-          key: override
-          value: 'Replace the standard content with my content'
-      default: inherit
-      validate:
-        - required
-      localizable: false
-  -
     handle: bard_email_message
     field:
       type: bard
@@ -485,21 +442,6 @@ fields:
       display: 'Day of the Month Without Leading Zeros'
       localizable: false
   -
-    handle: align_image
-    field:
-      type: button_group
-      display: 'Size and Alignment'
-      options:
-        aligncenter: Center
-        alignleft: Left
-        alignright: Right
-        alignwide: Wide
-      default: aligncenter
-      localizable: false
-      validate:
-        - required
-        - sometimes
-  -
     handle: align_other
     field:
       type: button_group
@@ -545,35 +487,12 @@ fields:
       display: 'Utility Colors'
       localizable: false
   -
-    handle: form
-    field:
-      max_items: 1
-      type: form
-      display: Form
-      localizable: false
-  -
-    handle: files
-    field:
-      container: files
-      type: assets
-      display: Files
-      localizable: false
-  -
     handle: date_field
     field:
       input_type: date
       type: text
       display: Date
       localizable: false
-  -
-    handle: import_wordpress_notes
-    field:
-      type: text
-      display: 'Import Notes'
-      instructions: 'Notes from WordPress import (e.g., original Formidable Forms ID).'
-      localizable: false
-      visibility: hidden
-      duplicate: false
   -
     handle: is_password_hashed
     field:
