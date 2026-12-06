@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Symfony\Component\Yaml\Yaml;
+use Tests\Support\ServedResources;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -26,6 +27,11 @@ uses(TestCase::class);
  * than left as prose: a field turning sanitization off, and a role gaining
  * `configure fields`. The ticket described "three" such fields; the audit found
  * 16, so these assert the properties rather than a count that churns.
+ *
+ * The scan reads every blueprint and fieldset directory the site serves: its own and each
+ * `uams-web/aether-*` add-on's, as `ServedResources` lists them (UAMS-Web/uams-statamic#1810). An
+ * add-on's YAML reaches the CP the same way the site's does, and it is written by a developer in
+ * the add-on's repository, so the same two properties hold for it.
  *
  * Note the deliberately adjacent gap: `configure form fields` IS granted (to
  * `form_editor`) and gates Statamic's FormBlueprintController, so that role can
@@ -82,15 +88,48 @@ function htmlFieldtypeDeclarations(string $directory): array
     return $found;
 }
 
+/**
+ * Every blueprint and fieldset directory the site serves, its own and its add-ons'.
+ *
+ * @return list<string>
+ */
+function servedHtmlFieldtypeDirectories(): array
+{
+    return [...array_values(ServedResources::blueprintDirectories()), ...array_values(ServedResources::fieldsetDirectories())];
+}
+
+/**
+ * Every `html`-fieldtype field in a blueprint or fieldset the site serves, its own or an add-on's.
+ *
+ * @return array<string, array<mixed>> `<file>:<nth>` => the field config
+ */
+function servedHtmlFieldtypeDeclarations(): array
+{
+    $found = [];
+
+    foreach (servedHtmlFieldtypeDirectories() as $directory) {
+        $found = [...$found, ...htmlFieldtypeDeclarations($directory)];
+    }
+
+    return $found;
+}
+
 it('finds the html fieldtype surfaces it is meant to be auditing', function (): void {
     // Without this the two assertions below would pass vacuously if the scan ever
     // stopped matching (a moved directory, a changed YAML shape).
     expect(htmlFieldtypeDeclarations(resource_path('blueprints')))->not->toBeEmpty();
+
+    // And the add-ons' YAML is part of the scan, not only the site's. No add-on declares an
+    // `html` field today, so the floor is the files read rather than the fields found.
+    $addonYaml = collect(servedHtmlFieldtypeDirectories())
+        ->filter(fn (string $directory): bool => ServedResources::isAddon($directory))
+        ->sum(fn (string $directory): int => count(glob($directory.'/{,*/}*.yaml', GLOB_BRACE) ?: []));
+
+    expect($addonYaml)->toBeGreaterThan(0);
 });
 
 it('never disables sanitization on an html fieldtype', function (): void {
-    $optedOut = collect(htmlFieldtypeDeclarations(resource_path('blueprints')))
-        ->merge(htmlFieldtypeDeclarations(resource_path('fieldsets')))
+    $optedOut = collect(servedHtmlFieldtypeDeclarations())
         ->filter(fn (array $field): bool => ($field['sanitize'] ?? true) === false)
         ->keys()
         ->all();

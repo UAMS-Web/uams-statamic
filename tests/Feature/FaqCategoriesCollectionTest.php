@@ -13,6 +13,7 @@ use Statamic\Structures\CollectionTree;
 use Symfony\Component\Finder\Finder;
 use Tests\Concerns\RequiresContentSubmodule;
 use Tests\Support\EntriesTermsAndTreesIsolatedTestCase;
+use Tests\Support\ServedResources;
 
 // Tree-isolated: saving an entry into a structured collection appends it to that
 // collection's tree, which must not touch the shared `faq_categories` tree.
@@ -111,15 +112,25 @@ it('starts empty, because the taxonomy held no terms', function (): void {
 it('is referenced by no blueprint or fieldset, so no field needed converting', function (): void {
     // Neither the taxonomy nor the collection is named anywhere a field could
     // point at it. A field added later that still says `taxonomies: [faq_categories]`
-    // would name a taxonomy that no longer exists, and fails here.
+    // would name a taxonomy that no longer exists, and fails here. Every blueprint
+    // and fieldset the site serves is read, the add-ons' included (UAMS-Web/uams-statamic#1810).
+    $directories = [...array_values(ServedResources::blueprintDirectories()), ...array_values(ServedResources::fieldsetDirectories())];
     $mentions = [];
+    $read = 0;
+    $readInAddons = 0;
 
-    foreach ((new Finder)->files()->in([resource_path('blueprints'), resource_path('fieldsets')])->name('*.yaml') as $file) {
+    foreach ((new Finder)->files()->in($directories)->name('*.yaml') as $file) {
+        $read++;
+        $readInAddons += ServedResources::isAddon($file->getPathname()) ? 1 : 0;
+
         if (str_contains($file->getContents(), 'faq_categories')) {
-            $mentions[] = $file->getRelativePathname();
+            $mentions[] = ServedResources::label($file->getPathname());
         }
     }
 
+    // Both floors: the scan read the site's files and the add-ons'.
+    expect($read)->toBeGreaterThan($readInAddons);
+    expect($readInAddons)->toBeGreaterThan(0);
     expect($mentions)->toBe([]);
 });
 
