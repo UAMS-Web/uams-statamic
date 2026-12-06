@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Tags\NewsHome;
 use Illuminate\Container\Container;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Collection;
@@ -12,8 +11,7 @@ use Statamic\Facades\Site;
 use Statamic\Fields\Value;
 use Statamic\Sites\Site as SiteModel;
 use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
-
-covers(NewsHome::class);
+use UAMSWebAetherPosts\Tags\NewsHome;
 
 beforeEach(function (): void {
     $this->previousContainer = Container::getInstance();

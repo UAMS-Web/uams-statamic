@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Services\SchemaTemplates\SchemaThingFromRelationshipResolver;
 use App\Support\Statamic\Assets\Logos\AugmentedAsset as LogosAugmentedAsset;
 use App\Support\Statamic\Assets\LogosUnrestricted\AugmentedAsset as LogosUnrestrictedAugmentedAsset;
-use App\Support\Statamic\Assets\NewsReleases\AugmentedAsset as NewsReleasesAugmentedAsset;
 use Statamic\Assets\Asset as StatamicAsset;
 use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Assets\AugmentedAsset as StatamicAugmentedAsset;
@@ -13,6 +12,7 @@ use Statamic\Facades\Antlers;
 use Statamic\Facades\AssetContainer;
 use Tests\TestCase;
 use UAMSWeb\Aether\Shared\Assets\GenericAugmentedAssetWithCredit;
+use UAMSWebAetherPosts\Support\Statamic\Assets\NewsReleases\AugmentedAsset as NewsReleasesAugmentedAsset;
 
 uses(TestCase::class);
 

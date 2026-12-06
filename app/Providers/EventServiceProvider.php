@@ -11,7 +11,6 @@ use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\DispatchLocationRegionBackfill;
 use App\Listeners\ForgetSiteTree;
-use App\Listeners\GenerateNewsReleasePdf;
 use App\Listeners\HashVisibilityPassword;
 use App\Listeners\InvalidateSchemaJsonLdCache;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
@@ -19,7 +18,6 @@ use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
 use App\Listeners\RedirectOrphanedDescendants;
 use App\Listeners\RedirectSuppressedDependents;
-use App\Listeners\RemoveNewsReleasePdfOnDelete;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
@@ -136,15 +134,15 @@ class EventServiceProvider extends BaseServiceProvider
             ScanLinksOnPublish::class,
             DisambiguateEntryTitle::class,
             SetCurrentEntryForTitleFormat::class,
-            GenerateNewsReleasePdf::class,
             InvalidateSchemaJsonLdCache::class,
             DispatchLocationRegionBackfill::class,
         ],
 
-        // Remove a deleted news release's public PDF
+        // Capture a redirect for a deleted entry; `aether-posts` removes a deleted news
+        // release's public PDF and `aether-clinical` drops a deleted Area of Expertise's
+        // synthetic section search documents (UAMS-Web/uams-statamic-archive#1527)
         EntryDeleted::class => [
             CaptureRedirectOnEntryDelete::class,
-            RemoveNewsReleasePdfOnDelete::class,
         ],
 
         // Refuse deleting an entry another collection is mounted on

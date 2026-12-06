@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Tags\UamsNews;
 use Statamic\Facades\Antlers;
 use Symfony\Component\Yaml\Yaml;
 use Tests\Feature\Views\StubUamsNewsTag;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Tags\UamsNews;
 
 uses(TestCase::class);
 

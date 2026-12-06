@@ -42,6 +42,10 @@ use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
  * `OrganizationDisplayName`, to its own classes, since it carries `organizations`
  * (UAMS-Web/aether-people#183).
  *
+ * `aether-posts` reads a site's department and its leadership through `aether-shared`'s
+ * `DepartmentHubOrganizationLookup` and `DepartmentHubPeopleLookup`, which `aether-people` binds
+ * from v0.11.0 (#1612).
+ *
  * Collection behavior:
  *
  * - **Entry class:** `people` rows are built as {@see PersonEntry}, which suppresses the route of a

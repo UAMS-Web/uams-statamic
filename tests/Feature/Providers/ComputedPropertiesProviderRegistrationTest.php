@@ -9,7 +9,6 @@ use App\Services\ComputedFields\Registration\DocumentTitleComputedsRegistrar;
 use App\Services\ComputedFields\Registration\IptcDigitalSourceCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleOnlyCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleReverseReferenceComputedsRegistrar;
-use App\Services\ComputedFields\Registration\PostsReadingMetricsCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar;
 use App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
@@ -138,7 +137,6 @@ it('registers every computed-field registrar, in order, when the provider boots 
     $registrars = [
         AugmentedAssetComputedPipelinesRegistrar::class,
         SubsiteContentPageHubComputedsRegistrar::class,
-        PostsReadingMetricsCollectionComputedsRegistrar::class,
         RoleTitleMirroredComputedsRegistrar::class,
         QuantitativeValueDurationComputedsRegistrar::class,
         IptcDigitalSourceCollectionComputedsRegistrar::class,

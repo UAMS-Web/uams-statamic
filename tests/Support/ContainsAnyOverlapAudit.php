@@ -65,13 +65,27 @@ final class ContainsAnyOverlapAudit
     private array $findings = [];
 
     /**
-     * @param  string  $fieldsetDirectory  Directory holding the fieldset YAML that imports and references resolve against.
+     * @param  string|array<string, string>  $fieldsetDirectories  Directory holding the fieldset YAML that imports and
+     *                                                             references resolve against, or a map of namespace (the
+     *                                                             empty string for none) => directory, so an add-on's
+     *                                                             `<namespace>::<handle>` resolves too.
      */
-    public function __construct(string $fieldsetDirectory)
+    public function __construct(string|array $fieldsetDirectories)
     {
-        foreach ($this->yamlFiles($fieldsetDirectory) as $relative => $path) {
-            $handle = str_replace('/', '.', substr($relative, 0, -5));
-            $this->fieldsets[$handle] = self::mapOf(Yaml::parseFile($path));
+        foreach (is_string($fieldsetDirectories) ? ['' => $fieldsetDirectories] : $fieldsetDirectories as $namespace => $directory) {
+            foreach ($this->yamlFiles($directory) as $relative => $path) {
+                $handle = str_replace('/', '.', substr($relative, 0, -5));
+                $this->fieldsets[$namespace === '' ? $handle : $namespace.'::'.$handle] = self::mapOf(Yaml::parseFile($path));
+            }
+        }
+
+        // A site copy at `vendor/<namespace>/<handle>.yaml` overrides the add-on's fieldset, as
+        // Statamic serves it (`FieldsetRepository::findNamespacedFieldsetPath()`), so a reference
+        // to `<namespace>::<handle>` reads the override.
+        foreach ($this->fieldsets as $handle => $contents) {
+            if (preg_match('/^vendor\.([^.:]+)\.(.+)$/', $handle, $override) === 1) {
+                $this->fieldsets[$override[1].'::'.$override[2]] = $contents;
+            }
         }
     }
 

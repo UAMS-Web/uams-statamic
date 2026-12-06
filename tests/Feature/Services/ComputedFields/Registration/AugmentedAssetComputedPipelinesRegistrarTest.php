@@ -6,7 +6,6 @@ use App\Services\ComputedFields\Registration\AugmentedAssetComputedPipelinesRegi
 use App\Statamic\Eloquent\Assets\Asset as AppEloquentStatamicAsset;
 use App\Support\Statamic\Assets\Logos\AugmentedAsset as LogosAugmentedAsset;
 use App\Support\Statamic\Assets\LogosUnrestricted\AugmentedAsset as LogosUnrestrictedAugmentedAsset;
-use App\Support\Statamic\Assets\NewsReleases\AugmentedAsset as NewsReleasesAugmentedAsset;
 use Illuminate\Support\Collection;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Assets\Asset as StatamicAsset;
@@ -16,18 +15,20 @@ use Statamic\Contracts\Data\Augmented as AugmentedContract;
 use Statamic\Eloquent\Assets\Asset as EloquentStatamicAsset;
 use Tests\TestCase;
 use UAMSWeb\Aether\Shared\Assets\GenericAugmentedAssetWithCredit;
+use UAMSWebAetherPosts\Support\Statamic\Assets\NewsReleases\AugmentedAsset as NewsReleasesAugmentedAsset;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
 /**
- * The `augmented` hooks currently registered on the base Statamic Asset class.
+ * The `augmented` hooks currently registered on one asset class, the base Statamic Asset class by default.
  *
+ * @param  class-string  $class  The asset class whose hooks to read.
  * @return list<Closure>
  */
-function assetPipelineAugmentedHooks(): array
+function assetPipelineAugmentedHooks(string $class = StatamicAsset::class): array
 {
     $hooks = mustBe(Collection::class, app('statamic.hooks'), 'the statamic.hooks registry');
-    $classHooks = mustBe(Collection::class, $hooks->get(StatamicAsset::class, collect()), 'the Asset hooks');
+    $classHooks = mustBe(Collection::class, $hooks->get($class, collect()), 'the Asset hooks');
 
     $augmented = mustBe(Collection::class, $classHooks->get('augmented', collect()), 'the Asset augmented hooks');
 
@@ -58,12 +59,12 @@ function runAssetPipelineHook(Closure $hook, string $containerHandle, mixed $aug
  *
  * @command php artisan test --compact tests/Feature/Services/ComputedFields/Registration/AugmentedAssetComputedPipelinesRegistrarTest.php
  */
-it('registers the three container pipelines in order, then the credit-text fallback', function (): void {
-    $before = count(assetPipelineAugmentedHooks());
+it('registers the three container pipelines in order, then the credit-text fallback, on the app\'s Asset class', function (): void {
+    $before = count(assetPipelineAugmentedHooks(AppEloquentStatamicAsset::class));
 
     (new AugmentedAssetComputedPipelinesRegistrar)->register();
 
-    $added = array_slice(assetPipelineAugmentedHooks(), $before);
+    $added = array_slice(assetPipelineAugmentedHooks(AppEloquentStatamicAsset::class), $before);
 
     expect($added)->toHaveCount(4);
 
@@ -86,7 +87,7 @@ it('registers the three container pipelines in order, then the credit-text fallb
         ->toBeInstanceOf(GenericAugmentedAssetWithCredit::class);
 });
 
-it('registers every pipeline on Statamic\'s, the Eloquent driver\'s and the app\'s Asset classes', function (): void {
+it('registers the logos and credit pipelines on every Asset class, and the news_releases pipeline on the app\'s alone (#1819)', function (): void {
     $countFor = static function (string $class): int {
         $hooks = mustBe(Collection::class, app('statamic.hooks'), 'the statamic.hooks registry');
         $classHooks = mustBe(Collection::class, $hooks->get($class, collect()), "the {$class} hooks");
@@ -99,6 +100,21 @@ it('registers every pipeline on Statamic\'s, the Eloquent driver\'s and the app\
 
     (new AugmentedAssetComputedPipelinesRegistrar)->register();
 
+    // `aether-posts` registers news_releases on Statamic's and the Eloquent driver's classes
     expect(AugmentedAssetComputedPipelinesRegistrar::assetClasses())->toBe($classes)
-        ->and(array_map($countFor, $classes))->toBe(array_map(static fn (int $count): int => $count + 4, $before));
+        ->and(array_map($countFor, $classes))->toBe([$before[0] + 3, $before[1] + 3, $before[2] + 4]);
+});
+
+it('gives every Asset class exactly one news_releases pipeline once the app has booted (#1819)', function (): void {
+    // `aether-posts` covers Statamic's and the Eloquent driver's classes; Statamic keys hooks by exact
+    // class, so the app's class is covered only by the site's registrar
+    $counts = [];
+    foreach ([StatamicAsset::class, EloquentStatamicAsset::class, AppEloquentStatamicAsset::class] as $class) {
+        $counts[] = count(array_filter(
+            assetPipelineAugmentedHooks($class),
+            static fn (Closure $hook): bool => runAssetPipelineHook($hook, 'news_releases', Mockery::mock(AugmentedContract::class)) instanceof NewsReleasesAugmentedAsset,
+        ));
+    }
+
+    expect($counts)->toBe([1, 1, 1]);
 });

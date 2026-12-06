@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Symfony\Component\Yaml\Yaml;
+use Tests\Support\ServedResources;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -26,6 +27,11 @@ uses(TestCase::class);
  * than left as prose: a field turning sanitization off, and a role gaining
  * `configure fields`. The ticket described "three" such fields; the audit found
  * 16, so these assert the properties rather than a count that churns.
+ *
+ * The scan reads every blueprint and fieldset directory the site serves: its own and each
+ * `uams-web/aether-*` add-on's, as `ServedResources` lists them (UAMS-Web/uams-statamic#1810). An
+ * add-on's YAML reaches the CP the same way the site's does, and it is written by a developer in
+ * the add-on's repository, so the same two properties hold for it.
  *
  * Note the deliberately adjacent gap: `configure form fields` IS granted (to
  * `form_editor`) and gates Statamic's FormBlueprintController, so that role can
@@ -83,10 +89,17 @@ function htmlFieldtypeDeclarations(string $directory): array
 }
 
 /**
- * Every `html`-fieldtype field the site serves, from its own YAML and the clinical add-on's.
+ * Every blueprint and fieldset directory the site serves, its own and its add-ons'.
  *
- * The clinical location and specialization blueprints, which carry most of these fields,
- * ship in `uams-web/aether-clinical` (#1612), so its blueprints and fieldsets are scanned too.
+ * @return list<string>
+ */
+function servedHtmlFieldtypeDirectories(): array
+{
+    return [...array_values(ServedResources::blueprintDirectories()), ...array_values(ServedResources::fieldsetDirectories())];
+}
+
+/**
+ * Every `html`-fieldtype field in a blueprint or fieldset the site serves, its own or an add-on's.
  *
  * @return array<string, array<mixed>> `<file>:<nth>` => the field config
  */
@@ -94,14 +107,8 @@ function servedHtmlFieldtypeDeclarations(): array
 {
     $found = [];
 
-    // Scan the site's roots, then the clinical add-on's
-    foreach ([
-        resource_path('blueprints'),
-        resource_path('fieldsets'),
-        base_path('vendor/uams-web/aether-clinical/resources/collection-blueprints'),
-        base_path('vendor/uams-web/aether-clinical/resources/fieldsets'),
-    ] as $directory) {
-        $found += htmlFieldtypeDeclarations($directory);
+    foreach (servedHtmlFieldtypeDirectories() as $directory) {
+        $found = [...$found, ...htmlFieldtypeDeclarations($directory)];
     }
 
     return $found;
@@ -111,6 +118,14 @@ it('finds the html fieldtype surfaces it is meant to be auditing', function (): 
     // Without this the assertion below would pass vacuously if the scan ever
     // stopped matching (a moved directory, a changed YAML shape).
     expect(servedHtmlFieldtypeDeclarations())->not->toBeEmpty();
+
+    // And the add-ons' YAML is part of the scan, not only the site's: the clinical location and
+    // specialization blueprints, which carry most of these fields, ship in `aether-clinical` (#1612)
+    $addonFields = collect(servedHtmlFieldtypeDirectories())
+        ->filter(fn (string $directory): bool => ServedResources::isAddon($directory))
+        ->sum(fn (string $directory): int => count(htmlFieldtypeDeclarations($directory)));
+
+    expect($addonFields)->toBeGreaterThan(0);
 });
 
 it('never disables sanitization on an html fieldtype', function (): void {
