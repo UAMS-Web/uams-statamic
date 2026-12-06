@@ -1,5 +1,5 @@
 {
-    "_hash": "83dde8da2f1b5bf6efcfa66a349cbcfb74d3ae26841b2cf0c231b95682b89495",
+    "_hash": "bd778f0938651850853eb3b41d939c7128e32ace68f5461047dcd30248ab6c7a",
     "patches": {
         "pestphp/pest-plugin-browser": [
             {
@@ -41,7 +41,7 @@
                 "sha256": "7a6c762ea7a0eaf0043f251a76fec8bb48f2bf6dd062e684a989b592e670ebbc",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -51,7 +51,7 @@
                 "sha256": "6e0994c0bfa9a637a90efccfb14b3c37831b76bd39d57f826ac18aeaf2a57915",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -61,7 +61,7 @@
                 "sha256": "2d3d2cebd7d0d6ef642c6e1c64ddce866d018e1bdec235df57b8a00f988a6341",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -71,7 +71,7 @@
                 "sha256": "538ba0225a9ed22a1cb01483ddc62dffb41f2f220d4629333ba7caaf052026b7",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -81,7 +81,7 @@
                 "sha256": "6490ba74c6308ae31143850356cea27bbc7bca53e22d266f5c3b3d19ed3a21b1",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -91,7 +91,7 @@
                 "sha256": "2d227c8c64a43b3e7a707bbbda2d3e5ed1a4a4bbd64fca6567689e8e3866876e",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -101,7 +101,7 @@
                 "sha256": "b999bc57c3eb43da339e37e7781f3f1d479481dc6f82c5b388775f1083b5043c",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -111,7 +111,7 @@
                 "sha256": "5cd74e9560ef7ccb8a8d07c67cf6bd327a2142a263500ddca594b3f035e991eb",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -121,7 +121,7 @@
                 "sha256": "26b64569bb60311de270ddcb0864f190270c5e5ef9151034eb2b0e2843e30b1d",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -131,7 +131,7 @@
                 "sha256": "41e2a9a08fea1fc98c86f962d09f4096940d357a11985f5a0576aa281a1f4e4f",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -141,7 +141,7 @@
                 "sha256": "70378c227b12c6218eeb4f7ee5e2d0de5396bfb9165cff5683de7be5bdd6ff44",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -151,7 +151,7 @@
                 "sha256": "3f66b9db2ead9c0ca87b857f976ed2f83345ca01413fe3667249fd8fe1d5ad17",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -161,7 +161,7 @@
                 "sha256": "c4e064cf26f7f9daaa21f06b0f71c68993faa178813672188562cc54b7bf6827",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -171,7 +171,7 @@
                 "sha256": "6eacb9710f37e48fb602c9a2f01a7050de21d26e305a9a9b70040716f3e1a0b2",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -181,7 +181,7 @@
                 "sha256": "8b5ba3b5f77a3ea4ec26f53df8354768919ef9f72c8776c99201206419329c31",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -191,7 +191,7 @@
                 "sha256": "37ef086051c4c66e4cee091c213995fb62565d841b99af7d0ef356809ccdb905",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             },
             {
@@ -201,7 +201,7 @@
                 "sha256": "a2e41c1af33b7ee08d9f360f81d2558249c18ef663cdd705a3cbff0a3848de3e",
                 "depth": 1,
                 "extra": {
-                    "provenance": "dependency:pestphp/pest-plugin-mutate"
+                    "provenance": "root"
                 }
             }
         ],
