@@ -126,6 +126,13 @@ function servedResourcePath(string $siteRelative): string
         return $clinicalPath;
     }
 
+    // A pages file that moved into the pages add-on (#1623)
+    $pagesPath = aetherPagesResourcePathOrNull($relative);
+
+    if ($pagesPath !== null) {
+        return $pagesPath;
+    }
+
     // Fall back to aether-people, which throws when it has no such file either
     return aetherPeopleResourcePath($relative);
 }
@@ -310,8 +317,35 @@ function aetherClinicalResourcePathOrNull(string $siteRelative): ?string
 }
 
 /**
+ * Return the `uams-web/aether-pages` copy of a former site resource, or null.
+ *
+ * The add-on keeps every path relative to `resources/` except collection blueprints, which
+ * it serves from `collection-blueprints/` (#1623).
+ *
+ * @param  string  $siteRelative  The file's former site path, relative to `resources/`
+ *                                (with or without that prefix).
+ * @return string|null The absolute path of the add-on's copy, or null when it ships none.
+ */
+function aetherPagesResourcePathOrNull(string $siteRelative): ?string
+{
+    // Drop the leading `resources/` a caller may have kept
+    $relative = preg_replace('#^resources/#', '', $siteRelative) ?? $siteRelative;
+
+    // Map the one directory the add-on renamed
+    if (str_starts_with($relative, 'blueprints/collections/')) {
+        $relative = 'collection-blueprints/'.substr($relative, strlen('blueprints/collections/'));
+    }
+
+    // Build the path inside the installed add-on
+    $path = base_path('vendor/uams-web/aether-pages/resources/'.$relative);
+
+    return is_file($path) ? $path : null;
+}
+
+/**
  * Resolve a resource the site serves from the site, the page-builder add-on, the posts add-on,
- * the classifieds add-on or the knowledge base add-on.
+ * the classifieds add-on, the knowledge base add-on, the logo list add-on, the pages add-on or
+ * the clinical add-on.
  *
  * The site's copy shadows the add-ons', and the call throws when none has the file.
  *
@@ -356,6 +390,13 @@ function siteOrPageBuilderResourcePath(string $siteRelative): string
 
     if ($logoListPath !== null) {
         return $logoListPath;
+    }
+
+    // A pages file that moved into the pages add-on (#1623)
+    $pagesPath = aetherPagesResourcePathOrNull($relative);
+
+    if ($pagesPath !== null) {
+        return $pagesPath;
     }
 
     // Otherwise the page builder's copy, which throws when it is missing too

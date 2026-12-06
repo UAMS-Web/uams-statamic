@@ -71,8 +71,8 @@ function alpineComponentIsDeclaredIn(string $source, string $component): bool
 
 /**
  * Every view this application serves: its own, the search add-on's, the people
- * add-on's (#696), the page-builder add-on's (#1615), the posts add-on's, and the
- * clinical add-on's (#1612).
+ * add-on's (#696), the page-builder add-on's (#1615), the posts add-on's (#1617),
+ * the pages add-on's (#1623) and the clinical add-on's (#1612).
  *
  * @return list<SplFileInfo>
  */
@@ -84,6 +84,7 @@ function viewsServedByThisApplication(): array
         ...File::allFiles(base_path('vendor/uams-web/aether-people/resources/views')),
         ...File::allFiles(base_path('vendor/uams-web/aether-page-builder/resources/views')),
         ...File::allFiles(base_path('vendor/uams-web/aether-posts/resources/views')),
+        ...File::allFiles(base_path('vendor/uams-web/aether-pages/resources/views')),
         ...File::allFiles(base_path('vendor/uams-web/aether-clinical/resources/views')),
     ]);
 }

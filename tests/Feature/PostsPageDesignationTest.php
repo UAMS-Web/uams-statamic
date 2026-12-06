@@ -78,7 +78,7 @@ it('designates the site news page with a single per-site global field', function
 });
 
 it('renders the base-rung posts listing through the shared hub template', function (): void {
-    $source = File::get(resource_path('views/pages/department_hub.antlers.html'));
+    $source = File::get(servedResourcePath('views/pages/department_hub.antlers.html'));
 
     // A site with no department_organization is not a hub, so the designated page
     // degrades to the plain posts listing — the UAMS-Web/uams-statamic-archive#179 base rung, now reached through
@@ -97,7 +97,7 @@ it('centralizes the listing page size in code, with no editor override', functio
     expect($listing)->toContain('10');
 
     foreach (['default', 'page_landing'] as $template) {
-        $source = File::get(resource_path("views/pages/{$template}.antlers.html"));
+        $source = File::get(servedResourcePath("views/pages/{$template}.antlers.html"));
         expect($source)->not->toContain(':posts_per_page="posts_per_page"');
     }
 });
@@ -108,12 +108,12 @@ it('has fully retired the unguarded posts_page_query toggle', function (): void 
 
     // Neither page blueprint imports it, and neither page template gates a listing on it.
     foreach (['basic_page', 'landing_page'] as $blueprint) {
-        $source = File::get(resource_path("blueprints/collections/pages/{$blueprint}.yaml"));
+        $source = File::get(servedResourcePath("blueprints/collections/pages/{$blueprint}.yaml"));
         expect($source)->not->toContain('uamsweb_posts_page');
     }
 
     foreach (['default', 'page_landing'] as $template) {
-        $source = File::get(resource_path("views/pages/{$template}.antlers.html"));
+        $source = File::get(servedResourcePath("views/pages/{$template}.antlers.html"));
         expect($source)->not->toContain('posts_page_query');
     }
 });

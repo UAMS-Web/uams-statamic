@@ -44,8 +44,8 @@ it('gives each scheduled blueprint publish_at and unpublish_at, and no date fiel
     expect($blueprint->hasField('date'))->toBeFalse();
 })->with([
     'person' => ['collections.people::person'],
-    'basic page' => ['collections/pages/basic_page'],
-    'landing page' => ['collections/pages/landing_page'],
+    'basic page' => ['collections.pages::basic_page'],
+    'landing page' => ['collections.pages::landing_page'],
 ]);
 
 it('offers no Scheduled status on a people or pages blueprint', function (string $handle): void {
@@ -57,10 +57,10 @@ it('offers no Scheduled status on a people or pages blueprint', function (string
         ->toBe(['draft', 'pending', 'private', 'published']);
 })->with([
     'person' => ['collections.people::person'],
-    'basic page' => ['collections/pages/basic_page'],
-    'landing page' => ['collections/pages/landing_page'],
-    'child site link' => ['collections/pages/child_site_link'],
-    'posts category link' => ['collections/pages/posts_category_link'],
+    'basic page' => ['collections.pages::basic_page'],
+    'landing page' => ['collections.pages::landing_page'],
+    'child site link' => ['collections.pages::child_site_link'],
+    'posts category link' => ['collections.pages::posts_category_link'],
 ]);
 
 it('schedules exactly the collections these blueprints belong to', function (): void {

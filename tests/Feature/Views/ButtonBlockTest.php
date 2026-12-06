@@ -54,7 +54,7 @@ function buttonBlockFields(): array
 function pageBuilderSetHandles(): array
 {
     // Resolve the page-builder replicator the landing-page blueprint serves
-    $blueprint = mustBe(StatamicBlueprint::class, Blueprint::find('collections/pages/landing_page'), 'the landing-page blueprint');
+    $blueprint = mustBe(StatamicBlueprint::class, Blueprint::find('collections.pages::landing_page'), 'the landing-page blueprint');
     $field = mustBe(Field::class, $blueprint->field('page_builder'), 'the page_builder field');
     $fieldtype = mustBe(Replicator::class, $field->fieldtype(), 'the page_builder replicator');
     $sets = mustBe(Collection::class, $fieldtype->flattenedSetsConfig(), 'the page_builder sets');
