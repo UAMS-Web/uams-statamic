@@ -9,6 +9,8 @@ use App\Services\Locations\LocationInheritedAddressService;
 use App\Services\PubMed\PubMedEsummaryService;
 use App\Services\Seo\DocumentTitle;
 use App\Support\Collections\CollectionExtensions;
+use App\Support\DepartmentHub\DepartmentHubOrganizationAdapter;
+use App\Support\DepartmentHub\DepartmentHubPeopleAdapter;
 use App\Support\References\EntryReferenceRepointer;
 use Illuminate\Support\ServiceProvider;
 use Statamic\Entries\Entry;
@@ -19,6 +21,8 @@ use UAMSWeb\Aether\People\Contracts\PublicationCitations;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
 use UAMSWeb\Aether\People\Merge\RedirectsGlobalWriter;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
+use UAMSWeb\Aether\Shared\Contracts\DepartmentHubOrganizationLookup;
+use UAMSWeb\Aether\Shared\Contracts\DepartmentHubPeopleLookup;
 use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
 
 /**
@@ -46,6 +50,11 @@ use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
  * `OrganizationDisplayName`, to its own classes, since it carries `organizations`
  * (UAMS-Web/aether-people#183).
  *
+ * `aether-posts` reads a site's department and its leadership through `aether-shared`'s
+ * `DepartmentHubOrganizationLookup` and `DepartmentHubPeopleLookup`. `aether-people` binds both
+ * from v0.11.0; until the site takes that version (#1612), {@see DEPARTMENT_HUB_BINDINGS} binds
+ * them to adapters over the add-on's classes, only where nothing has bound them (#1819).
+ *
  * Collection behavior:
  *
  * - **Entry class:** `people` rows are built as {@see PersonEntry}, which suppresses the route of a
@@ -72,6 +81,17 @@ final class PeopleCollectionServiceProvider extends ServiceProvider
     ];
 
     /**
+     * The department hub contracts `aether-posts` reads, and the site adapters bound to them
+     * until `aether-people` v0.11.0 binds them itself (#1819, #1612).
+     *
+     * @var array<class-string, class-string> Contract => site adapter.
+     */
+    public const array DEPARTMENT_HUB_BINDINGS = [
+        DepartmentHubOrganizationLookup::class => DepartmentHubOrganizationAdapter::class,
+        DepartmentHubPeopleLookup::class => DepartmentHubPeopleAdapter::class,
+    ];
+
+    /**
      * Bind the add-on's contracts and register the people behavior while providers
      * register, so every consumer that runs at boot reads them.
      */
@@ -81,6 +101,11 @@ final class PeopleCollectionServiceProvider extends ServiceProvider
         // Bind each contract the add-on declares to its implementation
         foreach (self::CONTRACT_BINDINGS as $contract => $implementation) {
             $this->app->bind($contract, $implementation);
+        }
+
+        // Bind the department hub contracts where the add-on has not bound them
+        foreach (self::DEPARTMENT_HUB_BINDINGS as $contract => $adapter) {
+            $this->app->bindIf($contract, $adapter);
         }
 
         // Read the extension point and the collection handle

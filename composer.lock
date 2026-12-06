@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f4d12d3017e852b7a2cacfb893b8800c",
+    "content-hash": "af8d4bd0e4fb14d44dd87e0c3869fc85",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -13643,34 +13643,38 @@
         },
         {
             "name": "uams-web/aether-posts",
-            "version": "v0.1.0",
+            "version": "v0.3.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-posts.git",
-                "reference": "5f557e0c25803b2a596b5ad68c2a49701645038f"
+                "reference": "7ce41547701605641b3393f17ede72ce35c5db32"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-posts/zipball/5f557e0c25803b2a596b5ad68c2a49701645038f",
-                "reference": "5f557e0c25803b2a596b5ad68c2a49701645038f",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-posts/zipball/7ce41547701605641b3393f17ede72ce35c5db32",
+                "reference": "7ce41547701605641b3393f17ede72ce35c5db32",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.4",
+                "spatie/browsershot": "^5.5",
+                "spatie/laravel-pdf": "^2.14",
                 "statamic/cms": "^6.35",
-                "uams-web/aether-page-builder": ">=0.1 <1.0"
+                "uams-web/aether-page-builder": ">=0.2 <1.0",
+                "uams-web/aether-shared": ">=0.4 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
                 "driftingly/rector-laravel": "^2.6",
                 "larastan/larastan": "^3.13",
                 "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
                 "orchestra/testbench": "^11.3",
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "phpstan/phpstan-mockery": "^2.0",
                 "rector/rector": "^2.7",
-                "uams-web/patches-orchestra-testbench-core": "^1.1.0",
+                "uams-web/patches-orchestra-testbench-core": "^1.3.0",
                 "uams-web/patches-pest-plugin-mutate": "^1.4.0",
                 "uams-web/patches-statamic-cms": "^1.4"
             },
@@ -13715,8 +13719,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-posts/issues",
                 "source": "https://github.com/UAMS-Web/aether-posts"
             },
-            "time": "2026-11-29T02:38:41+00:00",
-            "published-time": "2026-11-29T03:09:30+00:00"
+            "time": "2026-12-06T15:08:22+00:00",
+            "published-time": "2026-12-06T15:08:52+00:00"
         },
         {
             "name": "uams-web/aether-redirects",

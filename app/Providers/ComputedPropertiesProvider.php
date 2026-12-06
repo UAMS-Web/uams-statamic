@@ -18,7 +18,6 @@ use App\Services\ComputedFields\Registration\LocationsInheritedAddressComputedsR
 use App\Services\ComputedFields\Registration\LocationsInheritedGalleryComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleOnlyCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleReverseReferenceComputedsRegistrar;
-use App\Services\ComputedFields\Registration\PostsReadingMetricsCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar;
 use App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
@@ -31,7 +30,6 @@ use Illuminate\Support\ServiceProvider;
  * pipelines by delegating to focused registrar classes in registration order.
  *
  * @see AugmentedAssetComputedPipelinesRegistrar
- * @see PostsReadingMetricsCollectionComputedsRegistrar
  * @see RoleTitleMirroredComputedsRegistrar
  * @see QuantitativeValueDurationComputedsRegistrar
  * @see IptcDigitalSourceCollectionComputedsRegistrar
@@ -62,9 +60,6 @@ class ComputedPropertiesProvider extends ServiceProvider
         // Register the special-interest inverse computeds on the Condition/Service
         // collections (the computed inverse of the one-sided special-interest fields)
         $this->app->make(SpecialInterestInverseComputedsRegistrar::class)->register();
-
-        // Register posts reading metrics computeds
-        $this->app->make(PostsReadingMetricsCollectionComputedsRegistrar::class)->register();
 
         // Register optional role-title mirrored string computeds
         $this->app->make(RoleTitleMirroredComputedsRegistrar::class)->register();
