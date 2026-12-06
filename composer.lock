@@ -13643,16 +13643,16 @@
         },
         {
             "name": "uams-web/aether-posts",
-            "version": "v0.3.1",
+            "version": "v0.3.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-posts.git",
-                "reference": "c24f5256241a915fb655d52fa124dd28e18eccd4"
+                "reference": "7ce41547701605641b3393f17ede72ce35c5db32"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-posts/zipball/c24f5256241a915fb655d52fa124dd28e18eccd4",
-                "reference": "c24f5256241a915fb655d52fa124dd28e18eccd4",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-posts/zipball/7ce41547701605641b3393f17ede72ce35c5db32",
+                "reference": "7ce41547701605641b3393f17ede72ce35c5db32",
                 "shasum": ""
             },
             "require": {
@@ -13719,8 +13719,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-posts/issues",
                 "source": "https://github.com/UAMS-Web/aether-posts"
             },
-            "time": "2026-12-06T13:21:47+00:00",
-            "published-time": "2026-12-06T13:22:34+00:00"
+            "time": "2026-12-06T15:08:22+00:00",
+            "published-time": "2026-12-06T15:08:52+00:00"
         },
         {
             "name": "uams-web/aether-redirects",
