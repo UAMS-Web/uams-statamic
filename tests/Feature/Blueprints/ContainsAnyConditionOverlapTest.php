@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\File;
 use Statamic\Fields\Fieldtype;
 use Tests\Support\ContainsAnyOverlapAudit;
+use Tests\Support\ServedResources;
 use Tests\TestCase;
 use UAMSWeb\Aether\Forms\Settings\CpForms\ConfirmationSettingsFieldBuilder;
 
@@ -21,15 +22,32 @@ uses(TestCase::class);
  * fieldset, the fieldtype's config fields, or the fieldtype itself for a path into a
  * `schema_type` or `ctdl_class` value. A rule that needs membership should use `includes_any`.
  *
- * The corpus covers `resources/blueprints`, `resources/fieldsets`, the config fields of every
- * fieldtype in `app/Fieldtypes`, and the confirmation fields built for CP forms. Blueprints under
- * `content/` are not read: none carries a `contains_any` rule.
+ * The corpus covers every blueprint and fieldset directory the site serves, its own and each
+ * `uams-web/aether-*` add-on's as `ServedResources` lists them (UAMS-Web/uams-statamic#1810), the
+ * config fields of every fieldtype in `app/Fieldtypes`, and the confirmation fields built for CP
+ * forms. Blueprints under `content/` are not read: none carries a `contains_any` rule.
  *
  * @command php artisan test --compact tests/Feature/Blueprints/ContainsAnyConditionOverlapTest.php
  */
 function containsAnyOverlapAudit(): ContainsAnyOverlapAudit
 {
-    return new ContainsAnyOverlapAudit(resource_path('fieldsets'));
+    return new ContainsAnyOverlapAudit(ServedResources::fieldsetDirectories());
+}
+
+/**
+ * Every blueprint and fieldset directory the site serves, keyed by its path from the project root.
+ *
+ * @return array<string, string>
+ */
+function containsAnyYamlDirectories(): array
+{
+    $directories = ServedResources::blueprintDirectories();
+
+    foreach (ServedResources::fieldsetDirectories() as $directory) {
+        $directories[ServedResources::label($directory)] = $directory;
+    }
+
+    return $directories;
 }
 
 /**
@@ -56,10 +74,7 @@ function containsAnyCorpusAudit(): ContainsAnyOverlapAudit
     }
 
     return $audit = containsAnyOverlapAudit()
-        ->auditYamlDirectories([
-            'resources/blueprints' => resource_path('blueprints'),
-            'resources/fieldsets' => resource_path('fieldsets'),
-        ])
+        ->auditYamlDirectories(containsAnyYamlDirectories())
         ->auditFieldtypeClasses(app_path('Fieldtypes'), 'App\\Fieldtypes')
         ->auditItems(array_values((new ConfirmationSettingsFieldBuilder)->build('confirmation_settings_default')), ConfirmationSettingsFieldBuilder::class);
 }
@@ -88,16 +103,18 @@ it('reads every contains_any rule written in blueprint and fieldset YAML', funct
     $found = containsAnyFindingsBySource();
     $missed = [];
     $written = 0;
+    $writtenInAddons = 0;
 
-    foreach (['resources/blueprints', 'resources/fieldsets'] as $directory) {
-        foreach (File::allFiles(base_path($directory)) as $file) {
+    foreach (containsAnyYamlDirectories() as $label => $directory) {
+        foreach (File::allFiles($directory) as $file) {
             if ($file->getExtension() !== 'yaml') {
                 continue;
             }
 
-            $source = $directory.'/'.str_replace('\\', '/', $file->getRelativePathname());
+            $source = $label.'/'.str_replace('\\', '/', $file->getRelativePathname());
             $count = preg_match_all('/contains_any/', $file->getContents());
             $written += $count;
+            $writtenInAddons += ServedResources::isAddon($directory) ? $count : 0;
 
             // At least as many: a fieldset's rule on a referenced field is also read in each
             // blueprint that references it.
@@ -107,7 +124,9 @@ it('reads every contains_any rule written in blueprint and fieldset YAML', funct
         }
     }
 
-    expect($written)->toBeGreaterThan(0);
+    // Both floors: the site's files and the add-ons' are each read.
+    expect($written)->toBeGreaterThan($writtenInAddons);
+    expect($writtenInAddons)->toBeGreaterThan(0);
     expect($missed)->toBe([]);
 });
 
