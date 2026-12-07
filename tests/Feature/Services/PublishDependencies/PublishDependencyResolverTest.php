@@ -315,6 +315,19 @@ it('returns null for a collection opted out via config', function (): void {
     expect((new PublishDependencyResolver)->resolve($entry))->toBeNull();
 });
 
+it('matches the opt-out list strictly, so an entry only loosely equal to the handle leaves the collection enabled', function (): void {
+    // `true == 'test_dependents'` holds under loose comparison, so only a
+    // strict `in_array()` keeps this collection opted in
+    config()->set('publish_dependencies.disabled_collections', [true]);
+
+    $entry = dependentEntry(
+        sources: [['id' => 'p1', 'status' => 'draft']],
+        field: tetherField(),
+    );
+
+    expect((new PublishDependencyResolver)->resolve($entry))->toBeInstanceOf(PublishDependencyResult::class);
+});
+
 // --- Redirect target -------------------------------------------------------
 
 it('falls back to the site root when the collection has no published mount', function (): void {
