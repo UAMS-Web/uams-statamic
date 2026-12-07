@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b933285a72fb040dd1686372a336f6ff",
+    "content-hash": "c2535d110173b06fa3d8fe6b5af38038",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -11602,16 +11602,16 @@
         },
         {
             "name": "uams-web/aether-alpine-csp-forms",
-            "version": "v0.3.3",
+            "version": "v0.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-alpine-csp-forms.git",
-                "reference": "3a4a182005ac70f53327bd30eafce12fcbdf80f0"
+                "reference": "cda9dc2a76b4b5574e40c6ebb89afba50ba1a93b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-alpine-csp-forms/zipball/3a4a182005ac70f53327bd30eafce12fcbdf80f0",
-                "reference": "3a4a182005ac70f53327bd30eafce12fcbdf80f0",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-alpine-csp-forms/zipball/cda9dc2a76b4b5574e40c6ebb89afba50ba1a93b",
+                "reference": "cda9dc2a76b4b5574e40c6ebb89afba50ba1a93b",
                 "shasum": ""
             },
             "require": {
@@ -11623,6 +11623,7 @@
                 "driftingly/rector-laravel": "^2.6",
                 "larastan/larastan": "^3.13",
                 "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
                 "orchestra/testbench": "^11.3",
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
@@ -11638,7 +11639,7 @@
                     ]
                 },
                 "statamic": {
-                    "name": "Alpine CSP Forms",
+                    "name": "Aether Alpine CSP Forms",
                     "description": "A form JS driver that works under a Content Security Policy without unsafe-eval."
                 },
                 "composer-exit-on-patch-failure": true
@@ -11671,7 +11672,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-alpine-csp-forms/issues",
                 "source": "https://github.com/UAMS-Web/aether-alpine-csp-forms"
             },
-            "time": "2026-11-22T04:19:41+00:00"
+            "time": "2026-12-02T21:49:59+00:00",
+            "published-time": "2026-12-02T21:50:47+00:00"
         },
         {
             "name": "uams-web/aether-blueprint-labels",
@@ -12752,16 +12754,16 @@
         },
         {
             "name": "uams-web/aether-page-builder",
-            "version": "v0.4.1",
+            "version": "v0.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-page-builder.git",
-                "reference": "fe0f43547abd65f92dd55ddc92741a60dedcb82d"
+                "reference": "35154885c320a7b66f943c19b3d1d68985b05249"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/fe0f43547abd65f92dd55ddc92741a60dedcb82d",
-                "reference": "fe0f43547abd65f92dd55ddc92741a60dedcb82d",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/35154885c320a7b66f943c19b3d1d68985b05249",
+                "reference": "35154885c320a7b66f943c19b3d1d68985b05249",
                 "shasum": ""
             },
             "require": {
@@ -12824,8 +12826,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-page-builder/issues",
                 "source": "https://github.com/UAMS-Web/aether-page-builder"
             },
-            "time": "2026-12-03T13:26:18+00:00",
-            "published-time": "2026-12-03T13:28:05+00:00"
+            "time": "2026-12-03T14:20:31+00:00",
+            "published-time": "2026-12-03T14:21:20+00:00"
         },
         {
             "name": "uams-web/aether-pages",
@@ -13450,16 +13452,16 @@
         },
         {
             "name": "uams-web/aether-tables",
-            "version": "v0.3.1",
+            "version": "v0.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-tables.git",
-                "reference": "002e71562cf9a65459ae82e56b7e243443c37576"
+                "reference": "9f686f5472607f985ec0bd2f0b4831eaa9ab3085"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-tables/zipball/002e71562cf9a65459ae82e56b7e243443c37576",
-                "reference": "002e71562cf9a65459ae82e56b7e243443c37576",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-tables/zipball/9f686f5472607f985ec0bd2f0b4831eaa9ab3085",
+                "reference": "9f686f5472607f985ec0bd2f0b4831eaa9ab3085",
                 "shasum": ""
             },
             "require": {
@@ -13467,7 +13469,8 @@
                 "maatwebsite/excel": "^4.0",
                 "php": "^8.4",
                 "statamic/cms": "^6.35",
-                "uams-web/aether-page-builder": ">=0.1 <1.0"
+                "uams-web/aether-page-builder": ">=0.1 <1.0",
+                "uams-web/aether-shared": ">=0.3 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -13524,8 +13527,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-tables/issues",
                 "source": "https://github.com/UAMS-Web/aether-tables"
             },
-            "time": "2026-12-02T12:32:49+00:00",
-            "published-time": "2026-12-02T12:33:19+00:00"
+            "time": "2026-12-03T03:20:42+00:00",
+            "published-time": "2026-12-03T03:21:03+00:00"
         },
         {
             "name": "uams-web/aether-wordpress-importer",
