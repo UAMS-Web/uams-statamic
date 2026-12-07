@@ -8,6 +8,7 @@ use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\Entries\Entry;
 use Tests\TestCase;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
+use UAMSWeb\Aether\People\ServiceProvider as PeopleServiceProvider;
 use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
 use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 
@@ -19,9 +20,8 @@ covers(CustomEntryServiceProvider::class, PeopleCollectionServiceProvider::class
  * The site builds each collection's entries as the class registered on `aether-shared`'s
  * `EntryClassRegistry` (#1653), in place of the registry it kept in `CollectionExtensions`.
  *
- * `aether-knowledge-base` registers `KnowledgeBaseEntry` from its own provider. The site
- * registers `PersonEntry` on the add-on's behalf until it runs `aether-people` v0.11.0, which
- * registers it itself (#1767). A collection registered here as `widgets` stands in for one an
+ * `aether-knowledge-base` registers `KnowledgeBaseEntry` and `aether-people` registers
+ * `PersonEntry`, each from its own provider; the site registers neither (#1767). A collection registered here as `widgets` stands in for one an
  * add-on adds. The entries store's re-wrap from the registry is covered in
  * `tests/Feature/Stache/CollectionEntriesStoreTest.php`.
  *
@@ -40,15 +40,24 @@ it('registers the people and knowledge base entry classes', function (): void {
         ->and($registry->classes())->toEqualCanonicalizing([PersonEntry::class, KnowledgeBaseEntry::class]);
 });
 
-it('registers people under the configured collection handle', function (): void {
+it('registers people under the configured collection handle, from the add-on', function (): void {
     $registry = new EntryClassRegistry;
     app()->instance(EntryClassRegistry::class, $registry);
     config()->set('people.collection', 'staff');
 
-    new PeopleCollectionServiceProvider(app())->register();
+    new PeopleServiceProvider(app())->register();
 
     expect($registry->classFor('staff'))->toBe(PersonEntry::class)
         ->and($registry->classFor('people'))->toBeNull();
+});
+
+it('leaves the people entry class to the add-on, registering none from the site', function (): void {
+    $registry = new EntryClassRegistry;
+    app()->instance(EntryClassRegistry::class, $registry);
+
+    new PeopleCollectionServiceProvider(app())->register();
+
+    expect($registry->classes())->toBe([]);
 });
 
 it('lets the cache unserialize every registered entry class', function (): void {
