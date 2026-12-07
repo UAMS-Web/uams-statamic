@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Services\SchemaTemplates\SchemaOutputService;
+use Illuminate\Cache\FileStore;
+use Illuminate\Filesystem\Filesystem;
+use PHPUnit\Framework\Assert;
+use Symfony\Component\Process\Process;
+
+covers(SchemaOutputService::class);
+
+it('renders overlapping requests after clearing the schema cache', function (): void {
+    $files = new Filesystem;
+    $directory = sys_get_temp_dir().'/schema-concurrency-'.bin2hex(random_bytes(8));
+    $files->makeDirectory($directory, 0700);
+    $cache = new FileStore($files, $directory.'/cache');
+    $files->put($directory.'/worker.php', '<?php'.PHP_EOL.concurrentSchemaWorker());
+
+    $worker = static function (string $name, string $title) use ($directory): Process {
+        return new Process([PHP_BINARY, $directory.'/worker.php', dirname(__DIR__, 4), $directory, $name, $title], timeout: 60);
+    };
+
+    $first = $worker('first', 'Updated title');
+    $second = $worker('second', 'Updated title');
+
+    try {
+        $original = $worker('original', 'Original title')->mustRun()->getOutput();
+        expect(json_decode($original, true, flags: JSON_THROW_ON_ERROR))->toMatchArray([
+            'status' => 200,
+            'title' => 'Original title',
+        ]);
+        expect($cache->flush())->toBeTrue();
+
+        $first->start();
+        $second->start();
+
+        foreach ([$first, $second] as $request) {
+            $request->wait();
+            Assert::assertTrue($request->isSuccessful(), $request->getErrorOutput());
+            $output = json_decode($request->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+            Assert::assertIsArray($output);
+            expect($output)->toMatchArray(['status' => 200, 'title' => 'Updated title']);
+            expect($output['lookups'])->toBe(1, 'Each cold request should resolve the repeated field definition only once.');
+        }
+
+        expect($first->getOutput())->toBe($second->getOutput());
+
+        $cached = $worker('cached', 'Unused title')->mustRun()->getOutput();
+        expect(json_decode($cached, true, flags: JSON_THROW_ON_ERROR))->toMatchArray([
+            'status' => 200,
+            'title' => 'Updated title',
+            'lookups' => 0,
+        ]);
+    } finally {
+        $first->stop(0);
+        $second->stop(0);
+        $files->deleteDirectory($directory);
+    }
+});
+
+function concurrentSchemaWorker(): string
+{
+    return <<<'PHP_WORKER'
+        use App\Providers\SchemaTemplatesServiceProvider;
+        use App\Services\SchemaTemplates\JsonLdCompositionProfiler;
+        use App\Services\SchemaTemplates\MedicalOrganizationSubtypeAtTypeResolver;
+        use App\Services\SchemaTemplates\PodcastEpisodeAtTypeResolver;
+        use App\Services\SchemaTemplates\SchemaClassificationsIdentifiersMerger;
+        use App\Services\SchemaTemplates\SchemaJsonLdAtIdDeduplication;
+        use App\Services\SchemaTemplates\SchemaJsonLdSchemaObjectEmissionCoordinator;
+        use App\Services\SchemaTemplates\SchemaOutputService;
+        use App\Services\SchemaTemplates\SchemaTemplatesCascadeService;
+        use Illuminate\Cache\FileStore;
+        use Illuminate\Cache\Repository;
+        use Illuminate\Config\Repository as Config;
+        use Illuminate\Filesystem\Filesystem;
+        use Illuminate\Foundation\Application;
+        use Illuminate\Http\Request;
+        use Illuminate\Routing\CallableDispatcher;
+        use Illuminate\Routing\Contracts\CallableDispatcher as DispatcherContract;
+        use Illuminate\Routing\Router;
+        use Illuminate\Support\Facades\Facade;
+        use Statamic\Entries\Entry;
+        use Statamic\Facades\Site;
+        use Statamic\Fields\Field;
+        use Statamic\Fields\FieldRepository;
+        use Statamic\Sites\Site as SiteModel;
+        use Statamic\Sites\Sites;
+        use Symfony\Component\HttpFoundation\Response;
+
+        [$script, $root, $directory, $name, $title] = $argv;
+        require $root.'/vendor/autoload.php';
+
+        $app = new Application($root);
+        Facade::setFacadeApplication($app);
+        $app->instance('config', new Config([
+            'schema_templates' => ['json_ld_cache' => ['bust_cache_key' => 'schema-bust']],
+        ]));
+        $app->instance('cache', new Repository(new FileStore(new Filesystem, $directory.'/cache')));
+        $app->bind(DispatcherContract::class, CallableDispatcher::class);
+
+        $site = Mockery::mock(SiteModel::class);
+        $site->shouldReceive('handle')->andReturn('default');
+        $sites = Mockery::mock(Sites::class);
+        $sites->shouldReceive('current')->andReturn($site);
+        Site::swap($sites);
+
+        $lookups = 0;
+        $base = Mockery::mock(FieldRepository::class);
+        $base->shouldReceive('find')->with('common.title')->andReturnUsing(function () use (&$lookups): Field {
+            $lookups++;
+
+            return new Field('title', ['type' => 'text']);
+        });
+
+        $app->singleton(FieldRepository::class, static fn () => $base);
+        (new SchemaTemplatesServiceProvider($app))->register();
+        $repository = $app->make(FieldRepository::class);
+        $entity = (new Entry)->id('home')->locale('default');
+
+        $cascade = Mockery::mock(SchemaTemplatesCascadeService::class);
+        $cascade->shouldReceive('resolve')->andReturn([
+            'enabled' => true,
+            'subject_entry' => 'subject',
+            'website_entry' => null,
+            'webpage_entry' => null,
+            'main_content_entry' => null,
+        ]);
+
+        $deduplication = new SchemaJsonLdAtIdDeduplication;
+        $service = Mockery::mock(SchemaOutputService::class, [
+            $cascade,
+            Mockery::mock(SchemaClassificationsIdentifiersMerger::class),
+            $deduplication,
+            new SchemaJsonLdSchemaObjectEmissionCoordinator($deduplication),
+            new JsonLdCompositionProfiler,
+            Mockery::mock(MedicalOrganizationSubtypeAtTypeResolver::class),
+            Mockery::mock(PodcastEpisodeAtTypeResolver::class),
+        ])->makePartial()->shouldAllowMockingProtectedMethods();
+        $service->shouldReceive('resolveEntity')->andReturn($entity);
+        $service->shouldReceive('schemaObjectEntryToNode')->andReturnUsing(
+            static function () use ($directory, $name, $repository, $title): array {
+                if ($name === 'first' || $name === 'second') {
+                    // Reach this point after missing the output cache. Neither request
+                    // may publish a response until its peer has also missed the cache.
+                    touch($directory.'/'.$name.'.ready');
+                    $peer = $name === 'first' ? 'second' : 'first';
+                    $deadline = hrtime(true) + 20_000_000_000;
+                    while (! is_file($directory.'/'.$peer.'.ready')) {
+                        if (hrtime(true) >= $deadline) {
+                            throw new RuntimeException('The second request did not reach cold composition.');
+                        }
+
+                        usleep(10_000);
+                    }
+                }
+
+                $repository->find('common.title');
+                $repository->find('common.title');
+
+                return ['@type' => 'WebPage', '@id' => 'https://example.test/#home', 'name' => $title];
+            }
+        );
+
+        $request = Request::create('/');
+        $app->instance('request', $request);
+        $router = new Router($app['events'], $app);
+        $router->get('/', static fn () => new Response($service->outputForCurrentContext()));
+        $response = $router->dispatch($request);
+        preg_match('~<script type="application/ld\+json">\s*(.*?)\s*</script>~s', $response->getContent(), $match);
+        $graph = json_decode($match[1], true, flags: JSON_THROW_ON_ERROR);
+        echo json_encode([
+            'status' => $response->getStatusCode(),
+            'title' => $graph['@graph'][0]['name'],
+            'lookups' => $lookups,
+            'schema' => $graph,
+        ], JSON_THROW_ON_ERROR);
+        Mockery::close();
+        PHP_WORKER;
+}
