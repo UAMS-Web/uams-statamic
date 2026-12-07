@@ -54,7 +54,8 @@ function declaresCoverage(string $source): bool
     ));
 
     foreach ($tokens as $index => $token) {
-        if (! $token->is(T_STRING) || ! in_array(strtolower($token->text), ['covers', 'coversnothing', 'mutates'], true)) {
+        // PHP function and method names are case-insensitive, so compare lowercased.
+        if (! $token->is(T_STRING) || ! in_array(strtolower($token->text), array_map(strtolower(...), ['covers', 'coversNothing', 'mutates']), true)) {
             continue;
         }
 

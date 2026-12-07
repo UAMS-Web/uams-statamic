@@ -36,9 +36,8 @@ function bootWideExclusionMarkers(string $appDirectory): array
     $orphanedReasons = [];
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($appDirectory, FilesystemIterator::SKIP_DOTS));
 
-    /** @var SplFileInfo $file */
     foreach ($files as $file) {
-        if (! $file->isFile() || $file->getExtension() !== 'php') {
+        if (! $file instanceof SplFileInfo || ! $file->isFile() || $file->getExtension() !== 'php') {
             continue;
         }
 
