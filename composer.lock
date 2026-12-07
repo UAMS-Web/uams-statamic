@@ -13382,22 +13382,24 @@
         },
         {
             "name": "uams-web/aether-shared",
-            "version": "v0.5.0",
+            "version": "v0.7.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-shared.git",
-                "reference": "41f03744fa6771ab4263e591c642198b2252fd68"
+                "reference": "0c3d6fdb46c85176ddf651edb042b0246fa9fb11"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/41f03744fa6771ab4263e591c642198b2252fd68",
-                "reference": "41f03744fa6771ab4263e591c642198b2252fd68",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/0c3d6fdb46c85176ddf651edb042b0246fa9fb11",
+                "reference": "0c3d6fdb46c85176ddf651edb042b0246fa9fb11",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.4",
                 "statamic/cms": "^6.35",
-                "uams-web/aether-enums": ">=0.1 <1.0"
+                "uams-web/aether-enums": ">=0.1 <1.0",
+                "uams-web/aether-fieldtypes": ">=0.3 <1.0",
+                "uams-web/aether-geography": ">=0.1 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -13450,7 +13452,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-shared/issues",
                 "source": "https://github.com/UAMS-Web/aether-shared"
             },
-            "time": "2026-12-04T15:02:22+00:00"
+            "time": "2026-12-07T01:24:27+00:00",
+            "published-time": "2026-12-07T01:26:38+00:00"
         },
         {
             "name": "uams-web/aether-tables",
