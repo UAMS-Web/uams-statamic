@@ -56,7 +56,6 @@ const CHARACTER_LIMIT_ENFORCED = [
  */
 const CHARACTER_LIMIT_HINT_ONLY = [
     'resources/blueprints/globals/uams_fad_settings.yaml' => 75,
-    'resources/fieldsets/uamsweb_common_table.yaml' => 1,
     'resources/fieldsets/uamsweb_header_graphic.yaml' => 1,
     'resources/fieldsets/uamsweb_header_hero.yaml' => 3,
     'resources/fieldsets/uamsweb_header_marketing_landing_page.yaml' => 2,
@@ -75,6 +74,7 @@ const CHARACTER_LIMIT_HINT_ONLY = [
     'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_common_block.yaml' => 3,
     'vendor/uams-web/aether-people/resources/collection-blueprints/people/person.yaml' => 1,
     'vendor/uams-web/aether-people/resources/fieldsets/uamsweb_common_people_background.yaml' => 1,
+    'vendor/uams-web/aether-tables/resources/fieldsets/uamsweb_common_table.yaml' => 1,
 ];
 
 /**
@@ -129,7 +129,7 @@ const CHARACTER_LIMIT_KNOWN_RULE_DROPS = [
     // importer field supplies it. Restating bare `required` beside it would
     // re-break the importer path this override exists to allow. The blueprint
     // moved into `uams-web/aether-tables` (#1616).
-    'vendor/uams-web/aether-tables/resources/collection-blueprints/tables/table.yaml#table_data drops `required` from uamsweb_common_table.table_data',
+    'vendor/uams-web/aether-tables/resources/collection-blueprints/tables/table.yaml#table_data drops `required` from aether-tables::uamsweb_common_table.table_data',
 ];
 
 /**
