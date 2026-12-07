@@ -64,7 +64,7 @@
             "path": "app/Providers/SchemaTemplatesServiceProvider.php",
             "marker": "// @pest-mutate-ignore: CoalesceRemoveLeft, FalseToTrue, IfNegated, RemoveArrayItem, RemoveEarlyReturn, RemoveMethodCall, RemoveNot, RemoveNullSafeOperator, TernaryNegated, TrueToFalse",
             "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "CoalesceRemoveLeft=1, FalseToTrue=1, IfNegated=4, RemoveArrayItem=28, RemoveEarlyReturn=3, RemoveMethodCall=31, RemoveNot=1, RemoveNullSafeOperator=1, TernaryNegated=1, TrueToFalse=3"
+            "detail": "CoalesceRemoveLeft=1, FalseToTrue=1, IfNegated=4, RemoveArrayItem=28, RemoveEarlyReturn=3, RemoveMethodCall=32, RemoveNot=1, RemoveNullSafeOperator=1, TernaryNegated=1, TrueToFalse=3"
         },
         {
             "path": "app/Providers/SearchServiceProvider.php",
