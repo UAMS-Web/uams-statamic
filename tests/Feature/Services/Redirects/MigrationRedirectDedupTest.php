@@ -675,3 +675,24 @@ it('reads a stamped post id of zero as no post id (#2960)', function (int|string
     'the integer 0' => [0],
     'the string 0' => ['0'],
 ]);
+
+it('passes over an entry with no import marker and resolves the imported entry after it by its post id (#927)', function (): void {
+    // Saved first, and first by id and slug, so the walk meets it before the imported post. It
+    // carries the target's post id but no original_wordpress_url, so it is not an imported post.
+    /** @var Statamic\Entries\Entry $native */
+    $native = Entry::make();
+    $native->collection('dedup');
+    $native->id('dedup-dedup-default-aaa-native');
+    $native->slug('aaa-native');
+    $native->data(['title' => 'Native', 'wordpress_post_id' => 700]);
+    $native->saveQuietly();
+
+    makeDedupKeptPostWithId('mmm-kept', 'https://uams-news.test/?p=700', 700);
+
+    $report = app(MigrationRedirectGenerator::class)->generate(false, [], [
+        dedupPairWithIds('https://news.uams.edu/dropped/', 'https://news.uams.edu/mmm-kept/', null, 700),
+    ]);
+
+    expect($report->dedupRefused)->toBe([])
+        ->and(dedupMovesBySource($report))->toBe(['/dropped' => '/news/mmm-kept']);
+});

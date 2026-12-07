@@ -100,7 +100,7 @@ function seedRedirectRow(array $row): void
 it('writes an approved 301 for an entry whose URL changed', function (): void {
     makeProbeEntry('moved-post', 'https://old.uams.test/2019/legacy-slug/');
 
-    $report = app(MigrationRedirectGenerator::class)->generate();
+    $report = app(MigrationRedirectGenerator::class)->generate(false);
 
     /** @var list<array<string, mixed>> $rows */
     $rows = app(MarketingRedirectStore::class)->all();
@@ -123,7 +123,7 @@ it('skips an entry whose URL did not change', function (): void {
     // The original path already equals the current Statamic URL — a self-redirect.
     makeProbeEntry('unchanged', 'https://old.uams.test/probe/unchanged/');
 
-    $report = app(MigrationRedirectGenerator::class)->generate();
+    $report = app(MigrationRedirectGenerator::class)->generate(false);
 
     expect($report->entryMoves)->toHaveCount(0)
         ->and(app(MarketingRedirectStore::class)->all())->toHaveCount(0);
@@ -134,7 +134,7 @@ it('never redirects the bare site root (the imported WordPress front page)', fun
     // path reduces to the bare root `/` — not a URL that moved.
     makeProbeEntry('home', 'https://old.uams.test/');
 
-    $report = app(MigrationRedirectGenerator::class)->generate();
+    $report = app(MigrationRedirectGenerator::class)->generate(false);
 
     expect($report->entryMoves)->toHaveCount(0)
         ->and(app(MarketingRedirectStore::class)->all())->toHaveCount(0);
@@ -143,7 +143,7 @@ it('never redirects the bare site root (the imported WordPress front page)', fun
 it('skips an entry that carries no original WordPress URL', function (): void {
     makeProbeEntry('native', null);
 
-    $report = app(MigrationRedirectGenerator::class)->generate();
+    $report = app(MigrationRedirectGenerator::class)->generate(false);
 
     expect($report->total())->toBe(0)
         ->and(app(MarketingRedirectStore::class)->all())->toHaveCount(0);
@@ -153,8 +153,8 @@ it('is idempotent — a re-run writes nothing new and never duplicates', functio
     makeProbeEntry('moved-post', 'https://old.uams.test/old/');
 
     $generator = app(MigrationRedirectGenerator::class);
-    $first = $generator->generate();
-    $second = $generator->generate();
+    $first = $generator->generate(false);
+    $second = $generator->generate(false);
 
     expect($first->total())->toBe(1)
         ->and($second->total())->toBe(0)
@@ -176,7 +176,7 @@ it('never clobbers a human-authored redirect for the same source', function (): 
 
     makeProbeEntry('moved-post', 'https://old.uams.test/old/');
 
-    $report = app(MigrationRedirectGenerator::class)->generate();
+    $report = app(MigrationRedirectGenerator::class)->generate(false);
 
     /** @var list<array<string, mixed>> $rows */
     $rows = app(MarketingRedirectStore::class)->all();
@@ -247,7 +247,7 @@ it('writes a 301 for an asset whose URL changed', function (): void {
     $asset->saveQuietly();
 
     try {
-        $report = app(MigrationRedirectGenerator::class)->generate();
+        $report = app(MigrationRedirectGenerator::class)->generate(false);
 
         /** @var list<array<string, mixed>> $rows */
         $rows = app(MarketingRedirectStore::class)->all();
@@ -470,7 +470,7 @@ it('passes over a stored row whose source is not a string', function (): void {
     seedRedirectRow(['id' => 'broken', 'type' => 'redirect', 'source' => 42, 'response' => '301', 'enabled' => true]);
     makeProbeEntry('moved-post', 'https://old.uams.test/old/');
 
-    $report = app(MigrationRedirectGenerator::class)->generate();
+    $report = app(MigrationRedirectGenerator::class)->generate(false);
 
     expect(probeSources($report->entryMoves))->toBe(['/old'])
         ->and($report->skippedExisting)->toBe(0);
@@ -480,7 +480,7 @@ it('reads a stored row\'s use_regex flag as a boolean when keying its source', f
     seedRedirectRow(['id' => 'human', 'type' => 'redirect', 'source' => '/old', 'use_regex' => 0, 'response' => '301', 'enabled' => true]);
     makeProbeEntry('moved-post', 'https://old.uams.test/old/');
 
-    $report = app(MigrationRedirectGenerator::class)->generate();
+    $report = app(MigrationRedirectGenerator::class)->generate(false);
 
     expect($report->entryMoves)->toBe([])
         ->and($report->skippedExisting)->toBe(1);
