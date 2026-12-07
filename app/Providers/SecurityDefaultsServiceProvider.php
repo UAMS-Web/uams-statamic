@@ -7,6 +7,8 @@ namespace App\Providers;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: EmptyStringToNotEmpty, FalseToTrue, IdenticalToNotIdentical, IfNegated, NotIdenticalToIdentical, RemoveArrayItem, RemoveEarlyReturn, RemoveFunctionCall, RemoveMethodCall, RemoveNot, TrueToFalse, UnwrapTrim
 /**
  * Service provider that hardens production security posture with fail-safe
  * runtime guards for configuration that would otherwise silently weaken the

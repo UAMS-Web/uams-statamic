@@ -2022,6 +2022,14 @@ jobs:
       - name: Run global test symbol check
         run: php .claude/skills/pest-testing/scripts/check-global-test-symbols.php tests
 
+      # Coverage declarations (UAMS-Web/uams-statamic#1851): a test file under tests/Unit or
+      # tests/Feature that declares no coverage target (covers() or a test's ->coversNothing();
+      # mutates() alone does not count) fails unless tests/covers-declaration.baseline.txt
+      # lists it; the baseline only shrinks (#255).
+      # PARITY: mirrored by the isolation job in local-ci.json
+      - name: Run coverage declaration guard
+        run: php scripts/check-test-declares-covers.php
+
   # The shared job chain (#580), called from UAMS-Web/uams-ci-workflows at a release
   # tag, so this file takes a change to it only when the tag below moves. For this
   # caller it runs composer-validate, synced-files, no-emoji, aggregate-needs, pint,

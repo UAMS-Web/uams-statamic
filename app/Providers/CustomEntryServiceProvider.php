@@ -16,6 +16,8 @@ use Statamic\Http\Controllers\CP\Collections\LocalizeEntryController as Statamic
 use Statamic\Statamic;
 use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: BooleanAndToBooleanOr, CoalesceRemoveLeft, IfNegated, NotIdenticalToIdentical, RemoveArrayItem, RemoveMethodCall, TernaryNegated, TrueToFalse
 /**
  * Service provider for registering custom entry repository, entry class bindings,
  * and controller overrides.

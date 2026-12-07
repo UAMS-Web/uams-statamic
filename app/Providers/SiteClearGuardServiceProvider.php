@@ -8,6 +8,8 @@ use App\Console\Commands\RefusedSiteClear;
 use Illuminate\Support\ServiceProvider;
 use Statamic\Console\Commands\SiteClear;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: RemoveMethodCall
 /**
  * Binds Statamic's destructive `site:clear` command to a refusing subclass (UAMS-Web/uams-statamic-archive#2022).
  *

@@ -21,6 +21,8 @@ use Statamic\Facades\User;
 use Statamic\Fields\FieldRepository;
 use Statamic\Statamic;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: CoalesceRemoveLeft, FalseToTrue, IfNegated, RemoveArrayItem, RemoveEarlyReturn, RemoveMethodCall, RemoveNot, RemoveNullSafeOperator, TernaryNegated, TrueToFalse
 /**
  * Registers Schema Templates under Tools: Site Defaults, Section Defaults,
  * Blueprint Defaults, with permissions and CP routes.

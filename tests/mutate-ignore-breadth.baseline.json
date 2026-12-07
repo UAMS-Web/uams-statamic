@@ -1,3 +1,244 @@
 {
-    "findings": []
+    "findings": [
+        {
+            "path": "app/Providers/AppServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: BooleanAndToBooleanOr, DecrementInteger, ForeachEmptyIterable, IfNegated, IncrementInteger, InstanceOfToFalse, InstanceOfToTrue, NotIdenticalToIdentical, RemoveArrayItem, RemoveMethodCall, RemoveNullSafeOperator, TernaryNegated, TrueToFalse, UnwrapArrayKeys, UnwrapStrtolower",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "BooleanAndToBooleanOr=1, DecrementInteger=1, ForeachEmptyIterable=2, IfNegated=2, IncrementInteger=1, InstanceOfToFalse=1, InstanceOfToTrue=1, NotIdenticalToIdentical=1, RemoveArrayItem=10, RemoveMethodCall=13, RemoveNullSafeOperator=1, TernaryNegated=3, TrueToFalse=1, UnwrapArrayKeys=1, UnwrapStrtolower=1"
+        },
+        {
+            "path": "app/Providers/AppServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: TrueToFalse",
+            "finding": "removes NO mutant",
+            "detail": "TrueToFalse=0"
+        },
+        {
+            "path": "app/Providers/BardContentSanitizerServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: BooleanAndToBooleanOr, BooleanOrToBooleanAnd, IfNegated, RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "BooleanAndToBooleanOr=1, BooleanOrToBooleanAnd=1, IfNegated=2, RemoveMethodCall=3"
+        },
+        {
+            "path": "app/Providers/BardMutatorServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: BooleanAndToBooleanOr, CoalesceRemoveLeft, IdenticalToNotIdentical, IfNegated, RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "BooleanAndToBooleanOr=1, CoalesceRemoveLeft=2, IdenticalToNotIdentical=1, IfNegated=1, RemoveMethodCall=3"
+        },
+        {
+            "path": "app/Providers/ComputedPropertiesProvider.php",
+            "marker": "// @pest-mutate-ignore: RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveMethodCall=10"
+        },
+        {
+            "path": "app/Providers/CustomEntryServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: BooleanAndToBooleanOr, CoalesceRemoveLeft, IfNegated, NotIdenticalToIdentical, RemoveArrayItem, RemoveMethodCall, TernaryNegated, TrueToFalse",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "BooleanAndToBooleanOr=1, CoalesceRemoveLeft=1, IfNegated=2, NotIdenticalToIdentical=3, RemoveArrayItem=2, RemoveMethodCall=4, TernaryNegated=2, TrueToFalse=1"
+        },
+        {
+            "path": "app/Providers/HealthTalkServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides, RemoveArrayItem, RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "ConcatRemoveLeft=2, ConcatRemoveRight=2, ConcatSwitchSides=2, RemoveArrayItem=4, RemoveMethodCall=8"
+        },
+        {
+            "path": "app/Providers/MapsServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveMethodCall=2"
+        },
+        {
+            "path": "app/Providers/PeopleCollectionServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: CoalesceEqualToEqual, ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "CoalesceEqualToEqual=1, ForeachEmptyIterable=1, RemoveArrayItem=3, RemoveMethodCall=4"
+        },
+        {
+            "path": "app/Providers/SchemaObjectServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveMethodCall=3"
+        },
+        {
+            "path": "app/Providers/SchemaTemplatesServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: CoalesceRemoveLeft, FalseToTrue, IfNegated, RemoveArrayItem, RemoveEarlyReturn, RemoveMethodCall, RemoveNot, RemoveNullSafeOperator, TernaryNegated, TrueToFalse",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "CoalesceRemoveLeft=1, FalseToTrue=1, IfNegated=4, RemoveArrayItem=28, RemoveEarlyReturn=3, RemoveMethodCall=32, RemoveNot=1, RemoveNullSafeOperator=1, TernaryNegated=1, TrueToFalse=3"
+        },
+        {
+            "path": "app/Providers/SearchServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveMethodCall=5"
+        },
+        {
+            "path": "app/Providers/SecurityDefaultsServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: EmptyStringToNotEmpty, FalseToTrue, IdenticalToNotIdentical, IfNegated, NotIdenticalToIdentical, RemoveArrayItem, RemoveEarlyReturn, RemoveFunctionCall, RemoveMethodCall, RemoveNot, TrueToFalse, UnwrapTrim",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "EmptyStringToNotEmpty=1, FalseToTrue=3, IdenticalToNotIdentical=1, IfNegated=7, NotIdenticalToIdentical=2, RemoveArrayItem=3, RemoveEarlyReturn=4, RemoveFunctionCall=3, RemoveMethodCall=3, RemoveNot=6, TrueToFalse=2, UnwrapTrim=1"
+        },
+        {
+            "path": "app/Providers/StillatRelationshipsServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveMethodCall=33"
+        },
+        {
+            "path": "app/Providers/ValidationServiceProvider.php",
+            "marker": "// @pest-mutate-ignore: AlwaysReturnEmptyArray, BooleanOrToBooleanAnd, CoalesceRemoveLeft, DecrementInteger, EmptyStringToNotEmpty, FalseToTrue, ForeachEmptyIterable, IdenticalToNotIdentical, IfNegated, IncrementInteger, InstanceOfToFalse, InstanceOfToTrue, RemoveArrayItem, RemoveEarlyReturn, RemoveMethodCall, RemoveStringCast, TrueToFalse, UnwrapArrayKeys",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "AlwaysReturnEmptyArray=3, BooleanOrToBooleanAnd=1, CoalesceRemoveLeft=1, DecrementInteger=4, EmptyStringToNotEmpty=1, FalseToTrue=1, ForeachEmptyIterable=1, IdenticalToNotIdentical=1, IfNegated=5, IncrementInteger=4, InstanceOfToFalse=3, InstanceOfToTrue=3, RemoveArrayItem=4, RemoveEarlyReturn=2, RemoveMethodCall=77, RemoveStringCast=1, TrueToFalse=2, UnwrapArrayKeys=1"
+        },
+        {
+            "path": "app/Scopes/AssetValidationSatisfied.php",
+            "marker": "// @pest-mutate-ignore: AlwaysReturnEmptyArray, ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides, RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "AlwaysReturnEmptyArray=1, ConcatRemoveLeft=2, ConcatRemoveRight=2, ConcatSwitchSides=2, RemoveArrayItem=3"
+        },
+        {
+            "path": "app/Scopes/AssetsByFileType.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=2"
+        },
+        {
+            "path": "app/Scopes/AudioSeriesBySubtype.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=2"
+        },
+        {
+            "path": "app/Scopes/BoardCertifications.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=2"
+        },
+        {
+            "path": "app/Scopes/EntriesByBlueprint.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=2"
+        },
+        {
+            "path": "app/Scopes/EntriesByBlueprint.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=2"
+        },
+        {
+            "path": "app/Scopes/EntriesByBlueprint.php",
+            "marker": "// @pest-mutate-ignore: ForeachEmptyIterable",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "ForeachEmptyIterable=2"
+        },
+        {
+            "path": "app/Scopes/EntriesByOrganizationRole.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=12"
+        },
+        {
+            "path": "app/Scopes/EntriesByOrganizationRole.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=16"
+        },
+        {
+            "path": "app/Scopes/EntriesByOrganizationRole.php",
+            "marker": "// @pest-mutate-ignore: AlwaysReturnEmptyArray, ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides, RemoveArrayItem, UnwrapArrayKeys, UnwrapArrayMap",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "AlwaysReturnEmptyArray=1, ConcatRemoveLeft=1, ConcatRemoveRight=1, ConcatSwitchSides=1, RemoveArrayItem=2, UnwrapArrayKeys=1, UnwrapArrayMap=1"
+        },
+        {
+            "path": "app/Scopes/EntriesByProvenance.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=2"
+        },
+        {
+            "path": "app/Services/ComputedFields/Registration/AugmentedAssetComputedPipelinesRegistrar.php",
+            "marker": "// @pest-mutate-ignore: AlwaysReturnEmptyArray, RemoveArrayItem, RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "AlwaysReturnEmptyArray=1, RemoveArrayItem=3, RemoveMethodCall=4"
+        },
+        {
+            "path": "app/Services/ComputedFields/Registration/ContentUsageComputedsRegistrar.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem, RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=3, RemoveMethodCall=2"
+        },
+        {
+            "path": "app/Services/ComputedFields/Registration/DocumentTitleComputedsRegistrar.php",
+            "marker": "// @pest-mutate-ignore: ForeachEmptyIterable, RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "ForeachEmptyIterable=1, RemoveMethodCall=2"
+        },
+        {
+            "path": "app/Services/ComputedFields/Registration/IptcDigitalSourceCollectionComputedsRegistrar.php",
+            "marker": "// @pest-mutate-ignore: AlwaysReturnEmptyArray, ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "AlwaysReturnEmptyArray=1, ForeachEmptyIterable=2, RemoveArrayItem=7, RemoveMethodCall=2"
+        },
+        {
+            "path": "app/Services/ComputedFields/Registration/PeopleOnlyCollectionComputedsRegistrar.php",
+            "marker": "// @pest-mutate-ignore: RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveMethodCall=4"
+        },
+        {
+            "path": "app/Services/ComputedFields/Registration/QuantitativeValueDurationComputedsRegistrar.php",
+            "marker": "// @pest-mutate-ignore: ForeachEmptyIterable, IdenticalToNotIdentical, IfNegated, RemoveArrayItem, RemoveMethodCall, RemoveNot, TernaryNegated",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "ForeachEmptyIterable=1, IdenticalToNotIdentical=1, IfNegated=2, RemoveArrayItem=2, RemoveMethodCall=1, RemoveNot=1, TernaryNegated=1"
+        },
+        {
+            "path": "app/Services/ComputedFields/Registration/RoleTitleMirroredComputedsRegistrar.php",
+            "marker": "// @pest-mutate-ignore: ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "ForeachEmptyIterable=1, RemoveArrayItem=3, RemoveMethodCall=1"
+        },
+        {
+            "path": "app/Services/ComputedFields/Registration/SitemapInclusionComputedsRegistrar.php",
+            "marker": "// @pest-mutate-ignore: AlwaysReturnNull, BooleanAndToBooleanOr, EmptyStringToNotEmpty, FalseToTrue, ForeachEmptyIterable, IdenticalToNotIdentical, IfNegated, InstanceOfToFalse, NotIdenticalToIdentical, RemoveArrayItem, RemoveEarlyReturn, RemoveMethodCall, RemoveNot, TernaryNegated, TrueToFalse",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "AlwaysReturnNull=1, BooleanAndToBooleanOr=1, EmptyStringToNotEmpty=1, FalseToTrue=7, ForeachEmptyIterable=3, IdenticalToNotIdentical=2, IfNegated=5, InstanceOfToFalse=3, NotIdenticalToIdentical=5, RemoveArrayItem=5, RemoveEarlyReturn=5, RemoveMethodCall=3, RemoveNot=1, TernaryNegated=3, TrueToFalse=2"
+        },
+        {
+            "path": "app/Services/ComputedFields/Registration/SubsiteContentPageHubComputedsRegistrar.php",
+            "marker": "// @pest-mutate-ignore: ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "ForeachEmptyIterable=1, RemoveArrayItem=2, RemoveMethodCall=1"
+        },
+        {
+            "path": "app/Services/ComputedFields/Reverse/ContentUsageComputedValues.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=3"
+        },
+        {
+            "path": "app/Services/ComputedFields/Reverse/PeopleReverseReferenceComputedValues.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=3"
+        },
+        {
+            "path": "app/Services/ComputedFields/Reverse/PeopleReverseReferenceComputedValues.php",
+            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "RemoveArrayItem=2"
+        },
+        {
+            "path": "app/Support/Collections/CollectionExtensions.php",
+            "marker": "// @pest-mutate-ignore: AlwaysReturnEmptyArray, IfNegated, RemoveNot",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "AlwaysReturnEmptyArray=3, IfNegated=1, RemoveNot=1"
+        },
+        {
+            "path": "app/Support/ContentRoot.php",
+            "marker": "// @pest-mutate-ignore: IdenticalToNotIdentical, TernaryNegated",
+            "finding": "removes MORE than one mutant of a named mutator",
+            "detail": "IdenticalToNotIdentical=2, TernaryNegated=2"
+        }
+    ]
 }

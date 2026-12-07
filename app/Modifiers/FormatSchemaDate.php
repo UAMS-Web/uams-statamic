@@ -33,6 +33,8 @@ class FormatSchemaDate extends Modifier
     #[\Override]
     public static function aliases(): array
     {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: AlwaysReturnEmptyArray, RemoveArrayItem
         return [
             'schema_date',
         ];

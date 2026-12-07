@@ -29,6 +29,8 @@ class EntriesByProvenance extends Scope
      */
     protected static $handle = 'entries_by_provenance';
 
+    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+    // @pest-mutate-ignore: RemoveArrayItem
     /**
      * Provenance values that can be encoded as scope-handle suffixes.
      *
@@ -48,8 +50,12 @@ class EntriesByProvenance extends Scope
      */
     public static function aliases(): array
     {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides
         $prefix = static::$handle.'_';
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: AlwaysReturnEmptyArray, ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides, UnwrapArrayMap
         return array_map(
             static fn (string $provenance): string => $prefix.$provenance,
             self::PROVENANCES

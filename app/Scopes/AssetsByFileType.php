@@ -40,9 +40,13 @@ class AssetsByFileType extends Scope
      */
     public static function aliases(): array
     {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides
         // Initialize the common handle prefix used by all aliases.
         $prefix = static::$handle.'_';
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides, UnwrapArrayMap
         // Build aliases for all MIME categories. Equivalent: every category in
         // aether-enums is already lowercase.
         // @pest-mutate-ignore: UnwrapStrtolower
@@ -51,12 +55,16 @@ class AssetsByFileType extends Scope
             MimeType::getCategories()
         );
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides, UnwrapArrayMap, UnwrapStrtolower
         // Build aliases for all enum case values (e.g. AUDIO_MP3 -> audio_mp3).
         $mimeTypeAliases = array_map(
             static fn (MimeType $mimeType): string => $prefix.strtolower($mimeType->value),
             MimeType::cases()
         );
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: RemoveArrayItem
         // Merge the aliases for registration. They cannot collide: no category
         // contains an underscore, and every enum case value does.
         $aliases = [
@@ -71,6 +79,8 @@ class AssetsByFileType extends Scope
             $mimeTypeAliases
         );
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: AlwaysReturnEmptyArray
         // Return all dynamic aliases.
         return $aliases;
     }

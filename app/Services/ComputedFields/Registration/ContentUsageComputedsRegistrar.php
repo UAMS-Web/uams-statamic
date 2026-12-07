@@ -7,6 +7,8 @@ namespace App\Services\ComputedFields\Registration;
 use App\Services\ComputedFields\Reverse\ContentUsageComputedValues;
 use Statamic\Facades\Collection;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: RemoveArrayItem, RemoveMethodCall
 /**
  * Registers the content-usage computeds (UAMS-Web/uams-statamic-archive#1375) on the transcludable source
  * collections `reusable_content`, `tables`, and `calculators`: `used_by` (the pages

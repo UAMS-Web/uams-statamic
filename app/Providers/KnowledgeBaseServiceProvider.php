@@ -10,6 +10,8 @@ use App\Support\Collections\CollectionExtensions;
 use Illuminate\Support\ServiceProvider;
 use Statamic\Entries\Entry;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: RemoveMethodCall, RemoveNullSafeOperator
 /**
  * Registers the site's half of the `knowledge_bases` collection, which `uams-web/aether-knowledge-base` serves (#1619).
  *

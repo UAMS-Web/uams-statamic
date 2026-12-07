@@ -15,6 +15,8 @@ use Statamic\Stache\Stores\AggregateStore;
 use Statamic\Stache\Stores\Store;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: AlwaysReturnNull, BooleanAndToBooleanOr, EmptyStringToNotEmpty, FalseToTrue, ForeachEmptyIterable, IdenticalToNotIdentical, IfNegated, InstanceOfToFalse, NotIdenticalToIdentical, RemoveArrayItem, RemoveEarlyReturn, RemoveMethodCall, RemoveNot, TernaryNegated, TrueToFalse
 /**
  * Registers the `meta_include_in_xml_sitemap` computed on every routable, public
  * collection so mitydigital/sitemapamic excludes non-public entries from each
