@@ -130,6 +130,8 @@ class SchemaOutputService
      */
     private const string REQUEST_TERMS_LIKE_BLUEPRINT_FIELDS_GROUPED_CACHE = '_app_schema_output_terms_like_blueprint_grouped';
 
+    private const string REQUEST_TERMS_LIKE_LOOKUP_MEMO = '_app_schema_output_terms_like_lookup';
+
     /**
      * Request bag: memoized
      * {@see hydrateMergedContextTermsLikeValueViaTermsBlueprintFieldAugment()}
@@ -514,6 +516,7 @@ class SchemaOutputService
         $composeWallStart = microtime(true);
 
         $this->jsonLdCompositionProfiler->reset();
+        $fieldCacheRequest = SchemaFieldRepository::beginRender();
 
         try {
             $graph = [];
@@ -733,6 +736,7 @@ class SchemaOutputService
             // Return the script tag
             return $script;
         } finally {
+            SchemaFieldRepository::endRender($fieldCacheRequest);
             $this->jsonLdCompositionProfiler->finalize(
                 $this->elapsedMsSince($composeWallStart)
             );
@@ -4981,7 +4985,14 @@ class SchemaOutputService
                     continue;
                 }
 
-                if (TermFacade::find($taxonomy.'::'.$slug) !== null) {
+                $termId = $taxonomy.'::'.$slug;
+
+                // Many property templates inspect the same stored slug against the same taxonomies.
+                if (RequestAttributeMemo::remember(
+                    self::REQUEST_TERMS_LIKE_LOOKUP_MEMO,
+                    $termId,
+                    static fn (): bool => TermFacade::find($termId) !== null
+                )) {
                     $holding[] = $candidate;
 
                     break;

@@ -9,6 +9,7 @@ use App\Http\Controllers\CP\SchemaTemplates\SchemaJsonLdCacheController;
 use App\Http\Controllers\CP\SchemaTemplates\SchemaSectionDefaultsController;
 use App\Http\Controllers\CP\SchemaTemplates\SchemaSiteDefaultsController;
 use App\Http\Controllers\CP\SchemaTemplates\SchemaTemplatesIndexController;
+use App\Services\SchemaTemplates\SchemaFieldRepository;
 use Illuminate\Contracts\Auth\Access\Authorizable;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -17,6 +18,7 @@ use Statamic\CP\Navigation\NavItem;
 use Statamic\Facades\CP\Nav;
 use Statamic\Facades\Permission;
 use Statamic\Facades\User;
+use Statamic\Fields\FieldRepository;
 use Statamic\Statamic;
 
 /**
@@ -25,6 +27,11 @@ use Statamic\Statamic;
  */
 class SchemaTemplatesServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->extend(FieldRepository::class, static fn (FieldRepository $repository): SchemaFieldRepository => new SchemaFieldRepository($repository));
+    }
+
     /**
      * Bootstrap permissions, CP routes, and nav.
      */
