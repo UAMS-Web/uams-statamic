@@ -6,8 +6,9 @@ use Symfony\Component\Process\Process;
 
 /**
  * UAMS-Web/uams-statamic#1851: the coverage-declaration guard,
- * `scripts/check-test-declares-covers.php`, fails a test file that declares none of
- * `covers()`, `mutates()` and `coversNothing()` unless the committed baseline lists it,
+ * `scripts/check-test-declares-covers.php`, fails a test file that declares no coverage
+ * target (`covers()` or `coversNothing()`; `mutates()` alone does not count) unless the
+ * committed baseline lists it,
  * and fails a baseline entry that has gained a declaration or no longer exists.
  *
  * Driven as a subprocess over throwaway fixture trees, like
@@ -104,7 +105,20 @@ it('fails a new test file that declares nothing, naming it', function () use ($d
     coversGuardRemoveTree($root);
 
     expect($code)->toBe(1)
-        ->and($output)->toContain('tests/Feature/NewTest.php: declares none of covers(), mutates() and coversNothing()');
+        ->and($output)->toContain('tests/Feature/NewTest.php: declares no coverage target');
+})->coversNothing();
+
+it('fails a file that declares only mutates(), which narrows no coverage', function () use ($declared): void {
+    $root = coversGuardWriteTree([
+        'tests/Feature/DeclaredTest.php' => $declared,
+        'tests/Feature/MutatesOnlyTest.php' => "<?php\nmutates(App\Foo::class);\nit('works', fn () => true);\n",
+    ], []);
+
+    [$code, $output] = coversGuardRun($root);
+    coversGuardRemoveTree($root);
+
+    expect($code)->toBe(1)
+        ->and($output)->toContain('tests/Feature/MutatesOnlyTest.php: declares no coverage target');
 })->coversNothing();
 
 it('fails a baseline entry that now declares, so the list only shrinks', function () use ($declared): void {
@@ -114,7 +128,7 @@ it('fails a baseline entry that now declares, so the list only shrinks', functio
     coversGuardRemoveTree($root);
 
     expect($code)->toBe(1)
-        ->and($output)->toContain('tests/Feature/FixedTest.php: now declares covers(), mutates() or coversNothing()');
+        ->and($output)->toContain('tests/Feature/FixedTest.php: now declares a coverage target');
 })->coversNothing();
 
 it('fails a baseline entry whose file no longer exists', function () use ($declared): void {

@@ -9,9 +9,11 @@ declare(strict_types=1);
  * above it, names #1851. #255 adds `covers()` to the existing tests in batches and removes
  * each marker once tests name its class.
  *
- * This test pins how many such markers there are, and in which files, so the list only
- * moves on purpose: a new exclusion fails it, and so does a #255 batch that removes one
- * without lowering the count here. It reads source text only, so it needs no framework.
+ * This test pins how many such markers there are, and in how many files: a new exclusion
+ * whose reason names `(#1851)` fails it, and so does a #255 batch that removes one without
+ * lowering the count here. It does not see a marker whose reason is worded otherwise, or a
+ * marker whose mutator list grows; the breadth baseline catches the second. It reads
+ * source text only, so it needs no framework.
  *
  * @command  php artisan test --compact tests/Feature/BootWideMutationExclusionCountTest.php
  */

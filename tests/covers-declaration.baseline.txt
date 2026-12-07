@@ -1,4 +1,4 @@
-# Test files that declared none of covers(), mutates() and coversNothing() when the guard was added (#1851).
+# Test files that declared no coverage target (covers() or coversNothing()) when the guard was added (#1851).
 # Written by: php scripts/check-test-declares-covers.php --write-baseline
 # The list only shrinks: add covers() to a file, then remove its line (#255).
 tests/Feature/Actions/MergePeopleTest.php
