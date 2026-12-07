@@ -11602,16 +11602,16 @@
         },
         {
             "name": "uams-web/aether-alpine-csp-forms",
-            "version": "v0.3.3",
+            "version": "v0.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-alpine-csp-forms.git",
-                "reference": "3a4a182005ac70f53327bd30eafce12fcbdf80f0"
+                "reference": "cda9dc2a76b4b5574e40c6ebb89afba50ba1a93b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-alpine-csp-forms/zipball/3a4a182005ac70f53327bd30eafce12fcbdf80f0",
-                "reference": "3a4a182005ac70f53327bd30eafce12fcbdf80f0",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-alpine-csp-forms/zipball/cda9dc2a76b4b5574e40c6ebb89afba50ba1a93b",
+                "reference": "cda9dc2a76b4b5574e40c6ebb89afba50ba1a93b",
                 "shasum": ""
             },
             "require": {
@@ -11623,6 +11623,7 @@
                 "driftingly/rector-laravel": "^2.6",
                 "larastan/larastan": "^3.13",
                 "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
                 "orchestra/testbench": "^11.3",
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
@@ -11638,7 +11639,7 @@
                     ]
                 },
                 "statamic": {
-                    "name": "Alpine CSP Forms",
+                    "name": "Aether Alpine CSP Forms",
                     "description": "A form JS driver that works under a Content Security Policy without unsafe-eval."
                 },
                 "composer-exit-on-patch-failure": true
@@ -11671,7 +11672,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-alpine-csp-forms/issues",
                 "source": "https://github.com/UAMS-Web/aether-alpine-csp-forms"
             },
-            "time": "2026-11-22T04:19:41+00:00"
+            "time": "2026-12-02T21:49:59+00:00",
+            "published-time": "2026-12-02T21:50:47+00:00"
         },
         {
             "name": "uams-web/aether-blueprint-labels",

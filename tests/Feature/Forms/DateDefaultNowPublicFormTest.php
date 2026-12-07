@@ -6,6 +6,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Form;
 use Statamic\Fields\BlueprintRepository;
@@ -137,6 +139,29 @@ function dateDefaultNowInputTag(string $html, string $handle): string
     return mustBeString($match[0] ?? null, 'the '.$handle.' input tag');
 }
 
+/**
+ * Flash the session a re-rendered form reads after a submission: the visitor's old input,
+ * and, when a bag name is given, the error bag that marks which form failed validation.
+ *
+ * A failed submission of this form carries the bag `form.<handle>`. The add-on applies `old()`
+ * only when that bag is present (`UAMS-Web/aether-alpine-csp-forms` v0.4.0), so old input with
+ * no bag, or with another form's bag, is not this form's failure.
+ *
+ * @param  array<string, mixed>  $oldInput
+ */
+function flashDateDefaultNowSubmission(array $oldInput, ?string $errorBag = 'form.'.DATE_DEFAULT_NOW_FORM_HANDLE): void
+{
+    $session = app('session.store');
+    $session->flash('_old_input', $oldInput);
+
+    if ($errorBag !== null) {
+        $errors = (new ViewErrorBag)->put($errorBag, new MessageBag(['email' => ['The email field is required.']]));
+        $session->flash('errors', $errors);
+    }
+
+    request()->setLaravelSession($session);
+}
+
 beforeEach(function () use (&$dateDefaultNowFormsDir): void {
     $dateDefaultNowFormsDir = storage_path('framework/testing/forms-'.uniqid('', true));
     File::ensureDirectoryExists($dateDefaultNowFormsDir);
@@ -208,8 +233,7 @@ it('lets a value from a failed validation win over the default', function (): vo
     makeDateDefaultNowForm();
 
     // A failed submission re-renders the form with the visitor's own input.
-    $this->app['session.store']->flash('_old_input', ['visit_date' => '2026-01-02']);
-    request()->setLaravelSession($this->app['session.store']);
+    flashDateDefaultNowSubmission(['visit_date' => '2026-01-02']);
 
     $xData = dateDefaultNowXData(renderDateDefaultNowForm());
 
@@ -240,9 +264,9 @@ it('keeps the Control Panel preprocessing of now', function (): void {
 it('does not refill a date the visitor left empty on a failed submission', function (): void {
     makeDateDefaultNowForm();
 
-    // The visitor cleared the date and the submission failed validation.
-    $this->app['session.store']->flash('_old_input', ['visit_date' => null]);
-    request()->setLaravelSession($this->app['session.store']);
+    // The visitor cleared the date and the submission failed validation, so the
+    // session carries this form's error bag beside the old input.
+    flashDateDefaultNowSubmission(['visit_date' => null]);
 
     $xData = dateDefaultNowXData(renderDateDefaultNowForm());
 
@@ -251,3 +275,18 @@ it('does not refill a date the visitor left empty on a failed submission', funct
     // The next default-now field, which the visitor did not submit, still starts at today.
     expect($xData['follow_up_date'] ?? null)->toBe('2026-03-09');
 });
+
+it('fills today in when the old input is not from a failure of this form', function (?string $errorBag): void {
+    makeDateDefaultNowForm();
+
+    // Old input with no error bag, or with another form's bag, is not this form's failure.
+    flashDateDefaultNowSubmission(['visit_date' => null], $errorBag);
+
+    $xData = dateDefaultNowXData(renderDateDefaultNowForm());
+
+    expect($xData['visit_date'] ?? null)->toBe('2026-03-09')
+        ->and($xData['follow_up_date'] ?? null)->toBe('2026-03-09');
+})->with([
+    'no error bag' => [null],
+    'the error bag of another form' => ['form.another_form'],
+]);
