@@ -92,8 +92,9 @@ it('pins every config field override exactly', function (): void {
         'step' => [
             'type' => 'float',
         ],
+        // Default inputmode is decimal (UAMS-Web/aether-fieldtypes#209)
         'inputmode' => [
-            'default' => 'numeric',
+            'default' => 'decimal',
         ],
         'calculation_type' => [
             'default' => 'math',

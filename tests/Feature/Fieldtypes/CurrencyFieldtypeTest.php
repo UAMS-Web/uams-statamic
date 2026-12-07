@@ -381,10 +381,12 @@ it('leaves mask overrides unset for an invalid currency_type', function (): void
         ->and($config['calculation_decimals'] ?? null)->toBeNull();
 });
 
-it('sets calculation_decimals from minor units when calculation_formula is true', function (): void {
+it('sets calculation_decimals from minor units when a math calculation is enabled', function (): void {
+    // The condition the calculation_decimals config field is shown under (UAMS-Web/aether-fieldtypes#191)
     $config = currencyPreloadConfig([
         'currency_type' => 'USD',
-        'calculation_formula' => true,
+        'calculation_query' => true,
+        'calculation_type' => 'math',
     ]);
 
     expect($config['calculation_decimals'])->toBe(2)
@@ -392,22 +394,25 @@ it('sets calculation_decimals from minor units when calculation_formula is true'
         ->and($config['input_mask_prepend_text'])->toBe('$');
 });
 
-it('does not set calculation_decimals when calculation_formula is absent', function (): void {
+it('does not set calculation_decimals when no calculation is enabled', function (): void {
     $config = currencyPreloadConfig(['currency_type' => 'USD']);
 
     expect($config['calculation_decimals'] ?? null)->toBeNull();
 });
 
-it('does not set calculation_decimals for a truthy non-boolean calculation_formula', function (): void {
-    // `1` is non-empty but not `=== true`, so the AND guard must leave decimals unset
-    // (BooleanAndToBooleanOr would set them).
-    $config = currencyPreloadConfig([
-        'currency_type' => 'USD',
-        'calculation_formula' => 1,
-    ]);
+it('does not set calculation_decimals unless the calculation is enabled with true and is math', function (array $calculation): void {
+    // `1` is truthy but not `=== true`, and a text calculation has no decimals, so both
+    // leave decimals unset (UAMS-Web/aether-fieldtypes#191)
+    /** @var array<string, mixed> $typedCalculation */
+    $typedCalculation = $calculation;
+    $config = currencyPreloadConfig(['currency_type' => 'USD', ...$typedCalculation]);
 
     expect($config['calculation_decimals'] ?? null)->toBeNull();
-});
+})->with([
+    'a truthy non-boolean calculation_query' => [['calculation_query' => 1, 'calculation_type' => 'math']],
+    'a text calculation' => [['calculation_query' => true, 'calculation_type' => 'text']],
+    'a disabled calculation' => [['calculation_query' => false, 'calculation_type' => 'math']],
+]);
 
 it('appends without a leading space for after/no-separation currency (AFN)', function (): void {
     $config = currencyPreloadConfig(['currency_type' => 'AFN']);

@@ -568,7 +568,7 @@ it('defines the blueprint config fields, their defaults and their visibility con
                     'type' => 'select',
                     'display' => 'Required Parts',
                     'instructions' => 'When this field is marked required in the blueprint, which saved parts must be filled. Only applies to modes that include year, month, and day.',
-                    'default' => 'year_only',
+                    'default' => 'year_month_day',
                     'options' => [
                         'year_only' => $requireYearOnly,
                         'year_month' => 'Year and month',
@@ -580,7 +580,7 @@ it('defines the blueprint config fields, their defaults and their visibility con
                     'type' => 'select',
                     'display' => 'Required Parts',
                     'instructions' => 'When this field is marked required, which saved parts must be filled. Only applies when including year and month (no day).',
-                    'default' => 'year_only',
+                    'default' => 'year_month',
                     'options' => [
                         'year_only' => $requireYearOnly,
                         'year_month' => 'Year and month',
@@ -591,7 +591,7 @@ it('defines the blueprint config fields, their defaults and their visibility con
                     'type' => 'select',
                     'display' => 'Required Parts',
                     'instructions' => 'When this field is marked required, which saved parts must be filled. Only applies when including month and day (no year).',
-                    'default' => 'month_only',
+                    'default' => 'month_day',
                     'options' => [
                         'month_only' => 'Month only',
                         'month_day' => 'Month and day',
