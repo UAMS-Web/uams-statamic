@@ -17,7 +17,6 @@ use UAMSWeb\Aether\People\Contracts\PublicationCitations;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
 use UAMSWeb\Aether\People\Merge\RedirectsGlobalWriter;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
-use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
 
 /**
  * The site's side of `uams-web/aether-people` (#696).
@@ -46,13 +45,11 @@ use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
  * `DepartmentHubOrganizationLookup` and `DepartmentHubPeopleLookup`, which `aether-people` binds
  * from v0.11.0 (#1612).
  *
+ * The add-on registers {@see PersonEntry} as the `people` entry class on `aether-shared`'s
+ * `EntryClassRegistry` itself (#1767), so this provider registers none.
+ *
  * Collection behavior:
  *
- * - **Entry class:** `people` rows are built as {@see PersonEntry}, which suppresses the route of a
- *   person opted out of a profile page. It is registered on `aether-shared`'s
- *   {@see EntryClassRegistry} (#1653). `aether-people` registers the same class itself from
- *   v0.11.0, which the site takes with `aether-clinical` (#1612), so this registration is a
- *   harmless duplicate until #1767 removes it.
  * - **Sitemap inclusion:** the shared status gate, plus exclusion of a person with no profile page (UAMS-Web/uams-statamic-archive#43).
  * - **Document title:** Name | Primary Specialty | City, ST | UAMS Health (UAMS-Web/uams-statamic-archive#1329).
  * - **Scheduled publishing:** `people` is undated and its blueprints carry `publish_at` and `unpublish_at`.
@@ -85,9 +82,6 @@ final class PeopleCollectionServiceProvider extends ServiceProvider
         // Read the extension point and the collection handle
         $extensions = $this->app->make(CollectionExtensions::class);
         $people = PeopleCollection::handle();
-
-        // Build `people` rows as the add-on's entry class; the add-on registers the same one (#1767)
-        $this->app->make(EntryClassRegistry::class)->register($people, PersonEntry::class);
 
         // Exclude a person with no profile page from the sitemap
         $extensions->sitemapInclusionRule(
