@@ -18,6 +18,8 @@ use UAMSWeb\Aether\People\Entries\PersonEntry;
 use UAMSWeb\Aether\People\Merge\RedirectsGlobalWriter;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: CoalesceEqualToEqual, ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall
 /**
  * The site's side of `uams-web/aether-people` (#696).
  *

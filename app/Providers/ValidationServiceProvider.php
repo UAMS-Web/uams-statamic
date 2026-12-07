@@ -82,6 +82,8 @@ use UAMSWeb\Aether\Fieldtypes\Rules\SmsShortCode;
 use UAMSWeb\Aether\Fieldtypes\Rules\ZipCode;
 use UAMSWeb\Aether\People\Rules\OnetSocOccupationCode;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: AlwaysReturnEmptyArray, BooleanOrToBooleanAnd, CoalesceRemoveLeft, DecrementInteger, EmptyStringToNotEmpty, FalseToTrue, ForeachEmptyIterable, IdenticalToNotIdentical, IfNegated, IncrementInteger, InstanceOfToFalse, InstanceOfToTrue, RemoveArrayItem, RemoveEarlyReturn, RemoveMethodCall, RemoveStringCast, TrueToFalse, UnwrapArrayKeys
 /**
  * Service provider for custom validation rules with enhanced display name support.
  *

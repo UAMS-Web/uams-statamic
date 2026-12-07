@@ -10,6 +10,8 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: RemoveMethodCall
 /**
  * Registers people-only collection computeds: certifications merge and
  * `knows_about_*` fields.

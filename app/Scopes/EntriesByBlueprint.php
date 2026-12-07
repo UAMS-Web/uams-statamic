@@ -50,6 +50,8 @@ class EntriesByBlueprint extends Scope
      */
     protected static $handle = 'entries_by_blueprint';
 
+    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+    // @pest-mutate-ignore: RemoveArrayItem
     /**
      * Collections whose entry blueprints are exposed as blueprint-scoped
      * relationship pickers. The recognized blueprint HANDLES are derived from
@@ -64,6 +66,8 @@ class EntriesByBlueprint extends Scope
         'clinical_expertise',
     ];
 
+    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+    // @pest-mutate-ignore: RemoveArrayItem
     /**
      * Shared content-page blueprints that are body content, never a pickable
      * entity — excluded from the derived set. This is what keeps the
@@ -102,8 +106,12 @@ class EntriesByBlueprint extends Scope
      */
     public static function register(): void
     {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: RemoveArrayItem, RemoveMethodCall
         self::bind([static::$handle]);
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: RemoveMethodCall
         app()->booted(static fn () => self::bindAliasesOnceStatamicBoots());
     }
 
@@ -117,11 +125,15 @@ class EntriesByBlueprint extends Scope
      */
     private static function bindAliasesOnceStatamicBoots(): void
     {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: BooleanAndToBooleanOr, IfNegated, RemoveNot
         // Wait for the add-ons when Statamic has still to boot them
         if (
             ! Statamic::hasBooted()
             && app()->providerIsLoaded(StatamicAppServiceProvider::class)
         ) {
+            // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+            // @pest-mutate-ignore: RemoveMethodCall
             Statamic::booted(static fn () => self::bind(static::aliases()));
 
             return;
@@ -143,12 +155,20 @@ class EntriesByBlueprint extends Scope
 
         // Start from the scopes already registered, then add these handles.
         $bindings = $extensions->get(Scope::class);
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: InstanceOfToFalse, InstanceOfToTrue, TernaryNegated
         $bindings = $bindings instanceof Collection ? $bindings : collect();
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: ForeachEmptyIterable
         foreach ($handles as $handle) {
+            // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+            // @pest-mutate-ignore: RemoveMethodCall
             $bindings->put($handle, static::class);
         }
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: RemoveMethodCall
         $extensions->put(Scope::class, $bindings);
     }
 
@@ -159,8 +179,12 @@ class EntriesByBlueprint extends Scope
      */
     public static function aliases(): array
     {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides
         $prefix = static::$handle.'_';
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: AlwaysReturnEmptyArray, ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides, UnwrapArrayMap
         return array_map(
             static fn (string $handle): string => $prefix.$handle,
             self::recognizedBlueprints()
@@ -185,23 +209,33 @@ class EntriesByBlueprint extends Scope
         // Collect the blueprint handles of every opt-in collection.
         $handles = [];
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: ForeachEmptyIterable
         foreach (self::COLLECTIONS as $collectionHandle) {
+            // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+            // @pest-mutate-ignore: ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides
             /** @var Collection<int, FieldsBlueprint> $blueprints */
             $blueprints = Blueprint::in('collections/'.$collectionHandle);
 
             foreach ($blueprints as $blueprint) {
                 // Read the blueprint's own handle from the registry.
                 $handle = $blueprint->handle();
+                // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+                // @pest-mutate-ignore: IdenticalToNotIdentical, IfNegated
                 // Skip handleless blueprints and the shared content-page blueprints
                 // (body content, not picker targets).
                 if ($handle === null) {
                     continue;
                 }
 
+                // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+                // @pest-mutate-ignore: IfNegated
                 // Equivalent: blueprint handles are non-numeric strings, so a
                 // loose in_array() matches as the strict one does.
                 // @pest-mutate-ignore: TrueToFalse
                 if (\in_array($handle, self::EXCLUDED_BLUEPRINTS, true)) {
+                    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+                    // @pest-mutate-ignore: ContinueToBreak
                     continue;
                 }
 
@@ -209,6 +243,8 @@ class EntriesByBlueprint extends Scope
             }
         }
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: AlwaysReturnEmptyArray, UnwrapArrayUnique, UnwrapArrayValues
         // Dedupe for a stable, minimal recognized set.
         return array_values(array_unique($handles));
     }

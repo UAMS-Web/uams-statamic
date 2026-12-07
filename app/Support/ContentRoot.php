@@ -6,6 +6,8 @@ namespace App\Support;
 
 use App\Models\Asset;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: IdenticalToNotIdentical, TernaryNegated
 /**
  * The filesystem root that flat-file content resolves under.
  *

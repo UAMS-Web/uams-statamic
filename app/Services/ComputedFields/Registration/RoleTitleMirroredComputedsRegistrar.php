@@ -8,6 +8,8 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use UAMSWeb\Aether\People\Support\RoleTitleValue;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall
 /**
  * Optional `Collection::computed` registrations that expose a root-level string
  * composed from stored `role_title` subfields via RoleTitleValue::composeFromMixed()

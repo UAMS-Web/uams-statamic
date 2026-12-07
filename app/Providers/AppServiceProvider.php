@@ -31,6 +31,8 @@ use Statamic\Statamic;
 use UAMSWeb\Aether\Enums\Generation\Schema\AliasCacheWarmer;
 use UAMSWeb\Aether\Forms\Settings\Contracts\SubmissionSite;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: BooleanAndToBooleanOr, DecrementInteger, ForeachEmptyIterable, IfNegated, IncrementInteger, InstanceOfToFalse, InstanceOfToTrue, NotIdenticalToIdentical, RemoveArrayItem, RemoveMethodCall, RemoveNullSafeOperator, TernaryNegated, TrueToFalse, UnwrapArrayKeys, UnwrapStrtolower
 // Added by studio1902/statamic-peak
 
 /**

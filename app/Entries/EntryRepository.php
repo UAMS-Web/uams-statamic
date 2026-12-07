@@ -209,6 +209,8 @@ class EntryRepository extends BaseEntryRepository
         /** @var array<class-string, class-string> $bindings */
         $bindings = parent::bindings();
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: AlwaysReturnEmptyArray
         return $bindings;
     }
 }

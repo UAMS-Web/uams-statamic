@@ -27,7 +27,11 @@ final class SchemaTemplateEmitContextRuntimeStack
 
     public static function peek(): ?SchemaTemplateEmitContext
     {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: IdenticalToNotIdentical, IfNegated
         if (self::$stack === []) {
+            // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+            // @pest-mutate-ignore: RemoveEarlyReturn
             return null;
         }
 

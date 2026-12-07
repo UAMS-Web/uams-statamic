@@ -8,6 +8,8 @@ use App\Services\Seo\DocumentTitle;
 use App\Support\Collections\CollectionExtensions;
 use Statamic\Facades\Collection;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: ForeachEmptyIterable, RemoveMethodCall
 /**
  * Registers the `document_title` computed field for the templated `people`
  * (provider profiles) and `clinical_locations` collections (UAMS-Web/uams-statamic-archive#1329/UAMS-Web/uams-statamic-archive#1330). The

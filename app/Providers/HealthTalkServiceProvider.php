@@ -18,6 +18,8 @@ use Psr\Log\LoggerInterface;
 use Statamic\Facades\Permission;
 use Statamic\Statamic;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides, RemoveArrayItem, RemoveMethodCall
 /**
  * Wires up the UAMS Health Talk sync (UAMS-Web/uams-statamic-archive#1803): the services built from
  * `config/uams_health_talk.php`, the permission to run the sync on demand, and

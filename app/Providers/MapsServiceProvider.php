@@ -9,6 +9,8 @@ use App\Support\Http\OutboundUrlEgressGuard;
 use Illuminate\Support\ServiceProvider;
 use UAMSWeb\Aether\Fieldtypes\Contracts\EgressGuard;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: RemoveMethodCall
 /**
  * Registers container bindings for map / GPS features.
  *

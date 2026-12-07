@@ -16,6 +16,8 @@ use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SubsiteContentPageHubComputedsRegistrar;
 use Illuminate\Support\ServiceProvider;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: RemoveMethodCall
 /**
  * Laravel service provider that wires Statamic computed fields and asset augmented
  * pipelines by delegating to focused registrar classes in registration order.

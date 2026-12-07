@@ -77,6 +77,8 @@ class EntriesBySchemaType extends Scope
         /** @var array<int, string>|null $cached */
         static $cached = null;
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: IfNegated, NotIdenticalToIdentical
         // Without this return each call rebuilds the list through the cache, which hands
         // back the list it already stores.
         // @pest-mutate-ignore: RemoveEarlyReturn

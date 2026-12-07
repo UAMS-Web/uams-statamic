@@ -8,6 +8,8 @@ use App\Services\ComputedFields\Reverse\PeopleReverseReferenceComputedValues;
 use Statamic\Facades\Collection;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: RemoveMethodCall
 /**
  * Registers the `people` reverse-reference computed (UAMS-Web/uams-statamic-archive#1374): `credited_content`,
  * the content that credits this person in a creator role, derived on read by
