@@ -85,7 +85,7 @@ class MigrationRedirectGenerator
      * @param  string|null  $dedupSite  The site the pairs' posts were imported into, which scopes a pair's post id (UAMS-Web/uams-statamic-archive#2960)
      * @return MigrationRedirectReport The categorized rules produced and the skipped-existing count
      */
-    public function generate(bool $dryRun = false, array $retiredPaths = [], array $dedupPairs = [], ?string $dedupSite = null): MigrationRedirectReport
+    public function generate(bool $dryRun, array $retiredPaths = [], array $dedupPairs = [], ?string $dedupSite = null): MigrationRedirectReport
     {
         // Seed the dedup set with sources an existing redirect already covers, so a
         // re-run is idempotent and a human-authored rule is never overwritten.

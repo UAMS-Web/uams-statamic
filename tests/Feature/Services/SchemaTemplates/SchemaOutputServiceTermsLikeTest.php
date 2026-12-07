@@ -10,6 +10,7 @@ use App\Services\SchemaTemplates\SchemaJsonLdAtIdDeduplication;
 use App\Services\SchemaTemplates\SchemaJsonLdSchemaObjectEmissionCoordinator;
 use App\Services\SchemaTemplates\SchemaOutputService;
 use App\Services\SchemaTemplates\SchemaTemplatesCascadeService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
@@ -152,6 +153,23 @@ it('selects the same-handle field whose taxonomy holds the stored term', functio
     'a degree slug' => ['md', 0],
     'a slug no taxonomy holds' => ['gone', 0],
 ]);
+
+it('reuses term hits and misses only within the current request', function (): void {
+    $candidates = [
+        sosTermsLikeField('single', ['credentials']),
+        sosTermsLikeField('single', ['certifications']),
+    ];
+
+    TermFacade::shouldReceive('find')->with('credentials::acls')->twice()->andReturn(null, Mockery::mock(LocalizedTerm::class));
+    TermFacade::shouldReceive('find')->with('certifications::acls')->twice()->andReturn(Mockery::mock(LocalizedTerm::class), null);
+
+    expect(sosTermsLikeCall('selectTermsLikeBlueprintFieldForMergedValue', $candidates, 'acls'))->toBe($candidates[1])
+        ->and(sosTermsLikeCall('selectTermsLikeBlueprintFieldForMergedValue', $candidates, ['acls']))->toBe($candidates[1]);
+
+    app()->instance('request', Request::create('/'));
+
+    expect(sosTermsLikeCall('selectTermsLikeBlueprintFieldForMergedValue', $candidates, 'acls'))->toBe($candidates[0]);
+});
 
 it('selects the only blueprint field whatever the stored value', function (string $kind, mixed $present): void {
     $field = sosTermsLikeField($kind);
