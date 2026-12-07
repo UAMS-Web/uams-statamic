@@ -25,7 +25,9 @@ use UAMSWeb\Aether\Fieldtypes\Rules\AssetMinimumDimensions;
  *      passes, and an unmeasurable one is skipped.
  *   3. Only asset-aware rule OBJECTS are wired — a validly-selected asset on a mime-
  *      and size-restricted field is NOT rejected (the raw `mimetypes:`/`extensions:`/
- *      `between:` file rules are not applied to the reference array; UAMS-Web/uams-statamic-archive#1301).
+ *      `between:` file rules are not applied to the reference array; UAMS-Web/uams-statamic-archive#1301),
+ *      and a selected asset below the field's minimum file size IS rejected, by core's
+ *      asset-aware size rule (UAMS-Web/aether-fieldtypes#190).
  *   4. The image-only guard (UAMS-Web/uams-statamic-archive#192) still holds — a mixed field gets no rule.
  *
  * The rule's decision matrix is unit-tested with stubs in
@@ -198,17 +200,32 @@ it('skips an unmeasurable asset (driver could not read dimensions) instead of re
 it('does not reject a validly-selected asset on a mime- and size-restricted field', function (): void {
     // The exact regression the review caught: raw file rules on the reference array
     // rejected every valid save. A valid, adequately-sized image on a field that
-    // restricts mime type AND file size must pass end-to-end.
+    // restricts mime type AND file size must pass end-to-end. The bounds bracket the
+    // generated fixture's size (a 1000x800 JPEG of a few kilobytes): 0.001 MB is 1,000 bytes
     $config = [
         'file_type_restrictions' => 'mime_categories',
         'mime_categories' => ['image'],
         'min_width' => 800,
         'min_height' => 600,
-        'min_file_size' => 1,
+        'min_file_size' => 0.001,
         'max_file_size' => 5,
     ];
 
-    expect(logoErrors($config, MIN_DIMS_CONTAINER.'::large.jpg'))->toBe([]);
+    expect(Storage::disk(MIN_DIMS_DISK)->size('large.jpg'))->toBeGreaterThan(1_000)->toBeLessThan(5_000_000)
+        ->and(logoErrors($config, MIN_DIMS_CONTAINER.'::large.jpg'))->toBe([]);
+});
+
+it('rejects a selected asset below the minimum file size', function (): void {
+    // Core's asset-aware size rule reads the selected asset's stored size, so a minimum
+    // is enforced on selection as well as upload (UAMS-Web/aether-fieldtypes#190)
+    $config = [
+        'file_type_restrictions' => 'mime_categories',
+        'mime_categories' => ['image'],
+        'min_file_size' => 1,
+    ];
+
+    expect(logoErrors($config, MIN_DIMS_CONTAINER.'::large.jpg'))
+        ->toBe(['The logo image field must be at least 976.5625 kilobytes.']);
 });
 
 it('attaches no minimum-dimensions rule to a mixed field (non-image guard holds)', function (): void {

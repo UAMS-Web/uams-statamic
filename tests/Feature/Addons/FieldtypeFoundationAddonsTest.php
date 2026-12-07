@@ -65,7 +65,7 @@ it('leaves every fieldtype handle and component name with one owner across the i
         'address', 'assets', 'audio', 'checkboxes', 'consent', 'css_selector', 'currency', 'date',
         'date_field_select', 'email', 'entries', 'float', 'gps', 'hidden', 'html', 'identifier',
         'integer', 'list', 'mask_field', 'month', 'name', 'option', 'partial_date', 'password',
-        'phone', 'product', 'radio', 'replicator', 'section', 'select', 'signature', 'subsection',
+        'phone', 'product', 'radio', 'range', 'replicator', 'section', 'select', 'signature', 'subsection',
         'terms', 'terms_search_index', 'text', 'time', 'total', 'trigger', 'true_false', 'url',
         'username', 'video', 'week', 'xpath', 'zip_code',
     ])
@@ -83,7 +83,7 @@ it('serves each add-on handle through a field as the add-on\'s class, not one ca
         }
     }
 
-    expect($handles)->toHaveCount(45);
+    expect($handles)->toHaveCount(46);
 
     // A field resolves through the facade's per-handle cache, which a lookup during
     // provider boot fills before the add-on registers (UAMS-Web/uams-statamic#996)

@@ -1153,6 +1153,85 @@ it('adds its own boundary and storage fields to the parent config, in order', fu
                     'latest_date_type' => 'field',
                 ],
             ],
+            // The latest boundary's offset from today (UAMS-Web/aether-fieldtypes#182)
+            'latest_date_today_offset' => [
+                'display' => 'Current Date Offset',
+                'instructions' => 'Offset the current date by adding or subtracting days, weeks, months or years. For example, "+7 days" allows dates up to and including the day one week from the current date.',
+                'type' => 'grid',
+                'mode' => 'stacked',
+                'max_rows' => 1,
+                'add_row' => 'Add Offset',
+                'fields' => [
+                    [
+                        'handle' => 'operator',
+                        'field' => [
+                            'display' => 'Operator',
+                            'type' => 'radio',
+                            'options' => [
+                                [
+                                    'key' => 'add',
+                                    'value' => 'Add',
+                                ],
+                                [
+                                    'key' => 'subtract',
+                                    'value' => 'Subtract',
+                                ],
+                            ],
+                            'default' => 'add',
+                            'width' => 33,
+                            'validate' => [
+                                'required',
+                            ],
+                        ],
+                    ],
+                    [
+                        'handle' => 'number',
+                        'field' => [
+                            'display' => 'Number',
+                            'type' => 'integer',
+                            'default' => 0,
+                            'width' => 33,
+                            'validate' => [
+                                'required',
+                                'min:1',
+                            ],
+                        ],
+                    ],
+                    [
+                        'handle' => 'unit',
+                        'field' => [
+                            'display' => 'Unit',
+                            'type' => 'radio',
+                            'options' => [
+                                [
+                                    'key' => 'day',
+                                    'value' => 'Days',
+                                ],
+                                [
+                                    'key' => 'week',
+                                    'value' => 'Weeks',
+                                ],
+                                [
+                                    'key' => 'month',
+                                    'value' => 'Months',
+                                ],
+                                [
+                                    'key' => 'year',
+                                    'value' => 'Years',
+                                ],
+                            ],
+                            'default' => 'day',
+                            'width' => 33,
+                            'validate' => [
+                                'required',
+                            ],
+                        ],
+                    ],
+                ],
+                'if' => [
+                    'latest_date_type' => 'today',
+                ],
+            ],
             'boundaries_other_section' => [
                 'display' => 'Other Boundaries',
                 'type' => 'subsection',
@@ -1259,7 +1338,7 @@ it('adds its own boundary and storage fields to the parent config, in order', fu
         'earliest_date_field', 'earliest_date_field_offset', 'earliest_date_exclude_before_today',
         'earliest_date_today_offset', 'latest_date_section', 'latest_date_type', 'latest_date',
         'latest_date_custom', 'latest_date_field', 'latest_date_field_offset',
-        'boundaries_other_section', 'days_of_week', 'date_exceptions',
+        'latest_date_today_offset', 'boundaries_other_section', 'days_of_week', 'date_exceptions',
     ]);
 });
 

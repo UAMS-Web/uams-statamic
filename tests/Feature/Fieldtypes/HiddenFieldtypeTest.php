@@ -93,8 +93,9 @@ it('pins every config field override exactly', function (): void {
         'input_type' => [
             'default' => 'hidden',
         ],
+        // The default option is a text input (UAMS-Web/aether-fieldtypes#183)
         'default' => [
-            'type' => 'integer',
+            'type' => 'text',
         ],
     ]);
 });
