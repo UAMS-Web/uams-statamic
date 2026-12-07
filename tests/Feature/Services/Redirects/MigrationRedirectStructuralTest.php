@@ -95,7 +95,7 @@ function structuralBySource(MigrationRedirectGenerator $generator): array
 {
     $bySource = [];
 
-    foreach ($generator->generate()->structural as $plan) {
+    foreach ($generator->generate(false)->structural as $plan) {
         $bySource[$plan->source] = $plan;
     }
 
@@ -220,7 +220,7 @@ it('301s archives and pagination to the posts index once the collection is mount
 it('writes the pattern rules with use_regex set so the serving tag consults them', function (): void {
     makeImportedPost('a-post', '2019-05-06');
 
-    app(MigrationRedirectGenerator::class)->generate();
+    app(MigrationRedirectGenerator::class)->generate(false);
 
     /** @var list<array<string, mixed>> $rows */
     $rows = app(MarketingRedirectStore::class)->all();
@@ -246,8 +246,8 @@ it('is idempotent across a re-run, patterns included', function (): void {
     makeImportedPost('a-post', '2019-05-06', ['wordpress_post_id' => 4207]);
 
     $generator = app(MigrationRedirectGenerator::class);
-    $first = $generator->generate();
-    $second = $generator->generate();
+    $first = $generator->generate(false);
+    $second = $generator->generate(false);
 
     expect($first->structural)->not->toBeEmpty()
         ->and($second->structural)->toBeEmpty()
