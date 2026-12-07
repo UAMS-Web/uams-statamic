@@ -11280,6 +11280,7 @@ Mymr
 MYR
 Myrtlewood
 Mysian
+mysqladmin
 MYT
 Myton
 Mzieme
