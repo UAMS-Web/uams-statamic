@@ -494,7 +494,7 @@ fields:
         - sometimes
   -
     handle: google_business_profile_cid
-    field: uamsweb_common_identifiers.google_business_profile_cid
+    field: aether-shared::uamsweb_common_identifiers.google_business_profile_cid
     config:
       validate:
         - required

@@ -14,8 +14,8 @@ uses(TestCase::class);
  * hours-rule `days` field that only clinical blueprints use, under unchanged
  * handles, so the site deletes its copies. The site's `uamsweb_schema`
  * fieldset, the only site reference to any of them, reads `rxcui` from the
- * add-on.
- *
+ * add-on. `days` was the last field in the site's hours-rule fieldset (#1875
+ * moved the other three to `aether-shared`), so that fieldset is deleted.
  *
  * @command php artisan test --compact tests/Feature/Blueprints/ClinicalIdentifierFieldsMoveTest.php
  */
@@ -67,12 +67,12 @@ function clinicalIdentifierFieldReferences(array $node): array
 }
 
 it('no longer defines the moved fields in the site fieldsets', function (string $fieldset, string $handle): void {
-    $resolved = Fieldset::find($fieldset);
+    // Read the file, not Fieldset::find(): a fieldset the move left empty is deleted.
+    $path = resource_path("fieldsets/{$fieldset}.yaml");
+    $parsed = is_file($path) ? Yaml::parseFile($path) : [];
+    $fields = \is_array($parsed) && \is_array($parsed['fields'] ?? null) ? $parsed['fields'] : [];
 
-    expect($resolved)->not->toBeNull();
-
-    /** @var Statamic\Fields\Fieldset $resolved */
-    expect($resolved->fields()->all()->keys()->all())->not->toContain($handle);
+    expect(collect($fields)->pluck('handle')->all())->not->toContain($handle);
 })->with(function (): array {
     $rows = [];
 
@@ -91,12 +91,15 @@ it('keeps the fields the site still owns in those fieldsets', function (string $
 
     expect($resolved->fields()->all()->keys()->all())->toContain($handle);
 })->with([
-    'identifiers npi' => ['uamsweb_common_identifiers', 'npi'],
     'identifiers epic_ser_id' => ['uamsweb_common_identifiers', 'epic_ser_id'],
-    'hours rule service_mode' => ['uamsweb_common_fad_hours_rule', 'service_mode'],
-    'hours rule status' => ['uamsweb_common_fad_hours_rule', 'status'],
-    'hours rule time_span' => ['uamsweb_common_fad_hours_rule', 'time_span'],
+    'identifiers pmid' => ['uamsweb_common_identifiers', 'pmid'],
+    'identifiers workday_universal_id' => ['uamsweb_common_identifiers', 'workday_universal_id'],
 ])->coversNothing();
+
+it('deletes the site hours-rule fieldset the move left empty', function (): void {
+    // #1875 moved its other three fields to `aether-shared`; `days` was the last.
+    expect(resource_path('fieldsets/uamsweb_common_fad_hours_rule.yaml'))->not->toBeFile();
+})->coversNothing();
 
 it('serves each moved field from the add-on namespace', function (string $fieldset, string $handle): void {
     $resolved = Fieldset::find("aether-clinical::{$fieldset}");

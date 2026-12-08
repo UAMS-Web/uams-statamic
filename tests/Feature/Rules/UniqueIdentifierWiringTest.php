@@ -205,10 +205,14 @@ it('states the comparison semantics where this repository is free to say it', fu
         $seen[$handle] = \is_string($instructions) ? $instructions : '';
     }
 
-    foreach (['npi', 'epic_ser_id'] as $handle) {
-        expect($seen)->toHaveKey($handle);
-        expect($seen[$handle] ?? '')->toContain(SEMANTICS);
-    }
+    expect($seen)->toHaveKey('epic_ser_id');
+    expect($seen['epic_ser_id'] ?? '')->toContain(SEMANTICS);
+
+    // `npi` is served by `aether-shared` since UAMS-Web/uams-statamic#1875, so its instruction is read there
+    $shared = identifierYaml('vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common_identifiers.yaml');
+    $npi = collect(\is_array($shared['fields'] ?? null) ? $shared['fields'] : [])->firstWhere('handle', 'npi');
+    $npiInstructions = \is_array($npi) && \is_array($npi['field'] ?? null) ? ($npi['field']['instructions'] ?? '') : '';
+    expect($npiInstructions)->toBeString()->toContain(SEMANTICS);
 
     // The Workday fields state it in the sentence appended after the agreed text
     foreach ([

@@ -67,7 +67,7 @@ class SyncEntryPublishedStatus
 {
     /**
      * The `status_and_visibility` fieldset default, injected by the CP for an
-     * entry that has no stored value (see `uamsweb_common_status.yaml`).
+     * entry that has no stored value (see `uamsweb_common_status.yaml` in `uams-web/aether-shared`).
      */
     private const string DEFAULT_STATUS = 'draft';
 
