@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSpringboardService;
-use App\Services\Posts\NewsSyndicationQueryService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
 
 /**
  * Behavioral coverage for {@see NewsSpringboardService} — the cross-section
@@ -20,7 +20,7 @@ use Tests\Support\StacheIsolatedTestCase;
  * query (cross-site, category `whereJsonOverlaps`, `whereNotIn` exclusion, date
  * order), not a mock.
  *
- * @covers \App\Services\Posts\NewsSpringboardService
+ * @covers \UAMSWebAetherPosts\Services\Posts\NewsSpringboardService
  *
  * @command  php artisan test --compact tests/Feature/Services/Posts/NewsSpringboardServiceTest.php
  */

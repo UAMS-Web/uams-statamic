@@ -179,8 +179,8 @@ final class StructuralRedirectSynthesizer
         foreach ($dates as $date) {
             // Both levels WordPress serves; the day archive is not a default
             // permalink shape, so it is left to the entry permalinks themselves.
-            $paths['/'.$date->format('Y')] = true;
-            $paths['/'.$date->format('Y/m')] = true;
+            $paths[] = '/'.$date->format('Y');
+            $paths[] = '/'.$date->format('Y/m');
         }
 
         return $this->disposition(
@@ -216,7 +216,7 @@ final class StructuralRedirectSynthesizer
                 continue;
             }
 
-            $paths[self::AUTHOR_ARCHIVE_PREFIX.'/'.$slug] = true;
+            $paths[] = self::AUTHOR_ARCHIVE_PREFIX.'/'.$slug;
         }
 
         return $this->disposition(
@@ -304,16 +304,16 @@ final class StructuralRedirectSynthesizer
     /**
      * Disposition a set of synthesized paths through the caller's fallback.
      *
-     * @param  array<string, true>  $paths  The distinct paths to disposition, keyed by path
+     * @param  list<string>  $paths  The paths to disposition, repeats included
      * @param  Closure(string, string): MigrationRedirect  $disposition  Maps a path + provenance note to its redirect
      * @param  string  $notes  The provenance note recorded on each row
      * @return list<MigrationRedirect> The resulting redirects, in sorted path order
      */
     private function disposition(array $paths, Closure $disposition, string $notes): array
     {
-        // Sort so the planned order is a function of the content, not of iteration
-        // order — a re-run over the same import plans the same rows in the same order.
-        $sources = array_keys($paths);
+        // Dedupe, then sort so the planned order is a function of the content, not of
+        // iteration order — a re-run over the same import plans the same rows in the same order.
+        $sources = array_unique($paths);
         sort($sources);
 
         return array_map(
@@ -332,6 +332,8 @@ final class StructuralRedirectSynthesizer
     {
         $path = parse_url($url, PHP_URL_PATH);
 
+        // parse_url() returns an empty path only for an empty URL, which this returns either way.
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         return \is_string($path) && $path !== '' ? $path : $url;
     }
 }

@@ -21,7 +21,6 @@ covers(PeopleReverseReferenceComputedsRegistrar::class);
  */
 const PEOPLE_REVERSE_HANDLES = [
     'credited_content',
-    'clinical_provider_entry',
 ];
 
 /**
@@ -29,7 +28,7 @@ const PEOPLE_REVERSE_HANDLES = [
  *
  * @command php artisan test --compact tests/Feature/Services/ComputedFields/Registration/PeopleReverseReferenceComputedsRegistrarTest.php
  */
-it('registers both reverse computeds exactly once on the people collection', function (): void {
+it('registers the reverse computed exactly once on the people collection', function (): void {
     $captured = [];
     $callCount = 0;
     Collection::shouldReceive('computed')->andReturnUsing(
@@ -50,14 +49,11 @@ it('registers both reverse computeds exactly once on the people collection', fun
 });
 
 it('wires each computed handle to its owning resolver method', function (): void {
-    // Distinct return instances catch a swapped binding (credited ↔ provider).
     $credited = EntryCollection::make();
-    $provider = EntryCollection::make();
 
     $values = Mockery::mock(PeopleReverseReferenceComputedValues::class);
     $entry = Mockery::mock(Entry::class);
     $values->shouldReceive('resolveCreditedContent')->with($entry)->andReturn($credited);
-    $values->shouldReceive('resolveClinicalProviderEntry')->with($entry)->andReturn($provider);
 
     $captured = [];
     Collection::shouldReceive('computed')->andReturnUsing(
@@ -69,5 +65,5 @@ it('wires each computed handle to its owning resolver method', function (): void
     (new PeopleReverseReferenceComputedsRegistrar($values))->register();
 
     expect(($captured['credited_content'])($entry))->toBe($credited)
-        ->and(($captured['clinical_provider_entry'])($entry))->toBe($provider);
+        ->and($captured)->not->toHaveKey('clinical_provider_entry');
 });

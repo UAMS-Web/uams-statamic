@@ -2,21 +2,19 @@
 
 declare(strict_types=1);
 
-use App\Fieldtypes\Currency;
 use Statamic\Fields\Field;
 use Tests\TestCase;
 use UAMSWeb\Aether\Enums\Currency as CurrencyEnum;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Currency;
 
 /**
- * Tests for App\Fieldtypes\Currency preload masks, CP metadata, and config maps.
+ * Tests for UAMSWeb\Aether\Fieldtypes\Fieldtypes\Currency preload masks, CP metadata, and config maps.
  *
- * Mutation: 100% on App\Fieldtypes\Currency (--covered-only).
+ * Mutation: 100% on UAMSWeb\Aether\Fieldtypes\Fieldtypes\Currency (--covered-only).
  *
  * @command  php artisan test --compact tests/Feature/Fieldtypes/CurrencyFieldtypeTest.php
  */
 uses(TestCase::class);
-
-covers(Currency::class);
 
 /**
  * Build a Currency fieldtype bound to a Field with the given config.
@@ -195,7 +193,7 @@ it('pins every config field override exactly', function (): void {
             'type' => 'float',
         ],
         'input_mask_min' => [
-            'display' => 'Maximum Value',
+            'display' => 'Minimum Value',
             'default' => null,
             'instructions' => 'Set the minimum allowed value for this field.',
             'type' => 'float',
@@ -383,10 +381,12 @@ it('leaves mask overrides unset for an invalid currency_type', function (): void
         ->and($config['calculation_decimals'] ?? null)->toBeNull();
 });
 
-it('sets calculation_decimals from minor units when calculation_formula is true', function (): void {
+it('sets calculation_decimals from minor units when a math calculation is enabled', function (): void {
+    // The condition the calculation_decimals config field is shown under (UAMS-Web/aether-fieldtypes#191)
     $config = currencyPreloadConfig([
         'currency_type' => 'USD',
-        'calculation_formula' => true,
+        'calculation_query' => true,
+        'calculation_type' => 'math',
     ]);
 
     expect($config['calculation_decimals'])->toBe(2)
@@ -394,22 +394,25 @@ it('sets calculation_decimals from minor units when calculation_formula is true'
         ->and($config['input_mask_prepend_text'])->toBe('$');
 });
 
-it('does not set calculation_decimals when calculation_formula is absent', function (): void {
+it('does not set calculation_decimals when no calculation is enabled', function (): void {
     $config = currencyPreloadConfig(['currency_type' => 'USD']);
 
     expect($config['calculation_decimals'] ?? null)->toBeNull();
 });
 
-it('does not set calculation_decimals for a truthy non-boolean calculation_formula', function (): void {
-    // `1` is non-empty but not `=== true`, so the AND guard must leave decimals unset
-    // (BooleanAndToBooleanOr would set them).
-    $config = currencyPreloadConfig([
-        'currency_type' => 'USD',
-        'calculation_formula' => 1,
-    ]);
+it('does not set calculation_decimals unless the calculation is enabled with true and is math', function (array $calculation): void {
+    // `1` is truthy but not `=== true`, and a text calculation has no decimals, so both
+    // leave decimals unset (UAMS-Web/aether-fieldtypes#191)
+    /** @var array<string, mixed> $typedCalculation */
+    $typedCalculation = $calculation;
+    $config = currencyPreloadConfig(['currency_type' => 'USD', ...$typedCalculation]);
 
     expect($config['calculation_decimals'] ?? null)->toBeNull();
-});
+})->with([
+    'a truthy non-boolean calculation_query' => [['calculation_query' => 1, 'calculation_type' => 'math']],
+    'a text calculation' => [['calculation_query' => true, 'calculation_type' => 'text']],
+    'a disabled calculation' => [['calculation_query' => false, 'calculation_type' => 'math']],
+]);
 
 it('appends without a leading space for after/no-separation currency (AFN)', function (): void {
     $config = currencyPreloadConfig(['currency_type' => 'AFN']);

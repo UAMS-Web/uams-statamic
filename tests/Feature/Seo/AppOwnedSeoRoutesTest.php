@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Seo\RobotsController;
 use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
 use Illuminate\Support\Facades\File;
+use Mockery\MockInterface;
 use PHPUnit\Framework\Assert;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
@@ -12,6 +13,7 @@ use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
 use Statamic\Facades\YAML;
 use Statamic\Globals\Variables;
+use Statamic\Sites\Site as SiteObject;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
 
@@ -71,7 +73,7 @@ it('serves /robots.txt as text/plain with the sitemap index pointer', function (
     $response->assertHeader('Content-Type', 'text/plain; charset=utf-8');
 
     // The Sitemap directive always points at the app-owned multisite index.
-    /** @var Statamic\Sites\Site $defaultSite */
+    /** @var SiteObject $defaultSite */
     $defaultSite = Site::default();
     /** @var string $defaultSiteUrl */
     $defaultSiteUrl = $defaultSite->absoluteUrl();
@@ -121,11 +123,11 @@ it('serves /sitemaps.xml as a well-formed multisite sitemap index', function ():
         $locs[] = (string) $sitemap->loc;
     }
 
-    /** @var Illuminate\Support\Collection<string, Statamic\Sites\Site> $allSites */
+    /** @var Illuminate\Support\Collection<string, SiteObject> $allSites */
     $allSites = Site::all();
     expect(count($locs))->toBe($allSites->count());
 
-    /** @var Statamic\Sites\Site $defaultSite */
+    /** @var SiteObject $defaultSite */
     $defaultSite = Site::default();
     /** @var string $defaultSiteUrl */
     $defaultSiteUrl = $defaultSite->absoluteUrl();
@@ -162,11 +164,11 @@ it('serves a nested non-default site sitemap.xml (multisite AC)', function (): v
     // Pick a non-default site and derive its site-relative sitemap path — this is
     // the AC-mandated "one non-default site" case, and a nested path proves the
     // per-site route resolves at variable depth (e.g. /health/ar-impact/).
-    /** @var Illuminate\Support\Collection<string, Statamic\Sites\Site> $allSites */
+    /** @var Illuminate\Support\Collection<string, SiteObject> $allSites */
     $allSites = Site::all();
-    /** @var Statamic\Sites\Site $defaultSite */
+    /** @var SiteObject $defaultSite */
     $defaultSite = Site::default();
-    /** @var Statamic\Sites\Site $nonDefault */
+    /** @var SiteObject $nonDefault */
     $nonDefault = $allSites
         ->reject(fn ($site) => $site->handle() === $defaultSite->handle())
         ->first();
@@ -262,7 +264,7 @@ it('imports the sitemap fieldset into the pages blueprints and defines the toggl
     // or the fieldset would leave every other test green.
     foreach (['basic_page', 'landing_page'] as $blueprint) {
         /** @var array{tabs?: array<string, array{sections?: array<int, array{fields?: array<int, array<string, mixed>>}>}>} $parsed */
-        $parsed = YAML::parse(File::get(resource_path("blueprints/collections/pages/{$blueprint}.yaml")));
+        $parsed = YAML::parse(File::get(servedResourcePath("blueprints/collections/pages/{$blueprint}.yaml")));
 
         $imports = collect($parsed['tabs'] ?? [])
             ->flatMap(fn ($tab) => $tab['sections'] ?? [])
@@ -287,4 +289,61 @@ it('imports the sitemap fieldset into the pages blueprints and defines the toggl
     expect($field['field']['type'])->toBe('toggle');
     expect($field['field']['default'])->toBeTrue();
     expect($field['field']['localizable'])->toBeTrue();
+});
+
+// --- RobotsController fallbacks (mutation) ------------------------------------
+//
+// The controller is invoked directly, so the facades it reads can be stubbed
+// without a request reaching the rest of the site.
+
+/**
+ * Invoke the robots controller and return its body.
+ */
+function robotsBodyFromController(): string
+{
+    $body = app(RobotsController::class)()->getContent();
+
+    expect($body)->toBeString();
+
+    return is_string($body) ? $body : '';
+}
+
+/**
+ * Stub a site whose absolute URL is the given value.
+ */
+function robotsSiteWithAbsoluteUrl(?string $url): SiteObject
+{
+    /** @var SiteObject&MockInterface $site */
+    $site = Mockery::mock(SiteObject::class);
+    $site->shouldReceive('absoluteUrl')->andReturn($url);
+
+    return $site;
+}
+
+it('serves only the Sitemap directive when the seo global is absent', function (): void {
+    GlobalSet::shouldReceive('findByHandle')->with('seo')->andReturnNull();
+    Site::shouldReceive('default')->andReturn(robotsSiteWithAbsoluteUrl('https://example.test'));
+
+    expect(robotsBodyFromController())->toBe("Sitemap: https://example.test/sitemaps.xml\n");
+});
+
+it('points the Sitemap directive at the root when there is no default site', function (): void {
+    GlobalSet::shouldReceive('findByHandle')->with('seo')->andReturnNull();
+    Site::shouldReceive('default')->andReturnNull();
+
+    expect(robotsBodyFromController())->toBe("Sitemap: /sitemaps.xml\n");
+});
+
+it('points the Sitemap directive at the root when the site URL is not a string', function (): void {
+    GlobalSet::shouldReceive('findByHandle')->with('seo')->andReturnNull();
+    Site::shouldReceive('default')->andReturn(robotsSiteWithAbsoluteUrl(null));
+
+    expect(robotsBodyFromController())->toBe("Sitemap: /sitemaps.xml\n");
+});
+
+it('drops a trailing slash from the site URL in the Sitemap directive', function (): void {
+    GlobalSet::shouldReceive('findByHandle')->with('seo')->andReturnNull();
+    Site::shouldReceive('default')->andReturn(robotsSiteWithAbsoluteUrl('https://example.test/'));
+
+    expect(robotsBodyFromController())->toBe("Sitemap: https://example.test/sitemaps.xml\n");
 });

@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Entries\EntryRepository;
-use App\Entries\KnowledgeBaseEntry;
 use App\Http\Controllers\CP\Collections\LocalizeEntryController;
-use App\Support\Collections\CollectionExtensions;
 use Illuminate\Config\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Support\ServiceProvider;
@@ -16,7 +14,10 @@ use Statamic\Contracts\Entries\EntryRepository as EntryRepositoryContract;
 use Statamic\Entries\Entry as BaseEntry;
 use Statamic\Http\Controllers\CP\Collections\LocalizeEntryController as StatamicLocalizeEntryController;
 use Statamic\Statamic;
+use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: BooleanAndToBooleanOr, CoalesceRemoveLeft, IfNegated, NotIdenticalToIdentical, RemoveArrayItem, RemoveMethodCall, TernaryNegated, TrueToFalse
 /**
  * Service provider for registering custom entry repository, entry class bindings,
  * and controller overrides.
@@ -24,10 +25,9 @@ use Statamic\Statamic;
  * This provider customizes Statamic's behavior by:
  *   - Registering a custom `EntryRepository` to override the default Statamic
  *     entry repository.
- *   - Re-binding the `Entry` contract to dynamically instantiate a
- *     `KnowledgeBaseEntry` for the `knowledge_bases` collection, the class a
- *     collection registers through `CollectionExtensions` (`PersonEntry` for
- *     `people`, UAMS-Web/uams-statamic-archive#3180), or the default `Statamic\Entries\Entry` otherwise.
+ *   - Re-binding the `Entry` contract to dynamically instantiate the class a
+ *     collection registers on `aether-shared`'s `EntryClassRegistry` (#1653), or
+ *     the default `Statamic\Entries\Entry` otherwise.
  *   - Overriding the default `LocalizeEntryController` with a custom
  *     implementation that enhances error handling with toast notifications.
  */
@@ -67,10 +67,11 @@ class CustomEntryServiceProvider extends ServiceProvider
         // ---
         // Statamic whitelists its own Entry class for cache unserialization, but
         // PHP's allowed_classes does not cover subclasses. Without this, Stache
-        // returns __PHP_Incomplete_Class for any cached KnowledgeBaseEntry, or for
-        // an entry class a collection registers (PersonEntry).
+        // returns __PHP_Incomplete_Class for any cached entry of a class a
+        // collection registers (PersonEntry, KnowledgeBaseEntry). Add-on providers
+        // register ahead of this one, so their registrations are already present.
         // ---
-        $extensions = $this->app->make(CollectionExtensions::class);
+        $registry = $this->app->make(EntryClassRegistry::class);
 
         // Get the existing cache.serializable_classes configuration
         /** @var Repository $config */
@@ -83,14 +84,12 @@ class CustomEntryServiceProvider extends ServiceProvider
             && $existing !== true
         ) {
             // ---
-            // Merge the existing configuration with the KnowledgeBaseEntry class and the
-            // registered entry classes. If the existing configuration is not an array,
-            // convert it to an array.
+            // Merge the existing configuration with the registered entry classes. If
+            // the existing configuration is not an array, convert it to an array.
             // ---
             $config->set('cache.serializable_classes', [
                 ...(\is_array($existing) ? $existing : []),
-                KnowledgeBaseEntry::class,
-                ...$extensions->entryClasses(),
+                ...$registry->classes(),
             ]);
         }
     }
@@ -99,10 +98,9 @@ class CustomEntryServiceProvider extends ServiceProvider
      * Bootstrap application services.
      *
      * This method re-binds the `EntryContract` to dynamically instantiate the
-     * appropriate entry class based on the collection handle. If the collection is
-     * `knowledge_bases`, a `KnowledgeBaseEntry` instance is returned; for a collection
-     * that registers an entry class through `CollectionExtensions`, that class;
-     * otherwise, the default `BaseEntry` is used.
+     * appropriate entry class based on the collection handle: for a collection that
+     * registers an entry class on `EntryClassRegistry`, that class;
+     * otherwise, the default `BaseEntry`.
      */
     public function boot(): void
     {
@@ -116,16 +114,8 @@ class CustomEntryServiceProvider extends ServiceProvider
                 /** @var array<string, mixed> $parameters */
                 $collectionHandle = $parameters['collectionHandle'] ?? null;
 
-                // Check if the collection is 'knowledge_bases'
-                if ($collectionHandle === 'knowledge_bases') {
-                    // Return a KnowledgeBaseEntry instance
-                    return new KnowledgeBaseEntry;
-                }
-
-                // A collection that registers its own entry class (people: PersonEntry,
-                // which suppresses non-routable profiles)
-                $extensions = $app->make(CollectionExtensions::class);
-                $class = $extensions->entryClassFor(\is_string($collectionHandle) ? $collectionHandle : null);
+                // A collection that registers its own entry class on the shared registry
+                $class = $app->make(EntryClassRegistry::class)->classFor(\is_string($collectionHandle) ? $collectionHandle : null);
 
                 if ($class !== null) {
                     // Return an instance of the registered class

@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Scopes\PostsInPostTag;
-use App\Scopes\PostsInPostTagBySlug;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
@@ -11,14 +9,16 @@ use Statamic\Query\Scopes\Scope;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\ContentSubmodule;
 use Tests\Support\EntriesTermsAndTreesIsolatedTestCase;
+use UAMSWebAetherPosts\Scopes\PostsInPostTag;
+use UAMSWebAetherPosts\Scopes\PostsInPostTagBySlug;
 
 // Entries, terms and trees isolated (#557): saving a new entry into a structured collection appends it to that
 // collection's tree, which must not touch the shared `post_tags` tree.
 uses(EntriesTermsAndTreesIsolatedTestCase::class);
 
 /**
- * @covers \App\Scopes\PostsInPostTag
- * @covers \App\Scopes\PostsInPostTagBySlug
+ * @covers \UAMSWebAetherPosts\Scopes\PostsInPostTag
+ * @covers \UAMSWebAetherPosts\Scopes\PostsInPostTagBySlug
  *
  * The two reverse lookups UAMS-Web/uams-statamic-archive#2532 introduced when `post_tags` became a site-scoped
  * structured collection: `posts_in_post_tag` (the tag archive's "posts with this
@@ -27,6 +27,12 @@ uses(EntriesTermsAndTreesIsolatedTestCase::class);
  * disk-loaded content, because the `Entry::query()` slug/site resolution cannot be
  * proven with a mocked builder. Fixtures are saved and deleted quietly, for the
  * reason `SitemapTaxonomyTermsTest` records: nothing here reads a search index.
+ *
+ * Mutation: 100% on App\Scopes\PostsInPostTag (13 mutants), over this file,
+ * PostsInPostTagBySlugQueryTest and PostTagsCollectionTest, and 100% on
+ * App\Scopes\PostsInPostTagBySlug (11 mutants), over this file and PostsInPostTagBySlugQueryTest;
+ * both measured on macOS 26.5 (arm64) on 2026-11-26 with PHP 8.4.28 and Herd's Xdebug 3.5.3, without --covered-only
+ * (UAMS-Web/uams-statamic#842). No mutant is annotated.
  *
  * @command  php artisan test --compact tests/Feature/Scopes/PostsInPostTagScopesTest.php
  */

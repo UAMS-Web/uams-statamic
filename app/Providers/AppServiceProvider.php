@@ -31,6 +31,8 @@ use Statamic\Statamic;
 use UAMSWeb\Aether\Enums\Generation\Schema\AliasCacheWarmer;
 use UAMSWeb\Aether\Forms\Settings\Contracts\SubmissionSite;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: BooleanAndToBooleanOr, DecrementInteger, ForeachEmptyIterable, IfNegated, IncrementInteger, InstanceOfToFalse, InstanceOfToTrue, NotIdenticalToIdentical, RemoveArrayItem, RemoveMethodCall, RemoveNullSafeOperator, TernaryNegated, TrueToFalse, UnwrapArrayKeys, UnwrapStrtolower
 // Added by studio1902/statamic-peak
 
 /**
@@ -94,7 +96,12 @@ class AppServiceProvider extends ServiceProvider
                 $url = $site->absoluteUrl();
                 $host = \is_string($url) ? parse_url($url, PHP_URL_HOST) : null;
 
+                // Equivalent: parse_url() gives false, never '', for a URL with no
+                // host, so the empty-string test cannot change the outcome.
+                // @pest-mutate-ignore: EmptyStringToNotEmpty
                 if (\is_string($host) && $host !== '') {
+                    // Equivalent: only the keys are read, through array_keys() below.
+                    // @pest-mutate-ignore: TrueToFalse
                     $hosts[strtolower($host)] = true;
                 }
             }
@@ -222,28 +229,5 @@ class AppServiceProvider extends ServiceProvider
             }
         );
 
-        // Rate limiter for the public knowledge base engagement endpoints (UAMS-Web/uams-statamic-archive#286
-        // ratings, UAMS-Web/uams-statamic-archive#287 views). Keyed per client IP, it bounds scripted abuse of
-        // the view / react beacons on top of the per-session repeat-vote guard —
-        // 60/min is well above any human's article-reading cadence.
-        RateLimiter::for(
-            'kb-engagement',
-            fn (Request $request) => Limit::perMinute(60)->by($request->ip() ?: 'unknown')
-        );
-
-        // Rate limiters for posting and editing classified listings (UAMS-Web/uams-statamic-archive#2519). Each has
-        // its own key prefix, so edits never count against the posting allowance, and
-        // is keyed by account, falling back to the client IP.
-        foreach (['classifieds-post' => 'posts_per_hour', 'classifieds-edit' => 'edits_per_hour'] as $limiter => $setting) {
-            RateLimiter::for($limiter, function (Request $request) use ($limiter, $setting) {
-                /** @var Authenticatable|null $user */
-                $user = $request->user();
-                $perHour = config('classifieds.throttle.'.$setting);
-                $identity = $user?->getAuthIdentifier();
-
-                return Limit::perHour(is_int($perHour) ? $perHour : 20)
-                    ->by($limiter.':'.(is_string($identity) ? $identity : ($request->ip() ?? 'unknown')));
-            });
-        }
     }
 }

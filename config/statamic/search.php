@@ -42,7 +42,7 @@ return [
             // reader-facing content types (pages, people, posts, clinical_*, …).
             // `clinical_expertise_section:*` folds in the synthetic Area-of-Expertise
             // routed-subpage documents (UAMS-Web/uams-statamic-archive#1527) so "All results" returns them too; that
-            // custom provider (App\Search\AreaOfExpertiseSectionProvider) honors the same
+            // custom provider (UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider) honors the same
             // per-entry `searchable` gate itself rather than through the query scope below.
             'searchables' => ['collection:*', 'clinical_expertise_section:*'],
             'query_scope' => 'exclude_non_searchable_collections',
@@ -62,25 +62,6 @@ return [
         ],
 
         // Collection Entries
-
-        'clinical_providers' => [
-            'driver' => 'local',
-            'searchables' => 'collection:clinical_providers',
-            'fields' => [
-                'alternate_name_list',
-                'display_name_full',
-                'display_name_full_with_credentials',
-                'display_name_full_with_prefix',
-                'display_name_short_with_prefix',
-                'full_name',
-                'full_name_with_credentials',
-                'full_name_with_prefix',
-                'nickname_list',
-                'npi',
-                'pid',
-                'title',
-            ],
-        ],
 
         'people' => [
             'driver' => 'loupe',
@@ -195,15 +176,6 @@ return [
                 'title_short',
                 'excerpt',
                 'content',
-            ],
-        ],
-
-        'calculators' => [
-            'driver' => 'local',
-            'searchables' => 'collection:calculators',
-            'fields' => [
-                'title',
-                'note',
             ],
         ],
 

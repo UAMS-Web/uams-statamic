@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Services\SchemaTemplates\SchemaObjectFragmentBuilder;
 use Statamic\Fields\LabeledValue;
 use Statamic\Fields\Value;
 use Statamic\Tags\Parameters;
@@ -61,9 +60,12 @@ class SchemaAmenityFeatures extends Tags
     ];
 
     /**
-     * Memoized `SchemaObjectFragmentBuilder::normalizedType()` for the feature type.
+     * The `@type` URI of each node: what `SchemaObjectFragmentBuilder::normalizedType()`
+     * returns for `LocationFeatureSpecification`. A constant, because that call only returns
+     * null for a blank type, so the memo and the null guard it replaced could never change the
+     * output (#786).
      */
-    private static ?string $normalizedFeatureType = null;
+    private const string FEATURE_TYPE = 'https://schema.org/LocationFeatureSpecification';
 
     /**
      * Build the JSON-LD array of LocationFeatureSpecification nodes.
@@ -72,15 +74,6 @@ class SchemaAmenityFeatures extends Tags
      */
     public function index(): string
     {
-        // Resolve the LocationFeatureSpecification type URI (cached)
-        $featureType = $this->cachedNormalizedFeatureType();
-
-        // Emit nothing when the feature type is unusable
-        if ($featureType === null) {
-            // Return an empty string
-            return '';
-        }
-
         // Accumulate one node per answered toggle, in canonical order
         $nodes = [];
 
@@ -97,7 +90,7 @@ class SchemaAmenityFeatures extends Tags
 
             // Append the LocationFeatureSpecification node
             $nodes[] = [
-                '@type' => $featureType,
+                '@type' => self::FEATURE_TYPE,
                 'name' => $name,
                 'value' => $value,
             ];
@@ -109,11 +102,10 @@ class SchemaAmenityFeatures extends Tags
             return '';
         }
 
-        // Serialize the amenity-feature array for JSON-LD embedding
-        $json = json_encode($nodes, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-
-        // Return the JSON array, or an empty string when encoding fails
-        return $json === false ? '' : $json;
+        // Serialize the amenity-feature array for JSON-LD embedding. The nodes hold only the
+        // constant ASCII names and booleans, so encoding cannot fail; the throw flag replaces
+        // an unreachable empty-string fallback (#786).
+        return json_encode($nodes, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
     /**
@@ -163,21 +155,5 @@ class SchemaAmenityFeatures extends Tags
 
         // Not Applicable, unanswered, or any other value omits the toggle
         return null;
-    }
-
-    /**
-     * Resolved HTTPS schema.org `@type` URI for `LocationFeatureSpecification`.
-     *
-     * @return string|null Same as `SchemaObjectFragmentBuilder::normalizedType()`
-     */
-    private function cachedNormalizedFeatureType(): ?string
-    {
-        // Resolve and memoize the normalized type on first use
-        self::$normalizedFeatureType ??= SchemaObjectFragmentBuilder::normalizedType(
-            'LocationFeatureSpecification'
-        );
-
-        // Return the cached normalized type URI
-        return self::$normalizedFeatureType;
     }
 }

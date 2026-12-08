@@ -2,7 +2,7 @@ title: 'UAMSWeb Page Settings'
 fields:
   -
     handle: subsection
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Page Is a Subsection'
       validate:
@@ -10,7 +10,7 @@ fields:
       default: false
   -
     handle: hide_breadcrumbs
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Hide the Breadcrumbs'
       validate:
@@ -18,7 +18,7 @@ fields:
       default: false
   -
     handle: hide_from_menu
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Hide From Auto Menus'
       validate:
@@ -26,7 +26,7 @@ fields:
       default: false
   -
     handle: hide_child_menu
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Hide Related Page Menu (Children)'
       validate:

@@ -47,9 +47,9 @@
 		{{# Canonical URL — origin-or-self per the entry's canonical_from_origin (UAMS-Web/uams-statamic-archive#189). #}}
 		{{ partial:layout/header/canonical }}
 		{{# Preload critical font weights so they fetch in parallel with the CSS bundle, eliminating the font-swap flash on first paint #}}
-		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Light.woff2" }}" as="font" type="font/woff2" crossorigin>
-		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Medium.woff2" }}" as="font" type="font/woff2" crossorigin>
-		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-ExtraBold.woff2" }}" as="font" type="font/woff2" crossorigin>
+		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Light-latin.woff2" }}" as="font" type="font/woff2" crossorigin>
+		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Medium-latin.woff2" }}" as="font" type="font/woff2" crossorigin>
+		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-ExtraBold-latin.woff2" }}" as="font" type="font/woff2" crossorigin>
 		{{ partial:layout/header/favicon }}
 		{{# Determine which feature-specific assets to load based on template and blocks #}}
 
@@ -107,6 +107,12 @@
 				{{ /if }}
 
 				{{# UAMSWP Find-a-Doc and People SCSS #}}
+				{{# The template list is read against the template the response renders, which Statamic
+				    passes as `current_template` (`$entry->template()`): an entry that inherits its
+				    collection's default stores no `template`, so the augmented `template` is empty for it
+				    (UAMS-Web/uams-statamic#1629). `template` remains the fallback for a render that passes
+				    no `current_template`. #}}
+				{{ $fad_template = current_template ? current_template : template }}
 				{{ if
 					(
 						$page_builder_types | contains(
@@ -119,7 +125,7 @@
 						)
 					)
 					|| (
-						template
+						$fad_template
 						&& (
 							[
 								'clinical_resources/index',
@@ -128,12 +134,10 @@
 								'clinical_expertise/show',
 								'clinical_locations/index',
 								'clinical_locations/show',
-								'clinical_providers/index',
-								'clinical_providers/show',
 								'people/provider/index',
 								'people/provider/show',
 								'people/show'
-							] | in_array(template)
+							] | in_array($fad_template)
 						)
 					)
 					|| (
@@ -160,9 +164,6 @@
 				{{# UAMS 2020 theme JS (jQuery + Migrate, skip-links, npm libs, `source/` — Gulp order) #}}
 				{{ $vite_layout_assets = $vite_layout_assets | merge_array(['resources/js/uams_2020/uams-2020-theme-entry.js']) }}
 
-				{{# Font Awesome Free 7 (`@fortawesome/fontawesome-free` `all.js` + `v4-shims.js`) #}}
-				{{ $vite_layout_assets = $vite_layout_assets | merge_array(['resources/js/uams_2020/uams-2020-fontawesome-entry.js']) }}
-
 				{{# UAMS 2020 theme UAMS Alert JavaScript #}}
 				{{ $vite_layout_assets = $vite_layout_assets | merge_array(['resources/js/uams_2020/uamsalert.js']) }}
 
@@ -174,14 +175,10 @@
 	</head>
 	{{
 		$landing_page_templates = [
-			'clinical_resources/show',
-			'clinical_expertise/show',
 			'knowledge_bases/default',
 			'knowledge_bases/knowledge-base',
 			'knowledge_bases/topic',
-			'clinical_locations/show',
 			'pages/page_landing',
-			'clinical_providers/show',
 		]
 	}}
 
@@ -192,10 +189,17 @@
 	{{# Body classes mirror WordPress body_class(): keep the load-bearing
 		page-template-* classes (the theme SCSS keys off them) and add context hooks
 		for the template, the collection/taxonomy, and singular vs listing. #}}
-	{{ $is_landing = ( $landing_page_templates | in_array(template) ) }}
-	{{ $body_template_class = template ? ( 'template-' + ( template | replace('/', '-') ) ) : null }}
+	{{# The template-* class, the listing and singular flags and the landing flag (with it the
+		page-template-* classes) all read the template the response renders (`current_template`,
+		i.e. `$entry->template()`), so an entry that inherits its collection's default gets them
+		too (UAMS-Web/uams-statamic#1634, as #1629 did for the Find-a-Doc sheet). No clinical show
+		template is in the landing list: those pages keep the default layout, as WordPress gave
+		them (UAMS-Web/uams-statamic#1638). #}}
+	{{ $rendered_template = current_template ? current_template : template }}
+	{{ $is_landing = ( $landing_page_templates | in_array($rendered_template) ) }}
+	{{ $body_template_class = $rendered_template ? ( 'template-' + ( $rendered_template | replace('/', '-') ) ) : null }}
 	{{ $body_type_class = collection ? ( 'collection-' + collection ) : ( taxonomy ? ( 'taxonomy-' + taxonomy ) : null ) }}
-	{{ $is_listing = ( template && ( template | ends_with('/index') ) ) }}
+	{{ $is_listing = ( $rendered_template && ( $rendered_template | ends_with('/index') ) ) }}
 	{{ $is_singular = ( ( collection || taxonomy ) && !$is_listing ) }}
 
 	{{# Marketing-landing nav suppression (UAMS-Web/uams-statamic-archive#1173). On a marketing-landing entry,

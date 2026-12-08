@@ -16,7 +16,7 @@ tabs:
               localizable: false
           -
             handle: associated_location_profile
-            field: uamsweb_common_fad.clinical_locations
+            field: aether-clinical::uamsweb_common_fad.clinical_locations
             config:
               display: 'Associated Location Profile'
               instructions: 'Select the location profile that matches this affiliated hospital.'

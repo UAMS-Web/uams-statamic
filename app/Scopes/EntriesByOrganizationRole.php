@@ -38,6 +38,8 @@ class EntriesByOrganizationRole extends Scope
      */
     protected static $handle = 'entries_by_organization_role';
 
+    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+    // @pest-mutate-ignore: RemoveArrayItem
     /**
      * Organization-role values that can be encoded as scope-handle suffixes.
      *
@@ -58,6 +60,8 @@ class EntriesByOrganizationRole extends Scope
         'campus',
     ];
 
+    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+    // @pest-mutate-ignore: RemoveArrayItem
     /**
      * Named groups that expand to several roles, so one handle can target a
      * whole family of org units.
@@ -115,8 +119,12 @@ class EntriesByOrganizationRole extends Scope
      */
     public static function aliases(): array
     {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides
         $prefix = static::$handle.'_';
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: AlwaysReturnEmptyArray, ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides, RemoveArrayItem, UnwrapArrayKeys, UnwrapArrayMap
         return array_map(
             static fn (string $suffix): string => $prefix.$suffix,
             [...self::ROLES, ...array_keys(self::ROLE_GROUPS)]
@@ -175,7 +183,11 @@ class EntriesByOrganizationRole extends Scope
             // A group handle expands to its member roles; a bare role maps to itself.
             if (isset(self::ROLE_GROUPS[$suffix])) {
                 array_push($roles, ...self::ROLE_GROUPS[$suffix]);
-            } elseif (\in_array($suffix, self::ROLES, true)) {
+            }
+            // Equivalent: the suffix and every role are non-numeric strings, so a
+            // loose in_array() matches as the strict one does.
+            // @pest-mutate-ignore: TrueToFalse
+            elseif (\in_array($suffix, self::ROLES, true)) {
                 $roles[] = $suffix;
             }
         }

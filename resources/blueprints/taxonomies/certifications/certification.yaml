@@ -74,7 +74,7 @@ tabs:
               localizable: false
           -
             handle: official_website_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: "Does this certification have a webpage on the certifying body's official website?"
               validate:
@@ -123,7 +123,7 @@ tabs:
         fields:
           -
             handle: statutory_credential_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this a statutory credential?'
               instructions: 'Is this certification required by law or regulation to perform a specific job, task, or activity?'
@@ -131,7 +131,7 @@ tabs:
                 - required
           -
             handle: medical_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this certification considered a medical certification?'
               instructions: 'e.g., specialty certification by the American Board of Pediatrics, Advanced Cardiovascular Life Support'
@@ -139,14 +139,14 @@ tabs:
                 - required
           -
             handle: research_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this certification considered a research certification?'
               validate:
                 - required
           -
             handle: specialty_subspecialty_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this certification a specialty/subspecialty certification?'
               validate:
@@ -365,7 +365,7 @@ tabs:
         fields:
           -
             handle: board_certification_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this specialty/subspecialty certification considered a board certification?'
               instructions: |-
@@ -383,7 +383,7 @@ tabs:
                 specialty_subspecialty_type: 'not empty'
           -
             handle: specialty_medical_board_physician_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is the practitioner being certified a physician (M.D. or D.O.)?'
               localizable: false
@@ -401,7 +401,7 @@ tabs:
                 - sometimes
           -
             handle: specialty_medical_board_specialize_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does the specialty medical board specialize in one particular area of medicine?'
               localizable: false
@@ -420,7 +420,7 @@ tabs:
                 - sometimes
           -
             handle: specialty_medical_board_examination_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Does the specialty medical board require examinations that are in addition to the requirements of the Arkansas State Medical Board for basic licensure?'
               localizable: false

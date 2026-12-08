@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\ComputedFields\Reverse\PostsReverseReferenceComputedValues;
 use App\Support\Redirects\DeletedEntryRedirectCapture;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Collection;
@@ -11,6 +10,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\ContentSubmodule;
 use Tests\Support\EntriesAndTermsIsolatedTestCase;
 use Tests\Support\NullDeletedEntryRedirectCapture;
+use UAMSWebAetherPosts\Services\ComputedFields\Reverse\PostsReverseReferenceComputedValues;
 
 uses(EntriesAndTermsIsolatedTestCase::class);
 
@@ -26,7 +26,7 @@ uses(EntriesAndTermsIsolatedTestCase::class);
 | service reads — not a mock. Skipped when the content/ submodule (and thus the posts
 | collection) is absent.
 |
-| @covers \App\Services\ComputedFields\Reverse\PostsReverseReferenceComputedValues
+| @covers \UAMSWebAetherPosts\Services\ComputedFields\Reverse\PostsReverseReferenceComputedValues
 |
 | @command php artisan test --compact tests/Feature/Services/ComputedFields/Reverse/PostsReferencedByPostsIntegrationTest.php
 */

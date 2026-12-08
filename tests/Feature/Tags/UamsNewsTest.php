@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSyndicationQueryService;
-use App\Tags\UamsNews;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Statamic\Entries\Entry;
 use Statamic\Fields\Value;
 use Statamic\Sites\Site;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
+use UAMSWebAetherPosts\Tags\UamsNews;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -23,7 +23,7 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * `full` single-article branch, the `as`/no_results/total_results contract, and
  * the Entry/checkbox value normalization the tag performs before delegating.
  *
- * @covers \App\Tags\UamsNews
+ * @covers \UAMSWebAetherPosts\Tags\UamsNews
  *
  * @command  php artisan test --compact tests/Feature/Tags/UamsNewsTest.php
  */

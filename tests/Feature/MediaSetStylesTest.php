@@ -15,7 +15,7 @@ uses(TestCase::class);
  * @command  php artisan test --compact tests/Feature/MediaSetStylesTest.php
  */
 it('gives the video Bard set caption a dedicated, styled class', function (): void {
-    $set = File::get(resource_path('views/sets/_video.antlers.html'));
+    $set = File::get(base_path('vendor/uams-web/aether-page-builder/resources/views/sets/_video.antlers.html'));
     expect($set)->toContain('class="embed-video-caption"');
 
     $scss = File::get(resource_path('scss/bootstrap/uams_2020/uams-supporting/embed-video.scss'));
@@ -52,7 +52,7 @@ it('adds an RSS Feed SCSS module and imports it', function (): void {
  */
 it('extracts the live wp-block-file rules to the first-party remnant and drops the dead block-library file', function (): void {
     // The File set still renders the classes the extracted CSS targets.
-    $set = File::get(resource_path('views/sets/_file.antlers.html'));
+    $set = File::get(base_path('vendor/uams-web/aether-page-builder/resources/views/sets/_file.antlers.html'));
     expect($set)->toContain('wp-block-file')
         ->toContain('wp-block-file__button');
 
@@ -90,8 +90,8 @@ it('extracts the live wp-block-file rules to the first-party remnant and drops t
 
 it('keeps the wp-block-embed spacing for the Audio and Video sets in the remnant', function (): void {
     // Both embed-based sets still render the wp-block-embed container class.
-    expect(File::get(resource_path('views/sets/_audio.antlers.html')))->toContain('wp-block-embed');
-    expect(File::get(resource_path('views/sets/_video.antlers.html')))->toContain('wp-block-embed');
+    expect(File::get(base_path('vendor/uams-web/aether-page-builder/resources/views/sets/_audio.antlers.html')))->toContain('wp-block-embed');
+    expect(File::get(base_path('vendor/uams-web/aether-page-builder/resources/views/sets/_video.antlers.html')))->toContain('wp-block-embed');
 
     // The one live embed rule (base spacing) is in the remnant.
     expect(File::get(resource_path('scss/bootstrap/uams_2020/wp-blocks.scss')))

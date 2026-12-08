@@ -52,6 +52,7 @@ export const JOBS = {
     isolation: [
         ['parallel-safety test guard', ['php', 'scripts/check-parallel-safe-tests.php']],
         ['global test symbols', ['php', '.claude/skills/pest-testing/scripts/check-global-test-symbols.php', 'tests']],
+        ['coverage declaration guard', ['php', 'scripts/check-test-declares-covers.php']],
     ],
     validate: [
         ['composer validate', ['composer', 'validate', '--no-check-publish', '--no-check-all']],

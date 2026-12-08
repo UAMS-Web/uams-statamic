@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Support\Classifieds\ClassifiedCategories;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Facades\Term;
 use Statamic\Taxonomies\LocalizedTerm;
 use Tests\TestCase;
+use UAMSWeb\Aether\Classifieds\Support\ClassifiedCategories;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 

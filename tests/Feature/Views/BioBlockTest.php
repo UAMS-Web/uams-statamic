@@ -2,14 +2,19 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Validation\ValidationException;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Blink;
+use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Fieldset;
+use Statamic\Fields\Blueprint as StatamicBlueprint;
+use Statamic\Fields\Field;
 use Statamic\Fields\Fields;
 use Statamic\Fields\Validator;
+use Statamic\Fieldtypes\Replicator;
 use Symfony\Component\Yaml\Yaml;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
@@ -33,7 +38,7 @@ beforeEach(fn () => Blink::flush());
 function bioBlockFields(): array
 {
     /** @var non-empty-string $path */
-    $path = realpath(__DIR__.'/../../../resources/fieldsets/uamsweb_block_bio.yaml');
+    $path = realpath(__DIR__.'/../../../vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_bio.yaml');
 
     /** @var array{fields: array<int, array<string, mixed>>} $fieldset */
     $fieldset = Yaml::parseFile($path);
@@ -49,21 +54,27 @@ function bioBlockFields(): array
 }
 
 /**
- * The set handles registered in the page-builder replicator, flattened.
+ * The set handles the page-builder replicator offers, flattened.
+ *
+ * The blocks come from the `uams-web/aether-page-builder` registry (#1615), so they are
+ * read from the resolved field on the landing-page blueprint rather than from YAML.
  *
  * @return array<int, string>
  */
 function bioPageBuilderSetHandles(): array
 {
-    /** @var non-empty-string $path */
-    $path = realpath(__DIR__.'/../../../resources/fieldsets/page_builder.yaml');
+    // Resolve the page-builder replicator the landing-page blueprint serves
+    $blueprint = mustBe(StatamicBlueprint::class, Blueprint::find('collections.pages::landing_page'), 'the landing-page blueprint');
+    $field = mustBe(Field::class, $blueprint->field('page_builder'), 'the page_builder field');
+    $fieldtype = mustBe(Replicator::class, $field->fieldtype(), 'the page_builder replicator');
+    $sets = mustBe(SupportCollection::class, $fieldtype->flattenedSetsConfig(), 'the page_builder sets');
 
-    /** @var array{fields: array{0: array{field: array{sets: array<string, array{sets?: array<string, mixed>}>}}}} $pb */
-    $pb = Yaml::parseFile($path);
-
+    // List the handle of every set it offers
     $handles = [];
-    foreach ($pb['fields'][0]['field']['sets'] as $group) {
-        $handles = array_merge($handles, array_keys($group['sets'] ?? []));
+    foreach ($sets->keys() as $handle) {
+        if (is_string($handle)) {
+            $handles[] = $handle;
+        }
     }
 
     return $handles;
@@ -111,8 +122,8 @@ it('has a single image field and a sets-less body (no inline add-media)', functi
     $fields = bioBlockFields();
 
     // The body reuses the sets-less article Bard, so it has no "add set" control.
-    expect($fields['body']['field'])->toBe('uamsweb_common.article')
-        ->and($fields['image']['field'])->toBe('uamsweb_common_images.image');
+    expect($fields['body']['field'])->toBe('aether-shared::uamsweb_common.article')
+        ->and($fields['image']['field'])->toBe('aether-shared::uamsweb_common_images.image');
 });
 
 it('renders the image right-aligned beside the body text', function (): void {
@@ -275,7 +286,7 @@ it('requires the manual body only when no person is connected', function (): voi
     $errors = function (array $values): array {
         try {
             /** @var Statamic\Fields\Fieldset $fieldset */
-            $fieldset = Fieldset::find('uamsweb_block_bio');
+            $fieldset = Fieldset::find('aether-page-builder::uamsweb_block_bio');
             /** @var Fields $fields */
             $fields = $fieldset->fields()->addValues($values);
             /** @var Validator $validator */

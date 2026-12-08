@@ -2,8 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Collection;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Blink;
+use Statamic\Facades\Blueprint;
+use Statamic\Fields\Blueprint as StatamicBlueprint;
+use Statamic\Fields\Field;
+use Statamic\Fieldtypes\Replicator;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 
@@ -25,7 +30,7 @@ beforeEach(fn () => Blink::flush());
 function buttonBlockFields(): array
 {
     /** @var non-empty-string $path */
-    $path = realpath(__DIR__.'/../../../resources/fieldsets/uamsweb_block_button.yaml');
+    $path = realpath(__DIR__.'/../../../vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_button.yaml');
 
     /** @var array{fields: list<array{handle: string}>} $fieldset */
     $fieldset = Yaml::parseFile($path);
@@ -39,21 +44,27 @@ function buttonBlockFields(): array
 }
 
 /**
- * The set handles registered in the page-builder replicator, flattened.
+ * The set handles the page-builder replicator offers, flattened.
+ *
+ * The blocks come from the `uams-web/aether-page-builder` registry (#1615), so they are
+ * read from the resolved field on the landing-page blueprint rather than from YAML.
  *
  * @return array<int, string>
  */
 function pageBuilderSetHandles(): array
 {
-    /** @var non-empty-string $path */
-    $path = realpath(__DIR__.'/../../../resources/fieldsets/page_builder.yaml');
+    // Resolve the page-builder replicator the landing-page blueprint serves
+    $blueprint = mustBe(StatamicBlueprint::class, Blueprint::find('collections.pages::landing_page'), 'the landing-page blueprint');
+    $field = mustBe(Field::class, $blueprint->field('page_builder'), 'the page_builder field');
+    $fieldtype = mustBe(Replicator::class, $field->fieldtype(), 'the page_builder replicator');
+    $sets = mustBe(Collection::class, $fieldtype->flattenedSetsConfig(), 'the page_builder sets');
 
-    /** @var array{fields: array{0: array{field: array{sets: array<string, array{sets?: array<string, mixed>}>}}}} $pb */
-    $pb = Yaml::parseFile($path);
-
+    // List the handle of every set it offers
     $handles = [];
-    foreach ($pb['fields'][0]['field']['sets'] as $group) {
-        $handles = array_merge($handles, array_keys($group['sets'] ?? []));
+    foreach ($sets->keys() as $handle) {
+        if (is_string($handle)) {
+            $handles[] = $handle;
+        }
     }
 
     return $handles;

@@ -22,7 +22,7 @@ uses(TestCase::class);
 /** Read a resources/views template's source. */
 function newsHomeView(string $relative): string
 {
-    return File::get(resource_path('views/'.$relative));
+    return File::get(servedResourcePath('views/'.$relative));
 }
 
 it('drives the lead and sections through the news_home tag with primary-category cards', function (): void {

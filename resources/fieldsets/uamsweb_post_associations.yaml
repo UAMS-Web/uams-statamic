@@ -1,18 +1,6 @@
 title: 'UAMSWeb Posts, Clinical-Entity Associations'
 fields:
   -
-    handle: clinical_providers
-    field:
-      type: entries
-      display: 'Related Providers'
-      instructions: 'Associate one or more clinical providers this story is about.'
-      collections:
-        - clinical_providers
-      create: false
-      select_across_sites: true
-      replicator_preview: false
-      localizable: false
-  -
     handle: areas_of_expertise
     field:
       type: entries

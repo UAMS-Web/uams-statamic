@@ -95,7 +95,7 @@ it('forwards a box set external caption URL and marks the player crossorigin', f
 
 it('validates a box simple-embed set without segment metadata', function () {
     /** @var Fields $fields */
-    $fields = videoSegmentFieldset('uamsweb_set_video_box')->fields()->addValues([
+    $fields = videoSegmentFieldset('aether-page-builder::uamsweb_set_video_box')->fields()->addValues([
         'embed_mode' => 'simple',
         'url' => 'https://app.box.com/shared/static/1mmqmafq8s8mmnlml2h6c0z5yqm67ara.mp4',
         'aspect_ratio' => '16by9',
@@ -113,7 +113,7 @@ it('validates a box simple-embed set without segment metadata', function () {
 
 it('validates a youtube simple-embed set without segment metadata', function () {
     /** @var Fields $fields */
-    $fields = videoSegmentFieldset('uamsweb_set_video_youtube')->fields()->addValues([
+    $fields = videoSegmentFieldset('aether-page-builder::uamsweb_set_video_youtube')->fields()->addValues([
         'embed_mode' => 'simple',
         'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
         'aspect_ratio' => '16by9',
@@ -128,7 +128,7 @@ it('validates a youtube simple-embed set without segment metadata', function () 
 
 it('requires the segment metadata for a youtube full-segment set', function () {
     /** @var Fields $fields */
-    $fields = videoSegmentFieldset('uamsweb_set_video_youtube')->fields()->addValues([
+    $fields = videoSegmentFieldset('aether-page-builder::uamsweb_set_video_youtube')->fields()->addValues([
         'embed_mode' => 'full',
         'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
         'aspect_ratio' => '16by9',

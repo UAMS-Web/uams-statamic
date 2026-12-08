@@ -38,6 +38,32 @@ const SPECIAL_INTEREST_FILTER_REFS = [
 ];
 
 /**
+ * Split a field ref into the fieldset file it resolves from and its bare `<fieldset>.<handle>` ref.
+ *
+ * `aether-page-builder` v0.3.0 names the shared fields under `aether-shared::` (#1734), and
+ * `aether-shared` serves its own copy of `uamsweb_common_fad`, so a ref qualified with it is
+ * checked against that copy, and any other against the copy `aether-clinical` serves (#1612).
+ *
+ * @return array{file: string, ref: string}
+ */
+function fadSharedRef(string $ref): array
+{
+    // Read the namespace off a qualified ref
+    if (str_starts_with($ref, 'aether-shared::')) {
+        return [
+            'file' => base_path('vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common_fad.yaml'),
+            'ref' => substr($ref, strlen('aether-shared::')),
+        ];
+    }
+
+    // The clinical add-on serves the site's former copy, qualified or not (#1612)
+    return [
+        'file' => base_path('vendor/uams-web/aether-clinical/resources/fieldsets/uamsweb_common_fad.yaml'),
+        'ref' => str_starts_with($ref, 'aether-clinical::') ? substr($ref, strlen('aether-clinical::')) : $ref,
+    ];
+}
+
+/**
  * Parse a block fieldset into its ordered handles, the imported-field ref per
  * handle, the per-handle overridden config, and the index of the two subsection
  * markers that bound the Filtering group.
@@ -86,7 +112,7 @@ it('adds both typed special-interest filters, each reusing its shared #1064 defi
         // The filter field exists and imports the shared UAMS-Web/uams-statamic-archive#1064 typed definition
         // (not a parallel relationship, and not a combined both-collections picker).
         expect($meta['refs'])->toHaveKey($handle)
-            ->and($meta['refs'][$handle])->toBe($ref);
+            ->and(fadSharedRef($meta['refs'][$handle])['ref'])->toBe($ref);
     }
 })->with([
     'providers' => ['uamsweb_block_fad_providers'],
@@ -113,7 +139,7 @@ it('keeps the special-interest filters siblings of the existing expertise filter
 
     // The existing expertise filter is untouched and still imports its shared def.
     expect($meta['refs'])->toHaveKey('expertise')
-        ->and($meta['refs']['expertise'])->toBe('uamsweb_common_fad.expertise');
+        ->and(fadSharedRef($meta['refs']['expertise'])['ref'])->toBe('uamsweb_common_fad.expertise');
 
     $expertiseIndex = array_search('expertise', $meta['handles'], true);
     expect($expertiseIndex)->toBeGreaterThan($meta['filteringIndex']);
@@ -151,8 +177,6 @@ it('resolves each block filter ref to a real typed entries field in the shared f
     // renaming the shared handle would leave a dangling `field:` ref (the picker silently
     // vanishing from the CP) that this suite's string-only ref checks could not see.
     $meta = fadFilterFieldset($fieldset);
-    /** @var array{fields: list<array<string, mixed>>} $shared */
-    $shared = Yaml::parseFile(base_path('resources/fieldsets/uamsweb_common_fad.yaml'));
 
     $expectedCollection = [
         'special_interest_clinical_conditions' => 'clinical_conditions',
@@ -161,7 +185,12 @@ it('resolves each block filter ref to a real typed entries field in the shared f
 
     foreach ($expectedCollection as $handle => $collection) {
         // The block imports it by the fully-qualified `uamsweb_common_fad.<handle>` ref…
-        expect($meta['refs'][$handle] ?? null)->toBe("uamsweb_common_fad.{$handle}");
+        $target = fadSharedRef($meta['refs'][$handle] ?? '');
+        expect($target['ref'])->toBe("uamsweb_common_fad.{$handle}");
+
+        // …read from the fieldset that ref names (the site's, or `aether-shared`'s)…
+        /** @var array{fields: list<array<string, mixed>>} $shared */
+        $shared = Yaml::parseFile($target['file']);
 
         // …and that handle resolves to a real typed entries field in the shared fieldset.
         /** @var array{field: array{type: string, collections: array<int, string>}} $sharedField */

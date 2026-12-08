@@ -8,27 +8,24 @@ use Closure;
 use Illuminate\Container\Attributes\Singleton;
 use Statamic\Entries\Entry;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: AlwaysReturnEmptyArray, IfNegated, RemoveNot
 /**
  * The registration point through which a package adds collection behavior to site core (UAMS-Web/uams-statamic-archive#3180).
  *
- * Site core reads four kinds of per-collection behavior from here instead of naming the collections
- * that supply them: the entry class a collection's rows are built as, a sitemap inclusion rule, a
- * document title, and taking part in scheduled publishing. The `people` collection registers all four
- * through {@see App\Providers\PeopleCollectionServiceProvider}, so its code can move into
- * `uams-web/statamic-people` (#281) and register the same behavior from there.
+ * Site core reads three kinds of per-collection behavior from here instead of naming the collections
+ * that supply them: a sitemap inclusion rule, a document title, and taking part in scheduled
+ * publishing. The `people` collection registers all three through
+ * {@see App\Providers\PeopleCollectionServiceProvider}. The entry class a collection's rows are
+ * built as is registered on `aether-shared`'s `EntryClassRegistry` instead (#1653).
  *
  * Registration happens while providers register, before any provider boots, so every consumer reads
- * a complete set: the computed field registrars in `ComputedPropertiesProvider::boot()`, the Stache
- * when it builds entries, and the scheduled publishing job.
+ * a complete set: the computed field registrars in `ComputedPropertiesProvider::boot()` and the
+ * scheduled publishing job.
  */
 #[Singleton]
 final class CollectionExtensions
 {
-    /**
-     * @var array<string, class-string<Entry>>
-     */
-    private array $entryClasses = [];
-
     /**
      * @var array<string, Closure(Entry, mixed): bool>
      */
@@ -43,36 +40,6 @@ final class CollectionExtensions
      * @var list<string>
      */
     private array $scheduledPublishingCollections = [];
-
-    /**
-     * Build the collection's entries as the given class.
-     *
-     * @param  class-string<Entry>  $class  A subclass of Statamic's entry.
-     */
-    public function entryClass(string $collection, string $class): void
-    {
-        $this->entryClasses[$collection] = $class;
-    }
-
-    /**
-     * The class the collection's entries are built as, or null for Statamic's own entry.
-     *
-     * @return class-string<Entry>|null
-     */
-    public function entryClassFor(?string $collection): ?string
-    {
-        return $collection === null ? null : ($this->entryClasses[$collection] ?? null);
-    }
-
-    /**
-     * Every registered entry class, for the cache's list of classes it may unserialize.
-     *
-     * @return list<class-string<Entry>>
-     */
-    public function entryClasses(): array
-    {
-        return array_values(array_unique($this->entryClasses));
-    }
 
     /**
      * Decide whether the collection's entries appear in the XML sitemap.

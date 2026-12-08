@@ -2,20 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Fieldtypes\Time;
 use Illuminate\Support\Facades\Validator;
 use Statamic\Fields\Field;
 use Tests\TestCase;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Time;
 
 /**
- * Tests for App\Fieldtypes\Time: its Control Panel identity, the config lists it hands the Input
+ * Tests for UAMSWeb\Aether\Fieldtypes\Fieldtypes\Time: its Control Panel identity, the config lists it hands the Input
  * trait, and its validation rules.
  *
  * @command  php artisan test --compact tests/Feature/Fieldtypes/TimeFieldtypeTest.php
  */
 uses(TestCase::class);
-
-covers(Time::class);
 
 /**
  * Build a Time fieldtype bound to a Field with the given config.

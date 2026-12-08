@@ -19,7 +19,7 @@ use Tests\Support\StacheIsolatedTestCase;
  * standing measurement rather than a one-off note in a pull request.
  *
  * `people` is the largest affected collection at 43 entries on disk;
- * `clinical_locations` and `clinical_providers` hold none. A person save
+ * `clinical_locations` holds none. A person save
  * validates SIX wired fields, and each rule instance performs its own scan, so
  * the per-save figure is what matters rather than the per-rule one.
  *

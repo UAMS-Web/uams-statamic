@@ -61,6 +61,8 @@ class ProfessionalAndLeadershipDevelopmentActivitiesTermType extends Scope
      */
     public static function aliases(): array
     {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: AlwaysReturnEmptyArray, RemoveArrayItem
         return [
             self::ALIAS_LEADERSHIP_DEVELOPMENT_ACTIVITY_TERM,
         ];
@@ -149,12 +151,8 @@ class ProfessionalAndLeadershipDevelopmentActivitiesTermType extends Scope
 
         // Walk scope handles in order and return the first known match
         foreach ($queryScopes as $handle) {
-            // Skip entries that are not a non-empty string handle
+            // Skip entries that are not a string handle; an empty one matches neither below
             if (! \is_string($handle)) {
-                continue;
-            }
-
-            if ($handle === '') {
                 continue;
             }
 

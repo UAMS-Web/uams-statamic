@@ -2,7 +2,7 @@ title: 'UAMSWeb Entry SEO Configuration, Meta Robots Settings'
 fields:
   -
     handle: robots_index_meta
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Do not display this page in search engine results (noindex)'
       instructions: |-
@@ -14,7 +14,7 @@ fields:
       default: false
   -
     handle: robots_follow_meta
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Do not follow links for this page (nofollow)'
       instructions: |-
@@ -26,7 +26,7 @@ fields:
       default: false
   -
     handle: robots_odp_meta
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Do not use Open Directory project metadata for titles or excerpts for this page (noodp)'
       instructions: |-
@@ -38,7 +38,7 @@ fields:
       default: false
   -
     handle: robots_imageindex_meta
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Do not index images for this page (noimageindex)'
       instructions: |-
@@ -50,7 +50,7 @@ fields:
       default: false
   -
     handle: robots_archive_meta
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Do not display a "Cached" link in the Google search results (noarchive)'
       instructions: |-
@@ -60,7 +60,7 @@ fields:
       default: false
   -
     handle: robots_snippet_meta
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Do not display a description in search results for this page (nosnippet)'
       instructions: |-
@@ -70,7 +70,7 @@ fields:
       default: false
   -
     handle: robots_canonical_meta
-    field: uamsweb_common.url
+    field: aether-shared::uamsweb_common.url
     config:
       display: 'Canonical URL'
       instructions: |-

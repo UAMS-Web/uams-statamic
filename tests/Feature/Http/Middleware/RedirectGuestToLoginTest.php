@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Middleware\RedirectGuestToLogin;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Http\Request;
 use Illuminate\Routing\RouteCollection;
@@ -10,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 use Statamic\Facades\User;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
+use UAMSWeb\Aether\Classifieds\Http\Middleware\RedirectGuestToLogin;
 
 /**
  * Pin login destination, return location, and signed-in request passthrough.
@@ -20,8 +20,6 @@ use Tests\TestCase;
  * @command  php artisan test --compact tests/Feature/Http/Middleware/RedirectGuestToLoginTest.php
  */
 uses(TestCase::class);
-
-covers(RedirectGuestToLogin::class);
 
 beforeEach(function (): void {
     // Exercise the real middleware and session through a disposable route.

@@ -2,19 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSyndicationQueryService;
-use App\Support\Multisite\DepartmentHubResolver;
-use App\Tags\NewsArchive;
 use Illuminate\Container\Container;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Facade;
+use Statamic\Entries\Entry;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteModel;
-
-covers(NewsArchive::class);
+use UAMSWeb\Aether\Shared\Contracts\DepartmentHubOrganizationLookup;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
+use UAMSWebAetherPosts\Tags\NewsArchive;
 
 beforeEach(function (): void {
     $this->previousContainer = Container::getInstance();
@@ -32,6 +31,17 @@ afterEach(function (): void {
     Facade::setFacadeApplication($this->previousFacadeApp);
     Container::setInstance($this->previousContainer);
 });
+
+/**
+ * An organization entry carrying the given id, as the department hub lookup returns one.
+ */
+function newsArchiveOrganization(string $id): Entry
+{
+    $organization = Mockery::mock(Entry::class);
+    $organization->shouldReceive('id')->andReturn($id);
+
+    return $organization;
+}
 
 /**
  * Configure the container's current Site facade and HTTP request.
@@ -67,9 +77,9 @@ function makeNewsArchiveTag(array $params = []): NewsArchive
 it('resolves defaults from the current site organization and preserves query strings on pagination links', function (): void {
     bindNewsArchiveContext($this->container, 'college', 'https://example.test/news?type=Video&source=Local&page=2');
 
-    $resolver = Mockery::mock(DepartmentHubResolver::class);
-    $resolver->shouldReceive('organizationId')->once()->with('college')->andReturn('org-college');
-    $this->container->instance(DepartmentHubResolver::class, $resolver);
+    $resolver = Mockery::mock(DepartmentHubOrganizationLookup::class);
+    $resolver->shouldReceive('organization')->once()->with('college')->andReturn(newsArchiveOrganization('org-college'));
+    $this->container->instance(DepartmentHubOrganizationLookup::class, $resolver);
 
     $paginator = new LengthAwarePaginator(['item-1', 'item-2'], 25, 10, 2);
 
@@ -103,10 +113,10 @@ it('resolves defaults from the current site organization and preserves query str
 it('prefers explicit tag parameters over query string values and trims custom as alias', function (): void {
     bindNewsArchiveContext($this->container, 'college', 'https://example.test/news?type=audio&source=local&page=5');
 
-    $resolver = Mockery::mock(DepartmentHubResolver::class);
-    $resolver->shouldNotReceive('organizationId');
+    $resolver = Mockery::mock(DepartmentHubOrganizationLookup::class);
+    $resolver->shouldNotReceive('organization');
 
-    $this->container->instance(DepartmentHubResolver::class, $resolver);
+    $this->container->instance(DepartmentHubOrganizationLookup::class, $resolver);
 
     $paginator = new LengthAwarePaginator([], 0, 5, 3);
 
@@ -143,9 +153,9 @@ it('prefers explicit tag parameters over query string values and trims custom as
 it('normalizes unknown source and type, handles non-string site handle, and falls back when resolver returns null', function (): void {
     bindNewsArchiveContext($this->container, 123, 'https://example.test/news?source=hostile&type=bogus&page=abc');
 
-    $resolver = Mockery::mock(DepartmentHubResolver::class);
-    $resolver->shouldReceive('organizationId')->once()->with('')->andReturn(null);
-    $this->container->instance(DepartmentHubResolver::class, $resolver);
+    $resolver = Mockery::mock(DepartmentHubOrganizationLookup::class);
+    $resolver->shouldReceive('organization')->once()->with('')->andReturn(null);
+    $this->container->instance(DepartmentHubOrganizationLookup::class, $resolver);
 
     $paginator = new LengthAwarePaginator([], 0, 10, 1);
 
@@ -173,9 +183,9 @@ it('normalizes unknown source and type, handles non-string site handle, and fall
 it('falls back from blank or non-scalar axis params to query string and clamps non-positive pages to 1', function (): void {
     bindNewsArchiveContext($this->container, 'main', 'https://example.test/news?source=%20local%20&type=%20%20&page=0');
 
-    $resolver = Mockery::mock(DepartmentHubResolver::class);
-    $resolver->shouldReceive('organizationId')->once()->with('main')->andReturn(null);
-    $this->container->instance(DepartmentHubResolver::class, $resolver);
+    $resolver = Mockery::mock(DepartmentHubOrganizationLookup::class);
+    $resolver->shouldReceive('organization')->once()->with('main')->andReturn(null);
+    $this->container->instance(DepartmentHubOrganizationLookup::class, $resolver);
 
     $paginator = new LengthAwarePaginator([], 0, 10, 1);
 
@@ -205,9 +215,9 @@ it('falls back from blank or non-scalar axis params to query string and clamps n
 it('clamps non-positive explicit page param to 1 and ignores non-string query axes', function (): void {
     bindNewsArchiveContext($this->container, 'main', 'https://example.test/news?source[]=bad&type[]=bad');
 
-    $resolver = Mockery::mock(DepartmentHubResolver::class);
-    $resolver->shouldReceive('organizationId')->once()->with('main')->andReturn(null);
-    $this->container->instance(DepartmentHubResolver::class, $resolver);
+    $resolver = Mockery::mock(DepartmentHubOrganizationLookup::class);
+    $resolver->shouldReceive('organization')->once()->with('main')->andReturn(null);
+    $this->container->instance(DepartmentHubOrganizationLookup::class, $resolver);
 
     $paginator = new LengthAwarePaginator([], 0, 10, 1);
 
@@ -234,9 +244,9 @@ it('clamps non-positive explicit page param to 1 and ignores non-string query ax
 it('casts non-string scalar params and handles fractional or boundary per_page values', function (): void {
     bindNewsArchiveContext($this->container, 'main', 'https://example.test/news');
 
-    $resolver = Mockery::mock(DepartmentHubResolver::class);
-    $resolver->shouldReceive('organizationId')->twice()->with('main')->andReturn(null);
-    $this->container->instance(DepartmentHubResolver::class, $resolver);
+    $resolver = Mockery::mock(DepartmentHubOrganizationLookup::class);
+    $resolver->shouldReceive('organization')->twice()->with('main')->andReturn(null);
+    $this->container->instance(DepartmentHubOrganizationLookup::class, $resolver);
 
     $paginator = new LengthAwarePaginator([], 0, 10, 1);
 

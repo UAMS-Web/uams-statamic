@@ -3,28 +3,18 @@
 declare(strict_types=1);
 
 use App\Events\TriggerActivated;
-use App\Http\Controllers\Classifieds\ClassifiedListingController;
-use App\Http\Controllers\ClinicalExpertiseSectionController;
-use App\Http\Controllers\Feed\PostsFeedController;
-use App\Http\Controllers\KnowledgeBase\ArticleReactionController;
-use App\Http\Controllers\KnowledgeBase\ArticleViewController;
 use App\Http\Controllers\Seo\RobotsController;
 use App\Http\Controllers\Seo\SitemapIndexController;
-use App\Http\Middleware\RedirectGuestToLogin;
 use App\Providers\AppServiceProvider;
-use App\Services\ClinicalExpertise\ClinicalExpertiseSectionResolver;
-use App\Services\NewsRelease\NewsReleasePdfGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
-use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
-use Statamic\Facades\Site;
-use Statamic\Facades\URL;
 use Statamic\Http\Controllers\FrontendController;
 use Statamic\Http\Middleware\CP\AuthGuard as CpAuthGuard;
 use Statamic\Http\Middleware\CP\Authorize as CpAuthorize;
 use Statamic\Http\Middleware\CP\BootPermissions as CpBootPermissions;
+use UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator;
 
 /*
 |--------------------------------------------------------------------------
@@ -44,46 +34,7 @@ use Statamic\Http\Middleware\CP\BootPermissions as CpBootPermissions;
 Route::get('/robots.txt', RobotsController::class);
 Route::get('/sitemaps.xml', SitemapIndexController::class);
 
-// Per-site outbound RSS 2.0 feed at {site}/feed.xml (UAMS-Web/uams-statamic-archive#1042) — the WordPress
-// /feed/ analog. Registered only for sites where the `posts` collection is
-// enabled (driven off the collection's own sites list, mirroring WordPress's
-// per-site feeds); PostsFeedController scopes each feed to the request's site.
-// Fixed paths are matched before Statamic's catch-all, so /feed.xml always wins.
-$postsCollection = Collection::findByHandle('posts');
-
-if ($postsCollection !== null) {
-    $postsSiteHandles = $postsCollection->sites()->all();
-
-    Site::all()
-        ->filter(fn ($site) => in_array($site->handle(), $postsSiteHandles, true))
-        ->map(fn ($site) => URL::makeRelative($site->url()))
-        ->unique()
-        ->each(fn ($prefix) => Route::prefix($prefix)->group(function () {
-            Route::get('feed.xml', PostsFeedController::class);
-        }));
-}
-
-// Classifieds posting (UAMS-Web/uams-statamic-archive#2519): a signed-in user's own listings on Inside UAMS, and the
-// forms to post, edit and remove one. Registered under the classifieds site's URL
-// prefix and before Statamic's catch-all, so `statamic.web` resolves the site from the
-// URL and the pages carry its layout. `RedirectGuestToLogin` sends a visitor who is not
-// signed in to the login page. Posting and editing have separate per-account
-// limits, `classifieds-post` and `classifieds-edit` in AppServiceProvider.
-$classifiedsSite = Site::get('inside_classifieds');
-
-if ($classifiedsSite !== null) {
-    Route::prefix(URL::makeRelative($classifiedsSite->url()).'/my-listings')
-        ->middleware(['statamic.web', RedirectGuestToLogin::class])
-        ->name('classifieds.listings.')
-        ->group(function () {
-            Route::get('/', [ClassifiedListingController::class, 'index'])->name('index');
-            Route::get('new', [ClassifiedListingController::class, 'create'])->name('create');
-            Route::post('/', [ClassifiedListingController::class, 'store'])->name('store')->middleware('throttle:classifieds-post');
-            Route::get('{listing}/edit', [ClassifiedListingController::class, 'edit'])->name('edit');
-            Route::put('{listing}', [ClassifiedListingController::class, 'update'])->name('update')->middleware('throttle:classifieds-edit');
-            Route::delete('{listing}', [ClassifiedListingController::class, 'destroy'])->name('destroy')->middleware('throttle:classifieds-edit');
-        });
-}
+// `uams-web/aether-posts` serves the per-site posts feed at `{site}/feed.xml` (#1819)
 
 // Route for Statamic entries with password protection
 // (equivalent to Route::statamic(), which is a runtime macro on the router)
@@ -94,24 +45,8 @@ Route::get('entries/{entry}', [FrontendController::class, 'route'])
         'title' => 'Entry',
     ]);
 
-// Area-of-Expertise virtual subpages (UAMS-Web/uams-statamic-archive#1058). One wildcard route renders each
-// relationship-derived section of a `clinical_expertise` entry at its own SEO URL
-// at any nesting depth: `/{entry-uri}/{section}`. `{section}` is constrained to
-// the enum single-sourced from ClinicalExpertiseSectionResolver, so only URLs
-// ending in a section token reach the controller; app routes are matched before
-// the Statamic catch-all, so this rule wins for those URLs. The controller renders
-// the section ONLY for a published, publicly-visible AoE whose section resolves,
-// and otherwise DELEGATES to the normal front end for the full URL — so it never
-// discloses draft/restricted content and never 404s (shadows) a real page whose
-// last segment merely happens to be a section token (e.g. `/about/locations`).
-//
-// `{entry}` never starts with `api/`: the Find-a-Doc read API, which `uams-web/aether-people`
-// registers after these routes (#696), serves `/api/v1/find-a-doc/providers`, and
-// `providers` is a section token, so an unconstrained `{entry}` would take that URL.
-Route::get('{entry}/{section}', ClinicalExpertiseSectionController::class)
-    ->middleware('statamic.web')
-    ->where('entry', '(?!api/).*')
-    ->where('section', ClinicalExpertiseSectionResolver::routeConstraint());
+// The Area of Expertise virtual subpages route, `{entry}/{section}`, is registered by
+// `uams-web/aether-clinical` (UAMS-Web/aether-clinical#14, UAMS-Web/uams-statamic#1612).
 
 /**
  * Route to handle trigger actions from the Statamic control panel.
@@ -198,21 +133,6 @@ Route::post('/!/trigger/activate', function (Request $request) {
         'can:activate field triggers',
     ]
 );
-
-// Knowledge base article engagement endpoints (UAMS-Web/uams-statamic-archive#286 ratings, UAMS-Web/uams-statamic-archive#287 views). The
-// article page posts here from JavaScript so the counters survive page static-
-// caching (an in-render count cannot) and are attributable to a real request. Both
-// are CSRF-exempt (see bootstrap/app.php): the session they rely on is established
-// by the request itself, so a first hit from a cached page has no token to send —
-// abuse is instead bounded by the per-session repeat guard, bot filtering, and the
-// `kb-engagement` rate limiter. `{id}` is validated against a published article by
-// the controller, so a bad id 404s rather than touching any counter.
-Route::post('/!/kb/articles/{id}/view', ArticleViewController::class)
-    ->middleware('throttle:kb-engagement')
-    ->name('kb.articles.view');
-Route::post('/!/kb/articles/{id}/react', ArticleReactionController::class)
-    ->middleware('throttle:kb-engagement')
-    ->name('kb.articles.react');
 
 // Route::get('example', [FrontendController::class, 'route'])
 //     ->defaults('view', 'example-view')

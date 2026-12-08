@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Facilities\FacilityInheritedAddressService;
-use App\Services\Locations\LocationInheritedAddressService;
 use Illuminate\Support\Carbon;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
@@ -12,8 +10,11 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
 use Statamic\Stache\Repositories\EntryRepository as StacheEntryRepository;
 use Tests\TestCase;
+use UAMSWeb\Aether\Campus\Services\FacilityInheritedAddressService;
+use UAMSWeb\Aether\Clinical\Computeds\ProviderPeople\ProviderLayerListingComputedValues;
+use UAMSWeb\Aether\Clinical\Locations\LocationInheritedAddressService;
+use UAMSWeb\Aether\Clinical\Support\ClinicalProviderProfileEligibility;
 use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ProviderPeopleListingComputedValues;
-use UAMSWeb\Aether\People\Support\ClinicalProviderProfileEligibility;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -25,7 +26,10 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * computed reads were initially missed) and the `searchable` dependency on
  * `hidden_from_provider_list_query`.
  *
- * Mutation: 100% on UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ProviderPeopleListingComputedValues (20 mutants, --covered-only).
+ * The location-derived provider computeds (regions, portal, brand organizations, the
+ * directory filter text and profile eligibility) moved to `aether-clinical`'s
+ * `ProviderLayerListingComputedValues` with `aether-people` v0.9.0 (UAMS-Web/uams-statamic#1612),
+ * so those cases build that class; the separation and `searchable` cases keep the people one.
  */
 
 /**
@@ -108,9 +112,9 @@ it('reads the renamed handle in the separated unpublish query', function (): voi
  * answers with its own stored regions; how a child inherits its parent's region is
  * `LocationInheritedAddressServiceTest`'s.
  */
-function providerPeopleListingServiceOver(StacheEntryRepository $repository): ProviderPeopleListingComputedValues
+function providerPeopleListingServiceOver(StacheEntryRepository $repository): ProviderLayerListingComputedValues
 {
-    return new ProviderPeopleListingComputedValues(
+    return new ProviderLayerListingComputedValues(
         new ClinicalProviderProfileEligibility,
         $repository,
         new LocationInheritedAddressService(new FacilityInheritedAddressService)
@@ -292,6 +296,8 @@ it('reads a separation as active only for a published entry within its dates', f
 it('delegates clinical profile eligibility to the configured rules', function () {
     config(['clinical_provider_profile' => ['base' => [], 'paths' => [[['field' => 'x', 'operator' => 'not_empty']]]]]);
 
-    expect(providerPeopleListingSearchableService()->computeClinicalProviderProfileEligibleQuery(providerPeopleListingSearchableMockEntry(['x' => 'y'])))->toBeTrue()
-        ->and(providerPeopleListingSearchableService()->computeClinicalProviderProfileEligibleQuery(providerPeopleListingSearchableMockEntry([])))->toBeFalse();
+    $service = app(ProviderLayerListingComputedValues::class);
+
+    expect($service->computeClinicalProviderProfileEligibleQuery(providerPeopleListingSearchableMockEntry(['x' => 'y'])))->toBeTrue()
+        ->and($service->computeClinicalProviderProfileEligibleQuery(providerPeopleListingSearchableMockEntry([])))->toBeFalse();
 });

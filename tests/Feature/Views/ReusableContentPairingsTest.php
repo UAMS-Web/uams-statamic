@@ -13,6 +13,7 @@ use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\YAML;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\ReusableContent\ServiceProvider as ReusableContentServiceProvider;
 
 /**
  * Coverage for UAMS-Web/uams-statamic#459: a reusable content entry renders from
@@ -31,11 +32,20 @@ const REUSABLE_BLOCK_HEADING = 'ReusableBlockHeading';
 
 /**
  * Copy a real blueprint into the isolated blueprint repository.
+ *
+ * The reusable_content blueprints are served by aether-reusable-content (#1622), so
+ * they are read from the add-on; every other collection's from wherever the site
+ * serves it, which for pages is aether-pages (#1623).
  */
 function copyRealBlueprint(string $collection, string $handle): void
 {
+    // Read the blueprint from wherever the site now gets it
+    $path = $collection === ReusableContentServiceProvider::COLLECTION
+        ? ReusableContentServiceProvider::collectionBlueprintPath()."/{$handle}.yaml"
+        : servedResourcePath("blueprints/collections/{$collection}/{$handle}.yaml");
+
     /** @var array<string, mixed> $contents */
-    $contents = YAML::parse(File::get(resource_path("blueprints/collections/{$collection}/{$handle}.yaml")));
+    $contents = YAML::parse(File::get($path));
 
     /** @var Statamic\Fields\Blueprint $blueprint */
     $blueprint = Blueprint::make($handle);

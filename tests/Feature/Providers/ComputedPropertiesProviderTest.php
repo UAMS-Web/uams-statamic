@@ -3,14 +3,12 @@
 declare(strict_types=1);
 
 use App\Services\ComputedFields\Registration\IptcDigitalSourceCollectionComputedsRegistrar;
-use App\Services\ComputedFields\Registration\PostsReadingMetricsCollectionComputedsRegistrar;
-use App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
-use App\Services\Posts\PostsReadingMetricsService;
 use Mockery\MockInterface;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use Tests\TestCase;
 use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ProviderPeoplePersonNameComputedValues;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 uses(TestCase::class);
 
@@ -391,36 +389,8 @@ it('registers IPTC digital source computed fields for the posts collection', fun
     $registrar->register();
 });
 
-it('registers posts reading metrics computed fields', function (): void {
-    // Build the registrar with the real posts reading metrics service from the container
-    $registrar = new PostsReadingMetricsCollectionComputedsRegistrar(
-        app()->make(PostsReadingMetricsService::class)
-    );
-
-    // Expect word_count registration on the posts collection with a callable callback
-    Collection::shouldReceive('computed')
-        ->withArgs(
-            fn ($collection, $key, $callback): bool => $collection === 'posts'
-                && $key === 'word_count'
-                && \is_callable($callback)
-        )
-        ->once();
-
-    // Expect reading_time registration on the posts collection with a callable callback
-    Collection::shouldReceive('computed')
-        ->withArgs(
-            fn ($collection, $key, $callback): bool => $collection === 'posts'
-                && $key === 'reading_time'
-                && \is_callable($callback)
-        )
-        ->once();
-
-    // Run registrar registration. The Collection::computed expectation above is the
-    // verification — Mockery fails the test if it goes unmet.
-    $registrar->register();
-});
-
-it('registers provider-style computed fields for provider and people collections', function (): void {
+it('registers provider-style computed fields for the people collection', function (): void {
+    // `uams-web/aether-people` v0.7.1 registers these on `people` only (#1645).
     $fieldHandles = [
         'display_name_full',
         'display_name_full_with_prefix',
@@ -440,18 +410,16 @@ it('registers provider-style computed fields for provider and people collections
         'searchable',
     ];
 
-    foreach (['clinical_providers', 'people'] as $collectionHandle) {
-        $callbacks = Collection::getComputedCallbacks($collectionHandle);
+    $callbacks = Collection::getComputedCallbacks('people');
 
-        foreach ($fieldHandles as $fieldHandle) {
-            expect($callbacks->has($fieldHandle))->toBeTrue(
-                "{$collectionHandle} collection should register {$fieldHandle} computed field"
-            );
-        }
+    foreach ($fieldHandles as $fieldHandle) {
+        expect($callbacks->has($fieldHandle))->toBeTrue(
+            "people collection should register {$fieldHandle} computed field"
+        );
     }
 });
 
-it('registers people-only knows_about computed fields on people but not providers', function (): void {
+it('registers the people-only knows_about computed fields on people', function (): void {
     $handles = [
         'knows_about_terms',
         'knows_about_entries',
@@ -463,14 +431,6 @@ it('registers people-only knows_about computed fields on people but not provider
     foreach ($handles as $handle) {
         expect($peopleCallbacks->has($handle))->toBeTrue(
             "people collection should register {$handle} computed field"
-        );
-    }
-
-    $providerCallbacks = Collection::getComputedCallbacks('clinical_providers');
-
-    foreach ($handles as $handle) {
-        expect($providerCallbacks->has($handle))->toBeFalse(
-            "clinical_providers collection should not register {$handle} computed field"
         );
     }
 });

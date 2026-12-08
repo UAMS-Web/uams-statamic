@@ -43,6 +43,18 @@ function publishDependencyBannerFieldtype(?Entry $parent): PublishDependencyBann
     return $fieldtype;
 }
 
+it('is neither pickable in blueprints nor offered in forms, with the warning icon and no config', function (): void {
+    $fieldtype = new PublishDependencyBanner;
+    $config = new ReflectionMethod(PublishDependencyBanner::class, 'configFieldItems');
+
+    expect($fieldtype->selectable())->toBeFalse()
+        ->and($fieldtype->selectableInForms())->toBeFalse()
+        ->and($fieldtype->categories())->toBe([])
+        ->and($fieldtype->component())->toBe('publish_dependency_banner')
+        ->and($fieldtype->icon())->toBe('warning')
+        ->and($config->invoke($fieldtype))->toBe([]);
+});
+
 it('flags a suppressed entry with its redirect, sources, and policy', function (): void {
     $entry = Mockery::mock(Entry::class);
 

@@ -44,16 +44,6 @@ class SchemaPropertyValidator
     private static array $cache = [];
 
     /**
-     * Map schema.org @type values to Spatie class names when they differ
-     * (e.g., 3DModel is not a valid PHP class name; Spatie uses ThreeDimensionalModel).
-     *
-     * @var array<string, string> Schema type name => Spatie short class name
-     */
-    private const array TYPE_TO_SPATIE_CLASS = [
-        '3DModel' => 'ThreeDimensionalModel',
-    ];
-
-    /**
      * Valid property names for the given Schema.org type.
      *
      * Uses the generated Schema.org enums first (so `Role` includes the curated
@@ -81,10 +71,10 @@ class SchemaPropertyValidator
 
         // Compatibility fallback: if enum yields no properties, try Spatie reflection.
         if ($valid === []) {
-            // Resolve type name to Spatie Schema.org type class (map names that are not valid PHP identifiers).
-            // Unreachable map today: the enum covers 3DModel, so it never reaches this fallback.
-            // @pest-mutate-ignore: CoalesceRemoveLeft
-            $shortName = self::TYPE_TO_SPATIE_CLASS[$type] ?? ltrim($type, '\\');
+            // Resolve the type name to its Spatie Schema.org class. The one schema.org type
+            // whose name is not a PHP identifier, 3DModel, is covered by the enum, so it
+            // never reaches this fallback (#785 removed its unreachable name map).
+            $shortName = ltrim($type, '\\');
             $className = 'Spatie\SchemaOrg\\'.$shortName;
 
             // Check if the Spatie type class exists for reflection-based discovery
@@ -136,6 +126,9 @@ class SchemaPropertyValidator
 
                     $info = $case->info();
                     if ($info === null) {
+                        // Unreachable with the generated vocabulary: every SchemaProperty case
+                        // carries its info attribute, so no test can reach this return.
+                        // @pest-mutate-ignore: TrueToFalse
                         return true;
                     }
 

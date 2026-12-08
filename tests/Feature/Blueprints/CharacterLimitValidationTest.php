@@ -21,7 +21,7 @@ uses(TestCase::class);
  * widget, which is driven by blueprint validation.
  *
  * The fix is explicit: a `validate: ['max:N']` alongside the limit on the two fields
- * in the shared `uamsweb_common` fieldset. `character_limit` deliberately does NOT
+ * in the shared `aether-shared::uamsweb_common` fieldset. `character_limit` deliberately does NOT
  * imply `max:` in general — see the audit at the bottom of this file for the count
  * that decision rests on.
  *
@@ -37,8 +37,8 @@ uses(TestCase::class);
  * @var array<int, array{file: string, handle: string, limit: int}>
  */
 const CHARACTER_LIMIT_ENFORCED = [
-    ['file' => 'resources/fieldsets/uamsweb_common.yaml', 'handle' => 'excerpt', 'limit' => 160],
-    ['file' => 'resources/fieldsets/uamsweb_common.yaml', 'handle' => 'title_short', 'limit' => 43],
+    ['file' => 'vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common.yaml', 'handle' => 'excerpt', 'limit' => 160],
+    ['file' => 'vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common.yaml', 'handle' => 'title_short', 'limit' => 43],
 ];
 
 /**
@@ -55,26 +55,26 @@ const CHARACTER_LIMIT_ENFORCED = [
  * @var array<string, int>
  */
 const CHARACTER_LIMIT_HINT_ONLY = [
-    'resources/blueprints/collections/clinical_locations/location.yaml' => 3,
-    'resources/blueprints/collections/knowledge_bases/knowledge_base.yaml' => 1,
-    'resources/blueprints/collections/knowledge_bases/topic.yaml' => 1,
-    'resources/blueprints/collections/logo_list_items/logo_list_item.yaml' => 1,
     'resources/blueprints/globals/uams_fad_settings.yaml' => 75,
-    'resources/fieldsets/uamsweb_block_action_bar.yaml' => 3,
-    'resources/fieldsets/uamsweb_block_button.yaml' => 1,
-    'resources/fieldsets/uamsweb_block_counter.yaml' => 2,
-    'resources/fieldsets/uamsweb_block_image_side_by_side.yaml' => 12,
-    'resources/fieldsets/uamsweb_block_overlay.yaml' => 3,
-    'resources/fieldsets/uamsweb_block_stacked.yaml' => 2,
-    'resources/fieldsets/uamsweb_common_block.yaml' => 3,
-    'resources/fieldsets/uamsweb_common_fad.yaml' => 2,
-    'resources/fieldsets/uamsweb_common_table.yaml' => 1,
     'resources/fieldsets/uamsweb_header_graphic.yaml' => 1,
     'resources/fieldsets/uamsweb_header_hero.yaml' => 3,
     'resources/fieldsets/uamsweb_header_marketing_landing_page.yaml' => 2,
     'resources/fieldsets/uamsweb_post_curation.yaml' => 1,
+    'vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_locations/location.yaml' => 3,
+    'vendor/uams-web/aether-clinical/resources/fieldsets/uamsweb_common_fad.yaml' => 2,
+    'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints/knowledge_bases/knowledge_base.yaml' => 1,
+    'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints/knowledge_bases/topic.yaml' => 1,
+    'vendor/uams-web/aether-logo-list/resources/collection-blueprints/logo_list_items/logo_list_item.yaml' => 1,
+    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_action_bar.yaml' => 3,
+    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_button.yaml' => 1,
+    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_counter.yaml' => 2,
+    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_image_side_by_side.yaml' => 12,
+    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_overlay.yaml' => 3,
+    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_stacked.yaml' => 2,
+    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_common_block.yaml' => 3,
     'vendor/uams-web/aether-people/resources/collection-blueprints/people/person.yaml' => 1,
     'vendor/uams-web/aether-people/resources/fieldsets/uamsweb_common_people_background.yaml' => 1,
+    'vendor/uams-web/aether-tables/resources/fieldsets/uamsweb_common_table.yaml' => 1,
 ];
 
 /**
@@ -90,31 +90,27 @@ const CHARACTER_LIMIT_HINT_ONLY = [
  * @var list<string>
  */
 const CHARACTER_LIMIT_KNOWN_RULE_DROPS = [
-    // HIDDEN IN THIS BLUEPRINT. Both fields carry `visibility: hidden` beside the
-    // empty override, and `title_options` documents itself as legacy WordPress
-    // page-header configuration that is not rendered (UAMS-Web/uams-statamic-archive#800). A `required` rule on
-    // a field an editor cannot see cannot be satisfied, so restoring it would make
-    // the blueprint unsavable rather than catch anything.
-    'resources/blueprints/collections/clinical_expertise/clinical_expertise.yaml#header_hero drops `required` from uamsweb_header_selector_landing.header_hero',
-    'resources/blueprints/collections/clinical_expertise/clinical_expertise.yaml#header_hero drops `sometimes` from uamsweb_header_selector_landing.header_hero',
-    'resources/blueprints/collections/clinical_expertise/clinical_expertise.yaml#title_options drops `required` from uamsweb_header_selector_landing.title_options',
-
-    // REFINED, NOT DROPPED. `required_without:table_data_importer` is a strictly
-    // more precise statement of the same intent: the table is required unless the
-    // importer field supplies it. Restating bare `required` beside it would
-    // re-break the importer path this override exists to allow.
-    'resources/blueprints/collections/tables/table.yaml#table_data drops `required` from uamsweb_common_table.table_data',
-
     // NARROWED TO ONE PROVIDER. `uams_video_url` is literally
     // `YouTubeUrl || VimeoUrl || BoxSharedStaticVideoUrl` (see App\Rules\UamsVideoUrl),
     // and each of these overrides names exactly the one arm its set accepts. A URL
     // passing `vimeo_url` necessarily passes `uams_video_url`, so restating the
     // inherited rule beside them is a proven no-op. UAMS-Web/uams-statamic-archive#1904's table calls these "a
     // real loss"; they are the opposite — the override is strictly stronger.
-    'resources/fieldsets/uamsweb_set_video_box.yaml#url drops `uams_video_url` from uamsweb_common_video.video_url',
-    'resources/fieldsets/uamsweb_set_video_vimeo.yaml#url drops `uams_video_url` from uamsweb_common_video.video_url',
-    'resources/fieldsets/uamsweb_video_segment_box.yaml#url drops `uams_video_url` from uamsweb_common_video.video_url',
-    'resources/fieldsets/uamsweb_video_segment_vimeo.yaml#url drops `uams_video_url` from uamsweb_common_video.video_url',
+    'resources/fieldsets/uamsweb_video_segment_box.yaml#url drops `uams_video_url` from aether-shared::uamsweb_common_video.video_url',
+    'resources/fieldsets/uamsweb_video_segment_vimeo.yaml#url drops `uams_video_url` from aether-shared::uamsweb_common_video.video_url',
+
+    // HIDDEN IN THIS BLUEPRINT. Both fields carry `visibility: hidden` beside the
+    // empty override, and `title_options` documents itself as legacy WordPress
+    // page-header configuration that is not rendered (UAMS-Web/uams-statamic-archive#800). A `required` rule on
+    // a field an editor cannot see cannot be satisfied, so restoring it would make
+    // the blueprint unsavable rather than catch anything.
+    'vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_expertise/clinical_expertise.yaml#header_hero drops `required` from uamsweb_header_selector_landing.header_hero',
+    'vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_expertise/clinical_expertise.yaml#header_hero drops `sometimes` from uamsweb_header_selector_landing.header_hero',
+    'vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_expertise/clinical_expertise.yaml#title_options drops `required` from uamsweb_header_selector_landing.title_options',
+
+    // NARROWED TO ONE PROVIDER, as above, in the page builder's own video sets.
+    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_video_box.yaml#url drops `uams_video_url` from aether-shared::uamsweb_common_video.video_url',
+    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_video_vimeo.yaml#url drops `uams_video_url` from aether-shared::uamsweb_common_video.video_url',
 
     // TAXONOMY REPOINTED, so the inherited term-type rule no longer applies. Each
     // of these three overrides the field onto a different taxonomy than the one
@@ -127,6 +123,13 @@ const CHARACTER_LIMIT_KNOWN_RULE_DROPS = [
     'vendor/uams-web/aether-people/resources/fieldsets/uamsweb_common_people_background.yaml#specialty drops `specialty_taxonomy_term_type:specialty` from aether-people::uamsweb_common_people_background.specialty',
     'vendor/uams-web/aether-people/resources/fieldsets/uamsweb_common_people_background.yaml#specialty drops `specialty_taxonomy_term_type:specialty` from aether-people::uamsweb_common_people_background.specialty',
     'vendor/uams-web/aether-people/resources/fieldsets/uamsweb_common_people_background.yaml#specialty drops `specialty_taxonomy_term_type:specialty` from aether-people::uamsweb_common_people_background.specialty',
+
+    // REFINED, NOT DROPPED. `required_without:table_data_importer` is a strictly
+    // more precise statement of the same intent: the table is required unless the
+    // importer field supplies it. Restating bare `required` beside it would
+    // re-break the importer path this override exists to allow. The blueprint
+    // moved into `uams-web/aether-tables` (#1616).
+    'vendor/uams-web/aether-tables/resources/collection-blueprints/tables/table.yaml#table_data drops `required` from aether-tables::uamsweb_common_table.table_data',
 ];
 
 /**
@@ -197,8 +200,8 @@ function characterLimitYamlFiles(): array
 
     $files = [];
 
-    // The site's own YAML, and the people add-on's, which the site serves (#696)
-    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints'] as $directory) {
+    // The site's own YAML, and the people (#696), page-builder (#1615), tables (#1616), posts (#1617), knowledge base (#1619), logo list (#1620), pages (#1623), clinical (#1612) and shared (#1703) add-ons', which the site serves
+    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-shared/resources/fieldsets', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints', 'vendor/uams-web/aether-posts/resources/collection-blueprints', 'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints', 'vendor/uams-web/aether-logo-list/resources/fieldsets', 'vendor/uams-web/aether-logo-list/resources/collection-blueprints', 'vendor/uams-web/aether-pages/resources/collection-blueprints', 'vendor/uams-web/aether-clinical/resources/fieldsets', 'vendor/uams-web/aether-clinical/resources/collection-blueprints'] as $directory) {
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($directory)));
 
         /** @var SplFileInfo $file */
@@ -263,6 +266,23 @@ function fieldsetReferenceMap(): array
 
     foreach (glob(base_path('vendor/uams-web/aether-people/resources/fieldsets/*.yaml')) ?: [] as $file) {
         $fieldsets[$file] = 'aether-people::'.basename($file, '.yaml');
+    }
+
+    // The page-builder add-on's fieldsets, also under their namespace (#1615)
+    foreach (glob(base_path('vendor/uams-web/aether-page-builder/resources/fieldsets/*.yaml')) ?: [] as $file) {
+        $fieldsets[$file] = 'aether-page-builder::'.basename($file, '.yaml');
+    }
+
+    // The tables add-on's fieldsets, also under their namespace (#1616)
+    foreach (glob(base_path('vendor/uams-web/aether-tables/resources/fieldsets/*.yaml')) ?: [] as $file) {
+        $fieldsets[$file] = 'aether-tables::'.basename($file, '.yaml');
+    }
+
+    // The shared, logo list and clinical add-ons' fieldsets, also under their namespaces (#1620, #1734, #1612)
+    foreach (['aether-shared', 'aether-logo-list', 'aether-clinical'] as $addon) {
+        foreach (glob(base_path("vendor/uams-web/{$addon}/resources/fieldsets/*.yaml")) ?: [] as $file) {
+            $fieldsets[$file] = "{$addon}::".basename($file, '.yaml');
+        }
     }
 
     foreach ($fieldsets as $file => $set) {
@@ -363,10 +383,12 @@ function sharedLimitImportSites(): array
 {
     ['aliases' => $aliases] = fieldsetReferenceMap();
 
-    // `resources/fieldsets/uamsweb_common.yaml` + handle `excerpt` → `uamsweb_common.excerpt`.
+    // `vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common.yaml` + handle `excerpt`
+    // → `aether-shared::uamsweb_common.excerpt`; a site fieldset has no namespace.
     $targets = [];
     foreach (CHARACTER_LIMIT_ENFORCED as $enforced) {
-        $targets[basename($enforced['file'], '.yaml').'.'.$enforced['handle']] = $enforced['limit'];
+        $namespace = preg_match('#^vendor/uams-web/([^/]+)/#', $enforced['file'], $match) === 1 ? "{$match[1]}::" : '';
+        $targets[$namespace.basename($enforced['file'], '.yaml').'.'.$enforced['handle']] = $enforced['limit'];
     }
 
     $resolve = static function (string $reference) use ($aliases, $targets): ?int {
@@ -386,16 +408,13 @@ function sharedLimitImportSites(): array
 
     $sites = [];
 
-    $addonBlueprints = 'vendor/uams-web/aether-people/resources/collection-blueprints/';
-
     foreach (fieldsetImportSites() as $site) {
-        // Name the blueprint the way `Blueprint::find()` takes it: the site's by path, the
-        // people add-on's under its `collections.<handle>` namespace (#696)
+        // Name the blueprint the way `Blueprint::find()` takes it: the site's by path, an
+        // add-on's under its `collections.<handle>` namespace (people #696, tables #1616, posts #1617, knowledge base #1619)
         if (str_starts_with($site['file'], 'resources/blueprints/')) {
             $blueprint = str_replace('/', '.', substr($site['file'], strlen('resources/blueprints/'), -5));
-        } elseif (str_starts_with($site['file'], $addonBlueprints)) {
-            [$collection, $file] = explode('/', substr($site['file'], strlen($addonBlueprints), -5), 2);
-            $blueprint = "collections.{$collection}::{$file}";
+        } elseif (preg_match('#^vendor/uams-web/aether-[a-z-]+/resources/collection-blueprints/([^/]+)/([^/]+)\.yaml$#', $site['file'], $match) === 1) {
+            $blueprint = "collections.{$match[1]}::{$match[2]}";
         } else {
             continue;
         }
@@ -441,7 +460,7 @@ function validateAgainstBlueprintForCharacterLimit(string $handle, array $values
 
 it('turns the shared fieldset character limits into max rules', function (string $handle, int $limit): void {
     /** @var Statamic\Fields\Fieldset $fieldset */
-    $fieldset = Fieldset::find('uamsweb_common');
+    $fieldset = Fieldset::find('aether-shared::uamsweb_common');
 
     $field = mustBe(Field::class, $fieldset->fields()->get($handle), "the {$handle} field");
 
@@ -550,7 +569,7 @@ it('never lets an import override drop a rule the referenced field declares', fu
  * blueprint actually enforces. This closes that gap from the other side.
  */
 it('resolves the restored image minimum on the location blueprint', function (): void {
-    $blueprint = Blueprint::find('collections.clinical_locations.location');
+    $blueprint = Blueprint::find('collections.clinical_locations::location');
 
     expect($blueprint)->toBeInstanceOf(Statamic\Fields\Blueprint::class);
     Assert::assertInstanceOf(Statamic\Fields\Blueprint::class, $blueprint);
@@ -611,7 +630,7 @@ it('accepts a short biography at exactly the limit', function (): void {
 });
 
 it('rejects a short title one character over the limit', function (): void {
-    $errors = validateAgainstBlueprintForCharacterLimit('collections.knowledge_bases.topic', [
+    $errors = validateAgainstBlueprintForCharacterLimit('collections.knowledge_bases::topic', [
         'title_short' => str_repeat('a', 44),
     ])->errors();
 
@@ -619,7 +638,7 @@ it('rejects a short title one character over the limit', function (): void {
 });
 
 it('accepts a short title at exactly the limit', function (): void {
-    $errors = validateAgainstBlueprintForCharacterLimit('collections.knowledge_bases.topic', [
+    $errors = validateAgainstBlueprintForCharacterLimit('collections.knowledge_bases::topic', [
         'title_short' => str_repeat('a', 43),
     ])->errors();
 

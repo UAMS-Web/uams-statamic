@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Support\Forms\ChoiceSubmissionLimits;
 use Statamic\Contracts\Forms\Submission;
 use Statamic\Fields\Field;
 use Statamic\Forms\Form;
-
-covers(ChoiceSubmissionLimits::class);
+use UAMSWeb\Aether\Fieldtypes\Support\Forms\ChoiceSubmissionLimits;
 
 /**
  * Unit tests for the config parsing in {@see ChoiceSubmissionLimits::enabledFor()} (the

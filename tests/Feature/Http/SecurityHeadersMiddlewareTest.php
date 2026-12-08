@@ -220,6 +220,28 @@ it('allow-lists every external script host the views load', function (): void {
     expect($scriptSrc)->toContain('https://radiomd.com');
 });
 
+it('allow-lists the alert feed by its path, not the whole www.uams.edu origin', function (): void {
+    // Issue a request through the probe route
+    $response = get('/__security_headers_probe');
+
+    // Read the report-only policy
+    $policy = (string) $response->headers->get('Content-Security-Policy-Report-Only');
+
+    // Split the script-src directive into its sources
+    $sources = explode(' ', securityHeadersMiddlewareTestDirective($policy, 'script-src'));
+
+    // ---
+    // The emergency alert banner loads its JSONP feed from
+    // https://www.uams.edu/web/alert/data/ (#1746). A source ending in `/`
+    // allows only URLs under that path; the bare origin, or the origin with
+    // a wildcard, would allow every script on www.uams.edu.
+    // ---
+    expect($sources)->toContain('https://www.uams.edu/web/alert/')
+        ->and($sources)->not->toContain('https://www.uams.edu')
+        ->and($sources)->not->toContain('https://www.uams.edu/')
+        ->and($sources)->not->toContain('https://*.uams.edu');
+});
+
 it('allow-lists the livewhale widget on every directive it actually uses', function (): void {
     // Issue a request through the probe route
     $response = get('/__security_headers_probe');
@@ -460,4 +482,147 @@ it('leaves a directive configured as null omitted when an allowance names it', f
 
     expect((string) $response->headers->get('Content-Security-Policy-Report-Only'))
         ->not->toContain('connect-src');
+});
+
+/**
+ * Run the middleware once with the whole `security-headers` config replaced, so
+ * a key left out reads its code default.
+ *
+ * @param  array<string, mixed>  $config  The complete `security-headers` config
+ * @param  string  $uri  The request URI
+ */
+function securityHeadersRunWith(array $config, string $uri = 'https://localhost/probe'): Response
+{
+    config()->set('security-headers', $config);
+
+    $request = Request::create($uri);
+    app()->instance('request', $request);
+
+    return app(SecurityHeaders::class)->handle($request, static fn (): Response => new Response('ok'));
+}
+
+it('reads every switch at its default when the config leaves it out', function (): void {
+    $response = securityHeadersRunWith(['csp' => ['directives' => ['default-src' => ["'self'"]]]]);
+
+    // Enabled by default, CSP on by default, and report-only by default
+    expect($response->headers->get('Content-Security-Policy-Report-Only'))->toStartWith("default-src 'self'")
+        ->and($response->headers->get('Content-Security-Policy'))->toBeNull();
+});
+
+it('sends no policy header when no directive is configured', function (): void {
+    $response = securityHeadersRunWith(['csp' => ['enabled' => true]]);
+
+    expect($response->headers->has('Content-Security-Policy-Report-Only'))->toBeFalse()
+        ->and($response->headers->has('Content-Security-Policy'))->toBeFalse();
+});
+
+it('draws the nonce from sixteen random bytes', function (): void {
+    securityHeadersRunWith([]);
+
+    /** @var string $nonce */
+    $nonce = app(SecurityHeaders::NONCE_KEY);
+
+    expect(strlen((string) base64_decode($nonce, true)))->toBe(16);
+});
+
+it('sends a configured header list as several values, and other values as text', function (): void {
+    $response = securityHeadersRunWith([
+        'permissions_policy' => ['camera=()', 5, ['nested']],
+        'content_type_options' => 7,
+        'referrer_policy' => new stdClass,
+        'csp' => ['enabled' => false],
+    ]);
+
+    expect($response->headers->all('permissions-policy'))->toBe(['camera=()', '5', ''])
+        ->and($response->headers->get('X-Content-Type-Options'))->toBe('7')
+        ->and($response->headers->get('Referrer-Policy'))->toBe('');
+});
+
+it('reads the hsts max-age as an integer, defaulting to one year', function (mixed $maxAge, string $expected): void {
+    $hsts = ['enabled' => true];
+
+    if ($maxAge !== 'unset') {
+        $hsts['max_age'] = $maxAge;
+    }
+
+    expect(securityHeadersRunWith(['hsts' => $hsts, 'csp' => ['enabled' => false]])->headers->get('Strict-Transport-Security'))
+        ->toBe($expected);
+})->with([
+    'left out' => ['unset', 'max-age=31536000'],
+    'a decimal string' => ['600.5', 'max-age=600'],
+    'not a number' => ['soon', 'max-age=0'],
+]);
+
+it('reads a single excluded path given as a string', function (): void {
+    $response = securityHeadersRunWith([
+        'csp' => ['directives' => ['default-src' => ["'self'"]], 'exclude_paths' => 'probe'],
+    ]);
+
+    expect($response->headers->has('Content-Security-Policy-Report-Only'))->toBeFalse();
+});
+
+it('assembles the policy from loosely shaped directives and allowances', function (): void {
+    $request = Request::create('https://localhost/probe');
+    app()->instance('request', $request);
+
+    config()->set('security-headers', [
+        'csp' => [
+            'report_only' => false,
+            'nonce_directives' => 'default-src',
+            'directives' => [
+                'default-src' => "'self'",
+                'img-src' => ["'self'", 5, ['nested'], null, ''],
+                'object-src' => null,
+                'frame-src' => ['https://f.example'],
+                'style-src' => "'none'",
+            ],
+            'allowances' => [
+                'extra' => [
+                    'object-src' => ['https://ignored.example'],
+                    'default-src' => 'https://d.example',
+                    'connect-src' => 'https://c.example',
+                ],
+            ],
+            'report_uri' => ['not', 'a', 'string'],
+        ],
+    ]);
+
+    $response = app(SecurityHeaders::class)->handle($request, static function (): Response {
+        SecurityHeaders::allowOnThisResponse('extra');
+
+        return new Response('ok');
+    });
+
+    /** @var string $nonce */
+    $nonce = app(SecurityHeaders::NONCE_KEY);
+
+    expect($response->headers->get('Content-Security-Policy'))->toBe(implode('; ', [
+        "default-src 'self' https://d.example 'nonce-{$nonce}'",
+        "img-src 'self' 5 ",
+        'frame-src https://f.example',
+        "style-src 'none'",
+        'connect-src https://c.example',
+        'report-uri ',
+    ]));
+});
+
+it('reads a directive map or an allowance given as a bare string', function (): void {
+    $request = Request::create('https://localhost/probe');
+    app()->instance('request', $request);
+
+    config()->set('security-headers', [
+        'csp' => [
+            'directives' => "'self'",
+            'allowances' => ['bare' => 'https://b.example'],
+        ],
+    ]);
+
+    $response = app(SecurityHeaders::class)->handle($request, static function (): Response {
+        SecurityHeaders::allowOnThisResponse('bare');
+
+        return new Response('ok');
+    });
+
+    // The string casts to a one-item list keyed 0, so the "directive" is named 0
+    expect($response->headers->get('Content-Security-Policy-Report-Only'))->toBe("0 'self' https://b.example");
 });

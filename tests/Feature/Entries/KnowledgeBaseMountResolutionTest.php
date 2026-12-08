@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Entries\KnowledgeBaseEntry;
 use PHPUnit\Framework\AssertionFailedError;
 use PHPUnit\Framework\SkippedWithMessageException;
 use Statamic\Contracts\Entries\Entry as EntryContract;
@@ -13,6 +12,7 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 
 uses(TestCase::class);
 
@@ -31,7 +31,7 @@ uses(TestCase::class);
  * the content submodule.
  *
  * @covers \App\Stache\CollectionEntriesStore
- * @covers \App\Entries\KnowledgeBaseEntry
+ * @covers \UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry
  *
  * Mutation: content-dependent on App\Entries\KnowledgeBaseEntry +
  * App\Stache\CollectionEntriesStore — the five content-dependent tests self-skip

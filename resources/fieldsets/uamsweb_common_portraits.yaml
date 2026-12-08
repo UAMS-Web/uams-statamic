@@ -20,14 +20,14 @@ fields:
       localizable: false
   -
     handle: studio_query
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Was this portrait taken in a studio?'
       validate:
         - required
   -
     handle: background_query
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Does this portrait have a white background?'
       validate:
@@ -37,7 +37,7 @@ fields:
         studio_query: 'equals true'
   -
     handle: direction_query
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Is the subject of the portrait facing either to the right or directly at the center of the image?'
       validate:

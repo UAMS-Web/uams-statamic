@@ -8,43 +8,26 @@ use App\Listeners\AppendOrphanBanner;
 use App\Listeners\AppendPublishDependencyBanner;
 use App\Listeners\CaptureRedirectOnEntryDelete;
 use App\Listeners\DeleteYamlAssetMetadata;
-use App\Listeners\DeriveSpotlightTitleAndSlug;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\DispatchLocationRegionBackfill;
-use App\Listeners\EnforceChoiceSubmissionLimits;
-use App\Listeners\FlattenLogoOrderValues;
 use App\Listeners\ForgetSiteTree;
-use App\Listeners\GenerateNewsReleasePdf;
 use App\Listeners\HashVisibilityPassword;
 use App\Listeners\InvalidateSchemaJsonLdCache;
-use App\Listeners\MirrorSpotlightFeaturedProviderRelationships;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
 use App\Listeners\RedirectOrphanedDescendants;
 use App\Listeners\RedirectSuppressedDependents;
-use App\Listeners\RefreshKnowledgeBaseMountUris;
-use App\Listeners\RemoveNewsReleasePdfOnDelete;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
-use App\Listeners\SyncAreaOfExpertiseSectionSearchIndex;
 use App\Listeners\SyncEntryPublishedStatus;
-use App\Listeners\ValidateCalculatorEntry;
 use App\Listeners\ValidateClinicalExpertiseEntry;
-use App\Listeners\ValidateClinicalExpertiseTree;
-use App\Listeners\ValidateClinicalLocationsEntry;
-use App\Listeners\ValidateClinicalLocationsTree;
-use App\Listeners\ValidateKnowledgeBaseEntry;
-use App\Listeners\ValidateKnowledgeBaseTree;
-use App\Listeners\ValidateSpecialInterestsScope;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as BaseServiceProvider;
 use Statamic\Events\AssetDeleting;
 use Statamic\Events\AssetReuploaded;
 use Statamic\Events\AssetUploaded;
 use Statamic\Events\CollectionSaving;
-use Statamic\Events\CollectionTreeSaved;
-use Statamic\Events\CollectionTreeSaving;
 use Statamic\Events\EntryBlueprintFound;
 use Statamic\Events\EntryDeleted;
 use Statamic\Events\EntryDeleting;
@@ -60,6 +43,7 @@ use Statamic\Events\StacheCleared;
 use Statamic\Events\StacheWarmed;
 use Statamic\Events\TermSaved;
 use Statamic\Events\TermSaving;
+use UAMSWeb\Aether\Fieldtypes\Listeners\EnforceChoiceSubmissionLimits;
 
 /**
  * Service provider for registering event listeners in the application.
@@ -81,32 +65,21 @@ class EventServiceProvider extends BaseServiceProvider
      */
     protected $listen = [
         // Store current entry for {{ disambiguate_title }} when id is null (new entries);
-        // validate knowledge base entries when saving;
         // validate clinical expertise (Areas of Expertise) entries when saving
-        // (parent-blueprint rules; unbounded depth);
-        // validate calculator entries when saving (primary uniqueness,
-        // sub-handle reference rules, handle collisions). The people listeners
+        // (parent-blueprint rules; unbounded depth). The people listeners
         // (editing scope, Workday-managed fields, the computed fields' virtual
-        // values) are registered by `uams-web/aether-people` (#696).
+        // values) are registered by `uams-web/aether-people` (#696), and the
+        // calculator entry validation by `uams-web/aether-calculators` (#1621), and the
+        // knowledge base entry and tree validation and mount URI refresh by
+        // `uams-web/aether-knowledge-base` (#1619). The clinical locations entry and tree
+        // validation, the special-interest scope, the provider spotlight listeners and the
+        // Area of Expertise section index sync are registered by `uams-web/aether-clinical`
+        // (#1612).
         EntrySaving::class => [
             SetCurrentEntryForTitleFormat::class,
-            ValidateKnowledgeBaseEntry::class,
             ValidateClinicalExpertiseEntry::class,
-            ValidateClinicalLocationsEntry::class,
-            ValidateSpecialInterestsScope::class,
-            ValidateCalculatorEntry::class,
-            FlattenLogoOrderValues::class,
             SyncEntryPublishedStatus::class,
-            MirrorSpotlightFeaturedProviderRelationships::class,
-            DeriveSpotlightTitleAndSlug::class,
             HashVisibilityPassword::class,
-        ],
-
-        // Validate knowledge base + clinical expertise + clinical locations tree structure when saving
-        CollectionTreeSaving::class => [
-            ValidateKnowledgeBaseTree::class,
-            ValidateClinicalExpertiseTree::class,
-            ValidateClinicalLocationsTree::class,
         ],
 
         // Reject saving a collection whose mount resolves to its target site
@@ -161,21 +134,15 @@ class EventServiceProvider extends BaseServiceProvider
             ScanLinksOnPublish::class,
             DisambiguateEntryTitle::class,
             SetCurrentEntryForTitleFormat::class,
-            GenerateNewsReleasePdf::class,
             InvalidateSchemaJsonLdCache::class,
-            RefreshKnowledgeBaseMountUris::class,
             DispatchLocationRegionBackfill::class,
-            SyncAreaOfExpertiseSectionSearchIndex::class,
         ],
 
-        // Re-stamp mounted knowledge base URIs when a mount-parent page is deleted;
-        // remove a deleted news release's public PDF; drop a deleted Area of Expertise's
+        // Capture a redirect for a deleted entry; `aether-posts` removes a deleted news
+        // release's public PDF and `aether-clinical` drops a deleted Area of Expertise's
         // synthetic section search documents (UAMS-Web/uams-statamic-archive#1527)
         EntryDeleted::class => [
             CaptureRedirectOnEntryDelete::class,
-            RefreshKnowledgeBaseMountUris::class,
-            RemoveNewsReleasePdfOnDelete::class,
-            SyncAreaOfExpertiseSectionSearchIndex::class,
         ],
 
         // Refuse deleting an entry another collection is mounted on
@@ -190,11 +157,6 @@ class EventServiceProvider extends BaseServiceProvider
         // application's providers so they run after this (#263, #265)
         FormSubmitted::class => [
             EnforceChoiceSubmissionLimits::class,
-        ],
-
-        // Re-stamp mounted knowledge base URIs when the pages structure is reordered
-        CollectionTreeSaved::class => [
-            RefreshKnowledgeBaseMountUris::class,
         ],
 
         // Invalidate schema JSON-LD cache when global set is saved, and forget the multisite tree

@@ -8,6 +8,7 @@ use PHPUnit\Framework\Assert;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
+use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\StacheIsolatedTestCase;
 
 /**
@@ -263,4 +264,146 @@ it('ignores an out-of-range number for an unsaved entry without overflowing (#86
 
     expect((new TitleDisambiguator)->suffixForCollectionAndSite(TITLE_DISAMBIG_COLLECTION, null, 'Zone'))
         ->toBe(' (2)');
+});
+
+/**
+ * The ids of the given entries, in order.
+ *
+ * @param  Collection<int, Statamic\Entries\Entry>  $entries
+ * @return list<mixed>
+ */
+function titleDisambigIds(Collection $entries): array
+{
+    return array_values($entries->map(fn (Statamic\Entries\Entry $entry): mixed => $entry->id())->all());
+}
+
+/**
+ * An entry stand-in whose `site()` is null, carrying the given id and title.
+ */
+function titleDisambigWithoutSite(string $id, mixed $title): Statamic\Entries\Entry
+{
+    $entry = Mockery::mock(Statamic\Entries\Entry::class);
+    $entry->shouldReceive('site')->andReturn(null);
+    $entry->shouldReceive('id')->andReturn($id);
+    $entry->shouldReceive('get')->with('title')->andReturn($title);
+
+    return $entry;
+}
+
+it('gives no suffix to an entry outside any collection', function (): void {
+    $entry = Mockery::mock(Statamic\Entries\Entry::class);
+    $entry->shouldReceive('collection')->andReturn(null);
+
+    expect((new TitleDisambiguator)->suffixForEntry($entry, 'Anything'))->toBe('');
+});
+
+it('trims the title before looking for a duplicate', function (): void {
+    titleDisambigMakeEntry('a', 'Padded');
+    $b = titleDisambigMakeEntry('b', 'Padded');
+
+    $service = new TitleDisambiguator;
+
+    expect($service->suffixForEntry($b, '  Padded  '))->toBe(' (2)')
+        ->and($service->suffixForCollectionAndSite(TITLE_DISAMBIG_COLLECTION, null, '  Padded  '))->toBe(' (2)');
+});
+
+it('gives no suffix to an empty title even when entries share it', function (): void {
+    titleDisambigMakeEntry('a', '');
+    $b = titleDisambigMakeEntry('b', '');
+
+    $service = new TitleDisambiguator;
+
+    expect($service->suffixForEntry($b, '  '))->toBe('')
+        ->and($service->suffixForCollectionAndSite(TITLE_DISAMBIG_COLLECTION, null, ''))->toBe('');
+});
+
+it('matches the exact title case-sensitively, leaving out the excluded entry', function (): void {
+    $a = titleDisambigMakeEntry('a', 'Dup');
+    $b = titleDisambigMakeEntry('b', 'Dup');
+    titleDisambigMakeEntry('c', 'dup');
+
+    $service = new TitleDisambiguator;
+
+    /** @var string $excluded */
+    $excluded = $a->id();
+
+    expect(titleDisambigIds($service->entriesWithExactTitleInCollection(TITLE_DISAMBIG_COLLECTION, null, 'Dup', null)))
+        ->toEqualCanonicalizing([$a->id(), $b->id()])
+        ->and(titleDisambigIds($service->entriesWithExactTitleInCollection(TITLE_DISAMBIG_COLLECTION, null, 'Dup', $excluded)))
+        ->toBe([$b->id()]);
+});
+
+it('collects the base title and its numbered forms, leaving out the excluded entry and a non-string title', function (): void {
+    $base = titleDisambigMakeEntry('a', 'Base');
+    $numbered = titleDisambigMakeEntry('b', 'Base (3)');
+    titleDisambigMakeEntry('c', 'Base extra');
+    titleDisambigMakeEntry('d', 42);
+
+    $service = new TitleDisambiguator;
+
+    /** @var string $excluded */
+    $excluded = $base->id();
+
+    expect(titleDisambigIds($service->entriesWithSameBaseTitleInCollection(TITLE_DISAMBIG_COLLECTION, null, 'Base', null)))
+        ->toEqualCanonicalizing([$base->id(), $numbered->id()])
+        ->and(titleDisambigIds($service->entriesWithSameBaseTitleInCollection(TITLE_DISAMBIG_COLLECTION, null, 'Base', $excluded)))
+        ->toBe([$numbered->id()]);
+});
+
+it('collects the same-base entries other than the entry itself', function (): void {
+    $self = titleDisambigMakeEntry('a', 'Mine');
+    $other = titleDisambigMakeEntry('b', 'Mine');
+    $numbered = titleDisambigMakeEntry('c', 'Mine (2)');
+    titleDisambigMakeEntry('d', ['not', 'a', 'string']);
+
+    expect(titleDisambigIds((new TitleDisambiguator)->entriesWithSameBaseTitle($self, 'Mine')))
+        ->toEqualCanonicalizing([$other->id(), $numbered->id()]);
+});
+
+it('numbers past a non-string title to the highest numbered form', function (): void {
+    $others = collect([titleDisambigWithoutSite('x', null), titleDisambigWithoutSite('y', 'Count (5)')]);
+
+    expect((new TitleDisambiguator)->nextDisambiguationNumber('Count', $others))->toBe(6);
+});
+
+it('treats an entry with no site as outside a site-scoped lookup', function (): void {
+    $query = Mockery::mock(EntryQueryBuilder::class);
+    $query->shouldReceive('where')->andReturnSelf();
+    $query->shouldReceive('get')->andReturn(collect([titleDisambigWithoutSite('x', 'Lone')]));
+    Entry::shouldReceive('query')->andReturn($query);
+
+    $collection = Mockery::mock(Statamic\Entries\Collection::class);
+    $collection->shouldReceive('handle')->andReturn(TITLE_DISAMBIG_COLLECTION);
+    $site = Mockery::mock(Statamic\Sites\Site::class);
+    $site->shouldReceive('handle')->andReturn('default');
+    $entry = Mockery::mock(Statamic\Entries\Entry::class);
+    $entry->shouldReceive('collection')->andReturn($collection);
+    $entry->shouldReceive('site')->andReturn($site);
+    $entry->shouldReceive('id')->andReturn('self');
+
+    $service = new TitleDisambiguator;
+
+    expect($service->entriesWithExactTitleInCollection(TITLE_DISAMBIG_COLLECTION, 'default', 'Lone', null))->toHaveCount(0)
+        ->and($service->entriesWithSameBaseTitleInCollection(TITLE_DISAMBIG_COLLECTION, 'default', 'Lone', null))->toHaveCount(0)
+        ->and($service->entriesWithExactTitle($entry, 'Lone'))->toHaveCount(0)
+        ->and($service->entriesWithSameBaseTitle($entry, 'Lone'))->toHaveCount(0);
+});
+
+it('reads an entry whose own site is null as unscoped', function (): void {
+    $query = Mockery::mock(EntryQueryBuilder::class);
+    $query->shouldReceive('where')->andReturnSelf();
+    $query->shouldReceive('get')->andReturn(collect([titleDisambigWithoutSite('x', 'Free')]));
+    Entry::shouldReceive('query')->andReturn($query);
+
+    $collection = Mockery::mock(Statamic\Entries\Collection::class);
+    $collection->shouldReceive('handle')->andReturn(TITLE_DISAMBIG_COLLECTION);
+    $entry = Mockery::mock(Statamic\Entries\Entry::class);
+    $entry->shouldReceive('collection')->andReturn($collection);
+    $entry->shouldReceive('site')->andReturn(null);
+    $entry->shouldReceive('id')->andReturn('self');
+
+    $service = new TitleDisambiguator;
+
+    expect($service->entriesWithExactTitle($entry, 'Free'))->toHaveCount(1)
+        ->and($service->entriesWithSameBaseTitle($entry, 'Free'))->toHaveCount(1);
 });

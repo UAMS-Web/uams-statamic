@@ -2,12 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\KnowledgeBase\ArticleViewController;
-use App\Services\KnowledgeBase\ArticleEngagementRequestResolver;
-use App\Services\KnowledgeBase\ArticleEngagementService;
-use App\Services\KnowledgeBase\ArticleEngagementSession;
-use App\Services\KnowledgeBase\CrawlerDetector;
-use App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 use Illuminate\Http\Request;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
@@ -15,13 +9,17 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
 use Tests\TestCase;
-
-covers(ArticleViewController::class);
+use UAMSWebAetherKnowledgeBase\Http\Controllers\KnowledgeBase\ArticleViewController;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementRequestResolver;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementService;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementSession;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\CrawlerDetector;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
 /**
- * Narrow mutate coverage for App\Http\Controllers\KnowledgeBase\ArticleViewController.
+ * Narrow mutate coverage for UAMSWebAetherKnowledgeBase\Http\Controllers\KnowledgeBase\ArticleViewController.
  *
  * Store / session / crawler are mocked. The resolver is final, so EntryFacade is
  * stubbed and a real resolver instance gates the published-article check.

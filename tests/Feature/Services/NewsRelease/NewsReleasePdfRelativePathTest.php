@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Services\NewsRelease\NewsReleasePdfGenerator;
 use Carbon\Carbon;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -17,7 +17,7 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * the same calendar day as the entry markdown filename when app.timezone is UTC
  * and display differs).
  *
- * Mutation: 100% on App\Services\NewsRelease\NewsReleasePdfGenerator (17 mutants, --covered-only).
+ * Mutation: 100% on UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator (17 mutants, --covered-only).
  *
  * @command  php artisan test --compact tests/Feature/Services/NewsRelease/NewsReleasePdfRelativePathTest.php
  */

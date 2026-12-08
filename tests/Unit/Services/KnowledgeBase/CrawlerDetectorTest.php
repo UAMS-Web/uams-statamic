@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Services\KnowledgeBase\CrawlerDetector;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\CrawlerDetector;
 
 /**
  * The best-effort bot filter keeping automated traffic from inflating engagement
  * counts (UAMS-Web/uams-statamic-archive#286, UAMS-Web/uams-statamic-archive#287).
  *
- * @covers \App\Services\KnowledgeBase\CrawlerDetector
+ * @covers \UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\CrawlerDetector
  *
  * @command php artisan test --compact tests/Unit/Services/KnowledgeBase/CrawlerDetectorTest.php
  */

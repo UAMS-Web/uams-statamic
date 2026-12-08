@@ -23,7 +23,7 @@ uses(TestCase::class);
 /** Read a resources template's source. */
 function deptHubFile(string $relative): string
 {
-    return File::get(resource_path($relative));
+    return File::get(servedResourcePath($relative));
 }
 
 /**

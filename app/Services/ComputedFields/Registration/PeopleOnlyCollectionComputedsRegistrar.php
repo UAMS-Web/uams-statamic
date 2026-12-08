@@ -8,23 +8,20 @@ use App\Support\People\CertificationActivityValidity;
 use App\Support\People\PersonKnowsAboutComputer;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
-use UAMSWeb\Aether\People\ComputedFields\ProviderPeople\ProviderPeopleListingComputedValues;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 
 /**
- * Registers people-only collection computeds: certifications merge, clinical profile
- * eligibility, and `knows_about_*` fields.
+ * Registers people-only collection computeds: certifications merge and
+ * `knows_about_*` fields.
  */
 final readonly class PeopleOnlyCollectionComputedsRegistrar
 {
     /**
      * @param  CertificationActivityValidity  $certificationActivityValidity  Merges virtual certification validity fields into replicator rows.
-     * @param  ProviderPeopleListingComputedValues  $listingComputed  Computes listing-oriented people fields including clinical profile eligibility.
      * @param  PersonKnowsAboutComputer  $personKnowsAboutComputer  Derives knows_about terms, entries, and strings for people entries.
      */
     public function __construct(
         private CertificationActivityValidity $certificationActivityValidity,
-        private ProviderPeopleListingComputedValues $listingComputed,
         private PersonKnowsAboutComputer $personKnowsAboutComputer
     ) {}
 
@@ -41,12 +38,8 @@ final readonly class PeopleOnlyCollectionComputedsRegistrar
                 ->mergeIntoCertificationsRows($stored)
         );
 
-        // Register clinical provider profile eligibility query flag
-        Collection::computed(
-            PeopleCollection::handle(),
-            'clinical_provider_profile_eligible_query',
-            $this->listingComputed->computeClinicalProviderProfileEligibleQuery(...)
-        );
+        // The clinical provider profile eligibility flag is registered by
+        // `uams-web/aether-clinical` (UAMS-Web/uams-statamic#1612)
 
         // Register knows_about taxonomy term id list computed
         Collection::computed(

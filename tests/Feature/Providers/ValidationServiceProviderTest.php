@@ -27,22 +27,17 @@ use App\Rules\GoogleScholarAuthorId;
 use App\Rules\GoogleTagManagerContainerId;
 use App\Rules\Gs1Modulo10;
 use App\Rules\HealthCareProviderTaxonomyCode;
-use App\Rules\IdentifierRegex;
-use App\Rules\InternationalPhone;
 use App\Rules\InternationalPhoneticAlphabet;
 use App\Rules\IpedsId;
 use App\Rules\Isco08Code;
 use App\Rules\IsicRev4Code;
 use App\Rules\Iso6523Code;
-use App\Rules\Latitude;
 use App\Rules\LatLng;
 use App\Rules\LeadershipDevelopmentActivitiesTerm;
 use App\Rules\LegalEntityIdentifier;
-use App\Rules\Longitude;
 use App\Rules\Luhn;
 use App\Rules\NaicsCode;
 use App\Rules\Name;
-use App\Rules\NationalPhone;
 use App\Rules\Npi;
 use App\Rules\OpeId;
 use App\Rules\Orcid;
@@ -54,8 +49,6 @@ use App\Rules\ResearcherId;
 use App\Rules\RssFeedUrl;
 use App\Rules\RxCui;
 use App\Rules\ScopusAuthorId;
-use App\Rules\SmsShortCode;
-use App\Rules\SpecialtyTaxonomyTermType;
 use App\Rules\SubfieldsAll;
 use App\Rules\SubfieldsAny;
 use App\Rules\SubfieldsList;
@@ -73,12 +66,19 @@ use App\Rules\VaSubstationId;
 use App\Rules\VimeoUrl;
 use App\Rules\XpathSyntax;
 use App\Rules\YouTubeUrl;
-use App\Rules\ZipCode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Tests\Support\LegacyRuleProbe;
 use Tests\Support\ValidatorAwareRuleProbe;
 use Tests\TestCase;
+use UAMSWeb\Aether\Clinical\Rules\SpecialtyTaxonomyTermType;
+use UAMSWeb\Aether\Fieldtypes\Rules\IdentifierRegex;
+use UAMSWeb\Aether\Fieldtypes\Rules\InternationalPhone;
+use UAMSWeb\Aether\Fieldtypes\Rules\Latitude;
+use UAMSWeb\Aether\Fieldtypes\Rules\Longitude;
+use UAMSWeb\Aether\Fieldtypes\Rules\NationalPhone;
+use UAMSWeb\Aether\Fieldtypes\Rules\SmsShortCode;
+use UAMSWeb\Aether\Fieldtypes\Rules\ZipCode;
 use UAMSWeb\Aether\People\Rules\OnetSocOccupationCode;
 
 uses(TestCase::class);
@@ -359,6 +359,18 @@ it('hands a validator-aware rule the validator running it, and passes', function
 it('reports a ValidationRule failure with the message the rule passes to $fail', function (): void {
     expect(Validator::make(['field' => '1234'], ['field' => 'zip_code'])->errors()->first('field'))
         ->toBe(trans('statamic::validation.zip_code'));
+});
+
+// `aether-clinical` ships the specialty rule's messages and reads them as
+// `aether-clinical::validation.*` (#1848), so the site's copy is gone.
+it('fills the term id into the add-on\'s specialty rule message for a term it cannot find', function (): void {
+    expect(Validator::make(
+        ['field' => ['specialties::kirk-missing']],
+        ['field' => 'specialty_taxonomy_term_type:specialty'],
+    )->errors()->first('field'))
+        ->toBe('The selected specialty taxonomy term (specialties::kirk-missing) could not be found.')
+        ->and(trans('statamic::validation.specialty_taxonomy_term_type'))
+        ->toBe('statamic::validation.specialty_taxonomy_term_type');
 });
 
 // UAMS-Web/uams-statamic#1002 retired the provider's message replacer (#1014,

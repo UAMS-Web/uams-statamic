@@ -17,7 +17,7 @@ uses(TestCase::class);
 /**
  * Unit tests for SchemaObject fieldtype (preload, blacklist).
  *
- * Mutation: 100% on App\Fieldtypes\SchemaObject (151 mutants, --covered-only).
+ * Mutation, without --covered-only: see UAMS-Web/uams-statamic#942 for the closing record.
  *
  * @command  php artisan test --compact tests/Feature/Fieldtypes/SchemaObjectFieldtypeTest.php
  */

@@ -2,14 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Fieldtypes\Hidden;
 use Statamic\Fields\Field;
 use Statamic\Fieldtypes\Hidden as BaseHidden;
 use Tests\TestCase;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Hidden;
 
 uses(TestCase::class);
-
-covers(Hidden::class);
 
 /**
  * Behavioral and mutation coverage for the Hidden fieldtype contract, config
@@ -95,8 +93,9 @@ it('pins every config field override exactly', function (): void {
         'input_type' => [
             'default' => 'hidden',
         ],
+        // The default option is a text input (UAMS-Web/aether-fieldtypes#183)
         'default' => [
-            'type' => 'integer',
+            'type' => 'text',
         ],
     ]);
 });

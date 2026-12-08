@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -12,11 +11,12 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Concerns\RequiresContentSubmodule;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class, RequiresContentSubmodule::class);
 
 /**
- * @covers \App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService
+ * @covers \UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService
  *
  * Bounded-query coverage for the UAMS-Web/uams-statamic-archive#886 N+1 fix: the topic-card subtopic/article
  * counts are precomputed (`direct_subtopic_count` / `direct_article_count`) from
@@ -222,7 +222,7 @@ it('keeps subtopic and article counts in independent memo slots', function (): v
 
 it('replaces the per-card count queries in the topic list with the precomputed computeds', function (): void {
     // The topic-list partial that renders each topic card's footer counts.
-    $template = File::get(resource_path('views/knowledge_bases/_topic_list.antlers.html'));
+    $template = File::get(servedResourcePath('views/knowledge_bases/_topic_list.antlers.html'));
 
     // The per-card subtopic/article count queries must be gone (they caused the N+1).
     expect($template)->not->toContain('blueprint:is="topic" :parent:is="id" as="topic_children"');

@@ -14,10 +14,11 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\TestCase;
 
 /**
- * UAMS-Web/uams-statamic-archive#1153 — a post that associates clinical entities (provider / area of expertise / location)
+ * UAMS-Web/uams-statamic-archive#1153 — a post that associates clinical entities (area of expertise / location)
  * must emit them as `@id`-linked entity nodes under the article's `about`, wired on the post
- * `Article` schema_object nodes via `schema_thing_from_relationship` (`clinical_providers`,
- * `areas_of_expertise`, `clinical_locations`).
+ * `Article` schema_object nodes via `schema_thing_from_relationship` (`areas_of_expertise`,
+ * `clinical_locations`). The provider association went with the empty provider collection it
+ * pointed at (#1609).
  *
  * The wiring rides on `post-article` (`81576578…`), so it flows to `post`, `news_release`, and
  * `audio` via the schema-object parent chain; the parentless `video` node (`291a8cc1…`) carries
@@ -28,8 +29,7 @@ use Tests\TestCase;
  *
  * The related entities are import-time / purged content, so `Entry::find()` is partially mocked
  * to return in-memory fixtures, which then resolve their own nodes via each collection's cascade
- * (clinical_expertise → MedicalSpecialty, clinical_locations → its base MedicalOrganization/LocalBusiness type, clinical_providers
- * → Person/IndividualPhysician).
+ * (clinical_expertise → MedicalSpecialty, clinical_locations → its base MedicalOrganization/LocalBusiness type).
  *
  * @command php artisan test --compact tests/Feature/SchemaJsonLdPostClinicalAssociationsTest.php
  */
@@ -128,7 +128,7 @@ function aboutTypes(?array $node): array
 }
 
 /**
- * The three fixtures + their findable map, shared across the association tests.
+ * The two fixtures + their findable map, shared across the association tests.
  *
  * @return array{
  *     data: array<string, list<string>>,
@@ -137,7 +137,6 @@ function aboutTypes(?array $node): array
  */
 function associationFixtures(): array
 {
-    $provider = fixtureRelated('clinical_providers', 'provider', 'prov-endo', ['title' => 'Dr. Fixture']);
     $aoe = fixtureRelated('clinical_expertise', 'clinical_expertise', 'aoe-endo', ['title' => 'Endocrinology']);
     $location = fixtureRelated('clinical_locations', 'location', 'loc-clinic', [
         'title' => 'UAMS Endocrine Clinic',
@@ -145,15 +144,14 @@ function associationFixtures(): array
 
     return [
         'data' => [
-            'clinical_providers' => ['prov-endo'],
             'areas_of_expertise' => ['aoe-endo'],
             'clinical_locations' => ['loc-clinic'],
         ],
-        'findable' => ['prov-endo' => $provider, 'aoe-endo' => $aoe, 'loc-clinic' => $location],
+        'findable' => ['aoe-endo' => $aoe, 'loc-clinic' => $location],
     ];
 }
 
-it('emits the three clinical-entity associations into the post Article about (#1153)', function () {
+it('emits the two clinical-entity associations into the post Article about (#1153)', function () {
     $f = associationFixtures();
 
     $node = buildPostNode(POST_ARTICLE_NODE, 'post', $f['data'], $f['findable']);
@@ -161,8 +159,7 @@ it('emits the three clinical-entity associations into the post Article about (#1
     $types = aboutTypes($node);
 
     expect($types)->toContain('MedicalSpecialty')   // areas_of_expertise
-        ->and($types)->toContain('LocalBusiness')    // clinical_locations (base @type of a nested ref)
-        ->and($types)->toContain('IndividualPhysician'); // clinical_providers
+        ->and($types)->toContain('LocalBusiness');   // clinical_locations (base @type of a nested ref)
 });
 
 it('emits the same associations on the parentless video Article node (#1153)', function () {
@@ -173,8 +170,7 @@ it('emits the same associations on the parentless video Article node (#1153)', f
     $types = aboutTypes($node);
 
     expect($types)->toContain('MedicalSpecialty')
-        ->and($types)->toContain('LocalBusiness')
-        ->and($types)->toContain('IndividualPhysician');
+        ->and($types)->toContain('LocalBusiness');
 });
 
 it('merges the associations onto the inherited subject_matter about rather than replacing it (#1153)', function () {
@@ -211,7 +207,7 @@ it('merges the associations onto the inherited subject_matter about rather than 
 });
 
 it('omits an association whose field is empty (#1153)', function () {
-    // Only an area of expertise is associated; no provider/location fields set.
+    // Only an area of expertise is associated; no location field set.
     $aoe = fixtureRelated('clinical_expertise', 'clinical_expertise', 'aoe-endo', ['title' => 'Endocrinology']);
 
     $node = buildPostNode(POST_ARTICLE_NODE, 'post', ['areas_of_expertise' => ['aoe-endo']], ['aoe-endo' => $aoe]);
@@ -219,7 +215,6 @@ it('omits an association whose field is empty (#1153)', function () {
     $types = aboutTypes($node);
 
     expect($types)->toContain('MedicalSpecialty')
-        ->and($types)->not->toContain('IndividualPhysician')
         ->and($types)->not->toContain('LocalBusiness');
 });
 
@@ -239,7 +234,7 @@ it('keeps mode inherit_custom so the association blocks merge onto (not replace)
     $mode = $about['mode'] ?? null;
     expect($mode)->toBe('inherit_custom');
 
-    // The three association blocks are present, keyed to the association fields.
+    // The association blocks are present, keyed to the association fields.
     /** @var array<int, array<string, mixed>> $blocks */
     $blocks = $about['value'] ?? [];
     $fields = array_map(
@@ -255,65 +250,8 @@ it('keeps mode inherit_custom so the association blocks merge onto (not replace)
     );
     $joined = implode("\n", $fields);
 
-    expect($joined)->toContain('current_field="clinical_providers"')
-        ->and($joined)->toContain('current_field="areas_of_expertise"')
+    expect($joined)->toContain('current_field="areas_of_expertise"')
         ->and($joined)->toContain('current_field="clinical_locations"');
-})->with([
-    'post-article.md',
-    'posts-collection-video-blueprint-entries-content-article.md',
-]);
-
-/*
- * -----------------------------------------------------------------------------
- *  UAMS-Web/uams-statamic-archive#1473 — post schema `about` provider list: PRESERVE (not eligibility-filtered)
- * -----------------------------------------------------------------------------
- * A post's schema/JSON-LD `about` provider list is NOT filtered by clinical-provider
- * eligibility (recorded in docs/DECISIONS.md 2026-07-15, resolving the schema-`about` leg
- * the UAMS-Web/uams-statamic-archive#919 provider-eligibility output filter deferred). `about` is an editorial/historical
- * statement ("this article is about Dr. X"), not a live "who can I see now" directory, and
- * eligibility is a time-variant `people` computed — gating `about` by it would silently drop
- * a validly-referenced subject on an unrelated HR event, degrading the structured data while
- * protecting no one.
- *
- * The decision named two rejected filter routes. This pins the architecturally-plausible one:
- * an `eligible_clinical_providers_only` (or any) filtering tag param on the emission. The
- * rejected resolver-seam route — field-handle special-casing inside the generic
- * `SchemaThingFromRelationshipResolver` — stays backstopped by the
- * `emits the three clinical-entity associations` test above (a resolver gate that dropped
- * providers would fail its `IndividualPhysician` assertion), so it is not re-tested here.
- */
-
-it('pins the post about provider block to the bare unfiltered emission (#1473)', function (string $file) {
-    $path = __DIR__.'/../../content/collections/schema_objects/default/'.$file;
-    /** @var array<string, mixed> $parsed */
-    $parsed = YAML::file($path)->parse();
-
-    /** @var array<string, mixed> $schema */
-    $schema = $parsed['schema'] ?? [];
-    /** @var array<string, mixed> $properties */
-    $properties = $schema['properties'] ?? [];
-    /** @var array<string, mixed> $about */
-    $about = $properties['about'] ?? [];
-    /** @var array<int, array<string, mixed>> $blocks */
-    $blocks = $about['value'] ?? [];
-
-    // The `about` block resolving the post `clinical_providers` field.
-    $providerBlock = collect($blocks)
-        ->map(function (array $block): string {
-            /** @var array<string, mixed> $value */
-            $value = $block['value'] ?? [];
-            /** @var string $code */
-            $code = $value['code'] ?? '';
-
-            return $code;
-        })
-        ->first(fn (string $code): bool => str_contains($code, 'current_field="clinical_providers"'));
-
-    // Pinned to the EXACT bare emission — `mode="direct"` over `clinical_providers`, no extra
-    // param. Exact equality rejects ANY added param (`eligible_clinical_providers_only`, a
-    // renamed `*_only` filter, a `searchable`/`where` scope, a `current_limit` cap), so the
-    // reserved eligibility fallback cannot be slipped in without re-opening UAMS-Web/uams-statamic-archive#1473.
-    expect($providerBlock)->toBe('{{ schema_thing_from_relationship mode="direct" current_field="clinical_providers" }}');
 })->with([
     'post-article.md',
     'posts-collection-video-blueprint-entries-content-article.md',

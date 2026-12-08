@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Jobs\UnpublishExpiredClassifieds;
 use Illuminate\Queue\Attributes\UniqueFor;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
-use UAMSWeb\Aether\People\Jobs\RefreshProviderEligibilityForDatedLocations;
+use UAMSWeb\Aether\Classifieds\Jobs\UnpublishExpiredClassifieds;
+use UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations;
 
 /**
  * Tests that a unique job's lock holds during a run and expires after one that never finished (#488).
@@ -16,8 +16,8 @@ use UAMSWeb\Aether\People\Jobs\RefreshProviderEligibilityForDatedLocations;
  * A faked queue never runs the job, so nothing releases the lock, which is the state a killed worker
  * leaves. The array store keeps the lock inside this process, so a parallel worker cannot see it.
  *
- * @covers \UAMSWeb\Aether\People\Jobs\RefreshProviderEligibilityForDatedLocations
- * @covers \App\Jobs\UnpublishExpiredClassifieds
+ * @covers \UAMSWeb\Aether\Clinical\Jobs\RefreshProviderEligibilityForDatedLocations
+ * @covers \UAMSWeb\Aether\Classifieds\Jobs\UnpublishExpiredClassifieds
  *
  * @command  php artisan test --compact tests/Feature/Jobs/UniqueJobLockExpiryTest.php
  */
@@ -30,13 +30,18 @@ beforeEach(function (): void {
 });
 
 /**
- * Read the seconds a job's `UniqueFor` attribute gives its lock.
+ * Read the seconds a job gives its lock, from its `uniqueFor()` method or else its `UniqueFor` attribute.
  *
  * @param  object  $job  The job under test.
- * @return int The attribute's seconds.
+ * @return int The lock's seconds.
  */
 function uniqueLockSeconds(object $job): int
 {
+    // The classifieds job declares the lock through a method, which the queue reads ahead of the attribute
+    if ($job instanceof UnpublishExpiredClassifieds) {
+        return $job->uniqueFor();
+    }
+
     return (new ReflectionClass($job))->getAttributes(UniqueFor::class)[0]->newInstance()->uniqueFor;
 }
 

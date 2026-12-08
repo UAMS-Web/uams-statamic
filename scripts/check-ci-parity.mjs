@@ -9,8 +9,10 @@
 //
 // THE LOCAL SIDE (#296). The shared local CI runner reads its jobs from
 // `local-ci.json`, and the jobs that run several commands hold them in
-// `scripts/ci-job.mjs`. Both files exist only to mirror ci.yml, so ANY staged
-// change to either counts as a mirrored change. The gate step scripts
+// `scripts/ci-job.mjs`. A staged change to `scripts/ci-job.mjs` always counts
+// as a mirrored change, and so does one to `local-ci.json` unless it touches
+// only jobs with no ci.yml counterpart (`localOnlyRegions`,
+// UAMS-Web/uams-statamic#1689). The gate step scripts
 // (`scripts/gate-*.mjs`, #295) also hold code ci.yml has no counterpart for, so
 // only their `PARITY:` ... `PARITY-END` regions count.
 //
@@ -33,12 +35,16 @@ export const VIOLATION = 2;
 
 export const CI_FILE = '.github/workflows/ci.yml';
 // Files that are wholly the local mirror: any staged change to one is a mirrored change.
-export const MIRROR_FILES = Object.freeze(['local-ci.json', 'scripts/ci-job.mjs']);
+// local-ci.json is the exception: a job whose note says it is local only, and
+// that no ci.yml marker names, is not a mirror (UAMS-Web/uams-statamic#1689).
+export const LOCAL_CI_FILE = 'local-ci.json';
+export const MIRROR_FILES = Object.freeze([LOCAL_CI_FILE, 'scripts/ci-job.mjs']);
 
 // The step scripts `local-ci.json` runs (#295). Each marks its mirrored code with
 // `PARITY:` lines, each closed by a `PARITY-END`; the rest of each file is local-only.
-// `scripts/gate-pest.mjs` has two: its job body, and the `SUITE_PHP_INI` declaration
-// that ci.yml's `ini-values:` lines mirror (#699).
+// `scripts/gate-pest.mjs` has three: its job body, the `SUITE_PHP_INI` declaration
+// that ci.yml's `ini-values:` lines mirror (#699), and the default font that ci.yml's
+// "Give ImageMagick a default font (macOS)" steps mirror (#1522).
 export const GATE_STEP_FILES = Object.freeze([
     'scripts/gate-browser.mjs',
     'scripts/gate-pest.mjs',
@@ -182,6 +188,136 @@ export function touchesRegion(touched, regions) {
     return touched.some((n) => regions.some((r) => n >= r.start && n <= r.end));
 }
 
+/** Does EVERY touched line fall inside one of the regions? */
+function withinRegions(touched, regions) {
+    return touched.every((n) => regions.some((r) => n >= r.start && n <= r.end));
+}
+
+/** The `_note` opening a `local-ci.json` job that has no ci.yml counterpart. */
+export const LOCAL_ONLY_NOTE = /^Local only\./;
+
+/**
+ * Each `local-ci.json` job with the lines (1-based, inclusive) its object spans.
+ *
+ * Returns null when the text does not parse, or when the scan and the parse
+ * disagree on how many jobs there are: the caller then treats the whole file
+ * as mirrored, which can only over-fire.
+ *
+ * @param {string} source  the file's full text
+ * @returns {{name: unknown, note: unknown, run: unknown, start: number, end: number}[]|null}
+ */
+export function localCiJobs(source) {
+    let jobs;
+    try {
+        jobs = JSON.parse(source).jobs;
+    } catch {
+        return null;
+    }
+    if (!Array.isArray(jobs)) return null;
+
+    // A string-aware scan for the line extents of each object directly inside
+    // the top-level `jobs` array. JSON.parse keeps no positions, so the lines
+    // come from here and the fields from the parse, paired by index.
+    const ranges = [];
+    const stack = [];
+    let line = 1;
+    let lastString = null;
+    let pendingKey = null;
+    const inJobsArray = () => stack.length === 2 && stack[1].type === '[' && stack[1].key === 'jobs';
+    for (let i = 0; i < source.length; i += 1) {
+        const c = source[i];
+        if (c === '\n') { line += 1; continue; }
+        if (c === '"') {
+            let j = i + 1;
+            while (j < source.length && source[j] !== '"') j += source[j] === '\\' ? 2 : 1;
+            lastString = source.slice(i + 1, j);
+            i = j;
+            continue;
+        }
+        if (c === ':') { pendingKey = lastString; continue; }
+        if (c === ',') { pendingKey = null; continue; }
+        if (c === '{' || c === '[') {
+            if (c === '{' && inJobsArray()) ranges.push({ start: line, end: null });
+            const parent = stack[stack.length - 1];
+            stack.push({ type: c, key: parent && parent.type === '{' ? pendingKey : null });
+            pendingKey = null;
+            continue;
+        }
+        if (c === '}' || c === ']') {
+            stack.pop();
+            if (c === '}' && inJobsArray()) ranges[ranges.length - 1].end = line;
+        }
+    }
+    if (ranges.length !== jobs.length || ranges.some((r) => r.end === null)) return null;
+
+    return jobs.map((job, k) => ({
+        name: job?.name, note: job?._note, run: job?.run, start: ranges[k].start, end: ranges[k].end,
+    }));
+}
+
+/**
+ * The `local-ci.json` job names a ci.yml `PARITY:` marker line names, as "the
+ * `<name>` job" or "the local `<name>` job" (`the mutate job in local-ci.json`,
+ * `the local dependencies job's npm ci`).
+ *
+ * @param {string[]} sources  ci.yml texts; a name in any of them counts
+ * @returns {Set<string>}
+ */
+export function namedJobs(sources) {
+    const names = new Set();
+    for (const source of sources) {
+        for (const l of source.split('\n')) {
+            if (!MARKER.test(l) || END_MARKER.test(l)) continue;
+            for (const m of l.matchAll(/\b(?:the|local) `?([A-Za-z0-9][\w-]*)`? job\b/g)) names.add(m[1]);
+        }
+    }
+    return names;
+}
+
+/**
+ * Line ranges of the `local-ci.json` jobs with no ci.yml counterpart.
+ *
+ * A job is local-only on two keys at once: its `_note` opens with
+ * `Local only.`, and no ci.yml `PARITY:` marker names it. A job that also runs a
+ * file the gate holds as a mirror (a gate step script or `scripts/ci-job.mjs`)
+ * is mirrored whatever its note says. Each key alone leaves a mirrored job
+ * unchecked: no marker names `phpstan` (ci.yml's header describes it in prose),
+ * and the `dependencies` job's note says local only while a marker ties its
+ * `npm ci` to ci.yml's engine-strict pin (UAMS-Web/uams-statamic#1689).
+ *
+ * @param {string} source  local-ci.json's text
+ * @param {Set<string>} named  from `namedJobs`
+ * @returns {{start: number, end: number}[]|null}  null when the file cannot be read as jobs
+ */
+export function localOnlyRegions(source, named) {
+    const jobs = localCiJobs(source);
+    if (jobs === null) return null;
+    const mirrorScripts = [...GATE_STEP_FILES, ...MIRROR_FILES];
+    return jobs
+        .filter((job) => typeof job.name === 'string'
+            && typeof job.note === 'string' && LOCAL_ONLY_NOTE.test(job.note)
+            && !named.has(job.name)
+            && !(typeof job.run === 'string' && mirrorScripts.some((f) => job.run.includes(f))))
+        .map(({ start, end }) => ({ start, end }));
+}
+
+/**
+ * Is a staged `local-ci.json` change a mirrored one?
+ *
+ * Yes unless every line it touches, on the new side and on the old, lies
+ * inside a local-only job of that side's text. A change to the top-level
+ * settings, to a mirrored job, between two jobs (adding or removing one), or
+ * to a file that does not parse, is mirrored.
+ */
+export function localCiInRegion({ diff = '', source = '', sourceOld = '', named = new Set() }) {
+    if (diff === '') return false;
+    const now = localOnlyRegions(source, named);
+    const before = localOnlyRegions(sourceOld, named);
+    return now === null || before === null
+        || !withinRegions(touchedLines(diff), now)
+        || !withinRegions(touchedLinesOld(diff), before);
+}
+
 /**
  * The gate's decision.
  *
@@ -190,13 +326,15 @@ export function touchesRegion(touched, regions) {
  * catch. Both-in-region is the co-change it wants; neither-in-region is the
  * local-only edit UAMS-Web/uams-statamic-archive#2376 is about, and it passes.
  *
- * `mirrorDiffs` holds the staged diffs of the MIRROR_FILES: a non-empty one is in
- * region whatever it touches.
+ * `mirrorDiffs` holds the staged diffs of the MIRROR_FILES other than
+ * `local-ci.json`: a non-empty one is in region whatever it touches.
+ * `localCi` holds `local-ci.json`'s, which is in region unless it touches only
+ * local-only jobs (see `localCiInRegion`).
  *
  * @returns {{fire: boolean, ciInRegion: boolean, scriptInRegion: boolean}}
  */
 export function evaluate({
-    ciDiff = '', ciSource = '', ciSourceOld = '', mirrorDiffs = [], gateSteps = [],
+    ciDiff = '', ciSource = '', ciSourceOld = '', mirrorDiffs = [], gateSteps = [], localCi = null,
 }) {
     const inRegion = (diff, source, sourceOld, kind) => diff !== '' && (
         touchesRegion(touchedLines(diff), parityRegions(source, kind))
@@ -204,6 +342,7 @@ export function evaluate({
     );
     const ciInRegion = inRegion(ciDiff, ciSource, ciSourceOld, 'yml');
     const scriptInRegion = mirrorDiffs.some((diff) => diff !== '')
+        || (localCi !== null && localCiInRegion(localCi))
         || gateSteps.some(({ diff, source, sourceOld }) => inRegion(diff, source, sourceOld, 'mjs'));
     return { fire: ciInRegion !== scriptInRegion, ciInRegion, scriptInRegion };
 }
@@ -253,11 +392,22 @@ export function main() {
         } catch { return ''; }
     };
 
+    // local-ci.json is judged job by job, against the job names ci.yml's
+    // markers carry in the index and at HEAD: a name in either counts.
+    const localCiStaged = stagedMirrors.includes(LOCAL_CI_FILE);
+    const localCi = localCiStaged ? {
+        diff: diffOf(LOCAL_CI_FILE),
+        source: atOrEmpty(LOCAL_CI_FILE),
+        sourceOld: atHead(LOCAL_CI_FILE),
+        named: namedJobs([atOrEmpty(CI_FILE), atHead(CI_FILE)]),
+    } : null;
+
     const { fire, ciInRegion, scriptInRegion } = evaluate({
         ciDiff: ciStaged ? diffOf(CI_FILE) : '',
         ciSource: ciStaged ? at(CI_FILE) : '',
         ciSourceOld: ciStaged ? atHead(CI_FILE) : '',
-        mirrorDiffs: stagedMirrors.map(diffOf),
+        mirrorDiffs: stagedMirrors.filter((f) => f !== LOCAL_CI_FILE).map(diffOf),
+        localCi,
         gateSteps: stagedSteps.map((f) => ({ diff: diffOf(f), source: atOrEmpty(f), sourceOld: atHead(f) })),
     });
     if (!fire) return 0;

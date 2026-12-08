@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Entry as EntryFacade;
 use Tests\TestCase;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
 /**
- * @covers \App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService
+ * @covers \UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService
  *
  * Bounded-query coverage for the UAMS-Web/uams-statamic-archive#866 perf refactor: descendant-article
  * detection must issue a single bulk query over the topic's flattened structure

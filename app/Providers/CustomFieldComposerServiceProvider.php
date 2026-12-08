@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Statamic\Http\View\Composers\JavascriptComposer;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: RemoveMethodCall
 /**
  * Registers the custom CP scripts composer that augments Statamic's script
  * bootstrap with fieldsets and custom validation rule labels.

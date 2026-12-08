@@ -422,9 +422,13 @@ $triangles: url("@resources/svg/uams_2020/triangles_seamless_white.svg");
                 p {
                     line-height: 1.35;
                     margin: 0.6em 0 1em 0;
+                    // Even out a short centered body's lines below `sm` (#1745)
+                    text-wrap: balance;
 
                     @include media-breakpoint-up(sm) {
                         margin-right: 0.4em;
+                        // Left-aligned from `sm` up, so wrap as before
+                        text-wrap: wrap;
                     }
 
                     @include media-breakpoint-up(md) {

@@ -53,13 +53,25 @@ uses(StacheIsolatedTestCase::class);
 const PAGE_BUILDER_RENDER_EXCLUSIONS = [];
 
 /**
- * Every page-builder set partial file, keyed by basename.
+ * Every page-builder set partial file the site serves, keyed by basename.
+ *
+ * The partials ship in `uams-web/aether-page-builder` (#1615), apart from the blocks its
+ * v0.3.0 hands to the collection add-ons that serve them (#1734). A host copy shadows an
+ * add-on's, so the add-ons' files are read first and any host file replaces its twin.
  *
  * @return array<string, string>
  */
 function pageBuilderSetPartials(): array
 {
-    $files = glob(resource_path('views/page_builder/_*.antlers.html')) ?: [];
+    // Gather the add-on's partials, then the host's, so a host override wins
+    $files = [
+        ...(glob(base_path('vendor/uams-web/aether-page-builder/resources/views/page_builder/_*.antlers.html')) ?: []),
+        ...(glob(base_path('vendor/uams-web/aether-knowledge-base/resources/views/page_builder/_*.antlers.html')) ?: []),
+        ...(glob(base_path('vendor/uams-web/aether-logo-list/resources/views/page_builder/_*.antlers.html')) ?: []),
+        ...(glob(base_path('vendor/uams-web/aether-posts/resources/views/page_builder/_*.antlers.html')) ?: []),
+        ...(glob(base_path('vendor/uams-web/aether-reusable-content/resources/views/page_builder/_*.antlers.html')) ?: []),
+        ...(glob(resource_path('views/page_builder/_*.antlers.html')) ?: []),
+    ];
     $map = [];
     foreach ($files as $file) {
         $map[basename((string) $file)] = (string) $file;
@@ -86,7 +98,7 @@ beforeEach(function (): void {
     // hermetic stand-in for a live query.
     foreach ([
         'posts', 'people', 'knowledge_bases',
-        'clinical_providers', 'clinical_resources', 'clinical_expertise', 'clinical_locations',
+        'clinical_resources', 'clinical_expertise', 'clinical_locations',
     ] as $handle) {
         Collection::make($handle)->save();
     }

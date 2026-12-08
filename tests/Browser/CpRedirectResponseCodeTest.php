@@ -24,7 +24,7 @@ use Statamic\Fields\Blueprint as StatamicBlueprint;
  |
  | The two fields here carry the `response` configuration read from the
  | `redirect_domain` blueprint and from the `redirects` global's replicator, as
- | Statamic serves them (the global's from the `uams-web/aether-redirects`
+ | Statamic serves them (both from the `uams-web/aether-redirects`
  | add-on), so the test follows those blueprints. The global's field is lifted out of its
  | replicator because the radio is the same fieldtype with the same config there.
  |
@@ -95,7 +95,7 @@ beforeEach(function () use ($collectionHandle) {
 
     $blueprint = Blueprint::makeFromFields([
         'title' => ['type' => 'text', 'display' => 'Title'],
-        'domain_response' => redirectResponseFieldConfig('collections.redirect_domains.redirect_domain'),
+        'domain_response' => redirectResponseFieldConfig('collections.redirect_domains::redirect_domain'),
         'global_response' => redirectResponseFieldConfig('globals.redirects'),
     ]);
     $blueprint->setHandle($collectionHandle);

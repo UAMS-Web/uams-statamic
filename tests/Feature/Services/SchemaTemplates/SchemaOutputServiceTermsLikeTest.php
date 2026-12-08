@@ -10,6 +10,7 @@ use App\Services\SchemaTemplates\SchemaJsonLdAtIdDeduplication;
 use App\Services\SchemaTemplates\SchemaJsonLdSchemaObjectEmissionCoordinator;
 use App\Services\SchemaTemplates\SchemaOutputService;
 use App\Services\SchemaTemplates\SchemaTemplatesCascadeService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
@@ -17,6 +18,7 @@ use Statamic\Contracts\Data\Augmentable;
 use Statamic\Contracts\Query\Builder as QueryBuilderContract;
 use Statamic\Contracts\Taxonomies\Term;
 use Statamic\Entries\Entry as EntryModel;
+use Statamic\Facades\Term as TermFacade;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\Field;
 use Statamic\Fields\Value;
@@ -68,13 +70,16 @@ function sosTermsLikeCall(string $method, mixed ...$args): mixed
 
 /**
  * A blueprint terms field double: `single` caps at one item, `multi` does not.
+ *
+ * @param  list<string>  $taxonomies  The taxonomies the field is configured with
  */
-function sosTermsLikeField(string $kind): Field&MockInterface
+function sosTermsLikeField(string $kind, array $taxonomies = []): Field&MockInterface
 {
     /** @var Field&MockInterface $field */
     $field = Mockery::mock(Field::class);
     $field->shouldReceive('handle')->andReturn('tags');
     $field->shouldReceive('get')->with('max_items')->andReturn($kind === 'single' ? 1 : null);
+    $field->shouldReceive('get')->with('taxonomies')->andReturn($taxonomies);
     $field->shouldReceive('config')->andReturn(['type' => 'terms', 'max_items' => $kind === 'single' ? 1 : null]);
 
     return $field;
@@ -120,6 +125,51 @@ it('selects the blueprint field the stored value shape calls for', function (arr
     'an integer, multi first' => [['multi', 'single'], 5, 0],
     'an integer, single first' => [['single', 'multi'], 5, 0],
 ]);
+
+it('selects the same-handle field whose taxonomy holds the stored term', function (mixed $present, int $expectedIndex): void {
+    // A degree row and a certification row both store their term under `activity`
+    $candidates = [
+        sosTermsLikeField('single', ['credentials']),
+        sosTermsLikeField('single', ['certifications']),
+    ];
+
+    TermFacade::shouldReceive('find')->with('credentials::acls')->andReturnNull();
+    TermFacade::shouldReceive('find')->with('certifications::acls')->andReturn(Mockery::mock(LocalizedTerm::class));
+    TermFacade::shouldReceive('find')->with('credentials::md')->andReturn(Mockery::mock(LocalizedTerm::class));
+    TermFacade::shouldReceive('find')->with('certifications::md')->andReturnNull();
+    TermFacade::shouldReceive('find')->with('credentials::gone')->andReturnNull();
+    TermFacade::shouldReceive('find')->with('certifications::gone')->andReturnNull();
+
+    $selected = sosTermsLikeCall('selectTermsLikeBlueprintFieldForMergedValue', $candidates, $present);
+
+    expect($selected)->toBe($candidates[$expectedIndex]);
+})->with([
+    'a certification slug' => ['acls', 1],
+    'a certification slug in a Value' => [new Value('acls'), 1],
+    'a certification slug list' => [['acls'], 1],
+    'a padded certification slug' => [' acls ', 1],
+    'a qualified certification id' => ['certifications::acls', 1],
+    'a qualified id naming the other taxonomy' => ['credentials::acls', 0],
+    'a degree slug' => ['md', 0],
+    'a slug no taxonomy holds' => ['gone', 0],
+]);
+
+it('reuses term hits and misses only within the current request', function (): void {
+    $candidates = [
+        sosTermsLikeField('single', ['credentials']),
+        sosTermsLikeField('single', ['certifications']),
+    ];
+
+    TermFacade::shouldReceive('find')->with('credentials::acls')->twice()->andReturn(null, Mockery::mock(LocalizedTerm::class));
+    TermFacade::shouldReceive('find')->with('certifications::acls')->twice()->andReturn(Mockery::mock(LocalizedTerm::class), null);
+
+    expect(sosTermsLikeCall('selectTermsLikeBlueprintFieldForMergedValue', $candidates, 'acls'))->toBe($candidates[1])
+        ->and(sosTermsLikeCall('selectTermsLikeBlueprintFieldForMergedValue', $candidates, ['acls']))->toBe($candidates[1]);
+
+    app()->instance('request', Request::create('/'));
+
+    expect(sosTermsLikeCall('selectTermsLikeBlueprintFieldForMergedValue', $candidates, 'acls'))->toBe($candidates[0]);
+});
 
 it('selects the only blueprint field whatever the stored value', function (string $kind, mixed $present): void {
     $field = sosTermsLikeField($kind);
@@ -702,4 +752,64 @@ it('augments a stored value once per request and records the uncached time in mi
     expect(mustBeStringKeyed($first, 'the augmented value')['value'])->toBe('alpha');
     expect($samples)->toHaveCount(1);
     expect($samples[0])->toBeGreaterThanOrEqual(10.0)->toBeLessThan(60000.0);
+});
+
+it('keeps the grouped terms fields a template names, or all of them when it names none', function (string $template, array $expectedHandles): void {
+    $grouped = ['tags' => [sosTermsLikeField('multi')], 'topics' => [sosTermsLikeField('multi')]];
+
+    expect(array_keys(mustBeArray(sosTermsLikeCall('filterGroupedTermsLikeBlueprintFieldsByAntlersTemplateReferences', $grouped, $template), 'the filtered fields')))->toBe($expectedHandles);
+})->with([
+    'one named' => ['{{ tags }}{{ title }}', ['tags']],
+    'none named' => ['{{ title }}', ['tags', 'topics']],
+    'no identifiers' => ['plain text', ['tags', 'topics']],
+]);
+
+it('keeps no grouped terms fields when there are none', function (): void {
+    expect(sosTermsLikeCall('filterGroupedTermsLikeBlueprintFieldsByAntlersTemplateReferences', [], '{{ tags }}'))->toBe([]);
+});
+
+it('collects the terms fields of an entity blueprint, grouped by handle', function (): void {
+    $tags = new Field('tags', ['type' => 'terms', 'taxonomies' => ['tags']]);
+    /** @var Blueprint&MockInterface $blueprint */
+    $blueprint = Mockery::mock(Blueprint::class);
+    $blueprint->shouldReceive('fields->all')->andReturn(collect([$tags, new Field('title', ['type' => 'text'])]));
+    /** @var EntryModel&MockInterface $entity */
+    $entity = Mockery::mock(EntryModel::class);
+    $entity->shouldReceive('blueprint')->andReturn($blueprint);
+
+    expect(sosTermsLikeCall('collectTermsLikeBlueprintFieldsGroupedByHandleUncached', $entity))->toBe(['tags' => [$tags]]);
+});
+
+it('replaces a terms field with the loopable terms its augmented value holds', function (Closure $augmented, Closure $expect): void {
+    /** @var LocalizedTerm&MockInterface $entity */
+    $entity = Mockery::mock(LocalizedTerm::class);
+    $entity->shouldReceive('augmentedValue')->with('tags')->andReturn($augmented());
+    $context = ['tags' => 'raw'];
+
+    $method = new ReflectionMethod(SchemaOutputService::class, 'replaceTermsLikeFieldContextWithAugmentedTerms');
+    $method->invokeArgs(sosTermsLikeService(), [$entity, 'tags', &$context]);
+
+    $expect($context['tags']);
+})->with([
+    'a query builder' => [fn (): Value => new Value(sosTermsLikeBuilder(['tag'])), fn (mixed $tags) => expect($tags)->toEqual(collect(['tag']))],
+    'one term' => [fn (): Value => new Value(sosTermsLikeStoredValue('TAXONOMY_TERM')), fn (mixed $tags) => expect(mustBe(Collection::class, $tags, 'the terms')->all())->toHaveCount(1)->each->toBeInstanceOf(TaxonomyTerm::class)],
+    'nothing' => [fn (): Value => new Value(null), fn (mixed $tags) => expect($tags)->toEqual(collect())],
+    'a collection' => [fn (): Value => new Value(collect(['tag'])), fn (mixed $tags) => expect($tags)->toEqual(collect(['tag']))],
+    'another value' => [fn (): Value => new Value('slug'), fn (mixed $tags) => expect($tags)->toBe('raw')],
+    'no Value' => [fn (): string => 'not a Value', fn (mixed $tags) => expect($tags)->toBe('raw')],
+]);
+
+it('scans an empty template when a terms field pair pattern fails', function (): void {
+    // A limit of 100 lets the handle check pass and fails only the replace over the
+    // long body
+    $limit = ini_get('pcre.backtrack_limit');
+    ini_set('pcre.backtrack_limit', '100');
+
+    try {
+        $stripped = sosTermsLikeCall('stripTermsLikeFieldPairBodiesForFillMissingAnalysis', '{{ tags }}'.str_repeat('x', 2000).'{{ /tags }}', ['tags']);
+    } finally {
+        ini_set('pcre.backtrack_limit', $limit === false ? '1000000' : $limit);
+    }
+
+    expect($stripped)->toBe('');
 });

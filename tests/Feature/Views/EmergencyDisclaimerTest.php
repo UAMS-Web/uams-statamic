@@ -42,7 +42,7 @@ it('includes the 911 disclaimer above the listing on each Find-a-Doc directory i
 ]);
 
 it('does not add the 911 disclaimer to the areas-of-expertise archive (out of scope)', function (): void {
-    $src = File::get(resource_path('views/clinical_expertise/index.antlers.html'));
+    $src = File::get(servedResourcePath('views/clinical_expertise/index.antlers.html'));
 
     expect($src)->not->toContain('emergency_disclaimer_911');
 });

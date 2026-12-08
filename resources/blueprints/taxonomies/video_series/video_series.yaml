@@ -15,7 +15,7 @@ tabs:
                 - required
           -
             handle: boilerplate
-            field: uamsweb_common.bard_boilerplate
+            field: aether-shared::uamsweb_common.bard_boilerplate
             config:
               display: 'Video Series Boilerplate'
               localizable: false
@@ -23,13 +23,13 @@ tabs:
                 - required
           -
             handle: genre
-            field: uamsweb_common.genre
+            field: aether-shared::uamsweb_common.genre
             config:
               validate:
                 - required
           -
             handle: about
-            field: uamsweb_common.subject_matter
+            field: aether-shared::uamsweb_common.subject_matter
             config:
               display: 'Primary Subject Matter'
               instructions: 'One or more concepts common to every segment in the series.'

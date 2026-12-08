@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Tags\SchemaPaymentMethods;
 use Statamic\Facades\Antlers;
+use Statamic\Fields\LabeledValue;
+use Statamic\Fields\Value;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -182,4 +184,76 @@ it('reads the text output from the augmented Checkboxes shape', function (): voi
     ));
 
     expect($out)->toBe('Check, Digital Wallet');
+});
+
+/**
+ * Run the tag directly with the given parameters, bypassing the Antlers parser.
+ *
+ * @param  array<string, mixed>  $params
+ */
+function paymentTagOutput(array $params): string
+{
+    $tag = new SchemaPaymentMethods;
+    $tag->setContext([]);
+    $tag->setParameters($params);
+
+    return $tag->index();
+}
+
+/**
+ * The cash node every accepted-mode test below expects, as decoded JSON.
+ *
+ * @return list<array<string, string>>
+ */
+function cashPaymentNode(): array
+{
+    return [[
+        '@type' => 'https://schema.org/PaymentMethod',
+        'paymentMethodType' => 'https://schema.org/Cash',
+    ]];
+}
+
+it('labels every card brand the blueprint offers, in canonical order', function (): void {
+    /** @var array<int, array{brand: array{name: string}}> $nodes */
+    $nodes = renderPayment(
+        ['creditCard'],
+        ['chinaUnionPay', 'jcb', 'dinersClub', 'discover', 'americanExpress', 'mastercard', 'visa'],
+    );
+
+    expect(array_map(static fn (array $n): string => $n['brand']['name'], $nodes))->toBe([
+        'VISA', 'MasterCard', 'American Express', 'Discover', 'Diners Club', 'JCB', 'China Union Pay',
+    ]);
+});
+
+it('emits the accepted JSON with unescaped slashes', function (): void {
+    expect(paymentTagOutput(['methods' => ['cash']]))->toBe(
+        '[{"@type":"https://schema.org/PaymentMethod","paymentMethodType":"https://schema.org/Cash"}]'
+    );
+});
+
+it('selects the text output whatever its case and surrounding whitespace', function (): void {
+    expect(paymentTagOutput(['methods' => ['check'], 'output' => ' TEXT ']))->toBe('Check');
+});
+
+it('reads an option key from a Value element', function (): void {
+    expect(json_decode(paymentTagOutput(['methods' => [new Value('cash')]]), true))
+        ->toBe(cashPaymentNode());
+});
+
+it('reads an option key from a LabeledValue element', function (): void {
+    expect(json_decode(paymentTagOutput(['methods' => [new LabeledValue('cash', 'Cash')]]), true))
+        ->toBe(cashPaymentNode());
+});
+
+it('reads a row option key from value, then key', function (array $row): void {
+    expect(json_decode(paymentTagOutput(['methods' => [$row]]), true))->toBe(cashPaymentNode());
+})->with([
+    'value only' => [['value' => 'cash']],
+    'key only' => [['key' => 'cash']],
+    'value preferred over key' => [['value' => 'cash', 'key' => 'check']],
+]);
+
+it('skips a row whose option key is not a string', function (): void {
+    expect(json_decode(paymentTagOutput(['methods' => [['value' => 5], 'cash']]), true))
+        ->toBe(cashPaymentNode());
 });

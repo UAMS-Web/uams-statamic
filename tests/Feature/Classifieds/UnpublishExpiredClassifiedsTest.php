@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Jobs\UnpublishExpiredClassifieds;
-use App\Mail\Classifieds\ClassifiedListingExpired;
-use App\Scopes\LiveClassifieds;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Log\Events\MessageLogged;
@@ -27,6 +24,9 @@ use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\Classifieds\Jobs\UnpublishExpiredClassifieds;
+use UAMSWeb\Aether\Classifieds\Mail\ClassifiedListingExpired;
+use UAMSWeb\Aether\Classifieds\Scopes\LiveClassifieds;
 
 /**
  * The scheduled job that unpublishes expired classified listings (UAMS-Web/uams-statamic-archive#2520).

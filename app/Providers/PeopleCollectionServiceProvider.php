@@ -5,25 +5,21 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
-use App\Services\Locations\LocationInheritedAddressService;
-use App\Services\Organizations\OrganizationPublicLabelService;
 use App\Services\PubMed\PubMedEsummaryService;
 use App\Services\Seo\DocumentTitle;
 use App\Support\Collections\CollectionExtensions;
-use App\Support\Multisite\DepartmentHubPeopleRoster;
 use App\Support\References\EntryReferenceRepointer;
 use Illuminate\Support\ServiceProvider;
 use Statamic\Entries\Entry;
-use UAMSWeb\Aether\People\Contracts\DepartmentHubRoster;
 use UAMSWeb\Aether\People\Contracts\EntryReferenceRepointer as EntryReferenceRepointerContract;
-use UAMSWeb\Aether\People\Contracts\LocationRegions;
 use UAMSWeb\Aether\People\Contracts\MergeRedirectWriter;
-use UAMSWeb\Aether\People\Contracts\OrganizationDisplayName;
 use UAMSWeb\Aether\People\Contracts\PublicationCitations;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
 use UAMSWeb\Aether\People\Merge\RedirectsGlobalWriter;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: CoalesceEqualToEqual, ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall
 /**
  * The site's side of `uams-web/aether-people` (#696).
  *
@@ -40,20 +36,22 @@ use UAMSWeb\Aether\People\Support\PeopleCollection;
  * - **`MergeRedirectWriter`:** the add-on's {@see RedirectsGlobalWriter}, which appends the
  *   merge's redirects to each site's localization of the `redirects` global, as the site
  *   did before the move (UAMS-Web/aether-people#101).
- * - **`LocationRegions`:** {@see LocationInheritedAddressService}, which resolves a clinical
- *   location's regions through the facility that contains it.
  * - **`PublicationCitations`:** {@see PubMedEsummaryService}, which reads the PubMed
  *   E-summary cache the site warms.
- * - **`DepartmentHubRoster`:** {@see DepartmentHubPeopleRoster}, which maps a hub site to
- *   its organization and derives that organization's roster.
- * - **`OrganizationDisplayName`:** {@see OrganizationPublicLabelService}, which gives a
- *   `role_title` scope the public name of a linked unit that has no `formal_name`
- *   (UAMS-Web/uams-statamic#1143).
+ *
+ * The add-on binds its two organization contracts, `DepartmentHubRoster` and
+ * `OrganizationDisplayName`, to its own classes, since it carries `organizations`
+ * (UAMS-Web/aether-people#183).
+ *
+ * `aether-posts` reads a site's department and its leadership through `aether-shared`'s
+ * `DepartmentHubOrganizationLookup` and `DepartmentHubPeopleLookup`, which `aether-people` binds
+ * from v0.11.0 (#1612).
+ *
+ * The add-on registers {@see PersonEntry} as the `people` entry class on `aether-shared`'s
+ * `EntryClassRegistry` itself (#1767), so this provider registers none.
  *
  * Collection behavior:
  *
- * - **Entry class:** `people` rows are built as {@see PersonEntry}, which suppresses the route of a
- *   person opted out of a profile page.
  * - **Sitemap inclusion:** the shared status gate, plus exclusion of a person with no profile page (UAMS-Web/uams-statamic-archive#43).
  * - **Document title:** Name | Primary Specialty | City, ST | UAMS Health (UAMS-Web/uams-statamic-archive#1329).
  * - **Scheduled publishing:** `people` is undated and its blueprints carry `publish_at` and `unpublish_at`.
@@ -68,10 +66,7 @@ final class PeopleCollectionServiceProvider extends ServiceProvider
     public const array CONTRACT_BINDINGS = [
         EntryReferenceRepointerContract::class => EntryReferenceRepointer::class,
         MergeRedirectWriter::class => RedirectsGlobalWriter::class,
-        LocationRegions::class => LocationInheritedAddressService::class,
         PublicationCitations::class => PubMedEsummaryService::class,
-        DepartmentHubRoster::class => DepartmentHubPeopleRoster::class,
-        OrganizationDisplayName::class => OrganizationPublicLabelService::class,
     ];
 
     /**
@@ -89,9 +84,6 @@ final class PeopleCollectionServiceProvider extends ServiceProvider
         // Read the extension point and the collection handle
         $extensions = $this->app->make(CollectionExtensions::class);
         $people = PeopleCollection::handle();
-
-        // Build `people` rows as the add-on's entry class
-        $extensions->entryClass($people, PersonEntry::class);
 
         // Exclude a person with no profile page from the sitemap
         $extensions->sitemapInclusionRule(

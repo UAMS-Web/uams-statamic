@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Support\References\EntryReferenceRepointer;
+use Illuminate\Support\Facades\Log;
+use Mockery\LegacyMockInterface;
 use PHPUnit\Framework\Assert;
 use Statamic\Entries\Collection;
 use Statamic\Facades\Collection as CollectionFacade;
@@ -11,6 +13,7 @@ use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
+use Statamic\Facades\YAML;
 use Statamic\Globals\Variables;
 use Statamic\Taxonomies\LocalizedTerm;
 use Tests\Support\StacheIsolatedTestCase;
@@ -23,6 +26,13 @@ use Tests\Support\StacheIsolatedTestCase;
  * (StacheIsolatedTestCase) and are written with `saveQuietly()` so no
  * entry-saved listener mutates them. The survivor/loser ids are deliberately
  * chosen so one is a prefix of the value space to pin the link boundary guard.
+ *
+ * Mutation: App\Support\References\EntryReferenceRepointer, run on macOS on 2026-11-25 without
+ * --covered-only, gave 152 mutants with one survivor: `ContinueToBreak` on the failed-match
+ * branch's `continue` in rewriteString(), which "goes on to the next id after a failed match"
+ * now kills (checked by hand: with `break` there, that test fails on the warning count). One
+ * equivalent is annotated in rewriteString(): its early return for a string with no entry link
+ * saves only the work of patterns that could not match.
  */
 uses(StacheIsolatedTestCase::class);
 
@@ -245,6 +255,30 @@ it('preview counts references without writing them', function (): void {
         ->and(repointReferrerData('preview')['person'])->toBe(REPOINT_LOSER);
 });
 
+it('reports the same occurrences from preview and repoint on one instance', function (): void {
+    repointMakeReferrer('reused', ['person' => REPOINT_LOSER]);
+    $repointer = new EntryReferenceRepointer;
+
+    $preview = $repointer->preview([REPOINT_LOSER => REPOINT_SURVIVOR]);
+    $repoint = $repointer->repoint([REPOINT_LOSER => REPOINT_SURVIVOR]);
+
+    expect($preview->occurrences)->toBe(1)
+        ->and($repoint->occurrences)->toBe(1)
+        ->and(repointReferrerData('reused')['person'])->toBe(REPOINT_SURVIVOR);
+});
+
+it('reports no occurrences from a second repoint on one instance once nothing is left to change', function (): void {
+    repointMakeReferrer('repeated', ['person' => REPOINT_LOSER]);
+    $repointer = new EntryReferenceRepointer;
+
+    $first = $repointer->repoint([REPOINT_LOSER => REPOINT_SURVIVOR]);
+    $second = $repointer->repoint([REPOINT_LOSER => REPOINT_SURVIVOR]);
+
+    expect($first->occurrences)->toBe(1)
+        ->and($second->occurrences)->toBe(0)
+        ->and($second->itemsChanged())->toBe(0);
+});
+
 it('treats a no-op id map (id mapped to itself) as nothing to do', function (): void {
     repointMakeReferrer('noop', ['person' => REPOINT_LOSER]);
 
@@ -318,4 +352,271 @@ it('rewrites references held by global set localizations', function (): void {
 
     expect($reloadedGlobalData->all()['founder'])->toBe([REPOINT_SURVIVOR])
         ->and($summary->globals)->toBe(1);
+});
+
+/**
+ * A global set localized into each given site, with the data for each.
+ *
+ * @param  array<string, array<string, mixed>>  $localizations  Site handle => data
+ */
+function repointMakeGlobals(string $handle, array $localizations): void
+{
+    $set = mustBe(Statamic\Globals\GlobalSet::class, GlobalSet::make($handle), 'the global set');
+    $set->title($handle);
+    $set->sites(array_keys($localizations));
+    $set->save();
+
+    foreach ($localizations as $site => $data) {
+        $variables = mustBe(Variables::class, $set->makeLocalization($site), 'the localization');
+        $variables->data($data);
+        $variables->save();
+    }
+}
+
+/**
+ * The data a global set's localization holds on disk.
+ *
+ * @return array<mixed>
+ */
+function repointGlobalOnDisk(string $handle, string $site): array
+{
+    $set = mustBe(Statamic\Globals\GlobalSet::class, GlobalSet::findByHandle($handle), 'the global set');
+    $variables = mustBe(Variables::class, $set->in($site), 'the localization');
+
+    return YAML::file($variables->path())->parse();
+}
+
+/**
+ * Save a term holding arbitrary data, bypassing save listeners.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function repointMakeTerm(string $slug, array $data): void
+{
+    $term = mustBe(Statamic\Taxonomies\Term::class, Term::make(), 'the term');
+    $term->taxonomy('repoint_tax');
+    $localized = mustBe(LocalizedTerm::class, $term->inDefaultLocale(), 'the localized term');
+    $localized->slug($slug);
+    $localized->data($data);
+    $localized->saveQuietly();
+}
+
+it('reads no content when there is nothing to re-point', function (string $new): void {
+    Entry::shouldReceive('all')->never();
+
+    $summary = (new EntryReferenceRepointer)->repoint($new === '' ? [] : [REPOINT_LOSER => $new]);
+
+    expect([$summary->entries, $summary->globals, $summary->terms, $summary->occurrences])->toBe([0, 0, 0, 0]);
+})->with([
+    'an empty map' => [''],
+    'an id mapped to itself' => [REPOINT_LOSER],
+]);
+
+it('counts each item and occurrence it re-points, and no item without a reference', function (): void {
+    // Numbers, booleans and null are never references, beside one or not
+    repointMakeReferrer('without', ['count' => 5, 'flag' => true, 'none' => null, 'ratio' => 1.5, 'list' => [1, false, null]]);
+    repointMakeReferrer('with', ['count' => 5, 'flag' => true, 'none' => null, 'people' => [REPOINT_LOSER, 7]]);
+
+    $summary = (new EntryReferenceRepointer)->repoint([REPOINT_LOSER => REPOINT_SURVIVOR]);
+
+    expect([$summary->entries, $summary->globals, $summary->terms, $summary->occurrences])->toBe([1, 0, 0, 1])
+        ->and(repointReferrerData('with'))->toBe(['count' => 5, 'flag' => true, 'none' => null, 'people' => [REPOINT_SURVIVOR, 7]]);
+});
+
+it('tells ids apart exactly, even where PHP reads two of them as the same number', function (): void {
+    // '1e3' and '1000' are equal numbers and different ids
+    repointMakeReferrer('1000', ['person' => '1e3']);
+
+    $summary = (new EntryReferenceRepointer)->repoint(['1e3' => REPOINT_SURVIVOR]);
+
+    expect(repointReferrerData('1000')['person'])->toBe(REPOINT_SURVIVOR)
+        ->and($summary->entries)->toBe(1);
+});
+
+it('collapses only a survivor id, even where another value reads as the same number', function (): void {
+    repointMakeReferrer('numeric', ['people' => [REPOINT_LOSER, '1e3', '1e3']]);
+    repointMakeReferrer('both', ['people' => [REPOINT_LOSER, 'loser-3333']]);
+
+    (new EntryReferenceRepointer)->repoint([REPOINT_LOSER => '1000', 'loser-3333' => '1.0e3']);
+
+    expect(repointReferrerData('numeric')['people'])->toBe(['1000', '1e3', '1e3'])
+        ->and(repointReferrerData('both')['people'])->toBe(['1000', '1.0e3']);
+});
+
+it('leaves a list it changed nothing in as it was, duplicates and all', function (): void {
+    repointMakeReferrer('untouched', ['person' => REPOINT_LOSER, 'others' => [REPOINT_SURVIVOR, REPOINT_SURVIVOR]]);
+
+    (new EntryReferenceRepointer)->repoint([REPOINT_LOSER => REPOINT_SURVIVOR]);
+
+    expect(repointReferrerData('untouched'))->toBe(['person' => REPOINT_SURVIVOR, 'others' => [REPOINT_SURVIVOR, REPOINT_SURVIVOR]]);
+});
+
+it('collapses no duplicates in a list that holds anything but strings, or in a keyed map', function (): void {
+    repointMakeReferrer('structured', [
+        'mixed' => [REPOINT_LOSER, REPOINT_SURVIVOR, 5],
+        'nodes' => [REPOINT_LOSER, REPOINT_SURVIVOR, ['type' => 'set']],
+        'keyed' => ['a' => REPOINT_LOSER, 'b' => REPOINT_SURVIVOR],
+    ]);
+
+    (new EntryReferenceRepointer)->repoint([REPOINT_LOSER => REPOINT_SURVIVOR]);
+
+    expect(repointReferrerData('structured'))->toBe([
+        'mixed' => [REPOINT_SURVIVOR, REPOINT_SURVIVOR, 5],
+        'nodes' => [REPOINT_SURVIVOR, REPOINT_SURVIVOR, ['type' => 'set']],
+        'keyed' => ['a' => REPOINT_SURVIVOR, 'b' => REPOINT_SURVIVOR],
+    ]);
+});
+
+it('rewrites every inline link in a string, to each survivor', function (): void {
+    repointMakeReferrer('links', ['body' => sprintf(
+        '[a](statamic://entry::%1$s) [b](statamic://entry::loser-3333) [c](statamic://entry::%1$s)',
+        REPOINT_LOSER
+    )]);
+
+    $summary = (new EntryReferenceRepointer)->repoint([REPOINT_LOSER => REPOINT_SURVIVOR, 'loser-3333' => 'survivor-4444']);
+
+    expect(repointReferrerData('links')['body'])->toBe(sprintf(
+        '[a](statamic://entry::%1$s) [b](statamic://entry::survivor-4444) [c](statamic://entry::%1$s)',
+        REPOINT_SURVIVOR
+    ))
+        ->and($summary->occurrences)->toBe(3);
+});
+
+/**
+ * Run a callback with every PCRE match failing, then restore the settings.
+ *
+ * Without the JIT compiler, no match can be tried inside a backtrack limit of zero, so
+ * `preg_replace()` returns null with PREG_BACKTRACK_LIMIT_ERROR.
+ *
+ * PHP caches each compiled pattern, JIT code included, by its pattern string, so a
+ * pattern an earlier case compiled with the JIT on still matches here. A case that
+ * forces a failure therefore uses ids no other case in this file matches on (#1658).
+ *
+ * @template T
+ *
+ * @param  Closure(): T  $callback
+ * @return T
+ */
+function repointWithFailingMatches(Closure $callback): mixed
+{
+    $jit = mustBeString(ini_get('pcre.jit'), 'the PCRE JIT setting');
+    $limit = mustBeString(ini_get('pcre.backtrack_limit'), 'the PCRE backtrack limit');
+
+    try {
+        ini_set('pcre.jit', '0');
+        ini_set('pcre.backtrack_limit', '0');
+
+        return $callback();
+    } finally {
+        ini_set('pcre.jit', $jit);
+        ini_set('pcre.backtrack_limit', $limit);
+    }
+}
+
+it('keeps a string whose match fails, rewrites nothing in it, and logs the id', function (): void {
+    /** @var LegacyMockInterface $log */
+    $log = Log::spy();
+
+    $result = repointWithFailingMatches(fn (): mixed => new ReflectionMethod(EntryReferenceRepointer::class, 'rewriteString')->invoke(
+        new EntryReferenceRepointer,
+        '[a](statamic://entry::failing-5555)',
+        ['failing-5555' => REPOINT_SURVIVOR]
+    ));
+
+    expect($result)->toBe(['[a](statamic://entry::failing-5555)', 0]);
+
+    $log->shouldHaveReceived('warning')->once()->with(
+        'Left a string unchanged because matching its inline entry link failed.',
+        ['id' => 'failing-5555', 'error' => 'Backtrack limit exhausted']
+    );
+});
+
+it('goes on to the next id after a failed match, and logs each one', function (): void {
+    /** @var LegacyMockInterface $log */
+    $log = Log::spy();
+
+    $text = '[a](statamic://entry::failing-5555) [b](statamic://entry::failing-6666)';
+
+    // A failed match moves on to the next id rather than leaving the loop, so both ids are tried
+    $result = repointWithFailingMatches(fn (): mixed => new ReflectionMethod(EntryReferenceRepointer::class, 'rewriteString')->invoke(
+        new EntryReferenceRepointer,
+        $text,
+        ['failing-5555' => REPOINT_SURVIVOR, 'failing-6666' => REPOINT_SURVIVOR]
+    ));
+
+    expect($result)->toBe([$text, 0]);
+
+    $log->shouldHaveReceived('warning')->twice();
+
+    foreach (['failing-5555', 'failing-6666'] as $id) {
+        $log->shouldHaveReceived('warning', [
+            'Left a string unchanged because matching its inline entry link failed.',
+            ['id' => $id, 'error' => 'Backtrack limit exhausted'],
+        ])->once();
+    }
+});
+
+it('keeps the text of a failed match in an item whose other reference still re-points', function (): void {
+    // repoint() saves what rewriteValue() returns for an item's data. Statamic's own save
+    // path also matches patterns, so the save itself cannot run while every match fails.
+    /** @var LegacyMockInterface $log */
+    $log = Log::spy();
+
+    // An id no other case matches on, so no pattern for it is cached with the JIT on
+    $loser = 'failing-7777';
+    $body = sprintf('[a](statamic://entry::%s)', $loser);
+
+    // The whole-string id needs no pattern, so it still re-points while every match fails
+    $result = repointWithFailingMatches(fn (): mixed => new ReflectionMethod(EntryReferenceRepointer::class, 'rewriteValue')->invoke(
+        new EntryReferenceRepointer,
+        ['person' => $loser, 'body' => $body],
+        [$loser => REPOINT_SURVIVOR]
+    ));
+
+    expect($result)->toBe([['person' => REPOINT_SURVIVOR, 'body' => $body], 1]);
+
+    $log->shouldHaveReceived('warning')->once()->with(
+        'Left a string unchanged because matching its inline entry link failed.',
+        ['id' => $loser, 'error' => 'Backtrack limit exhausted']
+    );
+});
+
+it('saves each global localization that holds a reference, whatever sites come before it', function (): void {
+    Site::setSites([
+        'first' => ['name' => 'First', 'url' => '/', 'locale' => 'en_US'],
+        'second' => ['name' => 'Second', 'url' => '/second/', 'locale' => 'en_US'],
+    ]);
+    [$first, $second] = ['first', 'second'];
+
+    // Not localized into the first site at all
+    repointMakeGlobals('repoint_later_only', [$second => ['founder' => REPOINT_LOSER]]);
+    // Localized into the first site, with no reference there
+    repointMakeGlobals('repoint_later_reference', [$first => ['founder' => 'someone'], $second => ['founder' => REPOINT_LOSER]]);
+
+    $summary = (new EntryReferenceRepointer)->repoint([REPOINT_LOSER => REPOINT_SURVIVOR]);
+
+    expect(repointGlobalOnDisk('repoint_later_only', $second))->toBe(['founder' => REPOINT_SURVIVOR])
+        ->and(repointGlobalOnDisk('repoint_later_reference', $second))->toBe(['founder' => REPOINT_SURVIVOR])
+        ->and(repointGlobalOnDisk('repoint_later_reference', $first))->toBe(['founder' => 'someone'])
+        ->and([$summary->globals, $summary->occurrences])->toBe([2, 2]);
+});
+
+it('re-points each term that holds a reference, among terms that do not', function (): void {
+    $taxonomy = mustBe(Statamic\Taxonomies\Taxonomy::class, Taxonomy::make('repoint_tax'), 'the taxonomy');
+    $taxonomy->save();
+    repointMakeTerm('a-without', ['lead' => 'someone']);
+    repointMakeTerm('b-with', ['lead' => REPOINT_LOSER]);
+    repointMakeTerm('c-without', ['lead' => 'someone']);
+    repointMakeTerm('d-with', ['lead' => REPOINT_LOSER]);
+
+    $summary = (new EntryReferenceRepointer)->repoint([REPOINT_LOSER => REPOINT_SURVIVOR]);
+
+    $leads = [];
+    foreach (['a-without', 'b-with', 'c-without', 'd-with'] as $slug) {
+        $term = Term::find('repoint_tax::'.$slug);
+        $leads[$slug] = mustBe(LocalizedTerm::class, $term, 'the term')->get('lead');
+    }
+
+    expect($leads)->toBe(['a-without' => 'someone', 'b-with' => REPOINT_SURVIVOR, 'c-without' => 'someone', 'd-with' => REPOINT_SURVIVOR])
+        ->and([$summary->terms, $summary->occurrences])->toBe([2, 2]);
 });

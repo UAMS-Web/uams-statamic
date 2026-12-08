@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Fieldtypes\Name;
 use Tests\TestCase;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Name;
 
 uses(TestCase::class);
-
-covers(Name::class);
 
 /**
  * How the `Name` fieldtype presents itself: the Vue component, the icon, and that

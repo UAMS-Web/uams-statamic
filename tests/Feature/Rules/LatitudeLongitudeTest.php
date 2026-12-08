@@ -2,14 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Rules\BaseRules\BaseValidationRule;
-use App\Rules\Latitude;
-use App\Rules\Longitude;
 use Tests\TestCase;
+use UAMSWeb\Aether\Fieldtypes\Rules\BaseValidationRule;
+use UAMSWeb\Aether\Fieldtypes\Rules\Latitude;
+use UAMSWeb\Aether\Fieldtypes\Rules\Longitude;
 
 uses(TestCase::class);
-
-covers(Latitude::class, Longitude::class);
 
 /**
  * Behavior of the decimal coordinate rules (`Latitude`, `Longitude`): numeric

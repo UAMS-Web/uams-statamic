@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\SearchTransformers;
 
-use App\Support\ReplicatorSetFlattener;
+use UAMSWeb\Aether\Clinical\Support\ReplicatorSetFlattener;
 
 /**
  * Flattens the `alternate_name` schema replicator into searchable text.

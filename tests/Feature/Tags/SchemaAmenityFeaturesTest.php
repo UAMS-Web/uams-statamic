@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Services\SchemaTemplates\SchemaObjectFragmentBuilder;
 use App\Tags\SchemaAmenityFeatures;
 use Statamic\Facades\Antlers;
 use Statamic\Fields\LabeledValue;
+use Statamic\Fields\Value;
+use Statamic\Tags\Parameters;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -139,4 +142,53 @@ it('unwraps the augmented LabeledValue shape the schema engine passes', function
             'value' => false,
         ],
     ]);
+});
+
+/**
+ * The tag's raw output for params built without Parameters::make().
+ *
+ * Antlers turns the strings `true` and `false` into booleans and make() unwraps a
+ * top-level Value, so the tag's own Value unwrap and string-key mapping are reached
+ * only by params built directly.
+ *
+ * @param  array<string, mixed>  $parameters
+ */
+function amenitiesFromParams(array $parameters): string
+{
+    $tag = new SchemaAmenityFeatures;
+    $tag->setContext([]);
+    $tag->params = new Parameters($parameters);
+
+    return $tag->index();
+}
+
+it('keeps slashes unescaped in the raw output (#786)', function (): void {
+    expect(amenitiesFromParams(['hearing_loop' => true]))
+        ->toBe('[{"@type":"https://schema.org/LocationFeatureSpecification","name":"Assistive hearing loop","value":true}]');
+});
+
+it('maps the string keys true and false when they reach the tag unconverted (#786)', function (): void {
+    expect(amenitiesFromParams(['hearing_loop' => 'true', 'auracast' => 'false']))
+        ->toBe('[{"@type":"https://schema.org/LocationFeatureSpecification","name":"Assistive hearing loop","value":true},'
+            .'{"@type":"https://schema.org/LocationFeatureSpecification","name":"Auracast broadcast audio","value":false}]');
+});
+
+it('omits a toggle whose string is neither key (#786)', function (string $raw): void {
+    expect(amenitiesFromParams(['hearing_loop' => $raw]))->toBe('');
+})->with([
+    'notapplicable' => ['notapplicable'],
+    'capitalized' => ['True'],
+    'empty' => [''],
+]);
+
+it('unwraps a Statamic Value before reading the toggle (#786)', function (): void {
+    expect(amenitiesFromParams(['wheelchair_entrance' => new Value(true), 'wheelchair_parking' => new Value('false')]))
+        ->toBe('[{"@type":"https://schema.org/LocationFeatureSpecification","name":"Wheelchair accessible entrance","value":true},'
+            .'{"@type":"https://schema.org/LocationFeatureSpecification","name":"Wheelchair accessible parking","value":false}]');
+});
+
+it('emits the same @type URI the fragment builder normalizes LocationFeatureSpecification to (#786)', function (): void {
+    // FEATURE_TYPE replaced a memoized normalizedType() call; this keeps the two in step.
+    expect((new ReflectionClassConstant(SchemaAmenityFeatures::class, 'FEATURE_TYPE'))->getValue())
+        ->toBe(SchemaObjectFragmentBuilder::normalizedType('LocationFeatureSpecification'));
 });

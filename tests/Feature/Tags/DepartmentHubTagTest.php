@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Support\Multisite\DepartmentHubResolver;
 use Illuminate\Support\Carbon;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry as EntryObject;
@@ -11,6 +10,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\People\Organizations\DepartmentHubResolver;
 
 /**
  * End-to-end coverage for the {{ department_hub }} tag (UAMS-Web/uams-statamic-archive#1602): it resolves the
@@ -22,7 +22,7 @@ use Tests\Support\StacheIsolatedTestCase;
  * against real `posts` / `people` / `organizations` in an isolated Stache without
  * standing up the multisite global. Helpers are prefixed `hub*`.
  *
- * @covers \App\Tags\DepartmentHub
+ * @covers \UAMSWebAetherPosts\Tags\DepartmentHub
  *
  * @command  php artisan test --compact tests/Feature/Tags/DepartmentHubTagTest.php
  */

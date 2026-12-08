@@ -7,7 +7,7 @@ tabs:
         fields:
           -
             handle: exempt_from_alt
-            field: uamsweb_common_images.exempt_from_alt
+            field: aether-shared::uamsweb_common_images.exempt_from_alt
             config:
               default: false
               localizable: false
@@ -25,7 +25,7 @@ tabs:
         fields:
           -
             handle: caption
-            field: uamsweb_common_images.caption
+            field: aether-shared::uamsweb_common_images.caption
             config:
               localizable: false
       -
@@ -58,7 +58,7 @@ tabs:
         fields:
           -
             handle: geographic_location
-            field: uamsweb_creativework_location.geographic_location
+            field: aether-geography::uamsweb_creativework_location.geographic_location
             config:
               instructions: 'e.g., where a photo was taken'
               max_items: 1

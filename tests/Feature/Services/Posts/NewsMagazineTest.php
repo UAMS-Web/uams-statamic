@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSpringboardService;
-use App\Services\Posts\NewsSyndicationQueryService;
-use App\Tags\NewsHome;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -17,6 +14,9 @@ use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteModel;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
+use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
+use UAMSWebAetherPosts\Tags\NewsHome;
 
 /**
  * Coverage for the news-magazine home composition (UAMS-Web/uams-statamic-archive#1612): the sticky-first lead
@@ -28,13 +28,11 @@ use Tests\Support\StacheIsolatedTestCase;
  * disk). Helpers are prefixed `mag*` so they never collide with other suites'
  * top-level functions.
  *
- * Mutation: tracked under App\Tags\NewsHome (--covered-only).
+ * Mutation: measured in `aether-posts`, which serves the tag since #1819.
  *
  * @command  php artisan test --compact tests/Feature/Services/Posts/NewsMagazineTest.php
  */
 uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
-
-covers(NewsHome::class);
 
 /**
  * Pad Pest's mutant-child timeout once per process under ``--mutate``.

@@ -59,7 +59,7 @@ it('defines a boilerplates term blueprint with a heading and Bard content (#1184
     /** @var array{type: string} $headingField */
     $headingField = $fields['heading']['field'];
     expect($headingField['type'])->toBe('text')
-        ->and($fields['boilerplate']['field'])->toBe('uamsweb_common.bard_boilerplate');
+        ->and($fields['boilerplate']['field'])->toBe('aether-shared::uamsweb_common.bard_boilerplate');
 });
 
 it('adds a boilerplate term picker to every post blueprint (#1184)', function (string $handle): void {
@@ -88,7 +88,7 @@ it('makes the multisite global boilerplate a boilerplates picker with no root ga
 });
 
 it('resolves the selected boilerplate term with a site-default fallback in every template (#1184)', function (string $template): void {
-    $source = file_get_contents(resource_path("views/{$template}"));
+    $source = file_get_contents(servedResourcePath("views/{$template}"));
 
     // Selected per-post term wins; the multisite global term is the fallback.
     expect($source)->toContain('boilerplate ? boilerplate:heading : uams_multisite_settings:boilerplate:heading')

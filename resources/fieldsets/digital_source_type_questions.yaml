@@ -2,7 +2,7 @@ title: 'IPTC Digital Source, Questions for Determination'
 fields:
   -
     handle: is_composite
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Is this a composite of multiple elements?'
       instructions: 'Select "Yes" if this combines multiple source files, layers, or distinct media types.'
@@ -54,7 +54,7 @@ fields:
       localizable: false
   -
     handle: is_computational
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Computational/HDR?'
       instructions: 'Multi-frame processing (e.g., smartphone HDR photos OR automated burst-mode image stacking).'
@@ -65,7 +65,7 @@ fields:
       localizable: false
   -
     handle: is_screen_capture
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Is this a screen capture?'
       instructions: 'A recording of a display (e.g., a screenshot of a medical portal OR a video demo of a new website).'
@@ -118,7 +118,7 @@ fields:
       localizable: false
   -
     handle: is_data_driven
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Is this data-driven media?'
       instructions: 'e.g., a COVID-19 interactive dashboard OR an automated report generated from clinical trial data.'
@@ -129,7 +129,7 @@ fields:
       localizable: false
   -
     handle: has_gen_ai_edits
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Were generative AI tools used to edit this?'
       instructions: 'e.g., using AI to expand a photo background (outpainting) OR using AI to rewrite/shorten human-authored text.'

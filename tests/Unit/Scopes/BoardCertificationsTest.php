@@ -195,3 +195,37 @@ it('treats only a true flag on a kind that can be board certified as a board cer
     'certification, flag string true' => ['true', 'certification', false],
     'non-string kind matching loosely, flag true' => [true, true, true],
 ]);
+
+it('keeps reading handles after a non-string one', function () {
+    $scope = new BoardCertifications;
+    $query = Mockery::mock(TermQueryBuilder::class);
+    $query->shouldReceive('whereIn')
+        ->once()
+        ->with(
+            'taxonomies',
+            [
+                BoardCertifications::CERTIFICATIONS_TAXONOMY,
+            ]
+        )
+        ->andReturnSelf();
+    $query->shouldReceive('where')
+        ->once()
+        ->with(
+            BoardCertifications::BOARD_CERTIFICATION_QUERY_FIELD,
+            true
+        )
+        ->andReturnSelf();
+    $query->shouldReceive('whereNotIn')
+        ->once()
+        ->andReturnSelf();
+
+    $scope->apply(
+        $query,
+        [
+            'queryScopes' => [
+                5,
+                'board_certifications',
+            ],
+        ]
+    );
+});

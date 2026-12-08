@@ -19,8 +19,9 @@ use Symfony\Component\Yaml\Yaml;
  *   trigger never sees.
  * - Every job is gated on `RUN_REMOTE_CI` only in the shared form, `!= 'false'`,
  *   which still runs while the variable is unset (UAMS-Web/uams-claude-skills#416).
- * - The call names a release tag, never a branch, so a change to the shared
- *   check reaches this repository only when the tag here moves.
+ * - The call names a release, never a branch: a tag, or a full commit SHA whose
+ *   line names the release in a comment (UAMS-Web/uams-claude-skills#1033), so a
+ *   change to the shared check reaches this repository only when the pin here moves.
  * - The `Attribution footer` job exists under that name, which a ruleset
  *   requires, and passes only when the called check succeeded.
  * - The called job runs the check the `writing-pull-requests` skill ships from
@@ -132,13 +133,88 @@ it('gates every job on RUN_REMOTE_CI only in the shared form that runs while it 
     }
 });
 
-it('calls the shared reusable workflow at a release tag with read-only access', function (): void {
+/**
+ * Whether a `uses:` reference pins the shared check to a release.
+ *
+ * Two forms pin a release: a tag (`@v0.20.0`), and a full commit SHA whose line
+ * in the raw file carries the release it is as a comment (`@<40 hex> # v0.20.0`),
+ * the form UAMS-Web/uams-claude-skills#1033 moved the shared caller to. The YAML
+ * parser drops comments, so the raw line is passed beside the parsed value.
+ *
+ * @param  string  $uses  The parsed `uses:` value.
+ * @param  string  $rawLine  The file's line that carries it, comment included.
+ */
+function prBodyChecksPinsRelease(string $uses, string $rawLine): bool
+{
+    $reference = 'UAMS-Web/uams-ci-workflows/.github/workflows/pr-body-checks.yml@';
+
+    // Anything other than the shared workflow is not this call
+    if (! str_starts_with($uses, $reference)) {
+        return false;
+    }
+
+    $pin = substr($uses, strlen($reference));
+
+    // A release tag pins a release on its own
+    if (preg_match('/^v\d+\.\d+\.\d+$/', $pin) === 1) {
+        return true;
+    }
+
+    // A full commit SHA pins one only when its line names the release
+    return preg_match('/^[0-9a-f]{40}$/', $pin) === 1
+        && preg_match('/^\s*uses:\s*'.preg_quote($uses, '/').'\s+#\s*v\d+\.\d+\.\d+\s*$/', $rawLine) === 1;
+}
+
+/**
+ * The raw line of the workflow file that carries the shared call's `uses:`.
+ */
+function prBodyChecksUsesLine(): string
+{
+    $lines = file(prBodyChecksWorkflowPath(), FILE_IGNORE_NEW_LINES);
+
+    // Fail with the reason rather than on a later string read
+    if ($lines === false) {
+        throw new RuntimeException('pr-body-checks.yml could not be read');
+    }
+
+    $matches = array_values(array_filter(
+        $lines,
+        fn (string $line): bool => preg_match('/^\s*uses:\s*UAMS-Web\/uams-ci-workflows\//', $line) === 1,
+    ));
+
+    // Exactly one call to the shared workflow is expected
+    if (count($matches) !== 1) {
+        throw new RuntimeException('pr-body-checks.yml carries '.count($matches).' shared workflow calls, expected 1');
+    }
+
+    return $matches[0];
+}
+
+it('calls the shared reusable workflow at a release with read-only access', function (): void {
     $checks = prBodyChecksJobs()['checks'];
+    $uses = $checks['uses'] ?? null;
 
     expect(prBodyChecksWorkflow()['permissions'] ?? null)->toBe([])
-        ->and($checks['uses'] ?? null)->toMatch('#^UAMS-Web/uams-ci-workflows/\.github/workflows/pr-body-checks\.yml@v\d+\.\d+\.\d+$#')
+        ->and($uses)->toBeString()
+        ->and(prBodyChecksPinsRelease(is_string($uses) ? $uses : '', prBodyChecksUsesLine()))->toBeTrue()
         ->and($checks['permissions'] ?? null)->toBe(['contents' => 'read', 'pull-requests' => 'read', 'issues' => 'read']);
 });
+
+it('tells a release pin from any other reference', function (string $line, bool $expected): void {
+    // The parsed value is the line with its key and comment removed, as the YAML parser returns it
+    $uses = (string) preg_replace('/^\s*uses:\s*(\S+).*$/', '$1', $line);
+
+    expect(prBodyChecksPinsRelease($uses, $line))->toBe($expected);
+})->with([
+    'a release tag' => ['    uses: UAMS-Web/uams-ci-workflows/.github/workflows/pr-body-checks.yml@v0.20.0', true],
+    'a commit SHA naming its release' => ['    uses: UAMS-Web/uams-ci-workflows/.github/workflows/pr-body-checks.yml@29865bddda4c1e5ad6ba59138a9e5dde6593cedd # v0.20.0', true],
+    'a commit SHA with no release comment' => ['    uses: UAMS-Web/uams-ci-workflows/.github/workflows/pr-body-checks.yml@29865bddda4c1e5ad6ba59138a9e5dde6593cedd', false],
+    'a commit SHA with some other comment' => ['    uses: UAMS-Web/uams-ci-workflows/.github/workflows/pr-body-checks.yml@29865bddda4c1e5ad6ba59138a9e5dde6593cedd # pinned', false],
+    'a short SHA naming a release' => ['    uses: UAMS-Web/uams-ci-workflows/.github/workflows/pr-body-checks.yml@29865bd # v0.20.0', false],
+    'an uppercase SHA naming a release' => ['    uses: UAMS-Web/uams-ci-workflows/.github/workflows/pr-body-checks.yml@29865BDDDA4C1E5AD6BA59138A9E5DDE6593CEDD # v0.20.0', false],
+    'a branch' => ['    uses: UAMS-Web/uams-ci-workflows/.github/workflows/pr-body-checks.yml@main', false],
+    'another workflow at a tag' => ['    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.20.0', false],
+]);
 
 it('reports the Attribution footer context from the called check, failing unless it succeeded', function (): void {
     $job = attributionFooterJob();

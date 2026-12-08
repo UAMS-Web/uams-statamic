@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Services\ComputedFields\Reverse\PostsReverseReferenceComputedValues;
-use App\Services\ComputedFields\Reverse\ReverseEntryReferenceResolver;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Entries\EntryCollection;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Services\ComputedFields\Reverse\PostsReverseReferenceComputedValues;
+use UAMSWebAetherPosts\Services\ComputedFields\Reverse\ReverseEntryReferenceResolver;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -24,7 +24,7 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
 | call the reverse makes: a flat top-level `resolve` on the `related_posts` pointer
 | of the `posts` collection — never the nested matcher.
 |
-| @covers \App\Services\ComputedFields\Reverse\PostsReverseReferenceComputedValues
+| @covers \UAMSWebAetherPosts\Services\ComputedFields\Reverse\PostsReverseReferenceComputedValues
 |
 | @command php artisan test --compact tests/Feature/Services/ComputedFields/Reverse/PostsReverseReferenceComputedValuesTest.php
 */

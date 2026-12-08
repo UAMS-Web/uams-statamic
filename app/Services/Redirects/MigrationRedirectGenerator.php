@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Redirects;
 
-use App\Http\Controllers\Feed\PostsFeedController;
 use App\Support\Redirects\MigrationRedirect;
 use Closure;
 use DateTimeInterface;
@@ -22,6 +21,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Redirects\Services\MarketingRedirectStore;
 use UAMSWeb\Aether\Redirects\Support\RedirectSource;
 use UAMSWeb\Aether\Redirects\Tags\FindRedirectRule;
+use UAMSWebAetherPosts\Http\Controllers\Feed\PostsFeedController;
 
 /**
  * Generates the WordPress → Statamic migration redirect map (UAMS-Web/uams-statamic-archive#1641).
@@ -85,7 +85,7 @@ class MigrationRedirectGenerator
      * @param  string|null  $dedupSite  The site the pairs' posts were imported into, which scopes a pair's post id (UAMS-Web/uams-statamic-archive#2960)
      * @return MigrationRedirectReport The categorized rules produced and the skipped-existing count
      */
-    public function generate(bool $dryRun = false, array $retiredPaths = [], array $dedupPairs = [], ?string $dedupSite = null): MigrationRedirectReport
+    public function generate(bool $dryRun, array $retiredPaths = [], array $dedupPairs = [], ?string $dedupSite = null): MigrationRedirectReport
     {
         // Seed the dedup set with sources an existing redirect already covers, so a
         // re-run is idempotent and a human-authored rule is never overwritten.
@@ -183,6 +183,9 @@ class MigrationRedirectGenerator
                 if ($postId !== null && $url !== null) {
                     $plan = $this->synthesizer->queryPermalink($postId, $url);
 
+                    // queryPermalink() returns null only for a non-positive id or a blank URL, which
+                    // intData() and stringData() have already ruled out, so the check only narrows the type.
+                    // @pest-mutate-ignore: InstanceOfToTrue
                     if ($plan instanceof MigrationRedirect) {
                         $plans[] = $plan;
                     }
@@ -269,6 +272,9 @@ class MigrationRedirectGenerator
                 // No resolvable asset URL: nowhere to send the visitor.
                 $assetUrl = $this->stringData($asset->url());
 
+                // An asset's URL is null only when its container is private, which holds for every
+                // asset in the container, so leaving the container's loop here skips the same assets.
+                // @pest-mutate-ignore: ContinueToBreak
                 if ($assetUrl === null) {
                     continue;
                 }
@@ -582,13 +588,9 @@ class MigrationRedirectGenerator
      */
     public function resolveRetired(array $retiredPaths, ?Closure $survives = null): array
     {
-        // Nothing to disposition — skip the (potentially large) surviving-URL scan.
-        if ($retiredPaths === []) {
-            return [];
-        }
-
         // Reuse the caller's predicate when it has one, so a single generate() run
-        // scans the surviving URLs at most once.
+        // scans the surviving URLs at most once. The predicate scans lazily, so an
+        // empty list never pays for the scan.
         $survives ??= $this->survivingUrlPredicate();
 
         return array_map(
@@ -678,8 +680,9 @@ class MigrationRedirectGenerator
      */
     private function planMove(?string $originalUrl, ?string $currentUrl, string $notes): ?MigrationRedirect
     {
-        // No original URL, or nowhere to send it: nothing to plan.
-        if ($originalUrl === null || $currentUrl === null || $currentUrl === '') {
+        // No original URL, or nowhere to send it: nothing to plan. Both come from
+        // stringData(), which never returns an empty string.
+        if ($originalUrl === null || $currentUrl === null) {
             return null;
         }
 
@@ -726,6 +729,9 @@ class MigrationRedirectGenerator
                 continue;
             }
 
+            // The set is read only by isset(), so the stored value is a marker and
+            // false would serve as well as true.
+            // @pest-mutate-ignore: TrueToFalse
             $seen[$key] = true;
             $kept[] = $candidate;
         }
@@ -749,6 +755,8 @@ class MigrationRedirectGenerator
                 // Key through the value object so a stored *pattern* rule (UAMS-Web/uams-statamic-archive#1657) is
                 // keyed the same way the planner keys it — otherwise a re-run would
                 // normalize the pattern into a different key and re-add it every time.
+                // The set is read only by isset(), so the stored value is a marker.
+                // @pest-mutate-ignore: TrueToFalse
                 $keys[MigrationRedirect::keyFor($source, (bool) ($row['use_regex'] ?? false))] = true;
             }
         }
@@ -775,6 +783,8 @@ class MigrationRedirectGenerator
                 $url = $this->stringData($entry->url());
 
                 if ($url !== null) {
+                    // The set is read only by isset(), so the stored value is a marker.
+                    // @pest-mutate-ignore: TrueToFalse
                     $keys[RedirectSource::collisionKey($url)] = true;
                 }
             }
@@ -835,6 +845,8 @@ class MigrationRedirectGenerator
     {
         $path = parse_url($url, PHP_URL_PATH);
 
-        return \is_string($path) && $path !== '' ? $path : $url;
+        // parse_url() reports an empty path only for an empty URL, so the URL is
+        // returned unchanged in that case either way.
+        return \is_string($path) ? $path : $url;
     }
 }

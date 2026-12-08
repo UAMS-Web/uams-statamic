@@ -158,7 +158,7 @@ final class SitemapInclusionComputedsRegistrar
     public static function shouldIncludeInSitemap(
         mixed $statusAndVisibility,
         mixed $passwordProtected,
-        mixed $editorInclude = true,
+        mixed $editorInclude,
     ): bool {
         // A private entry is live but restricted (404 for anonymous visitors).
         if ($statusAndVisibility === 'private') {
@@ -239,8 +239,9 @@ final class SitemapInclusionComputedsRegistrar
 
         // A narrowing guard larastan requires at level 10, which would treat a missing
         // store as unroutable. The Stache resolves one for every configured
-        // collection, so no fixture reaches the true branch.
-        // @pest-mutate-ignore: InstanceOfToTrue
+        // collection, so no fixture reaches the true branch, and dropping its early
+        // return changes nothing a test can observe.
+        // @pest-mutate-ignore: InstanceOfToTrue, RemoveEarlyReturn
         if (! $store instanceof Store) {
             return null;
         }
@@ -272,7 +273,7 @@ final class SitemapInclusionComputedsRegistrar
      */
     public static function shouldIncludeKnowledgeBaseEntry(
         ?string $orphanedAncestorRedirectUrl,
-        mixed $editorInclude = true,
+        mixed $editorInclude,
     ): bool {
         // A published descendant under an unpublished ancestor is redirected away;
         // its own URL must not be advertised in the sitemap.

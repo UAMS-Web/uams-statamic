@@ -8,7 +8,7 @@ A repeatable harness that times `statamic:search:update --all` over a launch-siz
 
 `generate.php` writes a scratch content tree:
 
-- A copy of `content/`, leaving out the `.git` link and the entries and trees of the nine collections the harness generates (`pages`, `posts`, `people`, `knowledge_bases`, `classifieds`, `clinical_providers`, `clinical_resources`, `clinical_locations`, `clinical_expertise`). Everything else (taxonomies, globals, navigation, the other collections) is copied as it is.
+- A copy of `content/`, leaving out the `.git` link and the entries and trees of the eight collections the harness generates (`pages`, `posts`, `people`, `knowledge_bases`, `classifieds`, `clinical_resources`, `clinical_locations`, `clinical_expertise`). Everything else (taxonomies, globals, navigation, the other collections) is copied as it is.
 - One entry per published WordPress item in the export corpus, counted as #511 counted them:
   - a post type maps to a collection as the importer maps it (`page`, `post`, `uamspeople` and `tshowcase`, `kb`, `advert`);
   - published means `wp:status` is `publish` and `wp:post_password` is empty;

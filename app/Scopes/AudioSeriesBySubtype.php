@@ -34,6 +34,8 @@ class AudioSeriesBySubtype extends Scope
      */
     private const string ALIAS_PREFIX = 'audio_series_subtype_';
 
+    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+    // @pest-mutate-ignore: RemoveArrayItem
     /**
      * The `subtype` options that back an encoded alias.
      *
@@ -51,6 +53,8 @@ class AudioSeriesBySubtype extends Scope
      */
     public static function aliases(): array
     {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: AlwaysReturnEmptyArray, ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides, UnwrapArrayMap
         return array_map(
             static fn (string $subtype): string => self::ALIAS_PREFIX.$subtype,
             self::ALIASED_SUBTYPES

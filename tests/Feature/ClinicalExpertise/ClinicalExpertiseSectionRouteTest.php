@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Services\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 use Illuminate\Http\Request;
 use Tests\TestCase;
+use UAMSWeb\Aether\Clinical\ClinicalExpertise\ClinicalExpertiseSectionResolver;
 
 uses(TestCase::class);
 

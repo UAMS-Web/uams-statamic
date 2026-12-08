@@ -8,8 +8,10 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Statamic\Facades\Blueprint;
 use Statamic\Fields\Blueprint as FieldsBlueprint;
+use Statamic\Providers\AppServiceProvider as StatamicAppServiceProvider;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
+use Statamic\Statamic;
 
 /**
  * Entry query scope that filters entries by their blueprint handle.
@@ -48,6 +50,8 @@ class EntriesByBlueprint extends Scope
      */
     protected static $handle = 'entries_by_blueprint';
 
+    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+    // @pest-mutate-ignore: RemoveArrayItem
     /**
      * Collections whose entry blueprints are exposed as blueprint-scoped
      * relationship pickers. The recognized blueprint HANDLES are derived from
@@ -62,6 +66,8 @@ class EntriesByBlueprint extends Scope
         'clinical_expertise',
     ];
 
+    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+    // @pest-mutate-ignore: RemoveArrayItem
     /**
      * Shared content-page blueprints that are body content, never a pickable
      * entity — excluded from the derived set. This is what keeps the
@@ -77,14 +83,108 @@ class EntriesByBlueprint extends Scope
     ];
 
     /**
+     * Register the scope handle now and its blueprint aliases once the
+     * application has booted.
+     *
+     * Statamic registers app scopes while the service providers register, and
+     * the inherited `register()` reads {@see self::aliases()} there. The aliases
+     * come from the collection blueprints, and on `statamic/cms` 6.41.0 and
+     * later a blueprint is parsed through the cache store, whose deferred
+     * binding does not exist yet at that point, so reading them then stops the
+     * application booting (UAMS-Web/uams-statamic#1515). Deferring the aliases
+     * to `booted()` reads the blueprints after every provider has registered;
+     * when the application has already booted, the callback runs at once.
+     *
+     * Since `uams-web/aether-campus` serves the `facilities` blueprints
+     * (UAMS-Web/uams-statamic#1613), that is not late enough on its own: an
+     * add-on adds its blueprint namespace in `bootAddon()`, which Statamic runs
+     * from its own booted callbacks, after this one. Reading then finds no
+     * `facilities` blueprint and Blink-caches the empty listing for the rest of
+     * the request, which drops the facility aliases and leaves a facility entry
+     * with no blueprint. So while Statamic's booted callbacks are still to run,
+     * the aliases wait for them; see {@see self::bindAliasesOnceStatamicBoots()}.
+     */
+    public static function register(): void
+    {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: RemoveArrayItem, RemoveMethodCall
+        self::bind([static::$handle]);
+
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: RemoveMethodCall
+        app()->booted(static fn () => self::bindAliasesOnceStatamicBoots());
+    }
+
+    /**
+     * Bind the blueprint aliases once every add-on has added its blueprint namespace.
+     *
+     * Statamic's booted callbacks, which boot the add-ons, run from a booted
+     * callback of its own provider. When that provider is loaded and has not run
+     * them yet, queue the aliases behind them; otherwise, when they have run or
+     * there is no Statamic provider to run them, bind the aliases now.
+     */
+    private static function bindAliasesOnceStatamicBoots(): void
+    {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: BooleanAndToBooleanOr, IfNegated, RemoveNot
+        // Wait for the add-ons when Statamic has still to boot them
+        if (
+            ! Statamic::hasBooted()
+            && app()->providerIsLoaded(StatamicAppServiceProvider::class)
+        ) {
+            // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+            // @pest-mutate-ignore: RemoveMethodCall
+            Statamic::booted(static fn () => self::bind(static::aliases()));
+
+            return;
+        }
+
+        // Bind at once when nothing is left to wait for
+        self::bind(static::aliases());
+    }
+
+    /**
+     * Bind each handle to this class in Statamic's scope registry, keeping
+     * every binding already there.
+     *
+     * @param  array<int, string>  $handles
+     */
+    private static function bind(array $handles): void
+    {
+        $extensions = app('statamic.extensions');
+
+        // Start from the scopes already registered, then add these handles.
+        $bindings = $extensions->get(Scope::class);
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: InstanceOfToFalse, InstanceOfToTrue, TernaryNegated
+        $bindings = $bindings instanceof Collection ? $bindings : collect();
+
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: ForeachEmptyIterable
+        foreach ($handles as $handle) {
+            // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+            // @pest-mutate-ignore: RemoveMethodCall
+            $bindings->put($handle, static::class);
+        }
+
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: RemoveMethodCall
+        $extensions->put(Scope::class, $bindings);
+    }
+
+    /**
      * Register one alias per recognized blueprint so a single class serves them all.
      *
      * @return array<int, string>
      */
     public static function aliases(): array
     {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides
         $prefix = static::$handle.'_';
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: AlwaysReturnEmptyArray, ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides, UnwrapArrayMap
         return array_map(
             static fn (string $handle): string => $prefix.$handle,
             self::recognizedBlueprints()
@@ -109,20 +209,33 @@ class EntriesByBlueprint extends Scope
         // Collect the blueprint handles of every opt-in collection.
         $handles = [];
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: ForeachEmptyIterable
         foreach (self::COLLECTIONS as $collectionHandle) {
+            // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+            // @pest-mutate-ignore: ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides
             /** @var Collection<int, FieldsBlueprint> $blueprints */
             $blueprints = Blueprint::in('collections/'.$collectionHandle);
 
             foreach ($blueprints as $blueprint) {
                 // Read the blueprint's own handle from the registry.
                 $handle = $blueprint->handle();
+                // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+                // @pest-mutate-ignore: IdenticalToNotIdentical, IfNegated
                 // Skip handleless blueprints and the shared content-page blueprints
                 // (body content, not picker targets).
                 if ($handle === null) {
                     continue;
                 }
 
+                // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+                // @pest-mutate-ignore: IfNegated
+                // Equivalent: blueprint handles are non-numeric strings, so a
+                // loose in_array() matches as the strict one does.
+                // @pest-mutate-ignore: TrueToFalse
                 if (\in_array($handle, self::EXCLUDED_BLUEPRINTS, true)) {
+                    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+                    // @pest-mutate-ignore: ContinueToBreak
                     continue;
                 }
 
@@ -130,6 +243,8 @@ class EntriesByBlueprint extends Scope
             }
         }
 
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: AlwaysReturnEmptyArray, UnwrapArrayUnique, UnwrapArrayValues
         // Dedupe for a stable, minimal recognized set.
         return array_values(array_unique($handles));
     }
@@ -183,6 +298,11 @@ class EntriesByBlueprint extends Scope
             }
 
             $suffix = substr($queryScope, \strlen($prefix));
+
+            // Equivalent: the suffix and the recognized handles are strings, and
+            // a handle is never numeric, so a loose in_array() matches as the
+            // strict one does.
+            // @pest-mutate-ignore: TrueToFalse
             if (\in_array($suffix, $recognized, true)) {
                 $blueprints[] = $suffix;
             }

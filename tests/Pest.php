@@ -40,11 +40,14 @@ use Tests\TestCase;
 // computation. The failure is silent and is the one UAMS-Web/uams-statamic-archive#1717 adopted Tia to avoid: a
 // green run that executed nothing, indistinguishable from a fast one.
 //
-// Today linked worktrees are separated by accident rather than design — `.git` is a
-// file there, so `Storage::rawOriginUrl()` cannot read `.git/config` and the hash
-// falls back to the path. Upstream documents the opposite intent ("multiple worktrees
-// of the same repository share one cache") and has an open PR to make it so, so that
-// accident is not something to rely on. See `pestphp/pest#1820` and our comment there.
+// Under the default key, linked worktrees are separated by accident rather than
+// design: `.git` is a file there, so `Storage::rawOriginUrl()` cannot read `.git/config`
+// and the hash falls back to the path. Upstream documents the opposite intent ("multiple worktrees of the same
+// repository share one cache"). `pestphp/pest#1820` closed unmerged, and
+// `pestphp/pest#1914`, which replaced it, merged on 2026-11-22 but is in no release yet;
+// the lock carries v5.3.7. That accident is not something to rely on. What upstream
+// answered, and how the default key collapses, is recorded in the 2026-08-13 (#192)
+// entry in `docs/DECISIONS.md`.
 //
 // A project-relative directory sidesteps the key entirely: `Storage::tempDir()`
 // short-circuits to `$projectRoot.'/'.$directory`, so every worktree and every clone

@@ -2,18 +2,16 @@
 
 declare(strict_types=1);
 
-use App\Services\KnowledgeBase\ArticleEngagementRequestResolver;
-use App\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementRequestResolver;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
-
-covers(ArticleEngagementRequestResolver::class);
 
 /**
  * The trust boundary for the public engagement endpoints: which ids are accepted as

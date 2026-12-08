@@ -21,12 +21,11 @@ beforeEach(fn () => Blink::flush());
 
 dataset('post_blueprints', ['post', 'news_release', 'audio', 'video']);
 
-it('adds the three clinical-entity association fields to every post blueprint (#1153)', function (string $handle): void {
+it('adds the two clinical-entity association fields to every post blueprint (#1153)', function (string $handle): void {
     /** @var Statamic\Fields\Blueprint $blueprint */
     $blueprint = Blueprint::in('collections/posts')->get($handle);
 
     $associations = [
-        'clinical_providers' => 'clinical_providers',
         'areas_of_expertise' => 'clinical_expertise',
         'clinical_locations' => 'clinical_locations',
     ];
@@ -59,7 +58,7 @@ it('adds the related_posts override and cta curation fields to every post bluepr
 it('wires the curation partial into every post show template (#1155)', function (string $handle): void {
     // The partial only renders curation if a show template actually includes it;
     // pin the wiring so dropping the include from any post type turns the suite red.
-    $template = resource_path("views/posts/{$handle}.antlers.html");
+    $template = servedResourcePath("views/posts/{$handle}.antlers.html");
 
     expect(file_get_contents($template))->toContain('partial:posts/components/curation');
 })->with('post_blueprints');

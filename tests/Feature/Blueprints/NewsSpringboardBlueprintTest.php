@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Tags\NewsSpringboard;
 use Statamic\Facades\Blueprint;
 use Statamic\Fields\Field;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Tags\NewsSpringboard;
 
 uses(TestCase::class);
 
@@ -18,7 +18,7 @@ uses(TestCase::class);
  * @command  php artisan test --compact tests/Feature/Blueprints/NewsSpringboardBlueprintTest.php
  */
 beforeEach(function () {
-    $blueprint = Blueprint::find('collections.pages.news_springboard');
+    $blueprint = Blueprint::find('collections.pages::news_springboard');
     expect($blueprint)->not->toBeNull();
 
     /** @var Statamic\Fields\Blueprint $blueprint */

@@ -6,8 +6,6 @@ use UAMSWeb\Aether\People\Merge\MergeReconciliation;
 use UAMSWeb\Aether\People\Merge\MergeResult;
 use UAMSWeb\Aether\People\Support\ReferenceRepointSummary;
 
-covers(MergeReconciliation::class, MergeResult::class);
-
 /**
  * The two value objects a people merge hands the reconciliation page
  * (UAMS-Web/uams-statamic#309): the field-by-field comparison before a merge, with

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Modifiers\ApStyleTime;
 use Carbon\Carbon;
 use Carbon\Exceptions\InvalidFormatException;
 use Tests\TestCase;
+use UAMSWeb\Aether\Clinical\Modifiers\ApStyleTime;
 
 /**
  * Pin AP time output, including special hours and non-breaking spacing.
@@ -16,8 +16,6 @@ use Tests\TestCase;
  * @command  php artisan test --compact tests/Feature/Modifiers/ApStyleTimeTest.php
  */
 uses(TestCase::class);
-
-covers(ApStyleTime::class);
 
 beforeEach(function (): void {
     Carbon::setTestNow('2026-02-03 14:45:00');

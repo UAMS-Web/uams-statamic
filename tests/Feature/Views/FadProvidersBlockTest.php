@@ -176,7 +176,7 @@ function fadProvidersBlockRender(array $overrides = []): string
 }
 
 it('wires the block: guard removed, enable_filtering conditional, facet contract, no theme stub', function (): void {
-    $src = file_get_contents(aetherPeopleResourcePath('views/page_builder/_uamsweb_block_fad_providers.antlers.html'));
+    $src = file_get_contents(servedResourcePath('views/page_builder/_uamsweb_block_fad_providers.antlers.html'));
 
     // The disabled implementation guard is gone — the block renders live now.
     expect($src)->not->toContain('fad_providers_implemented');
@@ -250,8 +250,8 @@ it('namespaces the filter control ids + query namespace per block instance (#148
         ->toContain('id="module-aaa-provider-title-ajax-filter"')
         ->toContain('id="module-aaa-provider_expertise"')
         ->toContain('for="module-aaa-provider_expertise"')
-        ->toContain('id="module-aaa-clinical_providers_region"')
-        ->toContain('id="module-aaa-clinical_providers_clear"')
+        ->toContain('id="module-aaa-people_region"')
+        ->toContain('id="module-aaa-people_clear"')
         // ...and none of the other instance's ids.
         ->and($blockA)->not->toContain('module-bbb');
 

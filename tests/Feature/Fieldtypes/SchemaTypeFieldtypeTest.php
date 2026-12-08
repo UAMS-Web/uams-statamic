@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 use App\Fieldtypes\SchemaType;
 use App\Rules\ChainedSchemaTypeComplete;
+use App\Services\SchemaTemplates\SchemaTypeOptions;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use PHPUnit\Framework\Assert;
 use Statamic\Fields\Field;
 use Tests\TestCase;
 use UAMSWeb\Aether\Enums\SchemaEnumerationMember;
+use UAMSWeb\Aether\Enums\SchemaType as SchemaTypeEnum;
 
 uses(TestCase::class);
 
@@ -619,3 +623,364 @@ it('lets the None sentinel satisfy a required single-scalar field, and rejects i
     $disabled = noneField(['multiple' => false, 'none_option' => false, 'required' => true])->extraRules();
     expect(Validator::make(['path' => SchemaType::NONE_VALUE], $disabled)->passes())->toBeFalse();
 });
+
+/**
+ * UAMS-Web/uams-statamic#943: the fieldtype's own contract, pinned so every mutant of the class is decided by a
+ * test or carries a reason.
+ *
+ * @param  array<array-key, mixed>  $config  Field config, merged over `type: schema_type`
+ */
+function schemaTypeFieldtype(array $config = []): SchemaType
+{
+    $fieldtype = new SchemaType;
+    $fieldtype->setField(new Field('path', array_merge(['type' => 'schema_type'], $config)));
+
+    return $fieldtype;
+}
+
+/**
+ * One list from the fieldtype's preload.
+ *
+ * @return array<array-key, mixed>
+ */
+function schemaTypePreloaded(SchemaType $fieldtype, string $key): array
+{
+    $value = $fieldtype->preload()[$key] ?? null;
+    Assert::assertIsArray($value);
+
+    return $value;
+}
+
+/**
+ * The class name of each rule, or the rule itself when it is a string.
+ *
+ * @param  array<int, mixed>|string|null  $rules
+ * @return list<mixed>
+ */
+function schemaTypeRuleNames(array|string|null $rules): array
+{
+    return array_values(array_map(static fn (mixed $rule): mixed => is_object($rule) ? $rule::class : $rule, (array) $rules));
+}
+
+it('describes itself in the fieldtype picker', function (): void {
+    $fieldtype = new SchemaType;
+
+    expect($fieldtype->keywords())->toBe(['Schema.org', 'schema.org', 'Schema', 'type', 'Thing', 'subtype', 'hierarchy'])
+        ->and($fieldtype->categories())->toBe(['special', 'structured'])
+        ->and($fieldtype->selectable())->toBeTrue()
+        ->and($fieldtype->localizable())->toBeFalse()
+        ->and($fieldtype->component())->toBe('schema_type')
+        ->and($fieldtype->icon())->toBe('array');
+});
+
+it('builds its blueprint config with every option and default', function (): void {
+    $typeOptions = SchemaTypeOptions::schemaObjectTypes();
+    $excludedOptions = $typeOptions;
+    foreach (SchemaEnumerationMember::cases() as $member) {
+        $excludedOptions[$member->value] = $member->value.' (enumeration member)';
+    }
+
+    $items = (fn (): array => $this->configFieldItems())->call(new SchemaType);
+
+    expect($items)->toBe([
+        [
+            'display' => __('statamic::fieldtypes.schema_type.config.section_heading'),
+            'fields' => [
+                'mode' => [
+                    'display' => __('statamic::fieldtypes.schema_type.config.mode_display'),
+                    'instructions' => __('statamic::fieldtypes.schema_type.config.mode_instructions'),
+                    'type' => 'radio',
+                    'options' => [
+                        'chained' => __('statamic::fieldtypes.schema_type.config.mode_chained'),
+                        'single' => __('statamic::fieldtypes.schema_type.config.mode_single'),
+                    ],
+                    'default' => 'chained',
+                    'validate' => ['required'],
+                ],
+                'starting_types' => [
+                    'display' => __('statamic::fieldtypes.schema_type.config.starting_types_display'),
+                    'instructions' => __('statamic::fieldtypes.schema_type.config.starting_types_instructions'),
+                    'type' => 'select',
+                    'options' => $typeOptions,
+                    'multiple' => true,
+                    'clearable' => false,
+                    'default' => ['Thing'],
+                    'validate' => ['required', 'array', 'min:1'],
+                ],
+                'excluded_types' => [
+                    'display' => 'Excluded Types',
+                    'instructions' => 'Optionally remove specific types (and their descendants) or enumeration members from the offered options — e.g. keep the semantic root `MedicalOrganization` while omitting `Physician` and `VeterinaryCare`.',
+                    'type' => 'select',
+                    'options' => $excludedOptions,
+                    'multiple' => true,
+                    'clearable' => true,
+                    'default' => [],
+                ],
+                'clearable' => [
+                    'display' => __('statamic::fieldtypes.schema_type.config.clearable_display'),
+                    'instructions' => __('statamic::fieldtypes.schema_type.config.clearable_instructions'),
+                    'type' => 'toggle',
+                    'default' => true,
+                ],
+                'searchable' => [
+                    'display' => __('statamic::fieldtypes.schema_type.config.searchable_display'),
+                    'instructions' => __('statamic::fieldtypes.schema_type.config.searchable_instructions'),
+                    'type' => 'toggle',
+                    'default' => true,
+                ],
+                'multiple' => [
+                    'display' => __('statamic::fieldtypes.schema_type.config.multiple_display'),
+                    'instructions' => __('statamic::fieldtypes.schema_type.config.multiple_instructions'),
+                    'type' => 'toggle',
+                    'default' => true,
+                    'if' => ['mode' => 'single'],
+                ],
+                'default' => [
+                    'display' => __('statamic::fieldtypes.schema_type.config.default_display'),
+                    'instructions' => __('statamic::fieldtypes.schema_type.config.default_instructions'),
+                    'type' => 'text',
+                    'default' => null,
+                    'if' => ['mode' => 'single'],
+                ],
+                'none_option' => [
+                    'display' => 'Add a "None applies" option',
+                    'instructions' => 'Adds a labeled, requirement-satisfying "None applies" choice that records an explicit sentinel (distinct from an empty/cleared value) and is omitted from JSON-LD output. In multi-select it is mutually exclusive with real selections.',
+                    'type' => 'toggle',
+                    'default' => false,
+                    'if' => ['mode' => 'single'],
+                ],
+                'none_option_label' => [
+                    'display' => 'Label for the "None applies" option',
+                    'type' => 'text',
+                    'default' => 'None — no available option is relevant',
+                    'if' => ['none_option' => true],
+                ],
+            ],
+        ],
+    ])->and($excludedOptions)->toHaveKey('Female', 'Female (enumeration member)');
+});
+
+it('preloads the subtree, its children, the next-step rows, the values and their descriptions', function (): void {
+    $wearable = SchemaEnumerationMember::memberNamesForEnumerationType('WearableSizeSystemEnumeration');
+    $values = ['SizeSystemEnumeration', 'SizeSystemImperial', 'SizeSystemMetric', ...$wearable, 'WearableSizeSystemEnumeration'];
+    sort($values);
+    $descriptions = [];
+    foreach ($values as $name) {
+        $descriptions[$name] = SchemaTypeEnum::typeDescriptionFor($name) ?? SchemaEnumerationMember::from($name)->description();
+    }
+
+    expect(schemaTypeFieldtype(['starting_types' => ['SizeSystemEnumeration']])->preload())->toBe([
+        'subtree_type_names' => ['SizeSystemEnumeration', 'WearableSizeSystemEnumeration'],
+        'children_by_type' => [
+            'SizeSystemEnumeration' => ['WearableSizeSystemEnumeration'],
+            'WearableSizeSystemEnumeration' => [],
+        ],
+        'chained_next_options_by_parent' => [
+            'SizeSystemEnumeration' => [
+                ['value' => 'SizeSystemImperial', 'label' => 'SizeSystemImperial (enumeration member)'],
+                ['value' => 'SizeSystemMetric', 'label' => 'SizeSystemMetric (enumeration member)'],
+                ['value' => 'WearableSizeSystemEnumeration', 'label' => 'WearableSizeSystemEnumeration (subtype)'],
+            ],
+            'WearableSizeSystemEnumeration' => array_map(static fn (string $m): array => ['value' => $m, 'label' => $m], $wearable),
+        ],
+        'single_select_values' => $values,
+        'type_descriptions' => $descriptions,
+        'none_option' => false,
+        'none_option_label' => 'None — no available option is relevant',
+        'none_value' => SchemaType::NONE_VALUE,
+    ])->and($descriptions)->toHaveKey('SizeSystemImperial');
+});
+
+it('sorts the subtree and the values when the starting type does not sort first', function (): void {
+    $fieldtype = schemaTypeFieldtype(['starting_types' => ['MedicalOrganization']]);
+    $subtree = ['CovidTestingFacility', 'Dentist', 'DiagnosticLab', 'Hospital', 'IndividualPhysician', 'MedicalClinic', 'MedicalOrganization', 'Pharmacy', 'Physician', 'PhysiciansOffice', 'VeterinaryCare'];
+    $rows = schemaTypePreloaded($fieldtype, 'chained_next_options_by_parent')['MedicalOrganization'] ?? null;
+    Assert::assertIsArray($rows);
+
+    expect(schemaTypePreloaded($fieldtype, 'subtree_type_names'))->toBe($subtree)
+        ->and(schemaTypePreloaded($fieldtype, 'single_select_values'))->toBe($subtree)
+        ->and(array_column($rows, 'label'))
+        ->toBe(['Dentist', 'DiagnosticLab', 'Hospital', 'MedicalClinic', 'Pharmacy', 'Physician', 'VeterinaryCare']);
+});
+
+it('uses the single-mode default config for a new single-mode entry', function (bool $multiple, mixed $expected): void {
+    expect(schemaTypeFieldtype(['mode' => 'single', 'multiple' => $multiple, 'starting_types' => ['MedicalOrganization'], 'default' => 'Dentist'])->defaultValue())
+        ->toBe($expected);
+})->with([
+    'one value' => [false, 'Dentist'],
+    'several values' => [true, ['Dentist']],
+]);
+
+it('starts a chained entry empty when the fieldtype has no field', function (): void {
+    expect((new SchemaType)->defaultValue())->toBe(['selections' => []]);
+});
+
+it('normalizes single-mode input before the form binds it and before validation', function (): void {
+    $fieldtype = schemaTypeFieldtype(['mode' => 'single', 'multiple' => false, 'starting_types' => ['MedicalOrganization']]);
+
+    expect($fieldtype->preProcess('Dentist'))->toBe('Dentist')
+        ->and($fieldtype->preProcess('Person'))->toBeNull()
+        ->and($fieldtype->preProcessValidatable(['Hospital']))->toBe('Hospital');
+});
+
+it('keeps the None sentinel in an augmented one-value list only when the option is on', function (bool $noneOption, ?string $expected): void {
+    $fieldtype = schemaTypeFieldtype([
+        'mode' => 'single',
+        'multiple' => false,
+        'starting_types' => ['MedicalOrganization'],
+        'none_option' => $noneOption,
+    ]);
+
+    expect($fieldtype->augment([SchemaType::NONE_VALUE, 'Dentist']))->toBe($expected);
+})->with([
+    'on: the sentinel is dropped and the real value read' => [true, 'Dentist'],
+    'off: the first item is read as stored' => [false, null],
+]);
+
+it('gives the root rules for each mode', function (array $config, array $expected): void {
+    expect(schemaTypeFieldtype($config)->rules())->toBe($expected);
+})->with([
+    'chained' => [['mode' => 'chained'], ['array']],
+    'single, one value' => [['mode' => 'single', 'multiple' => false], ['nullable', 'string']],
+    'single, several values' => [['mode' => 'single', 'multiple' => true], ['nullable', 'array']],
+]);
+
+it('returns the blueprint rules unchanged when the fieldtype has no field', function (): void {
+    expect((new SchemaType)->fieldRules())->toBeNull();
+});
+
+it('appends the drill-down rule to a required chained field whatever its validate holds', function (mixed $validate, array $expected): void {
+    $config = ['mode' => 'chained', 'required' => true];
+    if ($validate !== 'absent') {
+        $config['validate'] = $validate;
+    }
+
+    expect(schemaTypeRuleNames(schemaTypeFieldtype($config)->fieldRules()))->toBe($expected);
+})->with([
+    'no validate' => ['absent', [ChainedSchemaTypeComplete::class]],
+    'null' => [null, [ChainedSchemaTypeComplete::class]],
+    'empty string' => ['', [ChainedSchemaTypeComplete::class]],
+    'a rule string' => ['required|min:1', ['required', 'min:1', ChainedSchemaTypeComplete::class]],
+]);
+
+it('reads an empty chain as resolved for the required check', function (mixed $value): void {
+    expect(schemaTypeFieldtype(['mode' => 'chained'])->chainedDrilldownResolvedForRequired($value))->toBeTrue();
+})->with([
+    'null' => [null],
+    'no selections' => [['selections' => []]],
+    'only invalid selections' => [['selections' => ['Person']]],
+]);
+
+it('adds no extra rules without a field or when the field is optional', function (): void {
+    expect((new SchemaType)->extraRules())->toBe([])
+        ->and(schemaTypeFieldtype(['mode' => 'chained'])->extraRules())->toBe([])
+        ->and(schemaTypeFieldtype(['mode' => 'single', 'validate' => ['nullable']])->extraRules())->toBe([]);
+});
+
+it('gives each mode its required rules over the allowed names', function (array $config, Closure $expected): void {
+    $allowed = schemaTypePreloaded(schemaTypeFieldtype($config), 'single_select_values');
+
+    expect(schemaTypeFieldtype([...$config, 'validate' => ['required']])->extraRules())->toEqual($expected($allowed));
+})->with([
+    'single, one value' => [
+        ['mode' => 'single', 'multiple' => false, 'starting_types' => ['MedicalOrganization']],
+        fn (array $allowed): array => ['path' => ['required', 'string', Rule::in($allowed)]],
+    ],
+    'single, several values' => [
+        ['mode' => 'single', 'multiple' => true, 'starting_types' => ['MedicalOrganization']],
+        fn (array $allowed): array => ['path' => ['required', 'array', 'min:1'], 'path.*' => ['string', Rule::in($allowed)]],
+    ],
+    'chained' => [
+        ['mode' => 'chained', 'starting_types' => ['MedicalOrganization']],
+        fn (array $allowed): array => ['path.selections' => ['required', 'array', 'min:1'], 'path.value' => ['required', 'string', Rule::in($allowed)]],
+    ],
+]);
+
+it('reads the multiple flag as true when it is null and by its truthiness otherwise', function (mixed $multiple, mixed $expected): void {
+    expect(schemaTypeFieldtype(['mode' => 'single', 'multiple' => $multiple, 'starting_types' => ['MedicalOrganization']])->process('Dentist'))
+        ->toBe($expected);
+})->with([
+    'null' => [null, ['Dentist']],
+    'one' => [1, ['Dentist']],
+    'zero' => [0, 'Dentist'],
+]);
+
+it('falls back to Thing when no configured starting type is usable', function (mixed $startingTypes): void {
+    expect(schemaTypeFieldtype(['mode' => 'chained', 'validate' => ['required'], 'starting_types' => $startingTypes])->defaultValue())
+        ->toBe(['selections' => ['Thing'], 'value' => 'Thing']);
+})->with([
+    'a string, not a list' => ['Audience'],
+    'an empty list' => [[]],
+    'no Schema type' => [['NotAType', '', 5]],
+]);
+
+it('keeps each valid starting type once, in order', function (array $startingTypes): void {
+    expect(schemaTypeFieldtype(['mode' => 'chained', 'validate' => ['required'], 'starting_types' => $startingTypes])->defaultValue())
+        ->toBe(['selections' => ['Audience'], 'value' => 'Audience']);
+})->with([
+    'invalid entries before it' => [['', 5, 'NotAType', 'Audience']],
+    'a repeat' => [['Audience', 'Audience']],
+]);
+
+it('reads excluded types from a list only, skipping entries that are not strings', function (mixed $excluded, bool $physicianOffered): void {
+    $values = schemaTypePreloaded(schemaTypeFieldtype(['mode' => 'single', 'starting_types' => ['MedicalOrganization'], 'excluded_types' => $excluded]), 'single_select_values');
+
+    expect(in_array('Physician', $values, true))->toBe($physicianOffered)
+        ->and(in_array('IndividualPhysician', $values, true))->toBe($physicianOffered)
+        ->and(in_array('Hospital', $values, true))->toBeTrue();
+})->with([
+    'a string, not a list' => ['Physician', true],
+    'after entries that are not names' => [[5, '', 'Physician'], false],
+]);
+
+it('labels the None option from config, falling back for an empty or non-string label', function (mixed $label, string $expected): void {
+    expect(schemaTypeFieldtype(['mode' => 'single', 'none_option' => true, 'none_option_label' => $label])->preload()['none_option_label'])
+        ->toBe($expected);
+})->with([
+    'a label' => ['Not applicable', 'Not applicable'],
+    'empty' => ['', 'None — no available option is relevant'],
+    'not a string' => [5, 'None — no available option is relevant'],
+]);
+
+it('normalizes chained selections, skipping non-names and stopping at the first invalid step', function (array $selections, ?array $expected): void {
+    expect(schemaTypeFieldtype(['mode' => 'chained', 'starting_types' => ['Thing']])->process(['selections' => $selections]))
+        ->toBe($expected);
+})->with([
+    'items that are not names first' => [[5, '', 'NotAType', 'Thing', 'Organization'], ['selections' => ['Thing', 'Organization'], 'value' => 'Organization']],
+    'a first step that is not a starting type' => [['Person', 'Thing'], null],
+    'an invalid step mid-chain' => [['Thing', 'Organization', 'Person', 'Physician'], ['selections' => ['Thing', 'Organization'], 'value' => 'Organization']],
+]);
+
+it('stores a chain with only the stop flag, and nothing for an empty chain', function (): void {
+    $fieldtype = schemaTypeFieldtype(['mode' => 'chained']);
+
+    expect($fieldtype->process(['selections' => [], 'chain_complete' => true]))->toBe(['selections' => [], 'chain_complete' => true])
+        ->and($fieldtype->process(['selections' => []]))->toBeNull()
+        ->and($fieldtype->process('Thing'))->toBeNull();
+});
+
+it('normalizes a several-value single field to allowed names, once each, as a list', function (mixed $data, array $expected): void {
+    expect(schemaTypeFieldtype(['mode' => 'single', 'multiple' => true, 'starting_types' => ['MedicalOrganization']])->process($data))
+        ->toBe($expected);
+})->with([
+    'an allowed name alone' => ['Dentist', ['Dentist']],
+    'a name not allowed' => ['Person', []],
+    'neither a name nor a list' => [5, []],
+    'a mixed list with repeats' => [[5, [], '', 'Dentist', 'Dentist', 'Person', 'Hospital', 'Dentist'], ['Dentist', 'Hospital']],
+]);
+
+it('normalizes a one-value single field to its first allowed name', function (mixed $data, ?string $expected): void {
+    expect(schemaTypeFieldtype(['mode' => 'single', 'multiple' => false, 'starting_types' => ['MedicalOrganization']])->process($data))
+        ->toBe($expected);
+})->with([
+    'a list, first allowed' => [['Dentist', 'Hospital'], 'Dentist'],
+    'a list, first not allowed' => [['Person', 'Dentist'], null],
+    'an empty list' => [[], null],
+    'a list starting with an empty name' => [['', 'Dentist'], null],
+    'a list starting with a number' => [[5, 'Dentist'], null],
+    'a list starting with a list' => [[['Dentist']], null],
+    'an allowed name' => ['Hospital', 'Hospital'],
+    'an empty name' => ['', null],
+    'a number' => [5, null],
+    'an object' => [new stdClass, null],
+]);

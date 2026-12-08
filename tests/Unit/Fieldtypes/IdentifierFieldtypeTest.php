@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Fieldtypes\Identifier;
-use App\Rules\IdentifierRegex;
 use App\Rules\Npi;
 use Statamic\Fields\Field;
 use Tests\TestCase;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Identifier;
+use UAMSWeb\Aether\Fieldtypes\Rules\IdentifierRegex;
 
 /**
  * Behavior of the Identifier fieldtype's validation-rule resolution
@@ -960,7 +960,7 @@ it('pins every preset definition exactly', function (): void {
             'label' => 'U.S. Department of Veterans Affairs Station Identifier (STA3N)',
             'config_defaults' => [
                 'input_mask_class' => 'MaskedRegExp',
-                'input_mask_mask_MaskedRegExp' => '/^\\d+/',
+                'input_mask_mask_MaskedRegExp' => '/^\\d+$/',
                 'placeholder' => 'e.g., 123',
             ],
             'validation_rules' => [

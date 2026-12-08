@@ -1,0 +1,20 @@
+<?php
+
+declare(strict_types=1);
+
+// Known-bad fixture for tests/Feature/Config/CoversTargetsInAppTest.php. Its `.php.txt` name keeps it out of the
+// suite, Pint and PHPStan; the guard reads it as PHP and must report the add-on class, the trait, the string target
+// and the unknown name, and must not report the two `app/` classes.
+
+use App\Fieldtypes\SchemaType;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Email as AddOnEmail;
+use UAMSWeb\Aether\Fieldtypes\Traits;
+
+covers(
+    SchemaType::class,
+    AddOnEmail::class,
+    Traits\PresetOptions::class,
+    'UAMSWeb\\Aether\\Fieldtypes\\Rules\\ZipCode',
+    \App\Fieldtypes\OrphanBanner::class,
+    NoSuchClassAnywhere::class,
+);

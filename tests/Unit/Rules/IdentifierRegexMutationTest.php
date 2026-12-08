@@ -2,15 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Rules\IdentifierRegex;
 use Tests\TestCase;
+use UAMSWeb\Aether\Fieldtypes\Rules\IdentifierRegex;
 
 uses(TestCase::class);
 
-covers(IdentifierRegex::class);
-
 /**
- * Narrow mutate coverage for App\Rules\IdentifierRegex.
+ * Narrow mutate coverage for UAMSWeb\Aether\Fieldtypes\Rules\IdentifierRegex.
  *
  * @command  php artisan test --compact tests/Unit/Rules/IdentifierRegexMutationTest.php
  */
@@ -51,8 +49,17 @@ it('skips empty values so required can own emptiness', function (mixed $value): 
 })->with([
     'null' => [null],
     'empty string' => [''],
-    'zero' => [0],
     'false' => [false],
+    'empty array' => [[]],
+]);
+
+// Since aether-fieldtypes v0.4.0 (UAMS-Web/aether-fieldtypes#74) zero is a value, not emptiness,
+// so it is checked against the pattern like any other input.
+it('validates zero against the pattern instead of skipping it', function (mixed $zero): void {
+    expect(identifierRegexFailed($zero))->toBeTrue();
+})->with([
+    'integer zero' => [0],
+    'string zero' => ['0'],
 ]);
 
 it('accepts matching strings and rejects mismatches', function (mixed $value, bool $shouldPass): void {

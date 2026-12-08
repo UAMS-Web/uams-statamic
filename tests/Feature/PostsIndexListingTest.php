@@ -93,7 +93,7 @@ it('labels a non-standard post type on its card', function (): void {
 });
 
 it('wires the listing query, filtering, empty state, and pagination', function (): void {
-    $template = File::get(resource_path('views/posts/_listing.antlers.html'));
+    $template = File::get(servedResourcePath('views/posts/_listing.antlers.html'));
 
     expect($template)
         // Site-scoped posts query, newest first, paginated.
@@ -128,7 +128,7 @@ it('wires the listing query, filtering, empty state, and pagination', function (
 });
 
 it('defaults to 10 posts per page and honors a positive override', function (): void {
-    $template = File::get(resource_path('views/posts/_listing.antlers.html'));
+    $template = File::get(servedResourcePath('views/posts/_listing.antlers.html'));
 
     // Per-page override wins when positive; otherwise 10 (WordPress's default).
     expect($template)->toContain('( posts_per_page && posts_per_page > 0 ) ? posts_per_page : 10');

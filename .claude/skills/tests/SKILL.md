@@ -126,7 +126,7 @@ Template: [`templates/wordpress-plugin/`](templates/wordpress-plugin/). Two Comp
 
 | File (drop `.dist` when copying) | What it is |
 | --- | --- |
-| `composer.require-dev.jsonc` | The `require-dev`, `config` and `scripts` keys to merge into the root `composer.json`: Pest 5 and Brain Monkey, the development PHP pin, and the `setup:integration`, `test`, `test:unit` and `test:integration` scripts. Not a `composer.json` of its own. |
+| `composer.require-dev.jsonc` | The `require-dev`, `config` and `scripts` keys to merge into the root `composer.json`: Pest 5 and Brain Monkey, the development PHP pin, and the `setup:integration`, `test`, `test:unit`, `mutate` and `test:integration` scripts. Not a `composer.json` of its own. The shared chain's `mutate` job runs `composer mutate` and appends `--min=100`, with `--path` narrowed to the changed files, so a plugin without the script fails that job with `Command "mutate" is not defined.`; the script names every Unit test file, because a bare run maps no test to a mutant, and a new Unit test file is added to it. |
 | `phpunit.xml` | The root configuration: the `Unit` testsuite only, and the paths coverage measures (`<source>`). |
 | `tests/bootstrap.php.dist` | The Unit bootstrap: Composer's autoloader, Patchwork, `ABSPATH`, the plugin's definition files. No WordPress. |
 | `tests/Pest.php.dist` | Brain Monkey around every Unit test, with its expectations added to the assertion count through Mockery's PHPUnit integration (`MockeryPHPUnitIntegration`). |
@@ -337,6 +337,7 @@ Mutation-clean, not a line-% floor and not a literal `100%`. Line and statement 
    - **equivalent:** no input can kill it; annotate with `@pest-mutate-ignore` and record the reason in the covering test's docblock.
 
 4. **Take the closing measurement from a mutation run on Linux** (UAMS-Web/uams-claude-skills#543): the shared workflow's `mutate` job on `ubuntu-latest`, or a local Linux run with the same command. A mutation run on Windows or macOS may be used while working, but it never closes a coverage ticket. A Windows run can score mutants the tests never detect as killed: on 2026-11-05, in `UAMS-Web/aether-wordpress-importer-cleanup`, the same 3153 mutants scored 100.00% on `windows-latest` while `ubuntu-latest` and `macos-latest` each reported 215 untested, and a control pull request that applied two of those mutants by hand passed the whole suite on all three runners. The cause is not yet found, so a Windows score cannot show the bar is met even with the patched instrument.
+   **In this repository a macOS mutation run with the same command also closes a coverage slice** (UAMS-Web/uams-claude-skills#921). For those slices, read the statement above that a run on Windows or macOS never closes a coverage ticket as applying to Windows only: a Windows run still never does.
 
 **The criterion is *no unexplained survivors*, not a score.** A percentage collapses "unexamined gap" and "provably equivalent mutant" into one number. Chasing a literal `100%` pushes agents to delete defensive guards or invent circular assertions. Accepted equivalents stay; the test docblock states which survive and why.
 
@@ -352,12 +353,24 @@ Before trusting a mutation score:
 - A mutant child that never launches can still be scored as killed. Confirm by inspection that mutant processes actually run (log growth, non-fabricated survivor output) before recording a pass.
 - Where [`pcov-setup`](../pcov-setup/SKILL.md) is present, run its instrument check (`php .claude/skills/pcov-setup/scripts/check-mutation-instrument.php`, or the repository's copy under `scripts/`) before a wave of scores.
 
+### Identify and confirm runs from a dispatch
+
+A coverage chain is three tickets: **identify** lists the surviving mutants, **kill** kills or annotates them, and **confirm** shows that nothing unexplained is left. Where the repository's remote CI is on, the identify and confirm runs are a dispatch of the shared workflow's `mutate` job, not a local run on a seat (UAMS-Web/uams-claude-skills#995).
+
+- **Dispatch the caller's `ci.yml`**: `gh workflow run ci.yml --ref <branch>` (the caller template carries `workflow_dispatch`). A dispatch, like a `schedule` run, mutates every tracked PHP file under `mutate-paths` (not the whole of what `composer mutate` covers) under `mutate-full-timeout-minutes`, sharded by `mutate-shards`. A pull request or a push mutates only the changed PHP files under `mutate-paths`, so a pull request that changes only tests runs no mutation, and its run is never the identify or confirm run.
+- **Take it on the default branch**, or on a scratch branch that adds the file to `mutate-paths` when the population holds a file the caller does not list. Delete the scratch branch afterward; nothing merges from it.
+- **The kill pull request shows its survivors gone from a dispatch on its own branch** before it merges. The pull request's own run does not show this, for the reason in the first bullet.
+- **A scheduled pass may stand as the identify run** when it ran on the default branch after the last change to the population's source and its result is current. Say so on the ticket and name the run.
+- **Where remote CI is off** (private repositories, where `RUN_REMOTE_CI` is not set), the job cannot be dispatched. The identify and confirm runs stay local on Linux or macOS with the same command, and the ticket keeps its `heavy-run` label.
+
+Each leg of the job, at `v0.20.0` (UAMS-Web/uams-ci-workflows#89), writes a per-file table of the mutants that did not die (survived, uncovered or timed out) to the run's job summary, prints the log's `Mutations:` and `Score:` lines in its "Report the leg" step, and keeps its whole log as the `mutate-log-<n>` artifact, `<n>` being the leg's number. The record on the identify and confirm tickets names the run URL, the version of the shared workflow the caller pins, the mutant total from the `Mutations:` line of each leg, and the per-file rows from the summary, with the artifact for the rest. The killing test files are not measured: Pest does not report which test kills a mutant (UAMS-Web/uams-ci-workflows#98), so the record states them as not measured. A per-file total and score is not in the summary at `v0.20.0`, so the record does not claim one; a later tag adds it (UAMS-Web/uams-ci-workflows#96), and taking that tag is UAMS-Web/uams-claude-skills#997.
+
 ### Closing record
 
 When the coverage ticket closes, record on it:
 
 - The population list, or how it is generated from that repository's `phpunit.xml` / Pest config (and any deliberate exclusions).
-- **The run that met the bar, named:** the workflow run id (or the command, for a local Linux run), the platform (Linux) and the score. A closing note that names only a Windows or macOS run does not meet the bar.
+- **The run that met the bar, named:** the workflow run id (or the command, for a local run), the platform (Linux, or macOS for a coverage slice of this repository, UAMS-Web/uams-claude-skills#921) and the score. A closing note that names only a Windows run, or only a macOS run for a ticket that is not a slice, does not meet the bar.
 - Per class, or an equivalent rollup: the platform the score was taken on, mutant counts, and that every killable mutant is dead with equivalents explained.
 - The standing pin-before-change rule stays in force for the life of the repository; closing the follow-up does not retire it.
 

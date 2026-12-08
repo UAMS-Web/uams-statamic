@@ -2,7 +2,7 @@ title: 'UAMSWeb Posts, Behavior'
 fields:
   -
     handle: boilerplate_query
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Include General Boilerplate'
       validate:
@@ -23,7 +23,7 @@ fields:
         boilerplate_query: 'equals true'
   -
     handle: sticky_query
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Stick This Post to the Front Page'
       validate:

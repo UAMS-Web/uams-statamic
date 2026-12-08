@@ -230,3 +230,46 @@ it('keeps only exact CTDL types and coerces term ids to strings', function () {
         ]
     );
 });
+
+it('skips a term whose CTDL value is not a group', function (mixed $ctdl) {
+    $termWith = function (string $id, mixed $value): TaxonomyTerm {
+        $term = Mockery::mock(TaxonomyTerm::class);
+        $term->shouldReceive('get')->with('ctdl')->andReturn($value);
+        $term->shouldReceive('id')->andReturn($id);
+
+        return $term;
+    };
+
+    $termQueryBuilder = Mockery::mock(Statamic\Query\Builder::class);
+    $termQueryBuilder->shouldReceive('whereIn')->once()->andReturnSelf();
+    $termQueryBuilder->shouldReceive('get')
+        ->once()
+        ->andReturn(new Collection([
+            $termWith('credentials::no-ctdl', $ctdl),
+            $termWith('credentials::certification', [
+                'ceterms_type' => CredentialTypeCertification::CTDL_CETERMS_TYPE_VALUE_CREDENTIAL,
+                'ceterms_credential_type' => 'Certification',
+            ]),
+        ]));
+
+    Term::shouldReceive('query')->once()->andReturn($termQueryBuilder);
+
+    $query = Mockery::mock(TermQueryBuilder::class);
+    $query->shouldReceive('whereIn')->once()->with('taxonomies', [CredentialTypeCertification::TAXONOMY])->andReturnSelf();
+    $query->shouldReceive('whereIn')
+        ->once()
+        ->with('id', ['credentials::certification'])
+        ->andReturnSelf();
+
+    (new CredentialTypeCertification)->apply(
+        $query,
+        [
+            'queryScopes' => [
+                CredentialTypeCertification::handle(),
+            ],
+        ]
+    );
+})->with([
+    'null' => [null],
+    'a string' => ['Certification'],
+]);

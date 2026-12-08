@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\Posts\NewsSpringboardService;
-use App\Tags\NewsSpringboard;
 use Illuminate\Support\Carbon;
 use Statamic\Entries\Collection;
 use Statamic\Facades\Antlers;
@@ -11,8 +9,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
-
-covers(NewsSpringboard::class);
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
 
 /**
  * End-to-end coverage for the {{ news_springboard }} tag (UAMS-Web/uams-statamic-archive#1158): it reads a
@@ -23,7 +20,7 @@ covers(NewsSpringboard::class);
  * Renders against a real augmented grid entry, so the tag's Value/Values row
  * unwrapping is exercised, not just its array path.
  *
- * Mutation: tracked under App\Tags\NewsSpringboard (--covered-only).
+ * Mutation: measured in `aether-posts`, which serves the tag since #1819.
  *
  * @command  php artisan test --compact tests/Feature/Tags/NewsSpringboardTagTest.php
  */

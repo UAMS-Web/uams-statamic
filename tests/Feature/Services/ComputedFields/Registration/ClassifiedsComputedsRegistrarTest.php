@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Services\ComputedFields\Registration\ClassifiedsComputedsRegistrar;
-use App\Support\Classifieds\ClassifiedExpiry;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use Tests\TestCase;
+use UAMSWeb\Aether\Classifieds\Services\ClassifiedsComputedsRegistrar;
+use UAMSWeb\Aether\Classifieds\Support\ClassifiedExpiry;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -19,7 +19,7 @@ beforeEach(function (): void {
 });
 
 /**
- * @covers \App\Services\ComputedFields\Registration\ClassifiedsComputedsRegistrar
+ * @covers \UAMSWeb\Aether\Classifieds\Services\ClassifiedsComputedsRegistrar
  *
  * @command php artisan test --compact tests/Feature/Services/ComputedFields/Registration/ClassifiedsComputedsRegistrarTest.php
  */

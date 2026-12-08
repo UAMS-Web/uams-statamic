@@ -35,7 +35,7 @@ tabs:
                 - required
           -
             handle: medical_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this research specialty/subspecialty considered a medical research specialty/subspecialty?'
               validate:

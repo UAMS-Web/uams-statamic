@@ -16,7 +16,7 @@ uses(TestCase::class);
  * @command  php artisan test --compact tests/Feature/LogoListSvgTest.php
  */
 it('branches the logo item on an SVG extension', function (): void {
-    $partial = File::get(resource_path('views/page_builder/_uamsweb_block_logo_list_item.antlers.html'));
+    $partial = File::get(base_path('vendor/uams-web/aether-logo-list/resources/views/page_builder/_uamsweb_block_logo_list_item.antlers.html'));
 
     expect($partial)
         // Detect SVG by extension and render a plain, server-unresized <img>.
@@ -28,7 +28,7 @@ it('branches the logo item on an SVG extension', function (): void {
 });
 
 it('renders the SVG straight from its url with no Glide rendition', function (): void {
-    $partial = File::get(resource_path('views/page_builder/_uamsweb_block_logo_list_item.antlers.html'));
+    $partial = File::get(base_path('vendor/uams-web/aether-logo-list/resources/views/page_builder/_uamsweb_block_logo_list_item.antlers.html'));
 
     // The SVG <img> points at the asset url directly (no glide()), keeps the alt,
     // and takes its width from the layout.
@@ -38,7 +38,7 @@ it('renders the SVG straight from its url with no Glide rendition', function ():
 });
 
 it('parses without an unclosed control structure', function (): void {
-    $partial = File::get(resource_path('views/page_builder/_uamsweb_block_logo_list_item.antlers.html'));
+    $partial = File::get(base_path('vendor/uams-web/aether-logo-list/resources/views/page_builder/_uamsweb_block_logo_list_item.antlers.html'));
 
     // A syntax error (e.g. an unbalanced if) would throw during parse.
     //

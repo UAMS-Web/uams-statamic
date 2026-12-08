@@ -22,8 +22,6 @@ use UAMSWeb\Aether\People\Merge\PeopleMergeService;
 uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
 
 // Explicitly define the target class for this file
-covers(MergePeople::class);
-
 const MERGE_ACTION_ARTICLES = 'merge_action_articles';
 
 beforeEach(function (): void {

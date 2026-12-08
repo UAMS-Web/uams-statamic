@@ -1,3 +1,5 @@
+@use "sass:color";
+
 // Article reactions block: "Was This Article Helpful?" like/dislike.
 #article-reactions {
     .card-deck {
@@ -52,7 +54,7 @@
             // icon, label, and frame agree.
             .card:has([data-reaction='#{$reaction}'][aria-pressed='true']) {
                 border-color: $color;
-                background-color: mix($color, #fff, 7%);
+                background-color: color.mix($color, #fff, 7%);
                 box-shadow: inset 0 0 0 2px $color;
 
                 .card-img-top {

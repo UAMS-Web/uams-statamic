@@ -2,9 +2,9 @@ title: 'UAMSWeb Entry Meta Configuration'
 fields:
   -
     handle: excerpt
-    field: uamsweb_common.excerpt
+    field: aether-shared::uamsweb_common.excerpt
   -
     handle: featured_image
-    field: uamsweb_common_images.image_1200x675
+    field: aether-shared::uamsweb_common_images.image_1200x675
     config:
       display: 'Featured Image'

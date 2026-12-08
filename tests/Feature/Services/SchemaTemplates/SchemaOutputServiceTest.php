@@ -291,6 +291,9 @@ function schemaOutputServiceTermsHydrationEntryDouble(
     // Create a stand-in entry matching values()->all() shape before hydration
     $entry = Mockery::mock(EntryModel::class);
 
+    // Stub id() as absent so the context memo keys on object identity (UAMS-Web/uams-statamic#1644)
+    $entry->shouldReceive('id')->andReturnNull();
+
     // Stub values() with raw credential storage plus a distinct entry title
     $entry->shouldReceive('values')->once()->andReturn(collect([
         'credentials' => $credentialsRaw,
@@ -459,6 +462,9 @@ function schemaOutputServiceNestedJobTitleStubEntry(
     Collection $values
 ): EntryModel&MockInterface {
     $entry = Mockery::mock(EntryModel::class);
+
+    // Stub id() as absent so the context memo keys on object identity (UAMS-Web/uams-statamic#1644)
+    $entry->shouldReceive('id')->andReturnNull();
     $entry->shouldReceive('values')->once()->andReturn($values);
     $entry->shouldReceive('blueprint')->andReturn($blueprint);
     $entry->shouldReceive('augmentedValue')->with('job_title')->once()->andReturn($jobTitleValue);
@@ -597,6 +603,9 @@ it('overlays the augmented link value', function () {
 
     // Build a partial entry double with raw link storage in values()
     $entry = Mockery::mock(EntryModel::class);
+
+    // Stub id() as absent so the context memo keys on object identity (UAMS-Web/uams-statamic#1644)
+    $entry->shouldReceive('id')->andReturnNull();
     $entry->shouldReceive('values')->once()->andReturn(
         collect([
             'academic_profile_url' => 'entry::00000000-0000-0000-0000-000000000001',
@@ -653,6 +662,9 @@ it('overlays an arrayable link as an absolute url', function () {
 
     // Build a partial entry double with raw link storage in values()
     $entry = Mockery::mock(EntryModel::class);
+
+    // Stub id() as absent so the context memo keys on object identity (UAMS-Web/uams-statamic#1644)
+    $entry->shouldReceive('id')->andReturnNull();
     $entry->shouldReceive('values')->once()->andReturn(
         collect([
             'academic_profile_url' => 'entry::00000000-0000-0000-0000-000000000001',
@@ -2161,6 +2173,9 @@ it('uses merged values for the computed reading time', function () {
     // Mock the entry
     $entry = Mockery::mock(EntryModel::class);
 
+    // Stub id() as absent so the context memo keys on object identity (UAMS-Web/uams-statamic#1644)
+    $entry->shouldReceive('id')->andReturnNull();
+
     // Expect the values() method to be called once and return the expected values
     $entry->shouldReceive('values')->once()->andReturn(
         collect([
@@ -2215,6 +2230,9 @@ it('injects the permalink for schema antlers', function () {
 
     // Mock entry: values() omits augmented permalink (typical Statamic behavior)
     $entry = Mockery::mock(EntryModel::class);
+
+    // Stub id() as absent so the context memo keys on object identity (UAMS-Web/uams-statamic#1644)
+    $entry->shouldReceive('id')->andReturnNull();
     $entry->shouldReceive('values')->once()->andReturn(
         collect([
             'title' => 'Example',

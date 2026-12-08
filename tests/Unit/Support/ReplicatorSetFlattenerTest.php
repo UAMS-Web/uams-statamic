@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Support\ReplicatorSetFlattener;
+use UAMSWeb\Aether\Clinical\Support\ReplicatorSetFlattener;
 
 /**
  * Behavior of ReplicatorSetFlattener (app/Support/ReplicatorSetFlattener.php): the

@@ -33,18 +33,17 @@ class PublishDependencyBanner extends Fieldtype
     protected $categories = [];
 
     /**
-     * Not user-pickable — injected onto opted-in blueprints.
+     * Not user-pickable: injected onto opted-in blueprints.
      *
-     * @var bool
+     * Returned from the method rather than held in the `$selectable` property, so that coverage
+     * attributes the value to an executed line and a test can reach it. Not a form field either: the
+     * base fieldtype's `$selectableInForms` default is already false.
      */
-    protected $selectable = false;
-
-    /**
-     * Not a form field.
-     *
-     * @var bool
-     */
-    protected $selectableInForms = false;
+    #[\Override]
+    public function selectable(): bool
+    {
+        return false;
+    }
 
     /**
      * The Vue component (registered as `publish_dependency_banner-fieldtype` in cp.js).

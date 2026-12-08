@@ -29,7 +29,7 @@ uses(TestCase::class);
  * @command  php artisan test --compact tests/Feature/CategoryIndexTest.php
  */
 it('wires the browse-all index to the top-level scope, cross-site aggregation, and escaping', function (): void {
-    $template = File::get(resource_path('views/pages/category_index.antlers.html'));
+    $template = File::get(servedResourcePath('views/pages/category_index.antlers.html'));
 
     expect($template)
         ->toContain('collection:post_categories')

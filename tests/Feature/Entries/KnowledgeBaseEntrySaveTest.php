@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Entries\KnowledgeBaseEntry;
-use App\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -32,9 +30,11 @@ use Statamic\Structures\Tree;
 use Statamic\Taxonomies\LocalizedTerm;
 use Statamic\Taxonomies\Taxonomy;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
+use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher;
 
 /**
- * Real saves and localizations of `App\Entries\KnowledgeBaseEntry` against an isolated
+ * Real saves and localizations of `UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry` against an isolated
  * `knowledge_bases` fixture: a structured collection on the `default` and `health` sites
  * with the `knowledge_base`, `topic` and `article` blueprints, plus a `glossary`
  * blueprint that none of the localization rules name.

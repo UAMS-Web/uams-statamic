@@ -153,7 +153,7 @@ final class HealthTalkEpisodeSync
         }
 
         $entries = $this->entriesBySourceId();
-        $inFeed = \array_fill_keys(\array_map(static fn (HealthTalkFeedItem $item): string => $item->sourceId, $items), true);
+        $inFeed = \array_flip(\array_map(static fn (HealthTalkFeedItem $item): string => $item->sourceId, $items));
 
         $departed = \array_filter(
             $entries,
@@ -214,8 +214,8 @@ final class HealthTalkEpisodeSync
             $this->create($item, $page, $report);
         }
 
-        foreach ($departed as $entry) {
-            $this->unpublish($entry, $report);
+        foreach ($departed as $sourceId => $entry) {
+            $this->unpublish($entry, (string) $sourceId, $report);
         }
 
         $report->mappingRowsAdded = $this->mappings->recordUnmapped($report->unresolvedSpeakers());
@@ -250,22 +250,29 @@ final class HealthTalkEpisodeSync
      */
     private function entriesBySourceId(): array
     {
+        // An entry with no source id is skipped below, so the query needs no filter for it
         $query = $this->destinationQuery();
-        $query->whereNotNull('source_item_id');
 
         $bySourceId = [];
 
         $entries = $query->get();
 
         foreach (\is_iterable($entries) ? $entries : [] as $entry) {
+            // The Stache query returns entries only; the guard narrows the type for the analyser, so it never fires
+            // @pest-mutate-ignore: InstanceOfToTrue, ContinueToBreak
             if (! $entry instanceof Entry) {
                 continue;
             }
 
             $sourceId = $entry->get('source_item_id');
 
-            if (\is_scalar($sourceId) && (string) $sourceId !== '' && ! isset($bySourceId[(string) $sourceId])) {
-                $bySourceId[(string) $sourceId] = $entry;
+            // PHP stores a digit-string key as the integer it spells, so the cast changes no key
+            // @pest-mutate-ignore: RemoveStringCast
+            $key = \is_scalar($sourceId) ? (string) $sourceId : '';
+
+            // The first entry for a source id wins
+            if ($key !== '' && ! isset($bySourceId[$key])) {
+                $bySourceId[$key] = $entry;
             }
         }
 
@@ -302,6 +309,8 @@ final class HealthTalkEpisodeSync
 
         $entry = EntryFacade::make();
 
+        // `Entry::make()` returns a Stache entry; the guard narrows the type for the analyser, so it never fires
+        // @pest-mutate-ignore: InstanceOfToTrue
         if (! $entry instanceof Entry) {
             throw new HealthTalkSourceException('Entry::make() did not return a Stache entry.');
         }
@@ -311,7 +320,6 @@ final class HealthTalkEpisodeSync
         $entry->locale($this->destination['site']);
         $entry->slug($this->uniqueSlug($item));
         $entry->date(($item->publishedAt ?? CarbonImmutable::now())->toMutable());
-        $entry->published(true);
         $entry->data($data);
         $entry->save();
 
@@ -387,6 +395,8 @@ final class HealthTalkEpisodeSync
             $entry->set('podcast_credits', $group);
             $changed = true;
 
+            // Source ids are digit strings without leading zeros, which compare the same loosely and strictly
+            // @pest-mutate-ignore: TrueToFalse
             if (! \in_array($item->sourceId, $report->updated, true)) {
                 $report->updated[] = $item->sourceId;
             }
@@ -411,16 +421,16 @@ final class HealthTalkEpisodeSync
 
     /**
      * Withdraw an entry whose id left the feed, keeping it and everything on it.
+     *
+     * @param  string  $sourceId  The source id the entry is keyed by
      */
     private function unpublish(
         Entry $entry,
+        string $sourceId,
         HealthTalkSyncReport $report
     ): void {
         $entry->published(false);
         $entry->save();
-
-        $sourceId = $entry->get('source_item_id');
-        $sourceId = \is_scalar($sourceId) ? (string) $sourceId : '';
 
         $title = $entry->get('title');
 
@@ -455,7 +465,13 @@ final class HealthTalkEpisodeSync
 
         // Entry dates are stored to the minute, so the feed's date is compared to the minute
         $dateMatches = ! $item->publishedAt instanceof CarbonImmutable
-            || ($date instanceof CarbonInterface && \intdiv($date->getTimestamp(), 60) === \intdiv($item->publishedAt->getTimestamp(), 60));
+            || (
+                // The destination collection is dated, so `date()` always returns a date: the stored one, the
+                // origin's or the last-modified time; the check narrows the type for the analyser
+                // @pest-mutate-ignore: InstanceOfToTrue
+                $date instanceof CarbonInterface
+                && \intdiv($date->getTimestamp(), 60) === \intdiv($item->publishedAt->getTimestamp(), 60)
+            );
 
         return $entry->get('title') === $item->title
             && $dateMatches
@@ -480,6 +496,8 @@ final class HealthTalkEpisodeSync
         foreach ($speakers as $speaker) {
             $resolution = $this->mappings->resolve($speaker);
 
+            // `resolve()` returns a person whenever the status is PERSON, so `&&` and `||` agree; the pair narrows the person for the analyser
+            // @pest-mutate-ignore: BooleanAndToBooleanOr
             if ($resolution['status'] === HealthTalkSpeakerMappings::PERSON && $resolution['person'] !== null) {
                 $people[] = $resolution['person'];
             } elseif ($resolution['status'] !== HealthTalkSpeakerMappings::NO_ENTRY) {
@@ -512,6 +530,8 @@ final class HealthTalkEpisodeSync
     {
         $query = EntryFacade::query();
 
+        // Entries are stored in the Stache here; the guard narrows the type for the analyser, so it never fires
+        // @pest-mutate-ignore: InstanceOfToTrue
         if (! $query instanceof EntryQueryBuilder) {
             throw new HealthTalkSourceException('Entries are not stored in the Stache, which the UAMS Health Talk sync queries.');
         }
@@ -527,6 +547,8 @@ final class HealthTalkEpisodeSync
      */
     private function fields(): HealthTalkEntryFields
     {
+        // `reconcile()` resolves the fields before any transition, so the guard never fires
+        // @pest-mutate-ignore: InstanceOfToTrue
         if (! $this->fields instanceof HealthTalkEntryFields) {
             throw new HealthTalkSourceException('The UAMS Health Talk destination was not resolved before it was used.');
         }

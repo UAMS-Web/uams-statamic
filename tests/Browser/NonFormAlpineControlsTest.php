@@ -66,7 +66,8 @@ function writeNonFormControlsFixture(string $bodyHtml): string
  */
 function renderPartial(string $relativeView, array $data): string
 {
-    return (string) Antlers::parse(File::get(resource_path('views/'.$relativeView)), $data);
+    // The set partials are served by aether-page-builder (#1615), so read the copy the site serves
+    return (string) Antlers::parse(File::get(siteOrPageBuilderResourcePath('views/'.$relativeView)), $data);
 }
 
 /** Read a JSON blob of component state from the page. */

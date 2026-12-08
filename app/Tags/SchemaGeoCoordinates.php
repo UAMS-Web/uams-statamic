@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Services\SchemaTemplates\SchemaObjectFragmentBuilder;
 use Statamic\Fields\Value;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
@@ -13,7 +12,7 @@ use Statamic\Tags\Tags;
  * Antlers tag: emit a JSON-LD `GeoCoordinates` fragment from a coordinate pair.
  *
  * Parameters (all optional; an empty or unresolved coordinate emits nothing):
- *   - coordinate: bound value from the `Gps` fieldtype (`App\Fieldtypes\Gps`);
+ *   - coordinate: bound value from the `Gps` fieldtype (`UAMSWeb\Aether\Fieldtypes\Fieldtypes\Gps`);
  *     an associative array of `lat` / `lng` (and an ignored `zoom`), or the
  *     schema.org `latitude` / `longitude` keys. Supplies defaults for the
  *     scalar parameters below when those parameters are not passed on the tag.
@@ -44,9 +43,11 @@ class SchemaGeoCoordinates extends Tags
     protected static $handle = 'schema_geo_coordinates';
 
     /**
-     * Memoized `SchemaObjectFragmentBuilder::normalizedType()` result for `GeoCoordinates`.
+     * The `@type` URI of the fragment: what `App\Services\SchemaTemplates\SchemaObjectFragmentBuilder::normalizedType()`
+     * returns for `GeoCoordinates`. A constant, because that call only returns null for a
+     * blank type, so the memo and the null guard it replaced could never change the output (#788).
      */
-    private static ?string $normalizedGeoCoordinatesType = null;
+    private const string GEO_COORDINATES_TYPE = 'https://schema.org/GeoCoordinates';
 
     /**
      * Build JSON text for the current parameters and Antlers context.
@@ -70,18 +71,9 @@ class SchemaGeoCoordinates extends Tags
             return '';
         }
 
-        // Resolve the schema.org `@type` URI for GeoCoordinates (cached)
-        $geoType = $this->cachedNormalizedGeoCoordinatesType();
-
-        // Check if the GeoCoordinates type did not resolve
-        if ($geoType === null) {
-            // Return an empty string when the type is unusable
-            return '';
-        }
-
         // Build the GeoCoordinates payload with numeric latitude/longitude
         $payload = [
-            '@type' => $geoType,
+            '@type' => self::GEO_COORDINATES_TYPE,
             'latitude' => $latitude,
             'longitude' => $longitude,
         ];
@@ -95,20 +87,12 @@ class SchemaGeoCoordinates extends Tags
             $payload['elevation'] = $elevation;
         }
 
-        // Serialize the fragment for JSON-LD embedding
-        $json = json_encode(
+        // Serialize the fragment for JSON-LD embedding; the payload holds only the type
+        // constant and finite floats, so encoding cannot fail and a failure would be a bug
+        return json_encode(
             $payload,
-            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
         );
-
-        // Check if encoding failed
-        if ($json === false) {
-            // Return an empty string when JSON encoding fails
-            return '';
-        }
-
-        // Return the JSON string
-        return $json;
     }
 
     /**
@@ -160,13 +144,8 @@ class SchemaGeoCoordinates extends Tags
      */
     private function scalarParamsFromCoordinateValue(): array
     {
-        // Check if the coordinate parameter was not passed
-        if (! $this->params->has('coordinate')) {
-            // Return an empty map when there is no Gps field binding
-            return [];
-        }
-
-        // Read the raw coordinate value from the tag
+        // Read the raw coordinate value from the tag; null when it was not passed,
+        // which the array check below turns into an empty map
         $raw = $this->params->get('coordinate');
 
         // Unwrap a Statamic field value
@@ -192,21 +171,5 @@ class SchemaGeoCoordinates extends Tags
             'latitude' => $latitude,
             'longitude' => $longitude,
         ];
-    }
-
-    /**
-     * Resolved HTTPS schema.org `@type` URI for `GeoCoordinates` (memoized).
-     *
-     * @return string|null Same as `SchemaObjectFragmentBuilder::normalizedType()`
-     */
-    private function cachedNormalizedGeoCoordinatesType(): ?string
-    {
-        // Resolve and memoize the normalized type on first use
-        self::$normalizedGeoCoordinatesType ??= SchemaObjectFragmentBuilder::normalizedType(
-            'GeoCoordinates'
-        );
-
-        // Return the cached normalized type URI
-        return self::$normalizedGeoCoordinatesType;
     }
 }

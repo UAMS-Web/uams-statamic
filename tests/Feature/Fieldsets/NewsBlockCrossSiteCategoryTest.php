@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Support\Statamic\AugmentedEntryIds;
 use Illuminate\Support\Collection;
 use Statamic\Entries\EntryCollection;
 use Statamic\Facades\Entry;
@@ -11,6 +10,7 @@ use Statamic\Fields\Field;
 use Statamic\Fields\Value;
 use Statamic\Sites\Site;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Support\Statamic\AugmentedEntryIds;
 
 uses(TestCase::class);
 
@@ -34,7 +34,7 @@ uses(TestCase::class);
  */
 function newsBlockCategoryConfig(): array
 {
-    $fieldset = mustBe(Statamic\Fields\Fieldset::class, Fieldset::find('uamsweb_block_news'), 'the news block fieldset');
+    $fieldset = mustBe(Statamic\Fields\Fieldset::class, Fieldset::find('aether-posts::uamsweb_block_news'), 'the news block fieldset');
 
     $field = mustBe(Field::class, $fieldset->fields()->get('category'), 'the category field');
 
@@ -151,7 +151,7 @@ it('still keeps a same-site category', function (): void {
  * The integration point, and the one that decides whether the block actually renders
  * filtered rather than merely storing the id.
  *
- * `App\Tags\UamsNews` resolves the selection with `AugmentedEntryIds::fromValue()` on the
+ * `UAMSWebAetherPosts\Tags\UamsNews` resolves the selection with `AugmentedEntryIds::fromValue()` on the
  * AUGMENTED value and passes the resulting ids to the news query. So the augmentation this
  * fieldset controls is what decides whether any category id reaches that query at all —
  * and an empty list is not a narrower filter, it is NO filter.

@@ -19,7 +19,7 @@ uses(TestCase::class);
 /** @return array<string, mixed> The `publish_depends_on` field config from the shared fieldset. */
 function publishDependencyFieldConfig(): array
 {
-    $fieldset = Yaml::parseFile(resource_path('fieldsets/uamsweb_publish_dependency.yaml'));
+    $fieldset = Yaml::parseFile(servedResourcePath('fieldsets/uamsweb_publish_dependency.yaml'));
 
     /** @var list<mixed> $fields */
     $fields = \is_array($fieldset) && \is_array($fieldset['fields'] ?? null) ? array_values($fieldset['fields']) : [];
@@ -48,7 +48,7 @@ it('defaults to the AND suppression policy', function (): void {
 });
 
 it('imports the publish-dependency fieldset into every clinical_resources blueprint', function (string $blueprint): void {
-    $yaml = file_get_contents(resource_path("blueprints/collections/clinical_resources/{$blueprint}.yaml"));
+    $yaml = file_get_contents(servedResourcePath("blueprints/collections/clinical_resources/{$blueprint}.yaml"));
 
     expect($yaml)->toContain('uamsweb_publish_dependency');
 })->with(['article', 'audio', 'document', 'infographic', 'video', 'provider_spotlight']);

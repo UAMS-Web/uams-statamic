@@ -28,22 +28,17 @@ use App\Rules\GoogleScholarAuthorId;
 use App\Rules\GoogleTagManagerContainerId;
 use App\Rules\Gs1Modulo10;
 use App\Rules\HealthCareProviderTaxonomyCode;
-use App\Rules\IdentifierRegex;
-use App\Rules\InternationalPhone;
 use App\Rules\InternationalPhoneticAlphabet;
 use App\Rules\IpedsId;
 use App\Rules\Isco08Code;
 use App\Rules\IsicRev4Code;
 use App\Rules\Iso6523Code;
-use App\Rules\Latitude;
 use App\Rules\LatLng;
 use App\Rules\LeadershipDevelopmentActivitiesTerm;
 use App\Rules\LegalEntityIdentifier;
-use App\Rules\Longitude;
 use App\Rules\Luhn;
 use App\Rules\NaicsCode;
 use App\Rules\Name;
-use App\Rules\NationalPhone;
 use App\Rules\Npi;
 use App\Rules\OpeId;
 use App\Rules\Orcid;
@@ -55,8 +50,6 @@ use App\Rules\ResearcherId;
 use App\Rules\RssFeedUrl;
 use App\Rules\RxCui;
 use App\Rules\ScopusAuthorId;
-use App\Rules\SmsShortCode;
-use App\Rules\SpecialtyTaxonomyTermType;
 use App\Rules\SubfieldsAll;
 use App\Rules\SubfieldsAny;
 use App\Rules\SubfieldsList;
@@ -74,14 +67,23 @@ use App\Rules\VaSubstationId;
 use App\Rules\VimeoUrl;
 use App\Rules\XpathSyntax;
 use App\Rules\YouTubeUrl;
-use App\Rules\ZipCode;
 use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\ValidatorAwareRule;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
+use UAMSWeb\Aether\Clinical\Rules\SpecialtyTaxonomyTermType;
+use UAMSWeb\Aether\Fieldtypes\Rules\IdentifierRegex;
+use UAMSWeb\Aether\Fieldtypes\Rules\InternationalPhone;
+use UAMSWeb\Aether\Fieldtypes\Rules\Latitude;
+use UAMSWeb\Aether\Fieldtypes\Rules\Longitude;
+use UAMSWeb\Aether\Fieldtypes\Rules\NationalPhone;
+use UAMSWeb\Aether\Fieldtypes\Rules\SmsShortCode;
+use UAMSWeb\Aether\Fieldtypes\Rules\ZipCode;
 use UAMSWeb\Aether\People\Rules\OnetSocOccupationCode;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: AlwaysReturnEmptyArray, BooleanOrToBooleanAnd, CoalesceRemoveLeft, DecrementInteger, EmptyStringToNotEmpty, FalseToTrue, ForeachEmptyIterable, IdenticalToNotIdentical, IfNegated, IncrementInteger, InstanceOfToFalse, InstanceOfToTrue, RemoveArrayItem, RemoveEarlyReturn, RemoveMethodCall, RemoveStringCast, TrueToFalse, UnwrapArrayKeys
 /**
  * Service provider for custom validation rules with enhanced display name support.
  *

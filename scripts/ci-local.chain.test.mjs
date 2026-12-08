@@ -87,9 +87,10 @@ const LINUX_AND_WINDOWS = ['spell', 'encoding-guard', 'test-isolation-guard', 'b
 // no-emoji and aggregate-needs have no local job (the comparison aggregate-needs
 // makes runs in this file), composer-validate repeats a command the local `validate`
 // job runs. Its mutate-ignore, mutate-plan and mutate jobs have no local job either:
-// the local `mutate` and `encoding-guard` jobs run this repository's own commands (#749, #639). A key dropped from the local chain while the call still runs its job
+// the local `mutate` and `encoding-guard` jobs run this repository's own commands (#749, #639).
+// changed-tests is on for tests/Unit (#1237). A key dropped from the local chain while the call still runs its job
 // fails the case that reads this list.
-const CALLED_CHAIN_KEYS = ['pint', 'rector', 'phpstan']
+const CALLED_CHAIN_KEYS = ['pint', 'rector', 'phpstan', 'changed-tests']
 
 /**
  * Read the `jobs:` ids and their `needs:` edges out of ci.yml.
@@ -169,7 +170,7 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         expect([...mirrored].sort()).toEqual([...CHAIN].sort())
     })
 
-    it('calls the shared chain at a release tag and mirrors its pint, rector and phpstan jobs locally (#580)', () => {
+    it('calls the shared chain at a release tag and mirrors its pint, rector, phpstan and changed-tests jobs locally (#580, #1237)', () => {
         // A branch would move under every run; a tag moves only when this file does.
         const checks = jobText(workflow, 'checks')
         expect(checks).toMatch(/^ {4}uses: UAMS-Web\/uams-ci-workflows\/\.github\/workflows\/ci\.yml@v\d+\.\d+\.\d+$/m)
@@ -184,6 +185,21 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         }
     })
 
+    it('turns on the shared coverage report for a full mutation pass (#1662)', () => {
+        // A full pass runs the suite under coverage once and every shard loads the report (#1255).
+        // Without the input, each shard runs the whole suite serially before it mutates anything.
+        const checks = jobText(workflow, 'checks')
+        const on = (text) => /^ {6}mutate-shared-coverage: true$/m.test(text)
+        expect(on(checks)).toBe(true)
+
+        // The chain declares the input from v0.19.0, but v0.19.0 is invalid YAML, so the pin is v0.19.1 or later.
+        const [minor, patch] = checks.match(/ci\.yml@v0\.(\d+)\.(\d+)$/m).slice(1).map(Number)
+        expect(minor > 19 || (minor === 19 && patch >= 1)).toBe(true)
+
+        // Control: the same check fails on a call without the input.
+        expect(on(checks.replace(/^ {6}mutate-shared-coverage: true\n/m, ''))).toBe(false)
+    })
+
     it('lists in the `checks` comment the chain jobs that run for the inputs this caller passes (#749)', () => {
         // The chain runs mutate-ignore only when `mutate` or `mutate-ignore` is true, so a
         // comment naming it among the jobs that run describes a check nobody gets.
@@ -194,13 +210,18 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
 
             return sentence[1].split(/,\s*|\s+and\s+/).map((job) => job.trim()).filter(Boolean)
         }
+        // `mutate` is on for a pull request or a push and off on a dispatch (#639), and the
+        // comment lists what a pull request gets.
         const runsMutateIgnore = (yaml) => {
             const checks = jobText(yaml, 'checks')
+            const mutateOn = /^ {6}mutate: (?:true|\$\{\{ github\.event_name != 'workflow_dispatch' \}\})$/m
 
-            return /^ {6}mutate: true$/m.test(checks) || /^ {6}mutate-ignore: true$/m.test(checks)
+            return mutateOn.test(checks) || /^ {6}mutate-ignore: true$/m.test(checks)
         }
 
-        expect(listed(workflow)).toEqual(['composer-validate', 'synced-files', 'no-emoji', 'aggregate-needs', 'pint', 'rector', 'phpstan', 'mutate-ignore', 'mutate-plan', 'mutate'])
+        expect(listed(workflow)).toEqual(['composer-validate', 'synced-files', 'no-emoji', 'aggregate-needs', 'pint', 'rector', 'phpstan', 'changed-tests', 'mutate-ignore', 'mutate-plan', 'mutate'])
+        // changed-tests is listed because the call turns it on (#1237), and only then.
+        expect(listed(workflow).includes('changed-tests')).toBe(/^ {6}changed-tests: true$/m.test(jobText(workflow, 'checks')))
         expect(listed(workflow).includes('mutate-ignore')).toBe(runsMutateIgnore(workflow))
         // And it names the job that carries the annotation audit instead.
         expect(checksComment(workflow)).toContain('the `encoding-guard` job above runs `scripts/check-mutate-ignore.php`')
@@ -208,9 +229,25 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         expect(JOBS.encoding.map(([label]) => label)).toContain('mutate-ignore auditor')
 
         // Control: switching the input off makes the same comparison disagree.
-        const planted = workflow.replace(/^( {6}mutate: )true$/m, '$1false')
+        const planted = workflow.replace(/^( {6}mutate: ).+$/m, '$1false')
         expect(planted).not.toBe(workflow)
         expect(listed(planted).includes('mutate-ignore')).not.toBe(runsMutateIgnore(planted))
+    })
+
+    it('mutates a pull request\'s changed files under app, advisory, and runs no full pass on a dispatch (#639)', () => {
+        const checks = jobText(workflow, 'checks')
+        const offOnDispatch = (text) => /^ {6}mutate: \$\{\{ github\.event_name != 'workflow_dispatch' \}\}$/m.test(text)
+
+        expect(offOnDispatch(checks)).toBe(true)
+        expect(checks).toMatch(/^ {6}mutate-paths: app$/m)
+        expect(checks).toMatch(/^ {6}mutate-advisory: true$/m)
+        expect(checks).toMatch(/^ {6}mutate-submodules: 'content users resources\/forms'$/m)
+        expect(checks).toMatch(/^ {6}mutate-submodules-token: \$\{\{ secrets\.COMPOSER_AUTH_TOKEN \}\}$/m)
+        // The sharded full pass is #1662's, so this caller sets no shard count.
+        expect(checks).not.toMatch(/^ {6}mutate-shards:/m)
+
+        // Control: a call that mutates on every event fails the dispatch check.
+        expect(offOnDispatch(checks.replace(/^( {6}mutate: ).+$/m, '$1true'))).toBe(false)
     })
 
     it('keeps caller jobs independent except for reporting dependencies (#373, #387)', () => {
@@ -246,8 +283,16 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         // whose tool is missing report SKIPPED, which the shared runner counts as a pass.
         expect(config.chain).toBe(true)
 
+        // The one exception is changed-tests (#1237), selected when a tests/Unit file
+        // changes: with none it has nothing to compare. A skip for that reason is the
+        // report's own answer, not a missing tool, and it still carries no `requires`.
         for (const job of config.jobs) {
-            expect(job.always, job.name).toBe(true)
+            if (job.name === 'changed-tests') {
+                expect(job.always, job.name).toBeUndefined()
+                expect(job.paths, job.name).toEqual(['tests/Unit/**'])
+            } else {
+                expect(job.always, job.name).toBe(true)
+            }
             expect(job.requires, job.name).toBeUndefined()
         }
     })
@@ -723,7 +768,7 @@ describe('the sharded pest job in ci.yml (#387)', () => {
             .split(' '))
 
         const script = readFileSync(join(repoRoot, 'scripts', 'gate-pest.mjs'), 'utf8')
-        const localCall = script.match(/const parallelCode = runPhp\(\[(.*)\], tree\)/)
+        const localCall = script.match(/const parallelCode = runPhp\(\[(.*)\], tree, fontEnv\)/)
         expect(localCall, 'no parallel band call in scripts/gate-pest.mjs').not.toBeNull()
         const local = ['php', ...[...localCall[1].matchAll(/'([^']*)'|`[^`]*`|(parallelReport)/g)]
             .filter((m) => m[0].startsWith("'") || m[2])
@@ -769,8 +814,13 @@ describe('the sharded pest job in ci.yml (#387)', () => {
         expect(windowsShapeFailures(pest, report)).toEqual([])
 
         // The committed fallback a Windows shard reads when the cache has no Windows entry.
+        // It must be substantially populated. That is measured against the Linux fallback,
+        // not a fixed count, so deleting test classes (which drops their timings from both
+        // files) does not trip it.
         const fallback = JSON.parse(readFileSync(join(repoRoot, '.github', 'pest-shards.windows-latest.json'), 'utf8'))
-        expect(Object.keys(fallback.timings).length).toBeGreaterThan(1000)
+        const linux = JSON.parse(readFileSync(join(repoRoot, '.github', 'pest-shards.json'), 'utf8'))
+        expect(Object.keys(linux.timings).length).toBeGreaterThan(0)
+        expect(Object.keys(fallback.timings).length).toBeGreaterThanOrEqual(Math.ceil(Object.keys(linux.timings).length * 0.9))
         expect(pest).toContain('            committed=".github/pest-shards.$MATRIX_OS.json"\n')
     })
 

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\ArticleEngagementCount;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry as EntryInstance;
@@ -11,6 +10,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherKnowledgeBase\Models\ArticleEngagementCount;
 
 /**
  * Verifies that the knowledge base topic box's "Most Viewed" / "Most Liked" sorts

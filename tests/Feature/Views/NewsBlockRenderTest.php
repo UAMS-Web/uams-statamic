@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Tags\UamsNews;
 use Illuminate\Support\Carbon;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Antlers;
@@ -12,6 +11,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Support\Str;
 use Tests\Feature\Views\ConfigurableNewsItemsTag;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Tags\UamsNews;
 
 // Returned to the parallel band on UAMS-Web/uams-statamic-archive#2503. This file was gated by UAMS-Web/uams-statamic-archive#1457 because the image-slot
 // assertions flaked under `--parallel` while passing deterministically in isolation (UAMS-Web/uams-statamic-archive#1452).
@@ -47,7 +47,7 @@ afterEach(fn () => ConfigurableNewsItemsTag::reset());
 /** The News block template source. */
 function newsBlockPartialSource(): string
 {
-    $path = realpath(__DIR__.'/../../../resources/views/page_builder/_uamsweb_block_news.antlers.html');
+    $path = realpath(__DIR__.'/../../../vendor/uams-web/aether-posts/resources/views/page_builder/_uamsweb_block_news.antlers.html');
 
     if ($path === false) {
         return '';

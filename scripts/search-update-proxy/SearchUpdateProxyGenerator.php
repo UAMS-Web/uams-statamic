@@ -56,7 +56,6 @@ final class SearchUpdateProxyGenerator
         'people' => 'person',
         'knowledge_bases' => 'article',
         'classifieds' => 'classified',
-        'clinical_providers' => 'provider',
         'clinical_resources' => 'article',
         'clinical_locations' => 'location',
         'clinical_expertise' => 'clinical_expertise',
@@ -64,14 +63,16 @@ final class SearchUpdateProxyGenerator
 
     /**
      * The rows #511 read from the live `uamshealth.com` REST API, which the
-     * corpus does not hold, per collection.
+     * corpus does not hold, per collection. The 1048 provider rows are `people`
+     * entries: a provider is a person record, and #1609 removed the empty
+     * provider collection they were first generated into.
      *
      * @var array<string, int>
      */
     public const array LIVE_SITE_ROWS = [
         'pages' => 293,
         'posts' => 124,
-        'clinical_providers' => 1048,
+        'people' => 1048,
         'clinical_resources' => 516,
         'clinical_locations' => 171,
         'clinical_expertise' => 91,
@@ -320,7 +321,7 @@ final class SearchUpdateProxyGenerator
                     break;
                 }
 
-                $source = $collection === 'clinical_providers' ? $names : $pool;
+                $source = $collection === 'people' ? $names : $pool;
                 $item = $source[$cursor % count($source)];
                 $item['id'] = 'live-'.$collection.'-'.$row;
                 $item['slug'] = '';

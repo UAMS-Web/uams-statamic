@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Services\Facilities\FacilityInheritedAddressService;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
 use Tests\TestCase;
+use UAMSWeb\Aether\Campus\Services\FacilityInheritedAddressService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -16,12 +16,12 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * Unit tests for `FacilityInheritedAddressService`: the street address, city, state and
  * postal code resolvers.
  *
- * @covers \App\Services\Facilities\FacilityInheritedAddressService
+ * @covers \UAMSWeb\Aether\Campus\Services\FacilityInheritedAddressService
  *
- * Mutation-clean with no annotations (UAMS-Web/uams-statamic#898). The ancestor-skip
- * `continue` is pinned by an ancestor that vanishes between the ancestor walk and its
- * load, and the blueprint handle falls back to null rather than an empty string, so it
- * leaves no equivalent mutant.
+ * The service moved to `uams-web/aether-campus` (UAMS-Web/uams-statamic#1613). These
+ * stay in the site because the add-on's own suite lacks several of them: the vanishing
+ * ancestor, the own and inherited state and postal code, the blank state and postal code,
+ * and the blueprint with no handle, which the add-on reads as an empty string.
  *
  * @command  php artisan test --compact tests/Feature/Services/Facilities/FacilityInheritedAddressServiceTest.php
  */
@@ -130,7 +130,7 @@ it('returns null without walking when the entry has no usable id', function () {
 });
 
 it('skips an ancestor id that no longer resolves to an entry', function () {
-    // The structural parent points at a now-deleted entry: ContentAncestorIds
+    // The structural parent points at a now-deleted entry: AncestorIds
     // still returns its id, but loading it yields null and must be skipped.
     $ghostPage = makePage('ghost');
     $wing = makeFacilityEntry('wing', 'building_division', $ghostPage, ['streetaddress' => null]);
@@ -286,7 +286,7 @@ it('ignores a blank city rather than returning whitespace', function () {
 });
 
 it('keeps walking past an ancestor that vanishes between the ancestor walk and its load', function () {
-    // ContentAncestorIds loads `mid` while building the id list, and the entry is gone by
+    // AncestorIds loads `mid` while building the id list, and the entry is gone by
     // the time the resolver loads it. The resolver skips it and still reaches `top`, rather
     // than ending the walk at the first ancestor it cannot load.
     $top = makeFacilityEntry('top', 'building', null, ['streetaddress' => '700 Far Ancestor Rd.']);

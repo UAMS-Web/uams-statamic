@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Tags\UamsNews;
 use Statamic\Facades\Antlers;
 use Symfony\Component\Yaml\Yaml;
 use Tests\Feature\Views\StubUamsNewsTag;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Tags\UamsNews;
 
 uses(TestCase::class);
 
@@ -33,7 +33,7 @@ uses(TestCase::class);
 function newsBlockFieldset(): array
 {
     /** @var array<string, mixed> $fieldset */
-    $fieldset = Yaml::parseFile((string) realpath(__DIR__.'/../../../resources/fieldsets/uamsweb_block_news.yaml'));
+    $fieldset = Yaml::parseFile((string) realpath(__DIR__.'/../../../vendor/uams-web/aether-posts/resources/fieldsets/uamsweb_block_news.yaml'));
 
     return $fieldset;
 }
@@ -60,7 +60,7 @@ function newsBlockFields(): array
 /** The News block template source. */
 function newsBlockTemplate(): string
 {
-    return (string) file_get_contents((string) realpath(__DIR__.'/../../../resources/views/page_builder/_uamsweb_block_news.antlers.html'));
+    return (string) file_get_contents((string) realpath(__DIR__.'/../../../vendor/uams-web/aether-posts/resources/views/page_builder/_uamsweb_block_news.antlers.html'));
 }
 
 // ---------------------------------------------------------------------------
@@ -207,7 +207,7 @@ it('gates the require-featured-image toggle to the image-led layouts (#1154)', f
     /** @var array{if: array<string, mixed>, default: mixed} $config */
     $config = $field['config'];
 
-    expect($field['field'])->toBe('uamsweb_common.true_false')
+    expect($field['field'])->toBe('aether-shared::uamsweb_common.true_false')
         ->and($config['if']['format'])->toBe('contains_any cards, grid, side')
         ->and($config['default'])->toBeFalse();
 });
@@ -219,7 +219,7 @@ it('gates the hide-meta toggle to the byline-rendering layouts (#1175)', functio
     /** @var array{if: array<string, mixed>, default: mixed} $config */
     $config = $field['config'];
 
-    expect($field['field'])->toBe('uamsweb_common.true_false')
+    expect($field['field'])->toBe('aether-shared::uamsweb_common.true_false')
         ->and($config['if']['format'])->toBe('contains_any excerpts, full')
         ->and($config['default'])->toBeFalse();
 });

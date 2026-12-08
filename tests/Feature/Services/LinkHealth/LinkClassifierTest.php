@@ -101,11 +101,13 @@ it('matches the scheme case-insensitively', function (): void {
         ->and(lcClassifier()->classify('MAILTO:someone@uams.edu'))->toBe(LinkKind::NonHttp);
 });
 
-// An authority-less URL parses to an EMPTY host rather than a missing one, so the guard needs
-// both arms: a missing host and a present-but-empty host are different parse results.
-it('treats an http url with an empty host as not a link', function (): void {
+// `parse_url()` rejects an authority-less URL outright (`false`, so no scheme), which returns at
+// the scheme check; a scheme with no `//` at all parses with a scheme and no host, which returns
+// at the host check.
+it('treats an http url with no host as not a link', function (): void {
     expect(lcClassifier()->classify('http:///just-a-path'))->toBeNull()
-        ->and(lcClassifier()->classify('https:///x'))->toBeNull();
+        ->and(lcClassifier()->classify('https:///x'))->toBeNull()
+        ->and(lcClassifier()->classify('http:just-a-path'))->toBeNull();
 });
 
 it('matches the host case-insensitively', function (): void {

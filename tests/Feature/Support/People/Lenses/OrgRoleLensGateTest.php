@@ -22,7 +22,7 @@ use UAMSWeb\Aether\People\Lenses\Gates\OrgRoleLensGate;
  *
  * The org + people are real fixtures in an isolated Stache (so `resolvePeople`
  * scans real `job_title` links), while the site→org bridge global is mocked
- * (mirroring DepartmentHubResolverTest). Together they prove the gate admits a
+ * (mirroring aether-people's DepartmentHubResolverTest). Together they prove the gate admits a
  * person only on a hub site whose organization has the lens's role AND only when
  * the person is in that org's derived roster.
  *
@@ -35,8 +35,6 @@ use UAMSWeb\Aether\People\Lenses\Gates\OrgRoleLensGate;
 uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
 
 // Institutional already scored narrow yes; Academic has a dedicated unit file.
-covers(InstitutionalLensGate::class);
-
 beforeEach(function (): void {
     // resolvePeople memoizes per (org, role); flush so each case is independent.
     Blink::flush();

@@ -122,7 +122,7 @@ class SchemaPronounceableText extends Tags
                 )
             );
 
-            return (string) $pairsOutput;
+            return $pairsOutput;
         }
 
         // Unwrap legacy flat parameters once for cache key and computation
@@ -152,7 +152,7 @@ class SchemaPronounceableText extends Tags
             )
         );
 
-        return (string) $flatOutput;
+        return $flatOutput;
     }
 
     /**
@@ -183,7 +183,7 @@ class SchemaPronounceableText extends Tags
                     'i' => $inLanguageRaw,
                     't' => $textValueRaw,
                 ],
-                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
+                JSON_THROW_ON_ERROR
             )
         );
     }
@@ -208,13 +208,12 @@ class SchemaPronounceableText extends Tags
             'xxh128',
             json_encode(
                 [
-                    'mode' => 'pairs',
                     'i' => $inLanguageRaw,
                     'm' => $markupRaw,
                     'p' => $normalizedPairs,
                     's' => $standardRaw,
                 ],
-                JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
+                JSON_THROW_ON_ERROR
             )
         );
     }
@@ -236,11 +235,6 @@ class SchemaPronounceableText extends Tags
 
         // Return no rows when the payload is missing or not an array
         if (! \is_array($raw)) {
-            return [];
-        }
-
-        // Treat an empty array as no rows
-        if ($raw === []) {
             return [];
         }
 
@@ -335,12 +329,7 @@ class SchemaPronounceableText extends Tags
     private function isSinglePairAssociativeRow(
         array $raw
     ): bool {
-        // Lists of rows use integer keys in order
-        if (array_is_list($raw)) {
-            return false;
-        }
-
-        // Require at least one known surface-text key
+        // Require at least one known surface-text key; a list of rows has only integer keys
         return array_key_exists('text', $raw)
             || array_key_exists('text_value', $raw);
     }
@@ -362,25 +351,13 @@ class SchemaPronounceableText extends Tags
             $textRaw = $textRaw->value();
         }
 
-        // Reject rows with no surface text field
-        if (
-            in_array($textRaw, ['', null, false], true)
-        ) {
-            return null;
-        }
-
         // Coerce surface text to a trimmed string
         $text = \is_string($textRaw) ? trim($textRaw) : '';
-
-        // Skip rows whose surface text is empty after trim
-        if ($text === '') {
-            return null;
-        }
 
         // Strip tags then escape like Statamic `strip_tags|sanitize` modifiers
         $text = $this->preparePairsSurfaceText($text);
 
-        // Skip rows whose surface text is empty after stripping tags
+        // Skip rows whose surface text is absent, blank or empty after stripping tags
         if ($text === '') {
             return null;
         }
@@ -419,28 +396,11 @@ class SchemaPronounceableText extends Tags
         mixed $standardRaw,
         mixed $markupRaw
     ): string {
-        // Return nothing when there are no rows after normalization
-        if ($pairs === []) {
-            return '';
-        }
+        // Resolve inLanguage once for every row that uses phonetic markup
+        $inLanguage = $this->resolveInLanguage($inLanguageRaw, $standardRaw);
 
-        // Coerce in_language to a trimmed string
-        $inLanguageCode = \is_string($inLanguageRaw) ? trim($inLanguageRaw) : '';
-
-        // Coerce speech_to_text_markup to a trimmed string
-        $markupHint = \is_string($markupRaw) ? trim($markupRaw) : '';
-
-        // Initialize inLanguage payload to null for omission when absent
-        $inLanguage = null;
-
-        // Resolve inLanguage once when any row may use phonetic markup
-        if ($inLanguageCode !== '') {
-            // Build Language JSON-LD or Text fallback for the code
-            $inLanguage = SchemaLanguage::jsonLdForSingleLanguageCode(
-                $inLanguageCode,
-                $standardRaw
-            );
-        }
+        // Read the markup hint shared by every row
+        $markupHint = $this->markupHint($markupRaw);
 
         // Collect Text or PronounceableText fragments for each row
         $fragments = [];
@@ -454,13 +414,13 @@ class SchemaPronounceableText extends Tags
                 $markupHint
             );
 
-            // Append every fragment the row produced, skipping empty rows
+            // Append every fragment the row produced
             foreach ($rowFragments as $fragment) {
                 $fragments[] = $fragment;
             }
         }
 
-        // Return nothing when every row was skipped
+        // Return nothing when no row survived normalization
         if ($fragments === []) {
             return '';
         }
@@ -486,8 +446,8 @@ class SchemaPronounceableText extends Tags
      * @param  string  $phoneticText  Pronunciation string for `phoneticText`
      * @param  array<string, string>|string|null  $inLanguage  Resolved language payload
      * @param  string  $markupHint  Markup naming the alphabet the input uses
-     * @return array<int, array<string, mixed>|string> Zero fragments to skip the row, one Text
-     *                                                 string, one map, or an IPA map and its SSML sibling
+     * @return array<int, array<string, mixed>|string> One Text string, one map, or an IPA map and
+     *                                                 its SSML sibling
      */
     private function pairFragments(
         string $textValue,
@@ -495,11 +455,6 @@ class SchemaPronounceableText extends Tags
         array|string|null $inLanguage,
         string $markupHint
     ): array {
-        // Skip rows with no display text
-        if ($textValue === '') {
-            return [];
-        }
-
         // Emit plain Text when phonetic text is absent after trim
         if ($phoneticText === '') {
             return [$textValue];
@@ -596,9 +551,12 @@ class SchemaPronounceableText extends Tags
     /**
      * JSON-encode a list of Text strings and/or PronounceableText maps.
      *
+     * The input is never empty. A value that cannot be encoded never reaches
+     * this method: the request cache key encodes the same parameters first,
+     * with `JSON_THROW_ON_ERROR`.
+     *
      * @param  array<int, array<string, mixed>|string>  $fragments  List of Text strings and/or PronounceableText maps
-     * @return string JSON string (Text), JSON array of one `PronounceableText`, or empty string when
-     *                no fragments are present
+     * @return string JSON string (Text), or JSON array of `PronounceableText` maps and Text strings
      */
     private function encodeFragments(
         array $fragments
@@ -608,47 +566,52 @@ class SchemaPronounceableText extends Tags
             \count($fragments) === 1
             && \is_string($fragments[0])
         ) {
-            try {
-                // Encode the surface string without a wrapping object
-                return json_encode(
-                    $fragments[0],
-                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
-                );
-            } catch (\JsonException) {
-                // Return empty string when encoding fails
-                return '';
-            }
-        }
-
-        // Single pronounceable object stays wrapped in a one-element array
-        if (
-            \count($fragments) === 1
-            && \is_array($fragments[0])
-        ) {
-            try {
-                // Encode a one-element array for schema property parsing
-                return json_encode(
-                    [
-                        $fragments[0],
-                    ],
-                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
-                );
-            } catch (\JsonException) {
-                // Return empty string when encoding fails
-                return '';
-            }
-        }
-
-        // Multiple fragments encode as a mixed JSON array
-        try {
+            // Encode the surface string without a wrapping object
             return json_encode(
-                $fragments,
+                $fragments[0],
                 JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
             );
-        } catch (\JsonException) {
-            // Return empty string when encoding fails
-            return '';
         }
+
+        // Pronounceable objects, alone or mixed with Text, encode as a JSON array
+        return json_encode(
+            $fragments,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+        );
+    }
+
+    /**
+     * Resolve the `inLanguage` payload shared by every phonetic fragment.
+     *
+     * `SchemaLanguage::jsonLdForSingleLanguageCode()` trims the code and
+     * returns an empty Text string for a blank one, which
+     * `basePronounceableNode()` omits.
+     *
+     * @param  mixed  $inLanguageRaw  Unwrapped `in_language`
+     * @param  mixed  $standardRaw  Unwrapped `language_standard`
+     * @return array<string, string>|string|null Language map, Text string, or null when not a string
+     */
+    private function resolveInLanguage(
+        mixed $inLanguageRaw,
+        mixed $standardRaw
+    ): array|string|null {
+        // Only a string code resolves to a language
+        return \is_string($inLanguageRaw)
+            ? SchemaLanguage::jsonLdForSingleLanguageCode($inLanguageRaw, $standardRaw)
+            : null;
+    }
+
+    /**
+     * Coerce `speech_to_text_markup` to a trimmed string.
+     *
+     * @param  mixed  $markupRaw  Unwrapped `speech_to_text_markup`
+     * @return string Trimmed markup, or empty string when not a string
+     */
+    private function markupHint(
+        mixed $markupRaw
+    ): string {
+        // Only a string markup names an alphabet
+        return \is_string($markupRaw) ? trim($markupRaw) : '';
     }
 
     /**
@@ -673,14 +636,6 @@ class SchemaPronounceableText extends Tags
         // Read and normalize required text value
         // ---
 
-        // Check if text_value is empty/null/false before normalization
-        if (
-            in_array($textValueRaw, ['', null, false], true)
-        ) {
-            // Return empty string when no raw text is provided
-            return '';
-        }
-
         // Coerce text_value to a trimmed string
         $textValue = \is_string($textValueRaw) ? trim($textValueRaw) : '';
 
@@ -694,50 +649,18 @@ class SchemaPronounceableText extends Tags
         // Read optional phonetic text and language parameters
         // ---
 
-        // Coerce phonetic_text to a trimmed string
+        // Coerce phonetic_text to a trimmed string; an empty one yields plain Text
         $phoneticText = \is_string($phoneticRaw) ? trim($phoneticRaw) : '';
 
-        // Check if phonetic text is absent so we emit plain Text JSON only
-        if ($phoneticText === '') {
-            // Encode a single plain-text fragment like the pairs code path
-            return $this->encodeFragments([$textValue]);
-        }
-
-        // Coerce in_language to a trimmed string
-        $inLanguageCode = \is_string($inLanguageRaw) ? trim($inLanguageRaw) : '';
-
-        // Coerce speech_to_text_markup to a trimmed string for the schema property
-        $markupHint = \is_string($markupRaw) ? trim($markupRaw) : '';
-
-        // ---
-        // Resolve inLanguage via SchemaLanguage when a code is present
-        // ---
-
-        // Initialize inLanguage payload to null for omission when absent
-        $inLanguage = null;
-
-        // Check whether a non-empty language code was provided
-        if ($inLanguageCode !== '') {
-            // Build Language JSON-LD or Text fallback for the code
-            $inLanguage = SchemaLanguage::jsonLdForSingleLanguageCode(
-                $inLanguageCode,
-                $standardRaw
-            );
-        }
-
-        // ---
-        // Build one PronounceableText map with phonetic fields
-        // ---
-
-        // Build the pronounceable fragments using the shared pair helper
+        // Build the Text or PronounceableText fragments using the shared pair helper
         $fragments = $this->pairFragments(
             $textValue,
             $phoneticText,
-            $inLanguage,
-            $markupHint
+            $this->resolveInLanguage($inLanguageRaw, $standardRaw),
+            $this->markupHint($markupRaw)
         );
 
-        // Encode the IPA fragment and any derived SSML sibling as JSON
+        // Encode the Text, IPA fragment and any derived SSML sibling as JSON
         return $this->encodeFragments($fragments);
     }
 

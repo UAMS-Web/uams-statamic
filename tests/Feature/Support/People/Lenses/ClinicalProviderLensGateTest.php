@@ -8,7 +8,7 @@ use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Tests\Support\ClinicalProviderFixtures;
 use Tests\Support\StacheIsolatedTestCase;
-use UAMSWeb\Aether\People\Lenses\Gates\ClinicalProviderLensGate;
+use UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate;
 
 /**
  * Coverage for {@see ClinicalProviderLensGate} — the clinical provider lens gate
@@ -16,7 +16,7 @@ use UAMSWeb\Aether\People\Lenses\Gates\ClinicalProviderLensGate;
  * when they are eligible for a UAMS Health clinical provider profile (UAMS-Web/uams-statamic-archive#919), so the
  * clinical lens is expressed as an ordinary gate with no special-cased branch.
  *
- * @covers \UAMSWeb\Aether\People\Lenses\Gates\ClinicalProviderLensGate
+ * @covers \UAMSWeb\Aether\Clinical\Lenses\Gates\ClinicalProviderLensGate
  *
  * @command php artisan test --compact tests/Feature/Support/People/Lenses/ClinicalProviderLensGateTest.php
  */

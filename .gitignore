@@ -71,6 +71,9 @@ yarn-error.log
 # uams-web/aether-search published assets (#477)
 /public/vendor/aether-search
 
+# uams-web/aether-page-builder published assets (#1615)
+/public/vendor/aether-page-builder
+
 # uams-web/aether-redirects published assets (#398)
 /public/vendor/aether-redirects
 
@@ -86,9 +89,41 @@ yarn-error.log
 # uams-web/aether-people published assets (#696)
 /public/vendor/aether-people
 
+# uams-web/aether-geography published assets (#1614)
+/public/vendor/aether-geography
+
+# uams-web/aether-calculators published assets (#1621)
+/public/vendor/aether-calculators
+
+# uams-web/aether-campus published assets (#1613)
+/public/vendor/aether-campus
+
+# uams-web/aether-reusable-content published assets (#1622)
+/public/vendor/aether-reusable-content
+
+# uams-web/aether-posts published assets (#1617)
+/public/vendor/aether-posts
+
+# uams-web/aether-classifieds published assets (#1618)
+/public/vendor/aether-classifieds
+
+# uams-web/aether-knowledge-base published assets (#1619)
+/public/vendor/aether-knowledge-base
+
+# uams-web/aether-blueprint-labels published assets (#1697)
+/public/vendor/aether-blueprint-labels
+
 # uams-web/aether-enums and uams-web/aether-fieldtypes published assets (#995)
 /public/vendor/aether-enums
 /public/vendor/aether-fieldtypes
+
+# uams-web/aether-shared and uams-web/aether-logo-list published assets (#1731)
+/public/vendor/aether-shared
+/public/vendor/aether-logo-list
+
+# uams-web/aether-pages and uams-web/aether-clinical published assets (#1846)
+/public/vendor/aether-pages
+/public/vendor/aether-clinical
 
 # Where those add-ons published before their rename (#435); an existing checkout still has them
 /public/vendor/statamic-alpine-csp-forms

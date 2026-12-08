@@ -388,6 +388,7 @@ jobs:
           "SVG formats: ", implode(",", Imagick::queryFormats("*SVG*")), PHP_EOL,
           "Fonts before the default: ", count(Imagick::queryFonts()), PHP_EOL;'
 
+      # PARITY: mirrored by scripts/gate-pest.mjs, only where ImageMagick lists no font (#1522).
       - name: Give ImageMagick a default font (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -509,6 +510,11 @@ jobs:
       # a committed copy is used instead: .github/pest-shards.<os>.json where one
       # exists, and .github/pest-shards.json otherwise.
       #
+      # Both `gh api` calls go through scripts/gh-api-retry.php (#1510): an empty
+      # or truncated response once failed a Windows shard here before Pest started
+      # (run 45466456000), so a call is retried up to four times, and the step
+      # fails naming the call and its last output only when every try fails.
+      #
       # REMOTE-ONLY: the local runner runs the parallel band whole, so it reads
       # no timings.
       - name: Choose shard timings
@@ -519,8 +525,8 @@ jobs:
           RUN_ID: ${{ github.run_id }}
           PREFIX: pest-shard-timings-${{ matrix.os }}-
         run: |
-          started=$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/1" --jq .run_started_at)
-          gh api "repos/$REPO/actions/caches?key=$PREFIX&ref=refs/heads/main&sort=created_at&direction=desc&per_page=100" > shard-timings-caches.json
+          started=$(php scripts/gh-api-retry.php -- "repos/$REPO/actions/runs/$RUN_ID/attempts/1" --jq .run_started_at)
+          php scripts/gh-api-retry.php --json -- "repos/$REPO/actions/caches?key=$PREFIX&ref=refs/heads/main&sort=created_at&direction=desc&per_page=100" > shard-timings-caches.json
           key=$(php scripts/select-shard-timings.php --caches=shard-timings-caches.json --started="$started" --prefix="$PREFIX")
           echo "Run's first attempt started $started; timings entry: ${key:-none from before the start}"
           echo "key=$key" >> "$GITHUB_OUTPUT"
@@ -810,6 +816,7 @@ jobs:
           "SVG formats: ", implode(",", Imagick::queryFormats("*SVG*")), PHP_EOL,
           "Fonts before the default: ", count(Imagick::queryFonts()), PHP_EOL;'
 
+      # PARITY: mirrored by scripts/gate-pest.mjs, only where ImageMagick lists no font (#1522).
       - name: Give ImageMagick a default font (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -2015,17 +2022,25 @@ jobs:
       - name: Run global test symbol check
         run: php .claude/skills/pest-testing/scripts/check-global-test-symbols.php tests
 
+      # Coverage declarations (UAMS-Web/uams-statamic#1851): a test file under tests/Unit or
+      # tests/Feature that declares no coverage target (covers() or a test's ->coversNothing();
+      # mutates() alone does not count) fails unless tests/covers-declaration.baseline.txt
+      # lists it; the baseline only shrinks (#255).
+      # PARITY: mirrored by the isolation job in local-ci.json
+      - name: Run coverage declaration guard
+        run: php scripts/check-test-declares-covers.php
+
   # The shared job chain (#580), called from UAMS-Web/uams-ci-workflows at a release
   # tag, so this file takes a change to it only when the tag below moves. For this
   # caller it runs composer-validate, synced-files, no-emoji, aggregate-needs, pint,
-  # rector, phpstan, mutate-ignore, mutate-plan and mutate, and reports each check as `checks / <job> (<os>)`, ending in
+  # rector, phpstan, changed-tests, mutate-ignore, mutate-plan and mutate, and reports each check as `checks / <job> (<os>)`, ending in
   # `checks / Chain result`. Each job checks out THIS repository; pint, rector and
   # phpstan install through `.github/actions/setup`, which this repository carries,
   # and the others set up PHP or Node themselves.
   #
   # The chain's mutate-ignore job runs whenever `mutate` is on (#749), and no input
-  # turns it off alone, so `checks / Mutation annotations (none inert)` repeats an
-  # audit this file already runs: the `encoding-guard` job above runs `scripts/check-mutate-ignore.php`
+  # turns it off alone, so on a pull request or a push `checks / Mutation annotations
+  # (none inert)` repeats an audit this file already runs: the `encoding-guard` job above runs `scripts/check-mutate-ignore.php`
   # and the breadth check on Linux and Windows (#1171).
   #
   # The chain's own classification decides the legs: pint, rector, phpstan,
@@ -2034,25 +2049,34 @@ jobs:
   # overrides it, so `linux-only`, `all-platform-jobs` and `windows-jobs` are left
   # at their defaults.
   #
-  # Mutation (#639). A mutation run executes the suite to find the covering tests, so
-  # it needs the private content, users and forms submodules: `mutate-submodules`
-  # names them and `mutate-submodules-token` passes `secrets.COMPOSER_AUTH_TOKEN` by
-  # name to fetch them (UAMS-Web/uams-ci-workflows#68, proven by a caller run from
-  # `proof/ci-workflows-69-mutate-submodules`). The chain runs the mutate job on
+  # Mutation (#639), advisory, on a pull request or a push only. A mutation run
+  # executes the suite to find the covering tests, so it needs the private content,
+  # users and forms submodules: `mutate-submodules` names them and
+  # `mutate-submodules-token` passes `secrets.COMPOSER_AUTH_TOKEN` by name to fetch
+  # them (UAMS-Web/uams-ci-workflows#68). The chain runs the mutate job on
   # ubuntu-latest only.
-  # - A pull request or a push mutates only the PHP files under `app` it changes; a
-  #   `workflow_dispatch` mutates all of `app`, split across `mutate-shards` jobs.
+  # - A pull request or a push mutates only the PHP files under `app` it changes.
   # - `mutate-advisory: true` keeps the result out of `checks / Chain result` while
   #   the coverage work is unfinished (#255): a red score on a coverage slice is
   #   expected and does not block a merge. The job reports its own status, and it is
   #   not a required check.
+  # - `mutate` is false on a `workflow_dispatch`, which would otherwise mutate all
+  #   of `app` in one 180-minute job. The full pass is #1662's to turn on, with
+  #   `mutate-shards`, once the shared initial run lands (#1255).
   # - The `mutate` job above keeps the tooling smoke until the chain's job has
   #   passed on a pull request.
+  #
+  # `mutate-shared-coverage: true` (#1662) is on, but has no effect while no full
+  # pass runs. Once one does, the suite runs under coverage once, in the chain's
+  # `mutate-coverage` job, and every shard loads that report instead of running the
+  # suite itself (#1255). Loading the report needs
+  # `uams-web/patches-pest-plugin-mutate` 1.6 or later.
   #
   # Switched off, for a reason the chain cannot meet here:
   # - `pest: false`. The suite needs those submodules too, and it runs sharded with
   #   its own reports; the `pest`, `pest-serial` and `pest-report` jobs above stay
   #   (UAMS-Web/uams-ci-workflows#5).
+  #
   # The optional jobs (encoding-guard, vitest, vite-build, mutation-smoke) stay
   # off: the `encoding-guard`, `js`, `build` and `mutate` jobs above run this
   # repository's own commands for them.
@@ -2060,17 +2084,30 @@ jobs:
   # The jobs the chain also runs keep their own copies above where those check more:
   # `composer-validate` adds the PSR-4 and one-class-per-file checks, and
   # `no-emoji-guard` runs this repository's sweep with its fixture exclusions.
+  #
+  # `changed-tests` (#1237) runs a pull request's changed test files against the
+  # base branch's source and reports per file; it never gates. It is limited to
+  # `tests/Unit`, the directory that runs without the private submodules the chain
+  # cannot check out: measured on a tree with none initialized, 2922 of its 2924
+  # tests pass, one skips, and `HealthTalkSyncMutationTest` fails for the missing
+  # submodules. `tests/Feature` was not measured that way.
   checks:
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     if: vars.RUN_REMOTE_CI != 'false'
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.15.0
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.27.2
+    # PARITY: mirrored by the changed-tests job in local-ci.json, with the same
+    # directory, so a local run reports what this job reports. The region opens
+    # below the `uses:` pin, so a pin move alone stays outside it (#1682).
     with:
       pest: false
-      mutate: true
+      mutate: ${{ github.event_name != 'workflow_dispatch' }}
       mutate-paths: app
       mutate-advisory: true
-      mutate-shards: 20
       mutate-submodules: 'content users resources/forms'
+      mutate-shared-coverage: true
+      changed-tests: true
+      changed-tests-paths: tests/Unit
+      # PARITY-END
     secrets:
       mutate-submodules-token: ${{ secrets.COMPOSER_AUTH_TOKEN }}
 

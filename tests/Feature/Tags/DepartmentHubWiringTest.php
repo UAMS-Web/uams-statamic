@@ -2,10 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\ComputedFields\DepartmentHub\DepartmentHubPeopleComputedValues;
-use App\Services\Posts\NewsSpringboardService;
-use App\Support\Multisite\DepartmentHubResolver;
-use App\Tags\DepartmentHub;
 use Illuminate\Support\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Entries\EntryCollection;
@@ -13,13 +9,15 @@ use Statamic\Facades\Site;
 use Statamic\Fields\Value;
 use Statamic\Sites\Site as SiteModel;
 use Tests\TestCase;
+use UAMSWeb\Aether\People\ComputedFields\DepartmentHub\DepartmentHubPeopleComputedValues;
+use UAMSWeb\Aether\People\Organizations\DepartmentHubResolver;
+use UAMSWebAetherPosts\Services\Posts\NewsSpringboardService;
+use UAMSWebAetherPosts\Tags\DepartmentHub;
 
 uses(TestCase::class);
 
-covers(DepartmentHub::class);
-
 /**
- * The `{{ department_hub }}` tag's own wiring (app/Tags/DepartmentHub.php), with its
+ * The `{{ department_hub }}` tag's own wiring (served by `aether-posts`, reading the department lookups the site binds, #1819), with its
  * three collaborators replaced in the container: the site handle it asks the resolver
  * about, the organization ids and lead count it hands the magazine, and the flags it
  * derives from what comes back. Rendering against real content is covered by

@@ -48,7 +48,7 @@ tabs:
               localizable: false
           -
             handle: clinical_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is this a clinical membership organization?'
               instructions: |-

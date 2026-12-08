@@ -26,6 +26,7 @@ use Symfony\Component\HttpFoundation\Exception\SuspiciousOperationException;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\StacheIsolatedTestCase;
 use UAMSWeb\Aether\Redirects\Http\Middleware\ServeRedirectDomainRequests;
+use UAMSWeb\Aether\Redirects\ServiceProvider as RedirectsServiceProvider;
 use UAMSWeb\Aether\Redirects\Services\RedirectDomainList;
 use UAMSWeb\Aether\Redirects\Services\RedirectDomainRules;
 
@@ -62,10 +63,10 @@ beforeEach(function (): void {
     });
 
     foreach (['redirect_hosts' => 'redirect_host', 'redirect_domains' => 'redirect_domain'] as $handle => $blueprintHandle) {
-        // Read the real blueprint through the isolated blueprint directory
+        // Read the blueprint the add-on serves through the isolated blueprint directory
         $blueprint = 'collections/'.$handle.'/'.$blueprintHandle.'.yaml';
         File::ensureDirectoryExists(dirname($this->fakeBlueprintDirectory.'/'.$blueprint));
-        File::copy(resource_path('blueprints/'.$blueprint), $this->fakeBlueprintDirectory.'/'.$blueprint);
+        File::copy(RedirectsServiceProvider::collectionBlueprintPath($handle).'/'.$blueprintHandle.'.yaml', $this->fakeBlueprintDirectory.'/'.$blueprint);
 
         // Build the collection from the config file that ships
         $path = base_path('content/collections/'.$handle.'.yaml');

@@ -10,7 +10,7 @@ fields:
       localizable: false
   -
     handle: official_website_query
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Does this entity have a website?'
       if:

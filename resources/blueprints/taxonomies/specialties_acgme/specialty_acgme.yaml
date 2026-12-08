@@ -63,7 +63,7 @@ tabs:
               create: false
           -
             handle: official_website
-            field: uamsweb_common.url_grid
+            field: aether-shared::uamsweb_common.url_grid
             config:
               display: 'ACGME Specialty Homepage URL'
               localizable: false
@@ -72,7 +72,7 @@ tabs:
                 - required
           -
             handle: program_requirements_url
-            field: uamsweb_common.url_grid
+            field: aether-shared::uamsweb_common.url_grid
             config:
               display: 'ACGME Specialty/Subspecialty Program Requirements Webpage/PDF URL'
               localizable: false

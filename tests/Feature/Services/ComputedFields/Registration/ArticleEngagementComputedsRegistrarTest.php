@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\ArticleEngagementCount;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry as EntryInstance;
@@ -12,6 +11,7 @@ use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Fields\Value;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWebAetherKnowledgeBase\Models\ArticleEngagementCount;
 
 uses(StacheIsolatedTestCase::class, RefreshDatabase::class);
 
@@ -20,7 +20,7 @@ uses(StacheIsolatedTestCase::class, RefreshDatabase::class);
  * article blueprint's `view_count` / `like_count` / `dislike_count` /
  * `like_count_net` fields, and read as zero for non-article entries.
  *
- * @covers \App\Services\ComputedFields\Registration\ArticleEngagementComputedsRegistrar
+ * @covers \UAMSWebAetherKnowledgeBase\Services\ComputedFields\Registration\ArticleEngagementComputedsRegistrar
  *
  * @command php artisan test --compact tests/Feature/Services/ComputedFields/Registration/ArticleEngagementComputedsRegistrarTest.php
  */

@@ -47,6 +47,8 @@ class BoardCertifications extends Scope
      */
     public const string CREDENTIAL_KIND_ASSESSMENT_BASED_CERTIFICATE = 'assessment_based_certificate';
 
+    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+    // @pest-mutate-ignore: RemoveArrayItem
     /**
      * Kinds that can never be a board certification, whatever the stored flag.
      *
@@ -75,6 +77,8 @@ class BoardCertifications extends Scope
      */
     public static function aliases(): array
     {
+        // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
+        // @pest-mutate-ignore: AlwaysReturnEmptyArray, RemoveArrayItem
         return [
             self::ALIAS_OTHER_CERTIFICATIONS,
         ];

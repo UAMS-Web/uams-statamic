@@ -2,11 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Services\IptcDigitalSourceValueResolver;
-use App\Support\Statamic\Assets\Concerns\ComputesAssetIptcDigitalSourceValues;
 use Tests\Support\AugmentedKeysStub;
-
-covers(ComputesAssetIptcDigitalSourceValues::class);
+use UAMSWeb\Aether\Shared\Assets\Concerns\ComputesAssetIptcDigitalSourceValues;
+use UAMSWeb\Aether\Shared\Iptc\IptcDigitalSourceValueResolver;
 
 /**
  * Pure unit coverage for {@see ComputesAssetIptcDigitalSourceValues}.

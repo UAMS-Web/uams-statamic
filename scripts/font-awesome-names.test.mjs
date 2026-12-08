@@ -96,10 +96,12 @@ describe('Font Awesome names in resources/ exist in the installed package (#347)
             }
         }
 
-        // A scan that read nothing passes the last line, so show that it read the source
-        expect(files.length).toBeGreaterThan(500)
+        // A scan that read nothing passes the last line, so show that it read the source,
+        // finding an icon name and an alias name the site still uses
+        expect(files.length).toBeGreaterThan(400)
         expect(found).toContain('fa-whatsapp')
-        expect(found).toContain('fa-file-alt')
+        expect(found).toContain('fa-times')
+        expect(resolution('fa-times', index)).toBe('alias')
         expect(unresolved).toEqual([])
     })
 

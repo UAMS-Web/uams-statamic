@@ -9,6 +9,8 @@ use Illuminate\Support\ServiceProvider;
 use Stillat\Relationships\Processors\RelationshipProcessor;
 use Stillat\Relationships\Support\Facades\Relate;
 
+// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// @pest-mutate-ignore: RemoveMethodCall
 /**
  * Service provider for Stillat Entry Relationships configuration.
  *

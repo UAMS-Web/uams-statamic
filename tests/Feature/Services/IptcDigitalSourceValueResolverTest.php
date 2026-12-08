@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Services\IptcDigitalSourceValueResolver;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry as EntryModel;
 use Statamic\Fields\Value;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Iptc\IptcDigitalSourceValueResolver;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -14,7 +14,8 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * Unit tests for IptcDigitalSourceValueResolver (IPTC digital source type key and
  * schema.org DigitalSource URL).
  *
- * Mutation: 100% on App\Services\IptcDigitalSourceValueResolver (144 mutants, --covered-only).
+ * The class lives in `uams-web/aether-shared` (#1675), which mutation-tests it; these cases
+ * pin the behavior this site relies on.
  *
  * @command  php artisan test --compact tests/Feature/Services/IptcDigitalSourceValueResolverTest.php
  */

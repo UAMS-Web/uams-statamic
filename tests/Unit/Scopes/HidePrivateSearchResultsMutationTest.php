@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Scopes\HidePrivateSearchResults;
-use App\Search\AreaOfExpertiseSectionDocument;
 use App\Support\Entries\PrivateEntryAccess;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Query\Builder;
 use Tests\TestCase;
+use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionDocument;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 

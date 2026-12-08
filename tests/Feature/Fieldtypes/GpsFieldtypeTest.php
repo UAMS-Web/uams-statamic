@@ -2,17 +2,15 @@
 
 declare(strict_types=1);
 
-use App\Fieldtypes\Gps;
-use App\Rules\Latitude;
-use App\Rules\Longitude;
 use Statamic\Fields\Field;
 use Tests\TestCase;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Gps;
+use UAMSWeb\Aether\Fieldtypes\Rules\Latitude;
+use UAMSWeb\Aether\Fieldtypes\Rules\Longitude;
 
 uses(TestCase::class);
 
 // Explicitly define the target class for this file
-covers(Gps::class);
-
 /**
  * Behavioral and mutation coverage for the Gps fieldtype process, preload, and
  * config maps.

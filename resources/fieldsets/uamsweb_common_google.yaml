@@ -2,7 +2,7 @@ title: 'UAMSWeb Common Reusable Fields, Google Business Profile'
 fields:
   -
     handle: google_business_profile_query
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Does this entity have one or more listings on Google Business Profiles?'
       localizable: false
@@ -18,7 +18,7 @@ fields:
       localizable: false
   -
     handle: google_business_profile_exclude_query
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Should this entity be excluded from any bulk imports and updates in Google Business Profiles?'
       validate:

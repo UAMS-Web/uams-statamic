@@ -2,20 +2,18 @@
 
 declare(strict_types=1);
 
-use App\Services\ComputedFields\Registration\PostsReverseReferenceComputedsRegistrar;
-use App\Services\ComputedFields\Reverse\PostsReverseReferenceComputedValues;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Entries\EntryCollection;
 use Statamic\Facades\Collection;
 use Tests\TestCase;
+use UAMSWebAetherPosts\Services\ComputedFields\Registration\PostsReverseReferenceComputedsRegistrar;
+use UAMSWebAetherPosts\Services\ComputedFields\Reverse\PostsReverseReferenceComputedValues;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
-covers(PostsReverseReferenceComputedsRegistrar::class);
-
 /**
- * @covers \App\Services\ComputedFields\Registration\PostsReverseReferenceComputedsRegistrar
+ * @covers \UAMSWebAetherPosts\Services\ComputedFields\Registration\PostsReverseReferenceComputedsRegistrar
  *
  * @command php artisan test --compact tests/Feature/Services/ComputedFields/Registration/PostsReverseReferenceComputedsRegistrarTest.php
  */

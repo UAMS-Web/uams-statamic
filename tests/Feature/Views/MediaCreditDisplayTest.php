@@ -46,7 +46,7 @@ function normalizeMediaCreditHtml(string $html): string
 function galleryModalFigcaptionFragment(): string
 {
     $source = (string) file_get_contents(
-        (string) realpath(__DIR__.'/../../../resources/views/page_builder/_uamsweb_block_gallery.antlers.html')
+        (string) realpath(__DIR__.'/../../../vendor/uams-web/aether-page-builder/resources/views/page_builder/_uamsweb_block_gallery.antlers.html')
     );
 
     $start = strpos($source, '{{ if caption || ( creator');
@@ -208,7 +208,7 @@ it('inherits the credit rendering in the Portrait and Portrait-wide sets via set
 
 it('lets the Portrait and Portrait-wide sets suppress the credit via their own toggle', function (string $partial, string $fieldset): void {
     // The suppress toggle exists on the portrait fieldsets (default shown, matching Image) …
-    $config = (string) file_get_contents(resource_path("fieldsets/$fieldset.yaml"));
+    $config = (string) file_get_contents(siteOrPageBuilderResourcePath("fieldsets/$fieldset.yaml"));
     expect($config)->toContain('handle: display_media_credit');
     expect($config)->toMatch('/handle: display_media_credit.*?default: true/s');
 

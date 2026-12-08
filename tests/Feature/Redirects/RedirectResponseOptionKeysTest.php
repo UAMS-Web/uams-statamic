@@ -29,8 +29,8 @@ uses(TestCase::class);
  * The `response` field a blueprint declares, built as Statamic builds it.
  *
  * Each blueprint is the one Statamic serves: the `redirects` global's comes from
- * the `uams-web/aether-redirects` add-on (#398) and `redirect_domain`'s from this
- * site. The global nests its field inside a replicator set, so the blueprint is
+ * the `uams-web/aether-redirects` add-on (#398), and so, since its `v0.6.0`, does
+ * `redirect_domain`'s (#1610). The global nests its field inside a replicator set, so the blueprint is
  * searched rather than read at a fixed path.
  *
  * @param  string  $handle  The blueprint as Statamic finds it, such as `globals.redirects`.
@@ -111,7 +111,7 @@ it('offers each response code as a string, the type the writers store', function
     $default = redirectResponseField($handle)->defaultValue();
     expect(\in_array($default, $options, true))->toBeTrue();
 })->with([
-    'redirect_domains' => ['collections.redirect_domains.redirect_domain'],
+    'redirect_domains' => ['collections.redirect_domains::redirect_domain'],
     'the redirects global' => ['globals.redirects'],
 ]);
 
@@ -124,5 +124,5 @@ it('offers every code a writer stores in the blueprint that serves it', function
     $missing = array_values(array_filter($written, fn (mixed $code): bool => ! \in_array($code, $globalOptions, true)));
     expect($missing)->toBe([]);
 
-    expect(\in_array('301', redirectResponseOptionValues('collections.redirect_domains.redirect_domain'), true))->toBeTrue();
+    expect(\in_array('301', redirectResponseOptionValues('collections.redirect_domains::redirect_domain'), true))->toBeTrue();
 });

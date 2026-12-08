@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\PageBuilder\SideBySideAlignmentResolver;
 use Illuminate\Validation\ValidationException;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Blink;
@@ -13,6 +12,7 @@ use Statamic\Fields\Validator;
 use Statamic\Fields\Value;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
+use UAMSWeb\Aether\PageBuilder\SideBySideAlignmentResolver;
 
 // Returned to the parallel band on UAMS-Web/uams-statamic-archive#2503. This file was gated by UAMS-Web/uams-statamic-archive#1447 because the markup
 // assertions flaked under `--parallel` while passing in isolation (UAMS-Web/uams-statamic-archive#1443). The gate attributed
@@ -43,7 +43,7 @@ beforeEach(fn () => Blink::flush());
 function sideBySideFields(): array
 {
     /** @var non-empty-string $path */
-    $path = realpath(__DIR__.'/../../../resources/fieldsets/uamsweb_block_image_side_by_side.yaml');
+    $path = realpath(__DIR__.'/../../../vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_block_image_side_by_side.yaml');
 
     /** @var array{fields: array<int, array{handle: string, field: array<string, mixed>}>} $fieldset */
     $fieldset = Yaml::parseFile($path);
@@ -261,17 +261,17 @@ it('limits the quote, speaker name and speaker title to their measured lengths (
 ]);
 
 it('limits the call-to-action button text to the one line it was measured for (#2759)', function (): void {
-    // `button_text` imports `uamsweb_common_link.link_text`, which sets no limit, so the
+    // `button_text` imports `aether-shared::uamsweb_common_link.link_text`, which sets no limit, so the
     // limit is a config override here. Read through Statamic so the merged field is what
     // is asserted. 42 is the most characters of the ten Blind Text Generator sample texts
     // that stay on one button line at every width from 992 to 1452 px (UAMS-Web/uams-statamic-archive#2757's method).
     /** @var Statamic\Fields\Fieldset $fieldset */
-    $fieldset = Fieldset::find('uamsweb_block_image_side_by_side');
+    $fieldset = Fieldset::find('aether-page-builder::uamsweb_block_image_side_by_side');
     /** @var Field $field */
     $field = $fieldset->fields()->get('button_text');
 
     /** @var Statamic\Fields\Fieldset $common */
-    $common = Fieldset::find('uamsweb_common_link');
+    $common = Fieldset::find('aether-shared::uamsweb_common_link');
     /** @var Field $sharedField */
     $sharedField = $common->fields()->get('link_text');
 
@@ -326,7 +326,7 @@ function sideBySideValidationErrors(array $values): array
 {
     try {
         /** @var Statamic\Fields\Fieldset $fieldset */
-        $fieldset = Fieldset::find('uamsweb_block_image_side_by_side');
+        $fieldset = Fieldset::find('aether-page-builder::uamsweb_block_image_side_by_side');
         /** @var Fields $fields */
         $fields = $fieldset->fields()->addValues($values);
         /** @var Validator $validator */

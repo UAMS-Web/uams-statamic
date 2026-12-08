@@ -141,7 +141,7 @@ tabs:
               localizable: false
           -
             handle: provider_archive_featured_image
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image for the Provider Archive'
       -
@@ -174,7 +174,7 @@ tabs:
               localizable: false
           -
             handle: provider_fpage_featured_image_general
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'General Featured Image of a Fake Subpage (or Section) for Providers'
               instructions: |-
@@ -299,7 +299,7 @@ tabs:
               localizable: false
           -
             handle: provider_fpage_featured_image_location
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Providers in a Location Subsection (or Profile)'
               instructions: |-
@@ -409,7 +409,7 @@ tabs:
               localizable: false
           -
             handle: provider_fpage_featured_image_expertise
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Providers in an Area of Expertise Subsection (or Profile)'
               instructions: |-
@@ -522,7 +522,7 @@ tabs:
               localizable: false
           -
             handle: provider_fpage_featured_image_clinical_resource
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Providers in a Clinical Resource Subsection (or Profile)'
               instructions: |-
@@ -571,7 +571,7 @@ tabs:
         fields:
           -
             handle: provider_mainline
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Include references to main appointment line?'
               instructions: 'On provider profiles, we present a list of methods a patient can use to make an appointment. Set whether or not the main appointment line will be included in that list.'
@@ -581,7 +581,7 @@ tabs:
               localizable: false
           -
             handle: appointment_phone_default
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               display: 'Default Appointment Line'
               instructions: "The appointment line used on a provider profile when the provider's primary location has no patient portal, or its portal carries no number of its own. A portal that does carry one overrides this."
@@ -665,7 +665,7 @@ tabs:
               localizable: false
           -
             handle: location_archive_featured_image
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image for the Location Archive'
       -
@@ -701,7 +701,7 @@ tabs:
               localizable: false
           -
             handle: location_fpage_featured_image_general
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'General Featured Image of a Fake Subpage (or Section) for Locations'
               instructions: |-
@@ -827,7 +827,7 @@ tabs:
               localizable: false
           -
             handle: location_descendant_fpage_featured_image_general
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'General Featured Image of a Fake Subpage (or Section) for Descendant Locations'
               instructions: |-
@@ -943,7 +943,7 @@ tabs:
               localizable: false
           -
             handle: location_fpage_featured_image_provider
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Locations in a Provider Subsection (or Profile)'
               instructions: |-
@@ -1016,7 +1016,7 @@ tabs:
               localizable: false
           -
             handle: location_descendant_fpage_featured_image_location
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Descendant Locations in a Location Subsection (or Profile)'
               instructions: |-
@@ -1089,7 +1089,7 @@ tabs:
               localizable: false
           -
             handle: location_fpage_featured_image_expertise
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Locations in an Area of Expertise Subsection (or Profile)'
               instructions: |-
@@ -1202,7 +1202,7 @@ tabs:
               localizable: false
           -
             handle: location_fpage_featured_image_clinical_resource
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Locations in a Clinical Resource Subsection (or Profile)'
               instructions: |-
@@ -1251,13 +1251,13 @@ tabs:
         fields:
           -
             handle: location_prescription_clinic
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'Call Clinic for Prescription'
               localizable: false
           -
             handle: location_prescription_pharmacy
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'Call Pharmacy for Prescription'
               localizable: false
@@ -1266,7 +1266,7 @@ tabs:
         fields:
           -
             handle: location_after_hours_description
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'After Hours Description'
               localizable: false
@@ -1275,7 +1275,7 @@ tabs:
         fields:
           -
             handle: location_telemed_description
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'Telemedicine Description'
               localizable: false
@@ -1284,7 +1284,7 @@ tabs:
         fields:
           -
             handle: location_bring_to_appointment_info
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'What to Bring to Your Visit'
               instructions: "Standard \"What to Bring to Your Visit\" content. A clinical location that leaves its own What to Bring field empty falls back to this copy."
@@ -1294,14 +1294,14 @@ tabs:
         fields:
           -
             handle: location_section_billing
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: Billing
               instructions: 'Standard Billing section copy. A location that adds the Billing block uses this as-is unless it chooses to prepend/append/override.'
               localizable: false
           -
             handle: location_section_medical_records
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'Medical Records'
               instructions: 'Standard Medical Records section copy. A location that adds the Medical Records block uses this as-is unless it chooses to prepend/append/override.'
@@ -1311,14 +1311,14 @@ tabs:
         fields:
           -
             handle: location_ac_appointments_primary
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               display: "Arkansas Children's Primary Care Appointments Phone Number"
               instructions: "Standard primary-care appointments number for Arkansas Children's locations. An AC location that leaves its own primary number empty falls back to this."
               localizable: false
           -
             handle: location_ac_appointments_specialty
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               display: "Arkansas Children's Specialty Care Appointments Phone Number"
               instructions: "Standard specialty-care appointments number for Arkansas Children's locations. An AC location that leaves its own specialty number empty falls back to this."
@@ -1335,7 +1335,7 @@ tabs:
               localizable: false
           -
             handle: location_alert_body
-            field: uamsweb_common.bard_simple_lists_links
+            field: aether-shared::uamsweb_common.bard_simple_lists_links
             config:
               display: 'Alert Body'
               localizable: false
@@ -1390,7 +1390,7 @@ tabs:
                             localizable: false
                         -
                           handle: description
-                          field: uamsweb_common.bard_simple_lists_links
+                          field: aether-shared::uamsweb_common.bard_simple_lists_links
                           config:
                             display: Description
                             instructions: 'Optionally add a brief note (for example, "Reopening the next business day at 8 a.m.").'
@@ -1504,7 +1504,7 @@ tabs:
               localizable: false
           -
             handle: expertise_archive_intro_text
-            field: uamsweb_common.article
+            field: aether-shared::uamsweb_common.article
             config:
               display: 'Intro Text of Area of Expertise Archive'
               instructions: 'Leave empty if you do not want to display any intro text.'
@@ -1517,7 +1517,7 @@ tabs:
               localizable: false
           -
             handle: expertise_archive_featured_image
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image for the Area of Expertise Archive'
       -
@@ -1553,7 +1553,7 @@ tabs:
               localizable: false
           -
             handle: expertise_fpage_featured_image_general
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'General Featured Image of a Fake Subpage (or Section) for Areas of Expertise'
           -
@@ -1666,7 +1666,7 @@ tabs:
               localizable: false
           -
             handle: expertise_descendant_fpage_featured_image_general
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'General Featured Image of a Fake Subpage (or Section) for Descendant Areas of Expertise'
           -
@@ -1778,7 +1778,7 @@ tabs:
               localizable: false
           -
             handle: expertise_fpage_featured_image_provider
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Areas of Expertise in a Provider Subsection (or Profile)'
               instructions: |-
@@ -1851,7 +1851,7 @@ tabs:
               localizable: false
           -
             handle: expertise_fpage_featured_image_location
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Areas of Expertise in a Location Subsection (or Profile)'
               instructions: |-
@@ -1961,7 +1961,7 @@ tabs:
               localizable: false
           -
             handle: expertise_descendant_fpage_featured_image_expertise
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Descendant Areas of Expertise Items in an Area of Expertise Subsection (or Profile)'
               instructions: |-
@@ -2031,7 +2031,7 @@ tabs:
               localizable: false
           -
             handle: expertise_fpage_featured_image_expertise
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Related Areas of Expertise Items in an Area of Expertise Subsection (or Profile)'
               instructions: |-
@@ -2104,7 +2104,7 @@ tabs:
               localizable: false
           -
             handle: expertise_fpage_featured_image_clinical_resource
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Areas of Expertise in a Clinical Resource Subsection (or Profile)'
               instructions: |-
@@ -2189,7 +2189,7 @@ tabs:
               localizable: false
           -
             handle: clinical_resource_archive_intro_text
-            field: uamsweb_common.article
+            field: aether-shared::uamsweb_common.article
             config:
               display: 'Clinical Resource Archive Intro Text'
               instructions: 'Leave empty if you do not want to display any intro text.'
@@ -2202,7 +2202,7 @@ tabs:
               localizable: false
           -
             handle: clinical_resource_archive_featured_image
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image for the Clinical Resource Archive'
       -
@@ -2258,7 +2258,7 @@ tabs:
               localizable: false
           -
             handle: clinical_resource_fpage_featured_image_general
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'General Featured Image of a Fake Subpage (or Section) for Clinical Resources'
           -
@@ -2418,7 +2418,7 @@ tabs:
               localizable: false
           -
             handle: clinical_resource_fpage_featured_image_provider
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Clinical Resources in a Provider Subsection (or Profile)'
               instructions: |-
@@ -2530,7 +2530,7 @@ tabs:
               localizable: false
           -
             handle: clinical_resource_fpage_featured_image_location
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Clinical Resources in a Location Subsection (or Profile)'
               instructions: |-
@@ -2679,7 +2679,7 @@ tabs:
               localizable: false
           -
             handle: clinical_resource_fpage_featured_image_expertise
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Clinical Resources in an Area of Expertise Subsection (or Profile)'
               instructions: |-
@@ -2828,7 +2828,7 @@ tabs:
               localizable: false
           -
             handle: clinical_resource_fpage_featured_image_clinical_resource
-            field: uamsweb_common_images.image_1280x720_16_9_recommended
+            field: aether-shared::uamsweb_common_images.image_1280x720_16_9_recommended
             config:
               display: 'Featured Image of a Fake Subpage (or Section) for Related Clinical Resources in a Clinical Resources Subsection (or Profile)'
               instructions: |-
@@ -2949,7 +2949,7 @@ tabs:
               localizable: false
           -
             handle: conditions_archive_intro_text
-            field: uamsweb_common.article
+            field: aether-shared::uamsweb_common.article
             config:
               display: 'Intro Text of Condition Archive'
               buttons:
@@ -3137,7 +3137,7 @@ tabs:
               localizable: false
           -
             handle: treatments_archive_intro_text
-            field: uamsweb_common.article
+            field: aether-shared::uamsweb_common.article
             config:
               display: 'Intro Text of Treatments Archive'
               buttons:
@@ -3455,7 +3455,7 @@ tabs:
         fields:
           -
             handle: mychart_scheduling_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Allow optional MyChart open scheduling?'
               instructions: 'Grant the ability at the page level to enable MyChart open scheduling.'
@@ -3512,7 +3512,7 @@ tabs:
         fields:
           -
             handle: health_talk_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Show the UAMS Health Talk podcast section on provider profiles?'
               instructions: 'When enabled, a provider whose profile carries a podcast guest name gets a section listing their UAMS Health Talk episodes. Turning this off removes the section and its third-party script from every profile.'
