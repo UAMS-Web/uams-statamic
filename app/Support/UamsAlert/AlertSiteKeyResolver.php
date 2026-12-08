@@ -29,7 +29,7 @@ class AlertSiteKeyResolver
      */
     public function resolve(string $siteHandle): string
     {
-        // Read the bucket → [handles] map, tolerating a malformed/missing config.
+        // Read the map of each bucket to its handles, tolerating a malformed or missing config.
         $buckets = $this->config->get('uamsalert.buckets', []);
         $buckets = \is_array($buckets) ? $buckets : [];
 
