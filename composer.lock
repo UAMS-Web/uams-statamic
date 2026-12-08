@@ -12227,16 +12227,16 @@
         },
         {
             "name": "uams-web/aether-form-settings",
-            "version": "v0.5.3",
+            "version": "v0.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-form-settings.git",
-                "reference": "8abd4d9a19fd850fbba10625d65838bbdbe94781"
+                "reference": "d1df58b510e7566b98ff54ff6956535d94f2d65c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-form-settings/zipball/8abd4d9a19fd850fbba10625d65838bbdbe94781",
-                "reference": "8abd4d9a19fd850fbba10625d65838bbdbe94781",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-form-settings/zipball/d1df58b510e7566b98ff54ff6956535d94f2d65c",
+                "reference": "d1df58b510e7566b98ff54ff6956535d94f2d65c",
                 "shasum": ""
             },
             "require": {
@@ -12248,12 +12248,13 @@
                 "driftingly/rector-laravel": "^2.6",
                 "larastan/larastan": "^3.13",
                 "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
                 "orchestra/testbench": "^11.3",
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "phpstan/phpstan-mockery": "2.0",
                 "rector/rector": "^2.7",
-                "uams-web/patches-orchestra-testbench-core": "^1.1",
+                "uams-web/patches-orchestra-testbench-core": "^1.2",
                 "uams-web/patches-pest-plugin-mutate": "^1.4"
             },
             "type": "statamic-addon",
@@ -12264,7 +12265,7 @@
                     ]
                 },
                 "statamic": {
-                    "name": "Form Settings",
+                    "name": "Aether Form Settings",
                     "description": "Notification routing and conditions, confirmations, submission restrictions, and quiz and survey scoring for Statamic forms."
                 },
                 "composer-exit-on-patch-failure": true
@@ -12297,7 +12298,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-form-settings/issues",
                 "source": "https://github.com/UAMS-Web/aether-form-settings"
             },
-            "time": "2026-11-22T22:43:15+00:00"
+            "time": "2026-12-03T12:04:01+00:00",
+            "published-time": "2026-12-03T12:05:21+00:00"
         },
         {
             "name": "uams-web/aether-geography",

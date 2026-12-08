@@ -361,6 +361,18 @@ it('reports a ValidationRule failure with the message the rule passes to $fail',
         ->toBe(trans('statamic::validation.zip_code'));
 });
 
+// `aether-clinical` ships the specialty rule's messages and reads them as
+// `aether-clinical::validation.*` (#1848), so the site's copy is gone.
+it('fills the term id into the add-on\'s specialty rule message for a term it cannot find', function (): void {
+    expect(Validator::make(
+        ['field' => ['specialties::kirk-missing']],
+        ['field' => 'specialty_taxonomy_term_type:specialty'],
+    )->errors()->first('field'))
+        ->toBe('The selected specialty taxonomy term (specialties::kirk-missing) could not be found.')
+        ->and(trans('statamic::validation.specialty_taxonomy_term_type'))
+        ->toBe('statamic::validation.specialty_taxonomy_term_type');
+});
+
 // UAMS-Web/uams-statamic#1002 retired the provider's message replacer (#1014,
 // option B). A legacy `Rule` that fails by name now reads Laravel's own
 // `validation.<name>` line, with Laravel's own placeholder replacement: the
