@@ -57,7 +57,9 @@ class JumpLinks extends Tags
 
         $content = $linked;
 
-        // Render the nav through the shared partial
+        // Render the nav through the shared partial. The cast only names the type: the
+        // concatenations below turn the parser's Stringable result into a string anyway.
+        // @pest-mutate-ignore: RemoveStringCast
         $nav = (string) Antlers::parse('{{ partial:jump_links :links="links" }}', ['links' => $links]);
 
         // Put the nav at the first marker, or before the content when there is none
@@ -83,16 +85,20 @@ class JumpLinks extends Tags
     {
         // The ids already in the content, so a generated one never collides
         preg_match_all('/\sid="([^"]*)"/i', $content, $existing);
+        // Only presence matters: uniqueId() reads the map with isset(), which ignores the value.
+        // @pest-mutate-ignore: TrueToFalse
         $taken = array_fill_keys($existing[1], true);
 
         // Walk each marked heading in page order
         $links = [];
-        $content = (string) preg_replace_callback(
+        $replaced = preg_replace_callback(
             '/<h2\b([^>]*\sdata-jump-link="([^"]*)"[^>]*)>(.*?)<\/h2>/is',
             function (array $match) use (&$links, &$taken): string {
                 // Take the label from the attribute, else from the heading text
                 $label = trim(html_entity_decode($match[2], ENT_QUOTES | ENT_HTML5));
                 if ($label === '') {
+                    // preg_replace() returns null only when PCRE fails, so the cast only narrows the type.
+                    // @pest-mutate-ignore: RemoveStringCast
                     $label = trim((string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($match[3]), ENT_QUOTES | ENT_HTML5)));
                 }
 
@@ -117,6 +123,11 @@ class JumpLinks extends Tags
             $content
         );
 
+        // preg_replace_callback() returns null only when PCRE itself fails, which this pattern
+        // does not reach, so the cast only narrows the type.
+        // @pest-mutate-ignore: RemoveStringCast
+        $content = (string) $replaced;
+
         return [$content, $links];
     }
 
@@ -128,7 +139,9 @@ class JumpLinks extends Tags
      */
     private function uniqueId(string $label, array &$taken): string
     {
-        // Slug the label under a prefix, so it cannot start with a digit
+        // Slug the label under a prefix, so it cannot start with a digit. preg_replace() returns
+        // null only when PCRE fails, so the cast only narrows the type.
+        // @pest-mutate-ignore: RemoveStringCast
         $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($label)), '-');
         $base = 'jump-'.($slug === '' ? 'section' : $slug);
 
@@ -138,6 +151,8 @@ class JumpLinks extends Tags
             $candidate = $base.'-'.$n;
         }
 
+        // Only presence matters: the loop above reads the map with isset(), which ignores the value.
+        // @pest-mutate-ignore: TrueToFalse
         $taken[$candidate] = true;
 
         return $candidate;
