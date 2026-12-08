@@ -82,6 +82,6 @@ fields:
         - sometimes
   -
     handle: is_password_hashed
-    field: uamsweb_common.is_password_hashed
+    field: aether-shared::uamsweb_common.is_password_hashed
     config:
       localizable: false

@@ -27,7 +27,7 @@ tabs:
               localizable: false
           -
             handle: genre
-            field: uamsweb_common.genre
+            field: aether-shared::uamsweb_common.genre
             config:
               if:
                 series: 'equals empty'
@@ -36,7 +36,7 @@ tabs:
                 - sometimes
           -
             handle: about
-            field: uamsweb_common.subject_matter
+            field: aether-shared::uamsweb_common.subject_matter
             config:
               display: 'Primary Subject Matter'
               validate:
@@ -44,21 +44,21 @@ tabs:
               localizable: false
           -
             handle: mentions
-            field: uamsweb_common.subject_matter
+            field: aether-shared::uamsweb_common.subject_matter
             config:
               display: 'Concepts Mentioned'
               instructions: 'Indicates that the creative work contains a reference to, but is not necessarily about a concept.'
               localizable: false
           -
             handle: excerpt
-            field: uamsweb_common.excerpt
+            field: aether-shared::uamsweb_common.excerpt
             config:
               display: 'Audio Segment Summary'
               instructions: 'Write a short summary of the segment content.'
               localizable: false
           -
             handle: language
-            field: uamsweb_common.language
+            field: aether-shared::uamsweb_common.language
             config:
               display: 'Audio Segment Language(s)'
               instructions: 'Select the language(s) used in the audio segment.'
@@ -69,7 +69,7 @@ tabs:
               localizable: false
           -
             handle: transcript
-            field: uamsweb_common.bard_transcript
+            field: aether-shared::uamsweb_common.bard_transcript
             config:
               display: 'Audio Segment Transcript'
               localizable: false
@@ -114,7 +114,7 @@ tabs:
                 - required
           -
             handle: country_of_origin_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Created within the U.S.?'
               localizable: false

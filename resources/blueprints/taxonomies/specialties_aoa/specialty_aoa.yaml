@@ -62,7 +62,7 @@ tabs:
               create: false
           -
             handle: official_website
-            field: uamsweb_common.url_grid
+            field: aether-shared::uamsweb_common.url_grid
             config:
               display: 'AOA Specialty/Subspecialty List Webpage URL'
               placeholder: 'e.g., https://certification.osteopathic.org/specialties-and-subspecialties/'

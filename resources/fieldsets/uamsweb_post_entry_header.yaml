@@ -2,7 +2,7 @@ title: 'UAMSWeb Posts, Entry Header'
 fields:
   -
     handle: title_short
-    field: uamsweb_common.title_short
+    field: aether-shared::uamsweb_common.title_short
     config:
       instructions: |-
         The short title is used in place of the full headline in all references other than the entry webpage header.
@@ -11,12 +11,12 @@ fields:
       localizable: false
   -
     handle: excerpt
-    field: uamsweb_post_settings.excerpt
+    field: aether-shared::uamsweb_post_settings.excerpt
     config:
       localizable: false
   -
     handle: excerpt_display_query
-    field: uamsweb_post_settings.excerpt_display_query
+    field: aether-shared::uamsweb_post_settings.excerpt_display_query
     config:
       localizable: false
   -

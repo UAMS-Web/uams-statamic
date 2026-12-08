@@ -22,14 +22,14 @@ tabs:
                 - required
           -
             handle: phone
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               display: 'Mobile Phone Number'
               validate:
                 - required
           -
             handle: email_address
-            field: uamsweb_common_contact.email_address
+            field: aether-shared::uamsweb_common_contact.email_address
             config:
               validate:
                 - required
@@ -85,14 +85,14 @@ tabs:
                 - required
           -
             handle: state
-            field: uamsweb_common_address.state
+            field: aether-shared::uamsweb_common_address.state
             config:
               display: 'State of Event'
               validate:
                 - required
           -
             handle: zip
-            field: uamsweb_common_address.zip
+            field: aether-shared::uamsweb_common_address.zip
             config:
               display: 'ZIP Code of Event'
               validate:

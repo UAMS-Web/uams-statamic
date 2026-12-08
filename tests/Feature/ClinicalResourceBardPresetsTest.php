@@ -28,14 +28,14 @@ beforeEach(fn () => Blink::flush());
 */
 
 /**
- * Buttons declared by a field in the shared `uamsweb_common` fieldset.
+ * Buttons declared by a field in the shared `aether-shared::uamsweb_common` fieldset.
  *
  * @return list<string>
  */
 function uamswebCommonPresetButtons(string $handle): array
 {
     /** @var Statamic\Fields\Fieldset $fieldset */
-    $fieldset = Fieldset::find('uamsweb_common');
+    $fieldset = Fieldset::find('aether-shared::uamsweb_common');
     /** @var array<int, array{handle?: string, field?: array<string, mixed>}> $fields */
     $fields = $fieldset->contents()['fields'];
 

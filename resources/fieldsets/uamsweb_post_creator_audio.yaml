@@ -2,12 +2,12 @@ title: 'UAMSWeb Posts, Creator, Audio'
 fields:
   -
     handle: hide_creator_query
-    field: uamsweb_post_creator.hide_creator_query
+    field: aether-shared::uamsweb_post_creator.hide_creator_query
     config:
       localizable: false
   -
     handle: creator
-    field: uamsweb_post_creator.creator
+    field: aether-shared::uamsweb_post_creator.creator
     config:
       localizable: false
       fields:

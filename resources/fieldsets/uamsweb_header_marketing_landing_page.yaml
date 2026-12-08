@@ -21,7 +21,7 @@ fields:
       localizable: false
   -
     handle: image
-    field: uamsweb_common_images.image_1920x600
+    field: aether-shared::uamsweb_common_images.image_1920x600
     config:
       display: 'Desktop Cover Image'
       instructions: 'Recommended dimensions: 5120x1600 or larger. Minimum dimensions: 1920x600. The image will be automatically cropped to a 16:5 aspect ratio.'
@@ -31,7 +31,7 @@ fields:
         - 'dimensions:min_width=1920,min_height=600'
   -
     handle: image_mobile
-    field: uamsweb_common_images.image_992x806
+    field: aether-shared::uamsweb_common_images.image_992x806
     config:
       display: 'Mobile Cover Image'
       instructions: |-
@@ -42,7 +42,7 @@ fields:
         - 'dimensions:min_width=992,min_height=806'
   -
     handle: display_media_credit
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Display Media Credit'
       instructions: "Overlay the desktop cover image's photographer/creator credit (from the asset's Creator field). Enable this only when the image's attribution or license terms require the credit to be shown — an overlay credit competes with the page title, so it is off by default."

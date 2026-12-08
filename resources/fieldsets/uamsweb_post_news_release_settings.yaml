@@ -24,7 +24,7 @@ fields:
       localizable: false
   -
     handle: media_contact_query
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Display Media Contacts?'
       instructions: 'If enabled, the media contacts will be displayed on the news release post. Even if disabled, the media contacts will be displayed in the news release PDF.'

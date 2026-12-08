@@ -113,7 +113,7 @@ tabs:
         fields:
           -
             handle: global_header_logo
-            field: uamsweb_common_images.logo_group
+            field: aether-shared::uamsweb_common_images.logo_group
             config:
               display: 'Global Header Logo'
               localizable: true
@@ -127,7 +127,7 @@ tabs:
         fields:
           -
             handle: global_header_site_name
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Display the site name in the global header'
               instructions: 'When enabled, the site (and parent) name appears beside the logo in the header sub-brand. Disable to show the logo alone.'
@@ -155,7 +155,7 @@ tabs:
                       fields:
                         -
                           handle: link_group
-                          field: uamsweb_common_link.text_link_group
+                          field: aether-shared::uamsweb_common_link.text_link_group
                           config:
                             validate:
                               - required
@@ -179,7 +179,7 @@ tabs:
                       fields:
                         -
                           handle: link_group
-                          field: uamsweb_common_link.icon_link_group
+                          field: aether-shared::uamsweb_common_link.icon_link_group
                           config:
                             validate:
                               - required
@@ -191,7 +191,7 @@ tabs:
         fields:
           -
             handle: global_footer_logo
-            field: uamsweb_common_images.logo_group
+            field: aether-shared::uamsweb_common_images.logo_group
             config:
               display: 'Global Footer Logo'
               localizable: true
@@ -230,7 +230,7 @@ tabs:
                 subject: 'contains_any root,major_entity,sub_entity'
           -
             handle: display_tax_id
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Display the tax ID in the footer'
               instructions: 'When enabled, the footer information block shows the Tax ID above. Off by default — the value is inherited by every site, so each site opts in to displaying it.'
@@ -240,7 +240,7 @@ tabs:
                 subject: 'contains_any root,major_entity,sub_entity'
           -
             handle: footer_action_link
-            field: uamsweb_common_link.optional_text_link_group
+            field: aether-shared::uamsweb_common_link.optional_text_link_group
             config:
               display: 'Footer Action Link'
               instructions: 'An optional call-to-action link rendered in the footer information block after the tax ID (e.g. “Give Now”). Leave empty for no action link.'
@@ -269,7 +269,7 @@ tabs:
                       fields:
                         -
                           handle: link_group
-                          field: uamsweb_common_link.text_link_group
+                          field: aether-shared::uamsweb_common_link.text_link_group
                           config:
                             validate:
                               - required
@@ -293,7 +293,7 @@ tabs:
                       fields:
                         -
                           handle: link_group
-                          field: uamsweb_common_link.text_link_group
+                          field: aether-shared::uamsweb_common_link.text_link_group
                           config:
                             validate:
                               - required
@@ -393,7 +393,7 @@ tabs:
                             localizable: false
                         -
                           handle: address_group
-                          field: uamsweb_common_address.address_group
+                          field: aether-shared::uamsweb_common_address.address_group
                           config:
                             replicator_preview: false
       -
@@ -418,28 +418,28 @@ tabs:
                       fields:
                         -
                           handle: phone_group
-                          field: uamsweb_common_contact.phone_group
+                          field: aether-shared::uamsweb_common_contact.phone_group
                     fax_number:
                       display: 'Fax Number'
                       icon: phone-telephone-call
                       fields:
                         -
                           handle: fax_group
-                          field: uamsweb_common_contact.fax_group
+                          field: aether-shared::uamsweb_common_contact.fax_group
                     text_link:
                       display: 'Text Link'
                       icon: link
                       fields:
                         -
                           handle: text_link_group
-                          field: uamsweb_common_link.text_link_group
+                          field: aether-shared::uamsweb_common_link.text_link_group
                     email_address:
                       display: 'Email Address'
                       icon: mail-send-email-attachment-document
                       fields:
                         -
                           handle: email_address_group
-                          field: uamsweb_common_contact.email_address_group
+                          field: aether-shared::uamsweb_common_contact.email_address_group
       -
         display: 'Media Contacts'
         collapsible: true
@@ -696,7 +696,7 @@ tabs:
         fields:
           -
             handle: uamsweb_google_tag_manager_disable
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Disable Google Tag Manager'
               localizable: true
@@ -720,7 +720,7 @@ tabs:
         fields:
           -
             handle: discourage_indexing
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Discourage search engines from indexing this site'
               instructions: 'When enabled, every page on this site emits `<meta name="robots" content="noindex, nofollow">`, asking search engines not to index it. The WordPress "Discourage search engines from indexing this site" equivalent. Leave off for public production sites.'

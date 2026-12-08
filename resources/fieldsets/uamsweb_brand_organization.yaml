@@ -143,13 +143,13 @@ fields:
       localizable: false
   -
     handle: logo
-    field: uamsweb_common.url
+    field: aether-shared::uamsweb_common.url
     config:
       display: 'Logo (logo > URL)'
       instructions: 'Logo for the organization'
   -
     handle: image
-    field: uamsweb_common.url
+    field: aether-shared::uamsweb_common.url
     config:
       display: 'Image (image > URL)'
       instructions: 'An image of the organization'
@@ -273,7 +273,7 @@ fields:
                       - sometimes
                 -
                   handle: telephone
-                  field: uamsweb_common_contact.phone
+                  field: aether-shared::uamsweb_common_contact.phone
                   config:
                     display: 'Individual Telephone Number (telephone > Text)'
                     validate:
@@ -321,7 +321,7 @@ fields:
                       - sometimes
                 -
                   handle: faxnumber
-                  field: uamsweb_common_contact.phone
+                  field: aether-shared::uamsweb_common_contact.phone
                   config:
                     display: 'Individual Fax Number (faxNumber > Text)'
                     validate:
@@ -353,7 +353,7 @@ fields:
                       - sometimes
                 -
                   handle: email
-                  field: uamsweb_common_contact.email_address
+                  field: aether-shared::uamsweb_common_contact.email_address
                   config:
                     display: 'Individual Email Address (email > Text)'
                     instructions: 'Email address.'
@@ -405,43 +405,43 @@ fields:
         organization_subtype: 'equals MedicalOrganization'
   -
     handle: actionablefeedbackpolicy
-    field: uamsweb_common.url
+    field: aether-shared::uamsweb_common.url
     config:
       display: 'Actionable Feedback Policy (actionableFeedbackPolicy > URL)'
       instructions: 'For a NewsMediaOrganization or other news-related Organization, a statement about public engagement activities (for news media, the newsroom’s), including involving the public - digitally or otherwise -- in coverage decisions, reporting and activities after publication.'
   -
     handle: correctionspolicy
-    field: uamsweb_common.url
+    field: aether-shared::uamsweb_common.url
     config:
       display: 'Corrections Policy (correctionsPolicy > URL)'
       instructions: 'For an Organization (e.g. NewsMediaOrganization), a statement describing (in news media, the newsroom’s) disclosure and correction policy for errors.'
   -
     handle: diversitypolicy
-    field: uamsweb_common.url
+    field: aether-shared::uamsweb_common.url
     config:
       display: 'Diversity Policy (diversityPolicy > URL)'
       instructions: 'Statement on diversity policy by an Organization e.g. a NewsMediaOrganization. For a NewsMediaOrganization, a statement describing the newsroom’s diversity policy on both staffing and sources, typically providing staffing data.'
   -
     handle: diversitystaffingreport
-    field: uamsweb_common.url
+    field: aether-shared::uamsweb_common.url
     config:
       display: 'Diversity Staffing Report (diversityStaffingReport > URL)'
       instructions: 'Statement on diversity policy by an Organization e.g. a NewsMediaOrganization. For a NewsMediaOrganization, a statement describing the newsroom’s diversity policy on both staffing and sources, typically providing staffing data.'
   -
     handle: ethicspolicy
-    field: uamsweb_common.url
+    field: aether-shared::uamsweb_common.url
     config:
       display: 'Ethics Policy (ethicsPolicy > URL)'
       instructions: 'Statement about ethics policy, e.g. of a NewsMediaOrganization regarding journalistic and publishing practices, or of a Restaurant, a page describing food source policies. In the case of a NewsMediaOrganization, an ethicsPolicy is typically a statement describing the personal, organizational, and corporate standards of behavior expected by the organization.'
   -
     handle: ownershipfundinginfo
-    field: uamsweb_common.url
+    field: aether-shared::uamsweb_common.url
     config:
       display: 'Ownership Funding Information (ownershipFundingInfo > URL)'
       instructions: 'For an Organization (often but not necessarily a NewsMediaOrganization), a description of organizational ownership structure; funding and grants. In a news/media setting, this is with particular reference to editorial independence. Note that the funder is also available and can be used to make basic funder information machine-readable.'
   -
     handle: publishingprinciples
-    field: uamsweb_common.url
+    field: aether-shared::uamsweb_common.url
     config:
       display: 'Publishing Principles (publishingPrinciples > URL)'
       instructions: |-
@@ -450,7 +450,7 @@ fields:
         While such policies are most typically expressed in natural language, sometimes related information (e.g. indicating a funder) can be expressed using schema.org terminology.
   -
     handle: unnamedsourcespolicy
-    field: uamsweb_common.url
+    field: aether-shared::uamsweb_common.url
     config:
       display: 'Unnamed Sources Policy (unnamedSourcesPolicy > URL)'
       instructions: 'For an Organization (typically a NewsMediaOrganization), a statement about policy on use of unnamed sources and the decision process required.'
@@ -486,7 +486,7 @@ fields:
     field: uamsweb_common_identifiers.vatid
   -
     handle: google_business_profile_cid_query
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Does this organization have a listing on Google Business Profiles?'
       validate:
@@ -547,7 +547,7 @@ fields:
                     instructions: 'The lower value of the identifier property'
                 -
                   handle: propertyid
-                  field: uamsweb_common.url
+                  field: aether-shared::uamsweb_common.url
                   config:
                     display: 'Identifier Property Identifier (propertyID > URL)'
                     instructions: 'A commonly used identifier for the characteristic represented by the property (e.g., a manufacturer or a standard code for a property). propertyID can be (1) a prefixed string, mainly meant to be used with standards for product properties; (2) a site-specific, non-prefixed string (e.g. the primary key of the property or the vendor-specific ID of the property), or (3) a URL indicating the type of the property, either pointing to an external vocabulary, or a Web resource that describes the property (e.g., a glossary entry). Standards bodies should promote a standard prefix for the identifiers of properties from their standards.'
@@ -565,7 +565,7 @@ fields:
                     instructions: 'A string or text indicating the unit of measurement. Useful if you cannot provide a standard unit code for unitCode.'
                 -
                   handle: url
-                  field: uamsweb_common.url
+                  field: aether-shared::uamsweb_common.url
                   config:
                     display: 'Identifier URL (url > URL)'
                     instructions: 'URL of the identifier property value'

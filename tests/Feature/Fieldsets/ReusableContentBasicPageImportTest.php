@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Statamic\Facades\Fieldset;
 use Statamic\Fields\Field;
 use Statamic\Fields\Fieldset as FieldsetInstance;
+use Statamic\Fields\Fieldtype;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -15,7 +16,12 @@ uses(TestCase::class);
  * shipping it from v0.2.0, so an import still pointed there would stop resolving when the
  * page builder moves past v0.1.1 (UAMS-Web/uams-statamic#1585).
  *
- * The first test reads the import from the real fieldset; the second resolves the
+ * The common Bard field is `aether-page-builder::article_with_sets` since
+ * UAMS-Web/uams-statamic#1703, and its fieldtype takes its sets from the page builder's
+ * registry rather than from the YAML, so the first test reads the sets the fieldtype
+ * serves.
+ *
+ * The first test reads the import from the real field; the second resolves the
  * namespaced set through Statamic on the current lock, so a namespace that does not
  * resolve fails here rather than on the first page that renders the set.
  *
@@ -23,19 +29,19 @@ uses(TestCase::class);
  */
 
 /**
- * The `reusable_content` set's field list, as `uamsweb_common` declares it.
+ * The `reusable_content` set's field list, as the page builder's `article_with_sets` field serves it.
  *
  * @return list<array<string, mixed>>
  */
 function reusableContentSetFields(): array
 {
-    $fieldset = mustBe(FieldsetInstance::class, Fieldset::find('uamsweb_common'), 'the uamsweb_common fieldset');
+    $fieldset = mustBe(FieldsetInstance::class, Fieldset::find('aether-page-builder::article_with_sets'), 'the aether-page-builder::article_with_sets fieldset');
 
     // The Bard field that carries the page article and its sets
     $field = mustBe(Field::class, $fieldset->fields()->get('article_with_sets'), 'the article_with_sets field');
 
     /** @var array{sets?: array{reusable_content?: array{sets?: array{reusable_content?: array{fields?: list<array<string, mixed>>}}}}} $config */
-    $config = $field->config();
+    $config = mustBe(Fieldtype::class, $field->fieldtype(), 'the article_with_sets fieldtype')->config();
 
     return $config['sets']['reusable_content']['sets']['reusable_content']['fields'] ?? [];
 }

@@ -7,12 +7,12 @@ tabs:
         fields:
           -
             handle: exempt_from_alt
-            field: uamsweb_common_images.exempt_from_alt
+            field: aether-shared::uamsweb_common_images.exempt_from_alt
             config:
               localizable: false
           -
             handle: alt
-            field: uamsweb_common_images.alt
+            field: aether-shared::uamsweb_common_images.alt
             config:
               localizable: false
               focus: true
@@ -26,7 +26,7 @@ tabs:
         fields:
           -
             handle: caption
-            field: uamsweb_common_images.caption
+            field: aether-shared::uamsweb_common_images.caption
       -
         display: Creator
         fields:
@@ -42,7 +42,7 @@ tabs:
               display: 'Organization for Which the Image Was Created'
           -
             handle: country_of_origin_query
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Created within the U.S.?'
               validate:
