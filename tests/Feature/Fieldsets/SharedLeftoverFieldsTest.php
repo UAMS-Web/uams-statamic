@@ -72,7 +72,7 @@ it('keeps no site copy of a served field', function (string $fieldset, string $h
     $handles = collect($fields)->pluck('handle')->all();
 
     expect($handles)->not->toContain($handle);
-})->with(function (): Generator {
+})->coversNothing()->with(function (): Generator {
     foreach (sharedLeftoverFields() as $fieldset => $handles) {
         foreach ($handles as $handle) {
             yield $fieldset.'.'.$handle => [$fieldset, $handle];
@@ -82,7 +82,7 @@ it('keeps no site copy of a served field', function (string $fieldset, string $h
 
 it('deletes the site fieldsets the move left empty', function (string $fieldset): void {
     expect(resource_path('fieldsets/'.$fieldset.'.yaml'))->not->toBeFile();
-})->with(['uamsweb_common_status', 'uamsweb_common_google']);
+})->coversNothing()->with(['uamsweb_common_status', 'uamsweb_common_google']);
 
 it('leaves no bare reference to a served field in the site or an installed add-on', function (): void {
     $references = sharedLeftoverReferences(['resources', 'vendor/uams-web']);
@@ -92,7 +92,7 @@ it('leaves no bare reference to a served field in the site or an installed add-o
     // organization fieldset name four of the served fields, so an empty scan is a blind one.
     expect(count($references))->toBeGreaterThan(4)
         ->and($bare)->toBe([]);
-});
+})->coversNothing();
 
 it('resolves every namespaced reference to the add-on copy', function (): void {
     $references = sharedLeftoverReferences(['resources', 'vendor/uams-web']);
@@ -104,7 +104,7 @@ it('resolves every namespaced reference to the add-on copy', function (): void {
         [$fieldset, $handle] = explode('.', $reference, 2);
         expect(Fieldset::find($fieldset)?->field($handle))->not->toBeNull();
     }
-});
+})->coversNothing();
 
 it('resolves every add-on field reference the site makes', function (): void {
     // An add-on release that deletes a field breaks a site reference to it silently: the field
@@ -128,4 +128,4 @@ it('resolves every add-on field reference the site makes', function (): void {
     // A scan that finds nothing judges nothing: the site names well over a hundred add-on fields.
     expect(count($references))->toBeGreaterThan(100)
         ->and($unresolved)->toBe([]);
-});
+})->coversNothing();
