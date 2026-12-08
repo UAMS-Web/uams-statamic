@@ -4190,3 +4190,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Option A, a whole-file `--ignore` in `composer mutate`*: the plugin applies `--ignore` through Symfony Finder's `filter()`, which never reaches files named by `--path`, and the shared chain's mutate job names its files with `--path` on every shard and every pull request, so the flag would exclude nothing from the full pass. *A3, a marker above every statement in the 29 files*: the same effect with several hundred markers, about 380 lines in `ValidationServiceProvider` alone. *A4, an exclude input in the shared CI workflows*: a cross-repository change and a release before #1241 could use it. *Adding `covers()` to every existing test before turning on the pass*: the full pass would stay unusable until #255 finished.
 
 **Companion.** #1851 (the measurement and the decision); #255 (the batches that return each class to the pass); #1854 (the class-constant mutant on `SchemaOutputService.php` line 196); #1241 (turns on the full pass).
+
+## 2026-12-08: Member accounts sign up with the email address alone, and `username` is removed (#1695)
+
+**Decision.** Decided by Josh on 2026-12-08, arm A on #1695. Member accounts on the public site register with the email address only. The `username` field comes out of the `user` blueprint, the registration and profile pages, the test that pins it, and the two page copies in `uams-web/aether-pages`; values already stored in account files are left alone. Email stays the login handle. The builds are #1901 (the site) and `UAMS-Web/aether-pages#70` (the add-on's copies).
+
+**Why.** Nothing reads the stored value: it is not used to sign in, not displayed and not used to look an account up, and `statamic/cms` has no setting that switches its sign-in to a username. A second identifier lengthens the registration form for every member to no benefit. The case for keeping it rested on a member-facing feature that needs a handle, or a migration of existing WordPress accounts with their usernames, and no tracker plans either. The change is reversible: the stored values stay, and the field can return.
+
+**Rejected.** *Arm B, keeping `username` as an additional field with no change now*: keeps what two of the three WordPress registration forms collected, but leaves an unexplained field on the form and an extra identifier per account that nothing uses.
+
+**Companion.** #1695 (the decision, the usage reading and the comparison); #1901 and `UAMS-Web/aether-pages#70` (the builds); #1694 (the `user_site` removal, decided separately).
