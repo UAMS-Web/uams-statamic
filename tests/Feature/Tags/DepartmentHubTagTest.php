@@ -22,6 +22,11 @@ use UAMSWeb\Aether\People\Organizations\DepartmentHubResolver;
  * against real `posts` / `people` / `organizations` in an isolated Stache without
  * standing up the multisite global. Helpers are prefixed `hub*`.
  *
+ * One case remains here: the render through the people lookup `aether-people` binds in the
+ * site, with real `people` entries. `aether-posts` covers the offset, the `lead_count` read
+ * from an augmented hub entry and the degrade rung in its own `DepartmentHubSiteTest`, with
+ * both lookups replaced, so those cases left the site (UAMS-Web/uams-statamic#1836).
+ *
  * @covers \UAMSWebAetherPosts\Tags\DepartmentHub
  *
  * @command  php artisan test --compact tests/Feature/Tags/DepartmentHubTagTest.php
@@ -149,19 +154,6 @@ beforeEach(function (): void {
         $blueprint = $blueprint->setNamespace('collections.posts');
         $blueprint->save();
     }
-
-    // The hub page's own blueprint, so a real entry augments `lead_count` the way
-    // the shipped template sees it.
-    /** @var Statamic\Fields\Blueprint $hubBlueprint */
-    $hubBlueprint = Blueprint::makeFromFields([
-        'title' => ['type' => 'text'],
-        'lead_count' => ['type' => 'integer'],
-    ]);
-    /** @var Statamic\Fields\Blueprint $hubBlueprint */
-    $hubBlueprint = $hubBlueprint->setHandle('department_hub');
-    /** @var Statamic\Fields\Blueprint $hubBlueprint */
-    $hubBlueprint = $hubBlueprint->setNamespace('collections.pages');
-    $hubBlueprint->save();
 });
 
 it('renders the org-filtered magazine and leadership for a hub site', function (): void {
@@ -180,81 +172,4 @@ it('renders the org-filtered magazine and leadership for a hub site', function (
         ->toContain('lead:[mine]')
         ->toContain('people:[chair]')
         ->and($out)->not->toContain('[theirs]');
-});
-
-it('offsets a type section past the lead for a hub site', function (): void {
-    $org = hubOrg('org-anesthesiology', 'department_academic');
-    hubStubResolver($org);
-
-    hubPost('p1', 'post', '2024-05-01', ['org-anesthesiology']);
-    hubPost('p2', 'post', '2024-04-01', ['org-anesthesiology']);
-    hubPost('p3', 'post', '2024-03-01', ['org-anesthesiology']);
-
-    // lead_count 1 → lead=[p1]; the post section offsets past p1 → p2, p3.
-    $template = '{{ department_hub lead_count="1" }}lead:{{ lead }}[{{ id }}]{{ /lead }} {{ sections }}{{ type }}:{{ posts }}[{{ id }}]{{ /posts }};{{ /sections }}{{ /department_hub }}';
-
-    $out = (string) Antlers::parse($template, []);
-
-    expect($out)->toContain('lead:[p1]')
-        ->toContain('post:[p2][p3];')
-        ->and($out)->not->toContain('post:[p1]');
-});
-
-it('honors the lead_count field from a real augmented hub entry', function (): void {
-    $org = hubOrg('org-anesthesiology', 'department_academic');
-    hubStubResolver($org);
-
-    hubPost('p1', 'post', '2024-05-01', ['org-anesthesiology']);
-    hubPost('p2', 'post', '2024-04-01', ['org-anesthesiology']);
-    hubPost('p3', 'post', '2024-03-01', ['org-anesthesiology']);
-
-    // The shipped template renders `{{ department_hub }}` with NO lead_count param,
-    // so production always takes the CONTEXT branch — where an entry field arrives
-    // augmented as a Value, not a scalar. Render against a real entry so a
-    // regression that drops the Value unwrap (and silently falls back to the
-    // default 5) fails here.
-    /** @var EntryObject $hub */
-    $hub = Entry::make();
-    /** @var EntryObject $hub */
-    $hub = $hub->collection('pages');
-    /** @var EntryObject $hub */
-    $hub = $hub->id('hub-page');
-    /** @var EntryObject $hub */
-    $hub = $hub->slug('news');
-    /** @var EntryObject $hub */
-    $hub = $hub->locale('default');
-    /** @var EntryObject $hub */
-    $hub = $hub->published(true);
-    /** @var EntryObject $hub */
-    $hub = $hub->blueprint('department_hub');
-    /** @var EntryObject $hub */
-    $hub = $hub->data(['title' => 'Department News', 'lead_count' => 1]);
-    $hub->saveQuietly();
-
-    /** @var array<string, mixed> $context */
-    $context = $hub->toAugmentedArray();
-
-    $out = (string) Antlers::parse(
-        '{{ department_hub }}lead:{{ lead }}[{{ id }}]{{ /lead }} {{ sections }}{{ type }}:{{ posts }}[{{ id }}]{{ /posts }};{{ /sections }}{{ /department_hub }}',
-        $context
-    );
-
-    // The entry's lead_count of 1 must win: a 5-post default would pull all three
-    // posts into the lead and leave the post section empty.
-    expect($out)->toContain('lead:[p1]')
-        ->toContain('post:[p2][p3];')
-        ->and($out)->not->toContain('lead:[p1][p2]');
-});
-
-it('degrades to the base rung when the site is not a hub', function (): void {
-    hubStubResolver(null);
-
-    hubPost('any', 'post', '2024-05-01', ['org-anesthesiology']);
-
-    $template = '{{ department_hub }}{{ if is_hub }}HUB{{ else }}DEGRADE{{ /if }}{{ /department_hub }}';
-
-    $out = (string) Antlers::parse($template, []);
-
-    expect($out)->toContain('DEGRADE')
-        ->and($out)->not->toContain('HUB');
 });

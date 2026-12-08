@@ -243,6 +243,8 @@ it('hands Loupe the sites its clauses allow, and none when a clause is joined by
 })->with([
     'no site clause' => [fn (SiteFilteredLoupeQuery $query) => $query->where('status', 'published'), null],
     'whereIn' => [fn (SiteFilteredLoupeQuery $query) => $query->whereIn('site', ['second', 'default', 'second']), ['second', 'default']],
+    'a duplicate before a distinct handle' => [fn (SiteFilteredLoupeQuery $query) => $query->whereIn('site', ['second', 'second', 'default']), ['second', 'default']],
+    'a collection of handles' => [fn (SiteFilteredLoupeQuery $query) => $query->whereIn('site', collect(['second', 'default'])), ['second', 'default']],
     'where equals' => [fn (SiteFilteredLoupeQuery $query) => $query->where('site', 'second'), ['second']],
     'two clauses intersect' => [function (SiteFilteredLoupeQuery $query): void {
         $query->whereIn('site', ['second', 'default']);
@@ -253,6 +255,14 @@ it('hands Loupe the sites its clauses allow, and none when a clause is joined by
         $query->where('site', 'default');
     }, []],
     'an empty whereIn' => [fn (SiteFilteredLoupeQuery $query) => $query->whereIn('site', []), []],
+    'a clause on another column before a site clause' => [function (SiteFilteredLoupeQuery $query): void {
+        $query->where('status', 'published');
+        $query->whereIn('site', ['second']);
+    }, ['second']],
+    'an unreadable site clause before a readable one' => [function (SiteFilteredLoupeQuery $query): void {
+        $query->where('site', '!=', 'default');
+        $query->whereIn('site', ['second']);
+    }, ['second']],
     'a not-equals clause' => [fn (SiteFilteredLoupeQuery $query) => $query->where('site', '!=', 'second'), null],
     'a whereNotIn clause' => [fn (SiteFilteredLoupeQuery $query) => $query->whereNotIn('site', ['second']), null],
     'a value that is not a string' => [fn (SiteFilteredLoupeQuery $query) => $query->whereIn('site', ['second', 7]), null],
