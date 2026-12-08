@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   checks:
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.23.1
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.27.2
     with:
       pest: false
       mutate: true
