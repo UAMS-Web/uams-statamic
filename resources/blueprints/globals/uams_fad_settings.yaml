@@ -1431,15 +1431,15 @@ tabs:
                                           localizable: false
                                       -
                                         handle: service_mode
-                                        field: uamsweb_common_fad_hours_rule.service_mode
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.service_mode
                                       -
                                         handle: status
-                                        field: uamsweb_common_fad_hours_rule.status
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.status
                                         config:
                                           default: closed
                                       -
                                         handle: time_span
-                                        field: uamsweb_common_fad_hours_rule.time_span
+                                        field: aether-shared::uamsweb_common_fad_hours_rule.time_span
   clinical_areas_of_expertise:
     display: 'Clinical Areas of Expertise'
     sections:

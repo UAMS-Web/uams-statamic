@@ -12,21 +12,6 @@ fields:
         The value must be two characters in length, beginning with one uppercase alphanumeric character followed by one digit (e.g., `A1` or `12`).
       localizable: false
   -
-    handle: npi
-    field:
-      type: identifier
-      preset: npi
-      display: 'National Provider Identifier (NPI)'
-      instructions: |-
-        The National Provider Identifier is a unique identification number issued to healthcare providers in the United States by the Centers for Medicare and Medicaid Services.
-
-        The official NPI registry can be found at <a href='https://npiregistry.cms.hhs.gov/' target='_blank'>https://npiregistry.cms.hhs.gov/</a>
-
-        The value must be 10 digits (e.g., `1234567890`).
-
-        An NPI must not be used by any other entry in the same collection. Values are compared ignoring capitalization and surrounding spaces.
-      localizable: false
-  -
     handle: onet_soc_occupation_code
     field:
       type: identifier
@@ -221,66 +206,6 @@ fields:
 
         The value must be 13 digits (e.g., `1234567890123`).
       localizable: false
-  -
-    handle: google_business_profile_cid
-    field:
-      type: identifier
-      preset: google_business_profile_cid
-      display: 'Google Business Profile CID Number'
-      instructions: |-
-        A Google customer ID (CID) is a unique number used to identify an entity in Google Business Profiles. Follow these steps to locate the CID for each of this entity's Google Business Profiles listings.
-
-        1. Find the listing on <a href='https://www.google.com/maps' target='_blank'>Google Maps</a>.
-        2. Click 'Share' and copy the link.
-        3. Go to the link in the browser.
-        4. Copy the resulting full URL.
-        5. Go to <a href='https://pleper.com/index.php?do=tools&sdo=cid_converter' target='_blank'>https://pleper.com/index.php?do=tools&sdo=cid_converter</a>.
-        6. Paste the full URL into the 'CID or Link to maps' field.
-        7. Click 'Convert and generate.'
-        8. Copy the value from the 'CID decimal' field.
-
-        Once you've done that, paste the value into this field.
-
-        The value must be 14 to 20 digits (e.g., `12345678901234` or `12345678901234567890`).
-      localizable: false
-  -
-    handle: google_business_profile_cid_multiple
-    field:
-      type: replicator
-      display: 'Google Business Profile CID Numbers'
-      instructions: |-
-        A Google customer ID (CID) is a unique number used to identify an entity in Google Business Profiles. Follow these steps to locate the CID for each of this entity's Google Business Profiles listings.
-
-        1. Find the listing on <a href='https://www.google.com/maps' target='_blank'>Google Maps</a>.
-        2. Click 'Share' and copy the link.
-        3. Go to the link in the browser.
-        4. Copy the resulting full URL.
-        5. Go to <a href='https://pleper.com/index.php?do=tools&sdo=cid_converter' target='_blank'>https://pleper.com/index.php?do=tools&sdo=cid_converter</a>.
-        6. Paste the full URL into the 'CID or Link to maps' field.
-        7. Click 'Convert and generate.'
-        8. Copy the value from the 'CID decimal' field.
-
-        Once you've done that, paste the value into this field.
-
-        Each value must be 14 to 20 digits (e.g., `12345678901234` or `12345678901234567890`).
-      localizable: false
-      sets:
-        new_set_group:
-          display: 'New CID Number Group'
-          sets:
-            new_set:
-              display: 'New CID Number'
-              fields:
-                -
-                  handle: text
-                  field:
-                    type: identifier
-                    preset: google_business_profile_cid
-                    display: 'Individual Google CID Number'
-                    validate:
-                      - required
-                      - sometimes
-                    localizable: false
   -
     handle: health_care_provider_taxonomy_code
     field:
