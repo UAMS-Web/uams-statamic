@@ -102,6 +102,7 @@
         "pestphp/pest-plugin-browser": "^5.0",
         "pestphp/pest-plugin-laravel": "*",
         "pestphp/pest-plugin-phpstan": "^5.0",
+        "phpstan/phpstan": "<2.4",
         "phpstan/phpstan-mockery": "^2.0",
         "phpunit/phpunit": "^13.4.7",
         "rector/rector": "^2.5",
