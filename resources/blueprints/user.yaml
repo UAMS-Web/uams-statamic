@@ -21,14 +21,6 @@ tabs:
               input: email
               localizable: false
           -
-            handle: username
-            field:
-              type: text
-              display: Username
-              instructions: 'The account name the member chose at registration, distinct from the email address. Login is by email — this does not authenticate.'
-              listable: true
-              localizable: false
-          -
             handle: roles
             field:
               type: user_roles
