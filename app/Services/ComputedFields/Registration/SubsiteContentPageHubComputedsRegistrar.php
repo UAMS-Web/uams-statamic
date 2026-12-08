@@ -8,8 +8,6 @@ use App\Services\SchemaTemplates\SubsiteHubResolver;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 
-// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
-// @pest-mutate-ignore: ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall
 /**
  * Registers the `schema_subsite_hub` computed on the `clinical_expertise` and
  * `clinical_locations` collections (UAMS-Web/uams-statamic-archive#1414).

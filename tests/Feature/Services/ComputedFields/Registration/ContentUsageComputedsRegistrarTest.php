@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(ContentUsageComputedsRegistrar::class);
+
 /**
  * The computed handles the content-usage registrar owns, in registration order.
  *
