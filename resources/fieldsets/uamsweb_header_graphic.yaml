@@ -2,7 +2,7 @@ title: 'UAMSWeb Header Options, Graphic'
 fields:
   -
     handle: image
-    field: uamsweb_common_images.image_1920x720
+    field: aether-shared::uamsweb_common_images.image_1920x720
     config:
       display: 'Cover Image'
       instructions: 'Recommended dimensions: 5120x1920 or larger. Minimum dimensions: 1920x720. The image will be automatically cropped to a 8:3 aspect ratio.'
@@ -18,7 +18,7 @@ fields:
       localizable: false
   -
     handle: display_media_credit
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Display Media Credit'
       instructions: "Overlay the cover image's photographer/creator credit (from the asset's Creator field). Enable this only when the image's attribution or license terms require the credit to be shown — an overlay credit competes with the page title, so it is off by default."

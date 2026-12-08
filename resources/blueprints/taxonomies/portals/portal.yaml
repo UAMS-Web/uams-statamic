@@ -15,7 +15,7 @@ tabs:
               localizable: false
           -
             handle: official_website
-            field: uamsweb_common.url
+            field: aether-shared::uamsweb_common.url
             config:
               display: 'URL of Portal'
               placeholder: 'e.g., https://mychart.uamshealth.com/'
@@ -38,7 +38,7 @@ tabs:
               localizable: false
           -
             handle: appointment_phone
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               display: 'Appointment Line'
               instructions: "The appointment line a patient calls when this portal is the one their location uses. Leave blank to use the Find-a-Doc system default (the UAMS\_Health appointment line)."
@@ -57,7 +57,7 @@ tabs:
               localizable: false
           -
             handle: content
-            field: uamsweb_common.bard_simple_lists
+            field: aether-shared::uamsweb_common.bard_simple_lists
             config:
               display: Content
               placeholder: 'UAMS Health MyChart is a free online patient portal that...'

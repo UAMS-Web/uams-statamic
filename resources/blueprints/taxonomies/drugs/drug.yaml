@@ -25,7 +25,7 @@ tabs:
                 - required
           -
             handle: is_proprietary
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is Proprietary'
               localizable: false
@@ -50,7 +50,7 @@ tabs:
               localizable: false
           -
             handle: is_available_generically
-            field: uamsweb_common.true_false
+            field: aether-shared::uamsweb_common.true_false
             config:
               display: 'Is Available Generically'
               localizable: false

@@ -66,7 +66,7 @@ tabs:
               localizable: false
           -
             handle: official_website
-            field: uamsweb_common.url
+            field: aether-shared::uamsweb_common.url
             config:
               display: 'Professional/Leadership Development Activity Webpage URL'
               localizable: false

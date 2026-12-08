@@ -31,13 +31,13 @@ tabs:
                 - required
           -
             handle: email_address
-            field: uamsweb_common_contact.email_address
+            field: aether-shared::uamsweb_common_contact.email_address
             config:
               validate:
                 - required
           -
             handle: phone
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               validate:
                 - required

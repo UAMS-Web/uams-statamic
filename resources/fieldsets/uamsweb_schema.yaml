@@ -24,7 +24,7 @@ fields:
               fields:
                 -
                   handle: uri
-                  field: uamsweb_common.url
+                  field: aether-shared::uamsweb_common.url
                   config:
                     placeholder: 'e.g., http://id.loc.gov/authorities/names/n50065773'
                     display: 'URI-identified RDF class'
@@ -84,7 +84,7 @@ fields:
       localizable: false
   -
     handle: brand_organization_query
-    field: uamsweb_common.true_false
+    field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Replace the default UAMS brand organization with a third-party brand organization?'
       instructions: 'Leave this off to use the default UAMS brand organization. Turn it on to associate this entity with a specific third-party brand organization instead.'
@@ -92,14 +92,14 @@ fields:
       localizable: false
   -
     handle: description
-    field: uamsweb_common.excerpt
+    field: aether-shared::uamsweb_common.excerpt
     config:
       display: Description
       instructions: 'A description of the entity.'
       localizable: false
   -
     handle: disambiguating_description
-    field: uamsweb_common.excerpt
+    field: aether-shared::uamsweb_common.excerpt
     config:
       display: 'Disambiguating Description'
       instructions: 'A short description of the entity used to disambiguate from other, similar entities.'
@@ -425,7 +425,7 @@ fields:
       localizable: false
   -
     handle: main_entity_of_page
-    field: uamsweb_common.url
+    field: aether-shared::uamsweb_common.url
     config:
       display: 'Main Entity of Page'
       localizable: false
@@ -522,7 +522,7 @@ fields:
                       - sometimes
                 -
                   handle: url
-                  field: uamsweb_common.url
+                  field: aether-shared::uamsweb_common.url
                   config:
                     display: 'URI or URL of the Code Description or Detail Page'
   -
@@ -1067,7 +1067,7 @@ fields:
                       - sometimes
   -
     handle: url
-    field: uamsweb_common.url
+    field: aether-shared::uamsweb_common.url
     config:
       display: 'Official Website URL'
       placeholder: 'e.g., https://www.asahq.org/'

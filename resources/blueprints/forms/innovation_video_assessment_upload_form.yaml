@@ -24,20 +24,20 @@ tabs:
                 - required
           -
             handle: request_date
-            field: uamsweb_common.date_field
+            field: aether-shared::uamsweb_common.date_field
             config:
               localizable: false
               validate:
                 - required
           -
             handle: email_address
-            field: uamsweb_common_contact.email_address
+            field: aether-shared::uamsweb_common_contact.email_address
             config:
               validate:
                 - required
           -
             handle: phone
-            field: uamsweb_common_contact.phone
+            field: aether-shared::uamsweb_common_contact.phone
             config:
               validate:
                 - required

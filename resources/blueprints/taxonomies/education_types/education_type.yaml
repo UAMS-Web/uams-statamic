@@ -33,7 +33,7 @@ tabs:
               localizable: false
           -
             handle: other_schema_type
-            field: uamsweb_common.url
+            field: aether-shared::uamsweb_common.url
             config:
               display: 'Other Schema Type'
               placeholder: 'e.g., https://schema.org/Thing'

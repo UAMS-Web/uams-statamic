@@ -12,7 +12,7 @@ tabs:
               localizable: false
           -
             handle: excerpt
-            field: uamsweb_common.excerpt
+            field: aether-shared::uamsweb_common.excerpt
             config:
               display: Description
               localizable: false

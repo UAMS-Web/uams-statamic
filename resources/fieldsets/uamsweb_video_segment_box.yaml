@@ -2,7 +2,7 @@ title: 'UAMSWeb Video Segment, Box'
 fields:
   -
     handle: url
-    field: uamsweb_common_video.video_url
+    field: aether-shared::uamsweb_common_video.video_url
     config:
       display: 'Box.com Video URL'
       instructions: |-
@@ -15,13 +15,13 @@ fields:
         - box_shared_static_video_url
   -
     handle: aspect_ratio
-    field: uamsweb_common_video.aspect_ratio
+    field: aether-shared::uamsweb_common_video.aspect_ratio
     config:
       validate:
         - required
   -
-    import: uamsweb_video_caption
+    import: aether-shared::uamsweb_video_caption
   -
-    import: uamsweb_post_video_segment
+    import: aether-shared::uamsweb_post_video_segment
   -
-    import: uamsweb_post_creator_video
+    import: aether-shared::uamsweb_post_creator_video
