@@ -23,7 +23,7 @@ use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar 
 // -- shouldIncludeInSitemap (pages / posts / clinical_expertise) ---------------
 
 it('includes a normal, non-private, unprotected entry', function (mixed $status, mixed $password): void {
-    expect(SitemapInclusion::shouldIncludeInSitemap($status, $password))->toBeTrue();
+    expect(SitemapInclusion::shouldIncludeInSitemap($status, $password, null))->toBeTrue();
 })->with([
     'published, not protected' => ['published', false],
     'published, null protect' => ['published', null],
@@ -32,11 +32,11 @@ it('includes a normal, non-private, unprotected entry', function (mixed $status,
 ]);
 
 it('excludes a private entry', function (): void {
-    expect(SitemapInclusion::shouldIncludeInSitemap('private', false))->toBeFalse();
+    expect(SitemapInclusion::shouldIncludeInSitemap('private', false, null))->toBeFalse();
 });
 
 it('excludes a password-protected entry regardless of status', function (mixed $password): void {
-    expect(SitemapInclusion::shouldIncludeInSitemap('published', $password))->toBeFalse();
+    expect(SitemapInclusion::shouldIncludeInSitemap('published', $password, null))->toBeFalse();
 })->with([
     'boolean true' => [true],
     'truthy string' => ['1'],

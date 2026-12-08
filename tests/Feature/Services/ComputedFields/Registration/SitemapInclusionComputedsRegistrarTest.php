@@ -11,6 +11,8 @@ use UAMSWeb\Aether\People\Entries\PersonEntry;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(SitemapInclusionComputedsRegistrar::class);
+
 /**
  * @covers \App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar
  *

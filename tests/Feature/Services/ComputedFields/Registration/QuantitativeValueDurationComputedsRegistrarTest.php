@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(QuantitativeValueDurationComputedsRegistrar::class);
+
 /**
  * @covers \App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar
  *

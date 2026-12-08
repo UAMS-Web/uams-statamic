@@ -15,8 +15,6 @@ use Statamic\Stache\Stores\AggregateStore;
 use Statamic\Stache\Stores\Store;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
 
-// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
-// @pest-mutate-ignore: AlwaysReturnNull, BooleanAndToBooleanOr, EmptyStringToNotEmpty, FalseToTrue, ForeachEmptyIterable, IdenticalToNotIdentical, IfNegated, InstanceOfToFalse, NotIdenticalToIdentical, RemoveArrayItem, RemoveEarlyReturn, RemoveMethodCall, RemoveNot, TernaryNegated, TrueToFalse
 /**
  * Registers the `meta_include_in_xml_sitemap` computed on every routable, public
  * collection so mitydigital/sitemapamic excludes non-public entries from each
@@ -160,7 +158,7 @@ final class SitemapInclusionComputedsRegistrar
     public static function shouldIncludeInSitemap(
         mixed $statusAndVisibility,
         mixed $passwordProtected,
-        mixed $editorInclude = true,
+        mixed $editorInclude,
     ): bool {
         // A private entry is live but restricted (404 for anonymous visitors).
         if ($statusAndVisibility === 'private') {
@@ -241,8 +239,9 @@ final class SitemapInclusionComputedsRegistrar
 
         // A narrowing guard larastan requires at level 10, which would treat a missing
         // store as unroutable. The Stache resolves one for every configured
-        // collection, so no fixture reaches the true branch.
-        // @pest-mutate-ignore: InstanceOfToTrue
+        // collection, so no fixture reaches the true branch, and dropping its early
+        // return changes nothing a test can observe.
+        // @pest-mutate-ignore: InstanceOfToTrue, RemoveEarlyReturn
         if (! $store instanceof Store) {
             return null;
         }
@@ -274,7 +273,7 @@ final class SitemapInclusionComputedsRegistrar
      */
     public static function shouldIncludeKnowledgeBaseEntry(
         ?string $orphanedAncestorRedirectUrl,
-        mixed $editorInclude = true,
+        mixed $editorInclude,
     ): bool {
         // A published descendant under an unpublished ancestor is redirected away;
         // its own URL must not be advertised in the sitemap.

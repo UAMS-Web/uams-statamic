@@ -19,6 +19,8 @@ use UAMSWebAetherPosts\Support\Statamic\Assets\NewsReleases\AugmentedAsset as Ne
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(AugmentedAssetComputedPipelinesRegistrar::class);
+
 /**
  * The `augmented` hooks currently registered on one asset class, the base Statamic Asset class by default.
  *

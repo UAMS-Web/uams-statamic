@@ -42,8 +42,6 @@ use UAMSWeb\Aether\People\ComputedFields\Reverse\ReverseEntryReferenceResolver;
  */
 class ContentUsageComputedValues
 {
-    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
-    // @pest-mutate-ignore: RemoveArrayItem
     /**
      * The page-builder field handles whose nested Bard/replicator values can carry a
      * transclusion. Every embedding collection stores its page builder under one of

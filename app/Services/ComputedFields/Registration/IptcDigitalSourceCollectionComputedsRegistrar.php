@@ -9,8 +9,6 @@ use Statamic\Facades\Collection;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 use UAMSWeb\Aether\Shared\Iptc\IptcDigitalSourceValueResolver;
 
-// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
-// @pest-mutate-ignore: AlwaysReturnEmptyArray, ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall
 /**
  * Registers IPTC digital source computed fields on supported collections: resolved
  * type key and schema.org DigitalSource URL per group handle.
