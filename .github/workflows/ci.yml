@@ -2084,7 +2084,7 @@ jobs:
   checks:
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     if: vars.RUN_REMOTE_CI != 'false'
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.23.1
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.23.3
     # PARITY: mirrored by the changed-tests job in local-ci.json, with the same
     # directory, so a local run reports what this job reports. The region opens
     # below the `uses:` pin, so a pin move alone stays outside it (#1682).
