@@ -121,6 +121,10 @@ yarn-error.log
 /public/vendor/aether-shared
 /public/vendor/aether-logo-list
 
+# uams-web/aether-pages and uams-web/aether-clinical published assets (#1846)
+/public/vendor/aether-pages
+/public/vendor/aether-clinical
+
 # Where those add-ons published before their rename (#435); an existing checkout still has them
 /public/vendor/statamic-alpine-csp-forms
 /public/vendor/statamic-multisite-forms
