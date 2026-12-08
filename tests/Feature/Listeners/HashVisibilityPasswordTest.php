@@ -214,7 +214,7 @@ it('is registered for EntrySaving', function (): void {
 
 it('describes what the code actually does in the field instructions', function (): void {
     /** @var array{fields: list<array{handle: string, field: array<string, mixed>}>} $fieldset */
-    $fieldset = Yaml::parseFile(resource_path('fieldsets/uamsweb_common_status.yaml'));
+    $fieldset = Yaml::parseFile(base_path('vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common_status.yaml'));
 
     $field = collect($fieldset['fields'])->firstWhere('handle', 'visibility_password');
 
