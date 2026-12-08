@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Statamic\Facades\Blink;
 use Statamic\Facades\Blueprint;
 use Statamic\Fields\Field;
+use Statamic\Fieldtypes\Bard;
 use Statamic\Fieldtypes\Replicator;
 use Tests\TestCase;
 
@@ -38,8 +39,10 @@ it('builds basic_page from the pages/basic_page fieldsets, rendered through page
     $content = $bp->field('content');
     /** @var Field $template */
     $template = $bp->field('template');
-    // The content field is the shared article_with_sets fieldtype (bard).
-    expect($content->type())->toBe('bard');
+    // The content field is the page builder's article_with_sets field, a Bard subclass that
+    // takes its sets from the block registry (aether-clinical v0.5.0, #1848)
+    expect($content->type())->toBe('aether_article_with_sets')
+        ->and($content->fieldtype())->toBeInstanceOf(Bard::class);
     // Template defaults to the shared pages view, which exists (#1235).
     expect($template->defaultValue())->toBe('pages/default');
 });
