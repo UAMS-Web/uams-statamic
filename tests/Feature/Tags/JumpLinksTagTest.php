@@ -49,6 +49,16 @@ function jumpLinkTargets(string $html): array
     return $targets;
 }
 
+/**
+ * The nav the shared partial renders for the given links, as the tag places it.
+ *
+ * @param  list<array{id: string, label: string}>  $links  The links, in page order.
+ */
+function expectedJumpLinksNav(array $links): string
+{
+    return (string) Antlers::parse('{{ partial:jump_links :links="links" }}', ['links' => $links]);
+}
+
 it('shows the nav, named by its On this page heading, once two sections render', function (): void {
     $html = renderJumpLinks('<h2 id="hours" data-jump-link="">Hours</h2><p>x</p><h2 id="parking" data-jump-link="Parking Information">Parking and Directions</h2>');
 
@@ -105,6 +115,45 @@ it('places the nav at the marker, or before the content without one', function (
 
     $unmarked = renderJumpLinks('<p>Lead</p>'.$sections);
     expect(strpos($unmarked, '<nav'))->toBeLessThan((int) strpos($unmarked, '<p>Lead</p>'));
+});
+
+it('returns the sections exactly as they rendered, with every marker dropped, below the threshold', function (): void {
+    $html = renderJumpLinks('<p>Lead</p><!--jump-links--><h2 id="hours" data-jump-link="">Hours</h2><!--jump-links--><p>End</p>');
+
+    expect($html)->toBe('<p>Lead</p><h2 id="hours" data-jump-link="">Hours</h2><p>End</p>');
+});
+
+it('puts the nav in place of the first marker and drops the rest, leaving the content otherwise intact', function (): void {
+    $html = renderJumpLinks('<p>Lead</p><!--jump-links--><h2 id="a" data-jump-link="">A</h2><!--jump-links--><h2 id="b" data-jump-link="">B</h2>');
+
+    expect($html)->toBe(
+        '<p>Lead</p>'
+        .expectedJumpLinksNav([['id' => 'a', 'label' => 'A'], ['id' => 'b', 'label' => 'B']])
+        .'<h2 id="a" data-jump-link="">A</h2><h2 id="b" data-jump-link="">B</h2>'
+    );
+});
+
+it('trims the link text and decodes its entities, quotes included, before deriving an id', function (string $heading): void {
+    $html = renderJumpLinks($heading, ' min="1"');
+
+    expect(jumpLinkTargets($html))->toBe(['jump-women-s-children-s' => 'Women\'s & Children"s']);
+})->with([
+    'from the attribute' => ['<h2 data-jump-link=" Women&#039;s &amp; Children&quot;s ">Elsewhere</h2>'],
+    'from the heading text' => ["<h2 data-jump-link=\"\">\n  Women&#039;s <b>&amp;</b>\n Children&quot;s </h2>"],
+]);
+
+it('leaves a marked heading with no text untouched and out of the nav', function (): void {
+    $empty = '<h2 data-jump-link=""> <b></b> </h2>';
+    $named = '<h2 id="a" data-jump-link="">A</h2>';
+
+    expect(renderJumpLinks($empty.$named, ' min="1"'))->toBe(expectedJumpLinksNav([['id' => 'a', 'label' => 'A']]).$empty.$named)
+        ->and(renderJumpLinks($empty.$named))->toBe($empty.$named);
+});
+
+it('derives an id with no stray dashes, or a fallback when the label has no letters or digits', function (): void {
+    $html = renderJumpLinks('<h2 data-jump-link="Hours!">Hours</h2><h2 data-jump-link="!!!">Symbols</h2>');
+
+    expect(jumpLinkTargets($html))->toBe(['jump-hours' => 'Hours!', 'jump-section' => '!!!']);
 });
 
 it('lists a related-entities group only when the caller names a link', function (): void {
