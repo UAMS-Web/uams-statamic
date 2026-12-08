@@ -215,13 +215,13 @@ it('reports a planted overlap on each kind of target', function (array $target, 
 ]);
 
 it('reads a referenced field rule against the options the consuming blueprint sets', function (): void {
-    // `uamsweb_common_status.password_protected` reads its sibling `status_and_visibility`; a
+    // `aether-shared::uamsweb_common_status.password_protected` reads its sibling `status_and_visibility`; a
     // blueprint that overrides that sibling's options changes what the rule can over-match.
     $audit = containsAnyOverlapAudit()->auditContents(containsAnyBlueprint([
-        ['handle' => 'status_and_visibility', 'field' => 'uamsweb_common_status.status_and_visibility', 'config' => [
+        ['handle' => 'status_and_visibility', 'field' => 'aether-shared::uamsweb_common_status.status_and_visibility', 'config' => [
             'options' => ['draft' => 'Draft', 'published' => 'Published', 'unpublished' => 'Unpublished'],
         ]],
-        ['handle' => 'password_protected', 'field' => 'uamsweb_common_status.password_protected'],
+        ['handle' => 'password_protected', 'field' => 'aether-shared::uamsweb_common_status.password_protected'],
     ]), 'planted');
 
     expect($audit->overlaps())->toHaveCount(1);
