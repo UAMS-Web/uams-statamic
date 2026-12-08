@@ -261,7 +261,7 @@ it('limits the quote, speaker name and speaker title to their measured lengths (
 ]);
 
 it('limits the call-to-action button text to the one line it was measured for (#2759)', function (): void {
-    // `button_text` imports `uamsweb_common_link.link_text`, which sets no limit, so the
+    // `button_text` imports `aether-shared::uamsweb_common_link.link_text`, which sets no limit, so the
     // limit is a config override here. Read through Statamic so the merged field is what
     // is asserted. 42 is the most characters of the ten Blind Text Generator sample texts
     // that stay on one button line at every width from 992 to 1452 px (UAMS-Web/uams-statamic-archive#2757's method).
@@ -271,7 +271,7 @@ it('limits the call-to-action button text to the one line it was measured for (#
     $field = $fieldset->fields()->get('button_text');
 
     /** @var Statamic\Fields\Fieldset $common */
-    $common = Fieldset::find('uamsweb_common_link');
+    $common = Fieldset::find('aether-shared::uamsweb_common_link');
     /** @var Field $sharedField */
     $sharedField = $common->fields()->get('link_text');
 

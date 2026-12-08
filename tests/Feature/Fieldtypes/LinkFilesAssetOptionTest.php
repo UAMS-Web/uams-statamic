@@ -81,9 +81,9 @@ afterEach(function (): void {
 
 it('scopes the reusable link_url control to the files asset container', function (): void {
     /** @var Statamic\Fields\Fieldset $fieldset */
-    $fieldset = Fieldset::find('uamsweb_common_link');
+    $fieldset = Fieldset::find('aether-shared::uamsweb_common_link');
 
-    expect($fieldset)->not->toBeNull('the uamsweb_common_link fieldset must exist');
+    expect($fieldset)->not->toBeNull('the aether-shared::uamsweb_common_link fieldset must exist');
 
     /** @var array{fields: array<int, array<string, mixed>>} $contents */
     $contents = $fieldset->contents();

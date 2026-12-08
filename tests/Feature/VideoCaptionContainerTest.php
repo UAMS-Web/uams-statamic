@@ -30,9 +30,9 @@ uses(TestCase::class);
 beforeEach(fn () => Blink::flush());
 
 it('points the shared caption_track upload field at the captions container', function (): void {
-    // Resolve the source field directly from the common video fieldset
+    // Resolve the source field directly from the common video fieldset, which aether-shared serves (#1703)
     /** @var Statamic\Fields\Fieldset $fieldset */
-    $fieldset = Fieldset::find('uamsweb_common_video');
+    $fieldset = Fieldset::find('aether-shared::uamsweb_common_video');
     /** @var Field $field */
     $field = $fieldset->field('caption_track');
 
@@ -68,7 +68,7 @@ it('resolves caption_track to the captions container through the box video segme
 it('no longer references the general files container for caption uploads', function (): void {
     // Guard against a silent revert: the source field must not fall back to `files`
     /** @var Statamic\Fields\Fieldset $fieldset */
-    $fieldset = Fieldset::find('uamsweb_common_video');
+    $fieldset = Fieldset::find('aether-shared::uamsweb_common_video');
     /** @var Field $field */
     $field = $fieldset->field('caption_track');
 

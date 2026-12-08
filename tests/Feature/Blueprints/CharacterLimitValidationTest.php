@@ -21,7 +21,7 @@ uses(TestCase::class);
  * widget, which is driven by blueprint validation.
  *
  * The fix is explicit: a `validate: ['max:N']` alongside the limit on the two fields
- * in the shared `uamsweb_common` fieldset. `character_limit` deliberately does NOT
+ * in the shared `aether-shared::uamsweb_common` fieldset. `character_limit` deliberately does NOT
  * imply `max:` in general — see the audit at the bottom of this file for the count
  * that decision rests on.
  *
@@ -37,8 +37,8 @@ uses(TestCase::class);
  * @var array<int, array{file: string, handle: string, limit: int}>
  */
 const CHARACTER_LIMIT_ENFORCED = [
-    ['file' => 'resources/fieldsets/uamsweb_common.yaml', 'handle' => 'excerpt', 'limit' => 160],
-    ['file' => 'resources/fieldsets/uamsweb_common.yaml', 'handle' => 'title_short', 'limit' => 43],
+    ['file' => 'vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common.yaml', 'handle' => 'excerpt', 'limit' => 160],
+    ['file' => 'vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common.yaml', 'handle' => 'title_short', 'limit' => 43],
 ];
 
 /**
@@ -96,8 +96,8 @@ const CHARACTER_LIMIT_KNOWN_RULE_DROPS = [
     // passing `vimeo_url` necessarily passes `uams_video_url`, so restating the
     // inherited rule beside them is a proven no-op. UAMS-Web/uams-statamic-archive#1904's table calls these "a
     // real loss"; they are the opposite — the override is strictly stronger.
-    'resources/fieldsets/uamsweb_video_segment_box.yaml#url drops `uams_video_url` from uamsweb_common_video.video_url',
-    'resources/fieldsets/uamsweb_video_segment_vimeo.yaml#url drops `uams_video_url` from uamsweb_common_video.video_url',
+    'resources/fieldsets/uamsweb_video_segment_box.yaml#url drops `uams_video_url` from aether-shared::uamsweb_common_video.video_url',
+    'resources/fieldsets/uamsweb_video_segment_vimeo.yaml#url drops `uams_video_url` from aether-shared::uamsweb_common_video.video_url',
 
     // HIDDEN IN THIS BLUEPRINT. Both fields carry `visibility: hidden` beside the
     // empty override, and `title_options` documents itself as legacy WordPress
@@ -200,8 +200,8 @@ function characterLimitYamlFiles(): array
 
     $files = [];
 
-    // The site's own YAML, and the people (#696), page-builder (#1615), tables (#1616), posts (#1617), knowledge base (#1619), logo list (#1620), pages (#1623) and clinical (#1612) add-ons', which the site serves
-    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints', 'vendor/uams-web/aether-posts/resources/collection-blueprints', 'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints', 'vendor/uams-web/aether-logo-list/resources/fieldsets', 'vendor/uams-web/aether-logo-list/resources/collection-blueprints', 'vendor/uams-web/aether-pages/resources/collection-blueprints', 'vendor/uams-web/aether-clinical/resources/fieldsets', 'vendor/uams-web/aether-clinical/resources/collection-blueprints'] as $directory) {
+    // The site's own YAML, and the people (#696), page-builder (#1615), tables (#1616), posts (#1617), knowledge base (#1619), logo list (#1620), pages (#1623), clinical (#1612) and shared (#1703) add-ons', which the site serves
+    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-shared/resources/fieldsets', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints', 'vendor/uams-web/aether-posts/resources/collection-blueprints', 'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints', 'vendor/uams-web/aether-logo-list/resources/fieldsets', 'vendor/uams-web/aether-logo-list/resources/collection-blueprints', 'vendor/uams-web/aether-pages/resources/collection-blueprints', 'vendor/uams-web/aether-clinical/resources/fieldsets', 'vendor/uams-web/aether-clinical/resources/collection-blueprints'] as $directory) {
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($directory)));
 
         /** @var SplFileInfo $file */
@@ -383,10 +383,12 @@ function sharedLimitImportSites(): array
 {
     ['aliases' => $aliases] = fieldsetReferenceMap();
 
-    // `resources/fieldsets/uamsweb_common.yaml` + handle `excerpt` → `uamsweb_common.excerpt`.
+    // `vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common.yaml` + handle `excerpt`
+    // → `aether-shared::uamsweb_common.excerpt`; a site fieldset has no namespace.
     $targets = [];
     foreach (CHARACTER_LIMIT_ENFORCED as $enforced) {
-        $targets[basename($enforced['file'], '.yaml').'.'.$enforced['handle']] = $enforced['limit'];
+        $namespace = preg_match('#^vendor/uams-web/([^/]+)/#', $enforced['file'], $match) === 1 ? "{$match[1]}::" : '';
+        $targets[$namespace.basename($enforced['file'], '.yaml').'.'.$enforced['handle']] = $enforced['limit'];
     }
 
     $resolve = static function (string $reference) use ($aliases, $targets): ?int {
@@ -458,7 +460,7 @@ function validateAgainstBlueprintForCharacterLimit(string $handle, array $values
 
 it('turns the shared fieldset character limits into max rules', function (string $handle, int $limit): void {
     /** @var Statamic\Fields\Fieldset $fieldset */
-    $fieldset = Fieldset::find('uamsweb_common');
+    $fieldset = Fieldset::find('aether-shared::uamsweb_common');
 
     $field = mustBe(Field::class, $fieldset->fields()->get($handle), "the {$handle} field");
 

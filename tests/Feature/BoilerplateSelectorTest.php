@@ -59,7 +59,7 @@ it('defines a boilerplates term blueprint with a heading and Bard content (#1184
     /** @var array{type: string} $headingField */
     $headingField = $fields['heading']['field'];
     expect($headingField['type'])->toBe('text')
-        ->and($fields['boilerplate']['field'])->toBe('uamsweb_common.bard_boilerplate');
+        ->and($fields['boilerplate']['field'])->toBe('aether-shared::uamsweb_common.bard_boilerplate');
 });
 
 it('adds a boilerplate term picker to every post blueprint (#1184)', function (string $handle): void {
