@@ -11,8 +11,6 @@ use Statamic\Facades\Collection;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\Field;
 
-// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
-// @pest-mutate-ignore: ForeachEmptyIterable, IdenticalToNotIdentical, IfNegated, RemoveArrayItem, RemoveMethodCall, RemoveNot, TernaryNegated
 /**
  * Optional `Collection::computed` merges of virtual `total_years` for root-level
  * `quantitative_value` fields in duration mode.

@@ -38,8 +38,6 @@ use UAMSWeb\Aether\People\ComputedFields\Reverse\ReverseEntryReferenceResolver;
  */
 class PeopleReverseReferenceComputedValues
 {
-    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
-    // @pest-mutate-ignore: RemoveArrayItem
     /**
      * Content collections whose entries credit people through the `creator` group.
      *
@@ -51,8 +49,6 @@ class PeopleReverseReferenceComputedValues
         'knowledge_bases',
     ];
 
-    // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves it out (#1851) until tests name this class (#255).
-    // @pest-mutate-ignore: RemoveArrayItem
     /**
      * The fields whose nested per-role `entries` sub-fields point at people: the
      * top-level `creator` group, and the `segments` replicator that carries a per-segment

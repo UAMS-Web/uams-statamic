@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(DocumentTitleComputedsRegistrar::class);
+
 /**
  * Pad Pest's mutant-child timeout once per process under ``--mutate``.
  */

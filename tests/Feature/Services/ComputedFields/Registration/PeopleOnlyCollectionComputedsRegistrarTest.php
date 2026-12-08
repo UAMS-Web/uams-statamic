@@ -13,6 +13,8 @@ use UAMSWeb\Aether\People\Support\PeopleCollection;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(PeopleOnlyCollectionComputedsRegistrar::class);
+
 /**
  * Pad Pest's mutant-child timeout once per process under ``--mutate``.
  */

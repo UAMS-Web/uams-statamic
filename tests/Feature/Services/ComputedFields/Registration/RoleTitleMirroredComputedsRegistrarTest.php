@@ -11,6 +11,8 @@ use UAMSWeb\Aether\People\Support\RoleTitleValue;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(RoleTitleMirroredComputedsRegistrar::class);
+
 /**
  * @covers \App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar
  *

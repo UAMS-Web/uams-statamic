@@ -11,8 +11,6 @@ use UAMSWeb\Aether\Shared\Assets\AugmentedAssetHook;
 use UAMSWeb\Aether\Shared\Assets\GenericAugmentedAssetWithCredit;
 use UAMSWebAetherPosts\Support\Statamic\Assets\NewsReleases\AugmentedAsset as NewsReleasesAugmentedAsset;
 
-// Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
-// @pest-mutate-ignore: AlwaysReturnEmptyArray, RemoveArrayItem, RemoveMethodCall
 /**
  * Registers Statamic asset augmented pipeline hooks for logos containers, the
  * news_releases usage indicator, and the computed `credit_text` fallback pipeline.
