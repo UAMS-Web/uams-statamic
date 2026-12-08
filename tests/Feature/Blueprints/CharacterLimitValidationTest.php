@@ -39,6 +39,8 @@ uses(TestCase::class);
 const CHARACTER_LIMIT_ENFORCED = [
     ['file' => 'resources/fieldsets/uamsweb_common.yaml', 'handle' => 'excerpt', 'limit' => 160],
     ['file' => 'resources/fieldsets/uamsweb_common.yaml', 'handle' => 'title_short', 'limit' => 43],
+    ['file' => 'vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common.yaml', 'handle' => 'excerpt', 'limit' => 160],
+    ['file' => 'vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common.yaml', 'handle' => 'title_short', 'limit' => 43],
 ];
 
 /**
@@ -200,8 +202,8 @@ function characterLimitYamlFiles(): array
 
     $files = [];
 
-    // The site's own YAML, and the people (#696), page-builder (#1615), tables (#1616), posts (#1617), knowledge base (#1619), logo list (#1620), pages (#1623) and clinical (#1612) add-ons', which the site serves
-    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints', 'vendor/uams-web/aether-posts/resources/collection-blueprints', 'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints', 'vendor/uams-web/aether-logo-list/resources/fieldsets', 'vendor/uams-web/aether-logo-list/resources/collection-blueprints', 'vendor/uams-web/aether-pages/resources/collection-blueprints', 'vendor/uams-web/aether-clinical/resources/fieldsets', 'vendor/uams-web/aether-clinical/resources/collection-blueprints'] as $directory) {
+    // The site's own YAML, and the people (#696), page-builder (#1615), tables (#1616), posts (#1617), knowledge base (#1619), logo list (#1620), pages (#1623), clinical (#1612) and shared (#1848) add-ons', which the site serves
+    foreach (['resources/fieldsets', 'resources/blueprints', 'vendor/uams-web/aether-shared/resources/fieldsets', 'vendor/uams-web/aether-people/resources/fieldsets', 'vendor/uams-web/aether-people/resources/collection-blueprints', 'vendor/uams-web/aether-page-builder/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/fieldsets', 'vendor/uams-web/aether-tables/resources/collection-blueprints', 'vendor/uams-web/aether-posts/resources/collection-blueprints', 'vendor/uams-web/aether-knowledge-base/resources/collection-blueprints', 'vendor/uams-web/aether-logo-list/resources/fieldsets', 'vendor/uams-web/aether-logo-list/resources/collection-blueprints', 'vendor/uams-web/aether-pages/resources/collection-blueprints', 'vendor/uams-web/aether-clinical/resources/fieldsets', 'vendor/uams-web/aether-clinical/resources/collection-blueprints'] as $directory) {
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($directory)));
 
         /** @var SplFileInfo $file */
@@ -383,10 +385,12 @@ function sharedLimitImportSites(): array
 {
     ['aliases' => $aliases] = fieldsetReferenceMap();
 
-    // `resources/fieldsets/uamsweb_common.yaml` + handle `excerpt` → `uamsweb_common.excerpt`.
+    // `resources/fieldsets/uamsweb_common.yaml` + handle `excerpt` → `uamsweb_common.excerpt`, and
+    // the add-on copy under its namespace → `aether-shared::uamsweb_common.excerpt`.
     $targets = [];
     foreach (CHARACTER_LIMIT_ENFORCED as $enforced) {
-        $targets[basename($enforced['file'], '.yaml').'.'.$enforced['handle']] = $enforced['limit'];
+        $namespace = preg_match('#^vendor/uams-web/([^/]+)/#', $enforced['file'], $match) === 1 ? "{$match[1]}::" : '';
+        $targets[$namespace.basename($enforced['file'], '.yaml').'.'.$enforced['handle']] = $enforced['limit'];
     }
 
     $resolve = static function (string $reference) use ($aliases, $targets): ?int {
