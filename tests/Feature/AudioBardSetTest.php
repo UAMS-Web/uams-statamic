@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\File;
 use Statamic\Facades\Antlers;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
+use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 
 uses(TestCase::class);
 
@@ -34,9 +34,14 @@ it('registers the Audio Bard set against the shared segment fieldset', function 
     expect(collect($fieldset['fields'])->pluck('import')->all())
         ->toContain('aether-shared::uamsweb_audio_segment_local_file');
 
-    // The set is registered on the content Bard.
-    $common = File::get(resource_path('fieldsets/uamsweb_common.yaml'));
-    expect($common)->toMatch('/\n\s+audio:\n\s+display: Audio\n/');
+    // The set is registered on the content Bard, whose `article_with_sets` field reads the
+    // page builder's set registry since the field moved to `aether-page-builder` (#1703).
+    $audio = collect(app(BlockRegistry::class)->grouped(BlockRegistry::SET))
+        ->flatMap(fn (array $group): array => $group['sets'] ?? [])
+        ->get('audio');
+    expect($audio)->toBeArray()
+        ->and($audio['display'] ?? null)->toBe('Audio')
+        ->and($audio['fields'] ?? null)->toBe([['import' => 'aether-page-builder::uamsweb_set_audio']]);
 });
 
 it('renders an audio player with MP3 + OGG sources and the override title/caption', function (): void {

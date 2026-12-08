@@ -25,6 +25,6 @@ it('sources digital_source_type once per video segment set', function (): void {
 
         // No inline duplicate — digital_source_type comes solely from the shared segment import.
         expect(substr_count($yaml, 'handle: digital_source_type'))->toBe(0);
-        expect($yaml)->toContain('import: uamsweb_post_video_segment');
+        expect($yaml)->toContain('import: aether-shared::uamsweb_post_video_segment');
     }
 });
