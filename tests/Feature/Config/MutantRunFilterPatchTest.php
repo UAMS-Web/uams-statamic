@@ -62,14 +62,17 @@ function mutantRunFilterPatchRequires(string $source, string $needle): void
     }
 }
 
-it('drops the run\'s own --filter, in both spellings, from each mutant child', function () use ($mutationTest): void {
+it("drops the run's own --filter, in both spellings, from each mutant child", function () use ($mutationTest): void {
     $source = mutantRunFilterPatchSource($mutationTest);
 
     // `--filter=<pattern>` is one argument; `--filter <pattern>` is two, so its value must go too.
-    mutantRunFilterPatchRequires($source, "str_starts_with(\$argument, '--filter=')");
-    mutantRunFilterPatchRequires($source, "\$argument === '--filter'");
-    expect($source)->toContain("str_starts_with(\$argument, '--filter=')")
-        ->and($source)->toContain("\$argument === '--filter'");
+    // Since patches-pest-plugin-mutate v1.6.4 both spellings go through $namesOption(), which also
+    // takes an abbreviation PHPUnit accepts (`--fil`): the joined form passes `true`, the
+    // separate form does not (UAMS-Web/patches-pest-plugin-mutate#188).
+    mutantRunFilterPatchRequires($source, "\$namesOption(\$argument, ['--filter'], true)");
+    mutantRunFilterPatchRequires($source, "\$namesOption(\$argument, ['--filter'])");
+    expect($source)->toContain("\$namesOption(\$argument, ['--filter'], true)")
+        ->and($source)->toContain("\$namesOption(\$argument, ['--filter'])");
 });
 
 it('still gives each child exactly the covering-test --filter', function () use ($mutationTest): void {
