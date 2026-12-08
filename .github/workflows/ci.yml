@@ -1,10 +1,9 @@
 name: CI
 
-# SCRATCH BRANCH ONLY (UAMS-Web/uams-statamic#1857 to #1864). Never merged, no pull request.
-# Built from main at 45b5d6521, which carries #1869. A run without --covered-only over the 39 files the eight
-# mutation-coverage slice tickets list, sharing one coverage report. The suite seconds are set
-# to 750, as on the #1662 diagnostic run, so each mutant's limit is 900 seconds: a mutant past
-# it is run again, then once without the mutation. The results go on each slice ticket.
+# SCRATCH BRANCH ONLY (UAMS-Web/uams-statamic#309). Never merged, no pull request.
+# Re-measures app/Services/Identifiers/IdentifierAuditSurface.php after #1815 changed it, without
+# --covered-only, on main at ff22f767e. The suite seconds are set to 750, as on the #1662
+# diagnostic run, so each mutant's limit is 900 seconds. The result goes on #309.
 
 on:
   workflow_dispatch:
@@ -18,8 +17,8 @@ jobs:
     with:
       pest: false
       mutate: true
-      mutate-paths: app/Console/Commands/AuditDepartmentPeopleRoleLinks.php app/Console/Commands/SchemaTemplatesClearJsonLdCache.php app/Console/Commands/SchemaTemplatesWarmJsonLdCache.php app/Console/Commands/ScopeAliasCache.php app/Console/Commands/SyncHealthTalkEpisodes.php app/Console/Commands/WarmPubMedSummaries.php app/Fieldtypes/ChildSites.php app/Modifiers/IndefiniteArticle.php app/Modifiers/SafeCount.php app/Providers/ComputedPropertiesProvider.php app/Providers/EventServiceProvider.php app/Providers/KnowledgeBaseServiceProvider.php app/Providers/MapsServiceProvider.php app/Providers/PeopleCollectionServiceProvider.php app/Providers/ValidationServiceProvider.php app/Scopes/EntriesByProvenance.php app/Search/Loupe/SiteFilteredLoupeIndex.php app/Search/Loupe/SiteFilteredLoupeQuery.php app/Search/SecurityHeadersResponseAllowance.php app/Services/ComputedFields/Registration/AugmentedAssetComputedPipelinesRegistrar.php app/Services/ComputedFields/Registration/ContentUsageComputedsRegistrar.php app/Services/ComputedFields/Registration/DocumentTitleComputedsRegistrar.php app/Services/ComputedFields/Registration/IptcDigitalSourceCollectionComputedsRegistrar.php app/Services/ComputedFields/Registration/PeopleOnlyCollectionComputedsRegistrar.php app/Services/ComputedFields/Registration/PeopleReverseReferenceComputedsRegistrar.php app/Services/ComputedFields/Registration/QuantitativeValueDurationComputedsRegistrar.php app/Services/ComputedFields/Registration/RoleTitleMirroredComputedsRegistrar.php app/Services/ComputedFields/Registration/SitemapInclusionComputedsRegistrar.php app/Services/ComputedFields/Registration/SubsiteContentPageHubComputedsRegistrar.php app/Services/ComputedFields/Reverse/ContentUsageComputedValues.php app/Services/ComputedFields/Reverse/PeopleReverseReferenceComputedValues.php app/Stache/CollectionEntriesStore.php app/Support/Collections/CollectionExtensions.php app/Support/Http/OutboundUrlEgressGuard.php app/Support/MovedClassAliases.php app/Support/PartialDateStorageSlots.php app/Support/Statamic/Modifiers/WhitespaceDelimitedWordMetrics.php app/Tags/JumpLinks.php app/Tags/ViteAsset.php
-      mutate-shards: 20
+      mutate-paths: app/Services/Identifiers/IdentifierAuditSurface.php
+      mutate-shards: 1
       mutate-submodules: content users resources/forms
       mutate-shared-coverage: true
       # The chain's default command plus two flags: under coverage the suite raises PHPUnit
@@ -27,7 +26,7 @@ jobs:
       # keeps the report. The display flags print what the warnings are.
       mutate-coverage-command: vendor/bin/pest --parallel --exclude-group=serial --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings --coverage-php="$MUTATE_COVERAGE_OUT"
       mutate-coverage-timeout-minutes: 180
-      mutate-full-timeout-minutes: 340
+      mutate-full-timeout-minutes: 120
       mutate-coverage-suite-seconds: 750
     secrets:
       mutate-submodules-token: ${{ secrets.COMPOSER_AUTH_TOKEN }}
