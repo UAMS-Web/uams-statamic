@@ -26,10 +26,25 @@ updates:
     # through 6.43.x still arrive; 6.44.0 and later are ignored, so they are left out
     # of the composer-minor-and-patch group's pull request as well. Remove this entry
     # to resume updates.
+    #
+    # Also held, not a policy (UAMS-Web/uams-statamic#1890): `composer stan` runs out of
+    # memory on phpstan/phpstan 2.4.0 where 2.3.7 passes. larastan/larastan 3.16 and
+    # rector/rector 2.9.3 require phpstan ^2.4, so the three move together. Updates below
+    # those versions still arrive. Remove these three entries in the change that moves to
+    # a release that runs the whole tree at the current memory limit.
     ignore:
       - dependency-name: statamic/cms
         versions:
           - ">= 6.44.0"
+      - dependency-name: phpstan/phpstan
+        versions:
+          - ">= 2.4.0"
+      - dependency-name: larastan/larastan
+        versions:
+          - ">= 3.16.0"
+      - dependency-name: rector/rector
+        versions:
+          - ">= 2.9.3"
     groups:
       composer-minor-and-patch:
         update-types:
