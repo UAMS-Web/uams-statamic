@@ -4191,15 +4191,6 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 
 **Companion.** #1851 (the measurement and the decision); #255 (the batches that return each class to the pass); #1854 (the class-constant mutant on `SchemaOutputService.php` line 196); #1241 (turns on the full pass).
 
-## 2026-12-08: Member accounts sign up with the email address alone, and `username` is removed (#1695)
-
-**Decision.** Decided by Josh on 2026-12-08, arm A on #1695. Member accounts on the public site register with the email address only. The `username` field comes out of the `user` blueprint, the registration and profile pages, the test that pins it, and the two page copies in `uams-web/aether-pages`; values already stored in account files are left alone. Email stays the login handle. The builds are #1901 (the site) and `UAMS-Web/aether-pages#70` (the add-on's copies).
-
-**Why.** Nothing reads the stored value: it is not used to sign in, not displayed and not used to look an account up, and `statamic/cms` has no setting that switches its sign-in to a username. A second identifier lengthens the registration form for every member to no benefit. The case for keeping it rested on a member-facing feature that needs a handle, or a migration of existing WordPress accounts with their usernames, and no tracker plans either. The change is reversible: the stored values stay, and the field can return.
-
-**Rejected.** *Arm B, keeping `username` as an additional field with no change now*: keeps what two of the three WordPress registration forms collected, but leaves an unexplained field on the form and an extra identifier per account that nothing uses.
-
-**Companion.** #1695 (the decision, the usage reading and the comparison); #1901 and `UAMS-Web/aether-pages#70` (the builds); #1694 (the `user_site` removal, decided separately).
 ## 2026-12-08: The 14 leftover unreferenced `uamsweb_common_*` fields move to `aether-shared` (#1879)
 
 **Decision.** Decided on 2026-12-08 on #1879. The 14 fields that no blueprint or fieldset in the site or any installed add-on reaches move to `aether-shared` with their handles unchanged, and the site copies are deleted. They are the 3 fields of `uamsweb_common_fad_medline` (`medline_code_type`, `medline_code_id`, `medline_data_verification`) and 11 fields of `uamsweb_common_identifiers`: `pubmed_author_id_replicator`, `va_station_id`, `va_station_substation_id`, `duns`, `isicv4`, `iso6523code`, `leicode`, `naics`, `taxid`, `tickersymbol` and `vatid`. This follows the 2026-12-04 decision on #1741 for the 23 unreferenced fields. The build is #1881.
@@ -4219,3 +4210,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Keeping the #1698 placement for all 19*: clinical alone uses the ten, and their references would be repointed away from the only add-on that uses them. *Keeping all 19 in `aether-clinical`*: reverses the 2026-12-04 decision and makes `aether-shared` reference `aether-clinical`. *Deciding either way without the re-measure*: the #1698 placement predates the clinical move.
 
 **Companion.** #1880 (the decision); #1882 (the measure); the build: #1884 (site repoint, delivered by #1892), `UAMS-Web/aether-clinical#113`, `UAMS-Web/aether-shared#83` and `UAMS-Web/aether-people#265`; #1875 (the hours-rule move the four site-reached fields depended on).
+
+## 2026-12-08: Member accounts sign up with the email address alone, and `username` is removed (#1695)
+
+**Decision.** Decided by Josh on 2026-12-08, arm A on #1695. Member accounts on the public site register with the email address only. The `username` field comes out of the `user` blueprint, the registration and profile pages, the test that pins it, and the two page copies in `uams-web/aether-pages`; values already stored in account files are left alone. Email stays the login handle. The builds are #1901 (the site) and `UAMS-Web/aether-pages#70` (the add-on's copies).
+
+**Why.** Nothing reads the stored value: it is not used to sign in, not displayed and not used to look an account up, and `statamic/cms` has no setting that switches its sign-in to a username. A second identifier lengthens the registration form for every member to no benefit. The case for keeping it rested on a member-facing feature that needs a handle, or a migration of existing WordPress accounts with their usernames, and no tracker plans either. The change is reversible: the stored values stay, and the field can return.
+
+**Rejected.** *Arm B, keeping `username` as an additional field with no change now*: keeps what two of the three WordPress registration forms collected, but leaves an unexplained field on the form and an extra identifier per account that nothing uses.
+
+**Companion.** #1695 (the decision, the usage reading and the comparison); #1901 and `UAMS-Web/aether-pages#70` (the builds); #1694 (the `user_site` removal, decided separately).
