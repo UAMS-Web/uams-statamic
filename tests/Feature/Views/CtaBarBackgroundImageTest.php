@@ -20,6 +20,9 @@ uses(TestCase::class);
  * style block, on with no image still renders nothing, and on with an image renders
  * with the style block.
  *
+ * Each test is marked `coversNothing()`: its subject is an Antlers partial served by a
+ * package, not a class in `app/`.
+ *
  * @command  php artisan test --compact tests/Feature/Views/CtaBarBackgroundImageTest.php
  */
 beforeEach(fn () => Blink::flush());
@@ -61,13 +64,13 @@ it('renders a CTA bar whose background-image toggle is off, without a background
         ->toContain('<h2>Visit&nbsp;Us</h2>')
         ->toContain('cta-bar')
         ->not->toContain('<style');
-});
+})->coversNothing();
 
 it('renders nothing for a CTA bar whose toggle is on and has no image', function (): void {
     $html = renderCtaBar(ctaBarScope(['background_image_query' => true]));
 
     expect($html)->toBe('');
-});
+})->coversNothing();
 
 it('renders a CTA bar whose toggle is on and has an image, with its background style block', function (): void {
     $html = renderCtaBar(ctaBarScope([
@@ -79,4 +82,4 @@ it('renders a CTA bar whose toggle is on and has an image, with its background s
         ->toContain('<h2>Visit&nbsp;Us</h2>')
         ->toContain('<style')
         ->toContain('--bg-xxs:');
-});
+})->coversNothing();
