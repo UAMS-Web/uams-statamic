@@ -63,7 +63,8 @@ it('resets the ignore list per line so a bare marker cannot inherit the previous
 
     // The reset must precede the conditional assignment, or it clears what that assignment set.
     $reset = mutateIgnorePatchOffset($source, '$mutatorsToIgnore = null;');
-    $assign = mutateIgnorePatchOffset($source, "\$mutatorsToIgnore = explode(',', Str::after(");
+    // Since patches-pest-plugin-mutate v1.6.4 the `:`-form trims and drops empty names in one assignment.
+    $assign = mutateIgnorePatchOffset($source, '$mutatorsToIgnore = array_values(array_filter(');
 
     expect($reset)->toBeLessThan($assign);
 });
