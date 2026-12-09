@@ -12,8 +12,7 @@ uses(TestCase::class);
 /**
  * #1877: `aether-people` v0.13.0 serves the 10 identifier fields that only
  * people blueprints use, under unchanged handles, so the site deletes its
- * copies. `pubmed_author_id` stays in the site until #1881 moves it to
- * `aether-shared` with the replicator that references it.
+ * copies. `pubmed_author_id` moved to `aether-shared` under #1881.
  *
  * @command php artisan test --compact tests/Feature/Blueprints/PeopleIdentifierFieldsMoveTest.php
  */
@@ -69,7 +68,7 @@ it('no longer defines the moved fields in the site identifiers fieldset', functi
     $fields = \is_array($parsed) && \is_array($parsed['fields'] ?? null) ? $parsed['fields'] : [];
 
     // The read must see the fields the site keeps, or an empty list passes every row
-    expect(collect($fields)->pluck('handle')->all())->toContain('pubmed_author_id')
+    expect(collect($fields)->pluck('handle')->all())->toContain('gtm_id')
         ->not->toContain($handle);
 })->with(peopleIdentifierMovedFields())->coversNothing();
 

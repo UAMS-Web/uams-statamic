@@ -1,23 +1,6 @@
 title: 'UAMSWeb Common Reusable Fields, Identifiers'
 fields:
   -
-    handle: pubmed_author_id
-    field:
-      type: identifier
-      preset: pubmed_author_id
-      display: 'PubMed Author Identifier'
-      instructions: |-
-        The PubMed author identifier is used in PubMed to distinguish authors and link them to their publications in biomedical and life sciences literature.
-
-        This is not a persistent unique identifier. PubMed primarily uses author names, which can lead to ambiguity (e.g., common names or variations). While there's an optional link to ORCID iDs, PubMed itself doesn't assign a unique numeric identifier.
-
-        Use one of the following formats to enter the author's name:
-
-        - **Last Name Plus Initials:** Retrieves citations from before 2002 and from 2002 onward. Enter the author's last name followed by a space and the initials without punctuation (e.g., `o'brien ja`, `o'brien j`, `de vries j` or `de vries ja`).
-        - **Full Name:** Retrieves citations from 2002 onward, as full author names were not included in PubMed citations prior to 2002. Enter the name in natural order (e.g., `john a o'brien` or `john a de vries`) or inverted order (e.g., `o'brien john a`, `o'brien, john a`, `de vries john a` or `de vries, john a`) without punctuation other than an optional comma after the last name.
-      replicator_preview: false
-      localizable: false
-  -
     handle: gtm_id
     field:
       type: identifier

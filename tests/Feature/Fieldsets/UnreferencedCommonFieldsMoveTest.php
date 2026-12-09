@@ -10,15 +10,15 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 /**
- * The 14 `uamsweb_common_*` fields `uams-web/aether-shared` serves since v0.9.0 (#1881).
+ * The 15 `uamsweb_common_*` fields `uams-web/aether-shared` serves since v0.9.0 (#1881).
  *
  * #1879 decided they move to the add-on with their handles unchanged. The site's
  * `uamsweb_brand_organization` fieldset reached 8 of them through bare references, which
  * resolve to the site's own `resources/fieldsets`; it now names `aether-shared::`, and the
  * site's copies are gone. These cases fail when a copy returns, when a bare reference to one
  * of the fields returns in the site or in an installed add-on, or when a namespaced reference
- * stops resolving. `pubmed_author_id` keeps its site copy until the `aether-people` release
- * that reads it through `aether-shared::` is required.
+ * stops resolving. `pubmed_author_id` joined them once `aether-people` v0.14.0, which reads it
+ * through `aether-shared::`, was required.
  *
  * @command  php artisan test --compact tests/Feature/Fieldsets/UnreferencedCommonFieldsMoveTest.php
  */
@@ -32,7 +32,7 @@ function unreferencedCommonFields(): array
 {
     return [
         'uamsweb_common_fad_medline' => ['medline_code_type', 'medline_code_id', 'medline_data_verification'],
-        'uamsweb_common_identifiers' => ['pubmed_author_id_replicator', 'va_station_id', 'va_station_substation_id', 'duns', 'isicv4', 'iso6523code', 'leicode', 'naics', 'taxid', 'tickersymbol', 'vatid'],
+        'uamsweb_common_identifiers' => ['pubmed_author_id', 'pubmed_author_id_replicator', 'va_station_id', 'va_station_substation_id', 'duns', 'isicv4', 'iso6523code', 'leicode', 'naics', 'taxid', 'tickersymbol', 'vatid'],
     ];
 }
 
@@ -83,7 +83,7 @@ it('keeps the identifier fields the site still owns', function (): void {
     $parsed = Yaml::parseFile(resource_path('fieldsets/uamsweb_common_identifiers.yaml'));
     $fields = is_array($parsed) && is_array($parsed['fields'] ?? null) ? $parsed['fields'] : [];
 
-    expect(collect($fields)->pluck('handle')->all())->toBe(['pubmed_author_id', 'gtm_id']);
+    expect(collect($fields)->pluck('handle')->all())->toBe(['gtm_id']);
 })->coversNothing();
 
 it('deletes the medline fieldset the move left empty', function (): void {
