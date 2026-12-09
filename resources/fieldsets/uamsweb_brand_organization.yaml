@@ -465,7 +465,7 @@ fields:
     field: uamsweb_common_identifiers.duns
   -
     handle: globallocationnumber
-    field: uamsweb_common_identifiers.globallocationnumber
+    field: aether-campus::uamsweb_common_identifiers.globallocationnumber
   -
     handle: isicv4
     field: uamsweb_common_identifiers.isicv4
