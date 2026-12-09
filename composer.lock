@@ -12890,16 +12890,16 @@
         },
         {
             "name": "uams-web/aether-pages",
-            "version": "v0.1.5",
+            "version": "v0.1.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-pages.git",
-                "reference": "cc1cf6a7da99673e95d02d99adafdac204c1ced2"
+                "reference": "d6c727d853c6d5a0f105d6aa820b1c68b2f57e2d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-pages/zipball/cc1cf6a7da99673e95d02d99adafdac204c1ced2",
-                "reference": "cc1cf6a7da99673e95d02d99adafdac204c1ced2",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-pages/zipball/d6c727d853c6d5a0f105d6aa820b1c68b2f57e2d",
+                "reference": "d6c727d853c6d5a0f105d6aa820b1c68b2f57e2d",
                 "shasum": ""
             },
             "require": {
@@ -12962,7 +12962,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-pages/issues",
                 "source": "https://github.com/UAMS-Web/aether-pages"
             },
-            "time": "2026-12-08T18:08:58+00:00"
+            "time": "2026-12-08T23:11:59+00:00",
+            "published-time": "2026-12-08T23:14:13+00:00"
         },
         {
             "name": "uams-web/aether-passcal",
