@@ -67,7 +67,7 @@ it('no longer defines the field in the site identifiers fieldset', function (): 
     $handles = collect($fields)->pluck('handle')->all();
 
     // The neighbors stay, so an empty or unreadable file cannot pass
-    expect($handles)->toContain('duns', 'isicv4')
+    expect($handles)->toContain('pubmed_author_id', 'gtm_id')
         ->and($handles)->not->toContain('globallocationnumber');
 })->coversNothing();
 
