@@ -141,17 +141,6 @@ fields:
         The value must be nine digits (e.g., `123456789`).
       localizable: false
   -
-    handle: globallocationnumber
-    field:
-      type: identifier
-      preset: global_location_number
-      display: 'Global Location Number'
-      instructions: |-
-        The Global Location Number — a.k.a. GLN, International Location Number or ILN — of the respective organization, person, or place. The GLN is a 13-digit number used to identify parties and physical locations.
-
-        The value must be 13 digits (e.g., `1234567890123`).
-      localizable: false
-  -
     handle: isicv4
     field:
       type: identifier
