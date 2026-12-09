@@ -179,7 +179,8 @@ it('states the comparison semantics where this repository is free to say it', fu
     // UAMSWP-Find-a-Doc#819) and pinned character for character by
     // `WorkdayIdentifierFieldsTest`; UAMS-Web/uams-statamic-archive#2469's decision lets this repository append
     // a sentence of its own after it, and that sentence is where the semantics are.
-    $fieldset = identifierYaml('resources/fieldsets/uamsweb_common_identifiers.yaml');
+    // `epic_ser_id` and the Workday fields are served by `aether-people` since #1877, so they are read there
+    $fieldset = identifierYaml('vendor/uams-web/aether-people/resources/fieldsets/uamsweb_common_identifiers.yaml');
 
     /** @var array<string, string> $seen */
     $seen = [];
