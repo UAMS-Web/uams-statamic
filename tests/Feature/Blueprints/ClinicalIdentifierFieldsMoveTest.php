@@ -91,9 +91,8 @@ it('keeps the fields the site still owns in those fieldsets', function (string $
 
     expect($resolved->fields()->all()->keys()->all())->toContain($handle);
 })->with([
-    'identifiers epic_ser_id' => ['uamsweb_common_identifiers', 'epic_ser_id'],
-    'identifiers pmid' => ['uamsweb_common_identifiers', 'pmid'],
-    'identifiers workday_universal_id' => ['uamsweb_common_identifiers', 'workday_universal_id'],
+    // `epic_ser_id`, `pmid` and `workday_universal_id` stood here until #1877 moved them to `aether-people`
+    'identifiers gtm_id' => ['uamsweb_common_identifiers', 'gtm_id'],
 ])->coversNothing();
 
 it('deletes the site hours-rule fieldset the move left empty', function (): void {
