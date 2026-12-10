@@ -622,7 +622,7 @@ it('marks the request only when it leaves the JSON-LD out (#1927)', function (bo
 })->with([
     'composed inline' => [false, false, false],
     'last-good served, rebuild queued' => [true, false, false],
-    'last-good served while another request rebuilds' => [true, true, false],
+    'last-good served with the rebuild lock held' => [true, true, false],
     'nothing built while another request rebuilds' => [false, true, true],
 ]);
 

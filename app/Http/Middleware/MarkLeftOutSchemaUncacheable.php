@@ -19,7 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
  * request. This middleware runs inside Statamic's {@see Cache} middleware and
  * adds `X-Statamic-Uncacheable` to that response, which the static cache reads
  * as "do not store". Without it, the half strategy keeps serving the page
- * without JSON-LD until the static cache is cleared.
+ * without JSON-LD until its URL is invalidated (its entry is saved) or the
+ * static cache is cleared, since the half strategy sets no expiry.
  */
 final class MarkLeftOutSchemaUncacheable
 {
