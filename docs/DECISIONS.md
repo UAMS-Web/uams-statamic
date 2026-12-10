@@ -4235,14 +4235,14 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 
 **Decision.** Decided by Josh on 2026-12-10, matching the WordPress Find-a-Doc plugin. This replaces the 2026-11-28 review-detail decision on #143, which used Press Ganey's Amplify detail widget.
 
-- **Patient comments are rendered on our server from the cache:** escaped, with the first 10 in the page and further pages served from the cache (#1643).
+- **Patient comments are rendered on our server from the cache:** escaped, with the first 10 in the page and further pages served from the cache (UAMS-Web/aether-clinical#136).
 - **The sync job reads the Comments API by default**, with a setting for the Reviews API, which also counts rating-only responses and ones whose comments were not approved or published.
 - **It requests 540 days**, and a rating is published at 30 ratings, Press Ganey's recommended minimum.
 - **On a failed fetch the last good data stays**, by a Control Panel setting: indefinitely by default, as WordPress does, or for a number of days (default 30).
 - **The sync cadence is a Control Panel setting in hours**, default 2, as WordPress runs.
-- **The settings sit under a Press Ganey item in the Tools area of the navigation, with a Transparency page** (#1642).
-- **The profile shows per-question ratings and the "Why not?" explanation as WordPress does** (#142).
-- **The integration probably moves to `UAMS-Web/aether-clinical` eventually.**
+- **The settings sit under their own Press Ganey item in the Tools section of the navigation, not under Utilities, with a Transparency page and their own permission** (UAMS-Web/aether-clinical#135).
+- **The profile shows per-question ratings and the "Why not?" explanation as WordPress does** (UAMS-Web/aether-clinical#133).
+- **The integration, its settings and its display are built in `UAMS-Web/aether-clinical` from the start**, beside the clinical collections and the Find a Doc blocks, and their tickets moved there.
 
 **Why.**
 - **Amplify's settings can't be controlled from our code.** Its filters, including the threshold and date range, are set only in Press Ganey's admin screen, so its counts could differ from the rating block on the same page.
@@ -4256,4 +4256,4 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 - **An exact port of WordPress's "More reviews"**, which calls Press Ganey live on each click and needed a nonce check and output escaping added afterwards.
 - **A fixed staleness limit and a fixed daily cadence**: WordPress's behavior is the default, and the alternatives are settings.
 
-**Companion.** #143 (the decision and its reasoning); #142 (rating display); #1642 (the sync and settings); #1643 (comments); #1641 (identifiers); #1640 (credential).
+**Companion.** #143 (the decision and its reasoning); #1640 (credential); UAMS-Web/aether-clinical#133 (rating display), UAMS-Web/aether-clinical#134 (identifiers), UAMS-Web/aether-clinical#135 (the sync and settings), UAMS-Web/aether-clinical#136 (comments).
