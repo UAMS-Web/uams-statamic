@@ -151,12 +151,6 @@
             "detail": "AlwaysReturnEmptyArray=1, ConcatRemoveLeft=1, ConcatRemoveRight=1, ConcatSwitchSides=1, RemoveArrayItem=2, UnwrapArrayKeys=1, UnwrapArrayMap=1"
         },
         {
-            "path": "app/Scopes/EntriesByProvenance.php",
-            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
-            "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "RemoveArrayItem=2"
-        },
-        {
             "path": "app/Support/ContentRoot.php",
             "marker": "// @pest-mutate-ignore: IdenticalToNotIdentical, TernaryNegated",
             "finding": "removes MORE than one mutant of a named mutator",
