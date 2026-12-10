@@ -4230,3 +4230,30 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *B, more shards with every covering test kept*: needs roughly 50 or more shards at the measured rate, spends about the same runner time, and leaves the per-mutant cost as it is. *C, both*: adds the shard cost for a full pass before #255 finishes, which was not asked for.
 
 **Companion.** #1851 (the measurements and the decision); #1942 (the build); #255 (the `covers()` batches); #1662 and #1241 (the full pass). The full-pass dispatch that checks the result stays on #1851 and needs Josh's yes.
+
+## 2026-12-10: Press Ganey comments render from our cache, and the sync settings live in the Control Panel (#143)
+
+**Decision.** Decided by Josh on 2026-12-10, matching the WordPress Find-a-Doc plugin. This replaces the 2026-11-28 review-detail decision on #143, which used Press Ganey's Amplify detail widget.
+
+- **Patient comments are rendered on our server from the cache:** escaped, with the first 10 in the page and further pages served from the cache (#1643).
+- **The sync job reads the Comments API by default**, with a setting for the Reviews API, which also counts rating-only responses and ones whose comments were not approved or published.
+- **It requests 540 days**, and a rating is published at 30 ratings, Press Ganey's recommended minimum.
+- **On a failed fetch the last good data stays**, by a Control Panel setting: indefinitely by default, as WordPress does, or for a number of days (default 30).
+- **The sync cadence is a Control Panel setting in hours**, default 2, as WordPress runs.
+- **The settings sit under a Press Ganey item in the Tools area of the navigation, with a Transparency page** (#1642).
+- **The profile shows per-question ratings and the "Why not?" explanation as WordPress does** (#142).
+- **The integration probably moves to `UAMS-Web/aether-clinical` eventually.**
+
+**Why.**
+- **Amplify's settings can't be controlled from our code.** Its filters, including the threshold and date range, are set only in Press Ganey's admin screen, so its counts could differ from the rating block on the same page.
+- **Its install guide conflicts with our CSP.** The guide asks for `style-src 'unsafe-inline'`, which `config/security-headers.php` removed in favor of nonces.
+- **It renders in the browser**, so the comments are not in the page source.
+- **Our job already receives the comments** in the same Comments call that gives the rating, and Press Ganey checks them before release.
+- **No refresh-rate reason on record.** Press Ganey's data changes at most every 24 hours and is cached for 24 hours, but the plugin's two-hour schedule has no recorded reason, so the cadence is a setting that starts at today's value.
+
+**Rejected.**
+- **The Amplify widget.**
+- **An exact port of WordPress's "More reviews"**, which calls Press Ganey live on each click and needed a nonce check and output escaping added afterwards.
+- **A fixed staleness limit and a fixed daily cadence**: WordPress's behavior is the default, and the alternatives are settings.
+
+**Companion.** #143 (the decision and its reasoning); #142 (rating display); #1642 (the sync and settings); #1643 (comments); #1641 (identifiers); #1640 (credential).
