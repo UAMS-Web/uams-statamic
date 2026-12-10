@@ -216,5 +216,6 @@ it('resolves a list for every step after each channel and source', function (): 
         }
     }
 
-    expect($walks)->toBe(515);
+    // 515 channel and source pairs before #1932; the Display Advertising channel's source list now leaves out its 26 excluded values
+    expect($walks)->toBe(489);
 })->coversNothing();
