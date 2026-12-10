@@ -9,10 +9,8 @@ use App\Http\Controllers\CP\SchemaTemplates\SchemaJsonLdCacheController;
 use App\Http\Controllers\CP\SchemaTemplates\SchemaSectionDefaultsController;
 use App\Http\Controllers\CP\SchemaTemplates\SchemaSiteDefaultsController;
 use App\Http\Controllers\CP\SchemaTemplates\SchemaTemplatesIndexController;
-use App\Http\Middleware\MarkLeftOutSchemaUncacheable;
 use App\Services\SchemaTemplates\SchemaFieldRepository;
 use Illuminate\Contracts\Auth\Access\Authorizable;
-use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Inertia\Inertia;
@@ -45,22 +43,6 @@ class SchemaTemplatesServiceProvider extends ServiceProvider
         $this->bootPermissions();
         $this->bootCpRoutes();
         Statamic::booted($this->bootNav(...));
-        Statamic::booted($this->bootStaticCacheGuard(...));
-    }
-
-    /**
-     * Keep a page rendered without its JSON-LD out of the static cache (#1927).
-     *
-     * Statamic pushes its `statamic.web` group, ending in its static cache
-     * middleware, just before it runs its booted callbacks. Pushing here puts
-     * {@see MarkLeftOutSchemaUncacheable} after that middleware, so it runs inside
-     * it and sets its header before the static cache decides whether to store the
-     * page. Registered in `bootstrap/app.php` instead, it would run outside the
-     * static cache and the header would arrive too late.
-     */
-    protected function bootStaticCacheGuard(): void
-    {
-        $this->app->make(Router::class)->pushMiddlewareToGroup('statamic.web', MarkLeftOutSchemaUncacheable::class);
     }
 
     protected function bootInertiaShares(): void

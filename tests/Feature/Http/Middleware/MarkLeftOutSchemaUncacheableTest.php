@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\MarkLeftOutSchemaUncacheable;
+use App\Providers\SchemaStaticCacheServiceProvider;
 use App\Services\SchemaTemplates\SchemaJsonLdOutputCache;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ use Tests\TestCase;
  */
 uses(TestCase::class);
 
-covers(MarkLeftOutSchemaUncacheable::class);
+covers(MarkLeftOutSchemaUncacheable::class, SchemaStaticCacheServiceProvider::class);
 
 /**
  * Run the middleware around a page that did or did not leave its JSON-LD out.
