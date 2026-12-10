@@ -10,7 +10,7 @@ use Symfony\Component\Process\Process;
 
 covers(SchemaOutputService::class);
 
-it('renders overlapping requests after clearing the schema cache', function (): void {
+it('composes once for overlapping requests after clearing the schema cache, and the other request emits no JSON-LD', function (): void {
     $files = new Filesystem;
     $directory = sys_get_temp_dir().'/schema-concurrency-'.bin2hex(random_bytes(8));
     $files->makeDirectory($directory, 0700);
@@ -32,19 +32,31 @@ it('renders overlapping requests after clearing the schema cache', function (): 
         ]);
         expect($cache->flush())->toBeTrue();
 
+        // Start the second request only once the first holds the rebuild lock and is composing.
         $first->start();
-        $second->start();
-
-        foreach ([$first, $second] as $request) {
-            $request->wait();
-            Assert::assertTrue($request->isSuccessful(), $request->getErrorOutput());
-            $output = json_decode($request->getOutput(), true, flags: JSON_THROW_ON_ERROR);
-            Assert::assertIsArray($output);
-            expect($output)->toMatchArray(['status' => 200, 'title' => 'Updated title']);
-            expect($output['lookups'])->toBe(1, 'Each cold request should resolve the repeated field definition only once.');
+        $deadline = hrtime(true) + 20_000_000_000;
+        while (! is_file($directory.'/first.ready')) {
+            Assert::assertTrue($first->isRunning(), 'The first request ended before composing: '.$first->getErrorOutput());
+            Assert::assertLessThan($deadline, hrtime(true), 'The first request did not reach cold composition.');
+            usleep(10_000);
         }
 
-        expect($first->getOutput())->toBe($second->getOutput());
+        $second->run();
+        $first->wait();
+
+        Assert::assertTrue($second->isSuccessful(), $second->getErrorOutput());
+        expect(json_decode($second->getOutput(), true, flags: JSON_THROW_ON_ERROR))->toBe([
+            'status' => 200,
+            'title' => null,
+            'lookups' => 0,
+            'schema' => null,
+        ]);
+
+        Assert::assertTrue($first->isSuccessful(), $first->getErrorOutput());
+        $output = json_decode($first->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        Assert::assertIsArray($output);
+        expect($output)->toMatchArray(['status' => 200, 'title' => 'Updated title']);
+        expect($output['lookups'])->toBe(1, 'The cold request should resolve the repeated field definition only once.');
 
         $cached = $worker('cached', 'Unused title')->mustRun()->getOutput();
         expect(json_decode($cached, true, flags: JSON_THROW_ON_ERROR))->toMatchArray([
@@ -141,15 +153,18 @@ function concurrentSchemaWorker(): string
         $service->shouldReceive('resolveEntity')->andReturn($entity);
         $service->shouldReceive('schemaObjectEntryToNode')->andReturnUsing(
             static function () use ($directory, $name, $repository, $title): array {
-                if ($name === 'first' || $name === 'second') {
-                    // Reach this point after missing the output cache. Neither request
-                    // may publish a response until its peer has also missed the cache.
-                    touch($directory.'/'.$name.'.ready');
-                    $peer = $name === 'first' ? 'second' : 'first';
+                if ($name === 'second') {
+                    throw new RuntimeException('The second request composed while the first held the rebuild lock.');
+                }
+
+                if ($name === 'first') {
+                    // Reach this point holding the rebuild lock, and keep holding it
+                    // until the second request has missed the cache and finished.
+                    touch($directory.'/first.ready');
                     $deadline = hrtime(true) + 20_000_000_000;
-                    while (! is_file($directory.'/'.$peer.'.ready')) {
+                    while (! is_file($directory.'/second.done')) {
                         if (hrtime(true) >= $deadline) {
-                            throw new RuntimeException('The second request did not reach cold composition.');
+                            throw new RuntimeException('The second request did not finish while the first composed.');
                         }
 
                         usleep(10_000);
@@ -168,14 +183,16 @@ function concurrentSchemaWorker(): string
         $router = new Router($app['events'], $app);
         $router->get('/', static fn () => new Response($service->outputForCurrentContext()));
         $response = $router->dispatch($request);
-        preg_match('~<script type="application/ld\+json">\s*(.*?)\s*</script>~s', $response->getContent(), $match);
-        $graph = json_decode($match[1], true, flags: JSON_THROW_ON_ERROR);
+        $graph = preg_match('~<script type="application/ld\+json">\s*(.*?)\s*</script>~s', (string) $response->getContent(), $match) === 1
+            ? json_decode($match[1], true, flags: JSON_THROW_ON_ERROR)
+            : null;
         echo json_encode([
             'status' => $response->getStatusCode(),
-            'title' => $graph['@graph'][0]['name'],
+            'title' => $graph['@graph'][0]['name'] ?? null,
             'lookups' => $lookups,
             'schema' => $graph,
         ], JSON_THROW_ON_ERROR);
+        touch($directory.'/'.$name.'.done');
         Mockery::close();
         PHP_WORKER;
 }

@@ -151,23 +151,34 @@ final class SchemaJsonLdOutputCache
 
     /**
      * Serve the JSON-LD script tag cached under a key, composing it at most once
-     * per key and bust generation, and never making a reader wait for a rebuild
+     * per key and bust generation, and not making a page request compose it
      * while an earlier payload exists (#1915).
      *
      * Each payload is written twice: under the generation-scoped key for
      * `$ttlSeconds`, and under a last-good key without the generation, kept
-     * until the next rebuild replaces it. A read then falls into one of three
-     * cases:
+     * until a newer rebuild or {@see self::clear()} replaces it. A read then
+     * falls into one of three cases:
      *
      * - **Current payload:** served as is.
-     * - **Expired or busted, with a last-good payload:** the last-good payload is
-     *   served now, and the rebuild is deferred until after the response. So the
-     *   first request after a content change still carries the previous
-     *   JSON-LD, and requests after the rebuild finishes carry the new one.
-     * - **No payload at all** (a cleared store, or a page never rendered): this
+     * - **Expired or busted, with a last-good payload:** in a web request the
+     *   last-good payload is served now and the rebuild is deferred until after
+     *   the response, so the first request after a content change still
+     *   carries the previous JSON-LD and requests after the rebuild finishes
+     *   carry the new one. The client stops waiting at the response only where
+     *   PHP can finish a request early (PHP-FPM or LiteSpeed); under other SAPIs
+     *   the deferred rebuild still holds the connection open. Outside a web
+     *   request (a console command such as the static site generator, or a
+     *   queue job) nothing runs after a response, so the rebuild runs inline.
+     * - **No payload at all** (a cleared cache, or a page never rendered): this
      *   request composes inline, as before #1915. A concurrent request that
      *   finds the rebuild lock held emits no JSON-LD rather than starting a
      *   second compose.
+     *
+     * A deferred rebuild that throws is reported by the deferred-callback
+     * runner and leaves a failure marker for `rebuild_lock_seconds`. While the
+     * marker stands, reads serve the last-good payload without queueing another
+     * rebuild, so a broken template costs one failed compose per period rather
+     * than one per request.
      *
      * The rebuild holds a lock per key for `rebuild_lock_seconds`, and checks the
      * key again once it holds it, so concurrent requests compose once.
@@ -193,24 +204,46 @@ final class SchemaJsonLdOutputCache
         $lastGoodKey = $this->lastGoodKey($key);
         $lastGood = Cache::get($lastGoodKey);
 
-        // Serve it, and rebuild after the response. The name makes a second
-        // read of the same key in one request queue one rebuild, not two.
-        if (\is_string($lastGood)) {
-            defer(
-                fn (): ?string => $this->rebuild($key, $lastGoodKey, $ttlSeconds, $compose),
-                'schema-json-ld-rebuild:'.$key
-            );
+        if (\is_string($lastGood) && $this->shouldDeferRebuild()) {
+            // Queue the rebuild unless a recent one failed. The name makes a
+            // second read of the same key in one request queue one rebuild, not two.
+            if (Cache::get($key.':failed') === null) {
+                defer(
+                    fn (): ?string => $this->rebuild($key, $lastGoodKey, $ttlSeconds, $compose, true),
+                    'schema-json-ld-rebuild:'.$key
+                );
+            }
 
             return $lastGood;
         }
 
-        // Nothing to serve: compose now, or emit nothing while another request does
-        return $this->rebuild($key, $lastGoodKey, $ttlSeconds, $compose) ?? '';
+        // Compose now, or emit nothing while another request does
+        $rebuilt = $this->rebuild($key, $lastGoodKey, $ttlSeconds, $compose, false);
+
+        return $rebuilt ?? (\is_string($lastGood) ? $lastGood : '');
+    }
+
+    /**
+     * Abandon every cached JSON-LD payload, last-good copies included, so the
+     * next request for each page composes it fresh. Used by the CP **Clear**
+     * action and `schema-templates:clear-json-ld-cache`; a content save calls
+     * {@see self::bump()} instead, which keeps the last-good copies serving.
+     */
+    public function clear(): void
+    {
+        // Rotate the generation-scoped keys and record the bump for the CP
+        $this->bump();
+
+        // Rotate the last-good keys
+        $key = $this->stringConfig('schema_templates.json_ld_cache.clear_epoch_cache_key');
+
+        Cache::forever($key, $this->clearEpoch() + 1);
     }
 
     /**
      * The key under which the last payload built for a context is kept across
-     * bust generations: the generation-scoped key without its `v<N>` segment.
+     * bust generations: the generation-scoped key with its `v<N>` segment
+     * replaced by the current clear epoch.
      *
      * @param  string  $cacheKey  Generation-scoped key from {@see self::cacheKey()}
      * @return string The last-good key for the same site, locale, entity, slots and overrides
@@ -220,25 +253,51 @@ final class SchemaJsonLdOutputCache
     ): string {
         return (string) preg_replace(
             '/^schema_templates:json_ld:v\d+:/',
-            'schema_templates:json_ld_last:',
+            'schema_templates:json_ld_last:e'.$this->clearEpoch().':',
             $cacheKey
         );
     }
 
     /**
+     * Read the clear epoch, zero when unset.
+     */
+    private function clearEpoch(): int
+    {
+        $stored = Cache::get($this->stringConfig('schema_templates.json_ld_cache.clear_epoch_cache_key'));
+
+        return \is_numeric($stored) ? max(0, (int) $stored) : 0;
+    }
+
+    /**
+     * Whether a rebuild can wait until after the response: only in a web
+     * request, where the HTTP kernel runs deferred callbacks once the response
+     * is sent. The test runner counts as one, so tests can run them on demand.
+     */
+    private function shouldDeferRebuild(): bool
+    {
+        return ! app()->runningInConsole() || app()->runningUnitTests();
+    }
+
+    /**
      * Compose and store the payload for a key while holding its rebuild lock.
+     *
+     * The last-good copy is written only while the key's generation is still
+     * current, so a slow rebuild for an older generation cannot replace the
+     * copy a newer one already wrote.
      *
      * @param  string  $key  Generation-scoped key
      * @param  string  $lastGoodKey  Last-good key for the same context
      * @param  int  $ttlSeconds  Lifetime of the generation-scoped payload
      * @param  Closure(): string  $compose  Builds the script tag
+     * @param  bool  $deferred  Whether this runs after the response, where a failure leaves a marker
      * @return string|null The payload, or null when another request holds the lock
      */
     private function rebuild(
         string $key,
         string $lastGoodKey,
         int $ttlSeconds,
-        Closure $compose
+        Closure $compose,
+        bool $deferred
     ): ?string {
         // Take the rebuild lock without waiting; a holder is already composing
         $lock = Cache::lock($key.':rebuild', $this->rebuildLockSeconds());
@@ -255,11 +314,23 @@ final class SchemaJsonLdOutputCache
                 return $current;
             }
 
-            // Compose and store under both keys
-            $composed = $compose();
+            // Compose; after the response, a failure holds back further rebuilds for a period
+            try {
+                $composed = $compose();
+            } catch (\Throwable $exception) {
+                if ($deferred) {
+                    Cache::put($key.':failed', true, $this->rebuildLockSeconds());
+                }
 
+                throw $exception;
+            }
+
+            // Store under both keys, the last-good copy only for the current generation
             Cache::put($key, $composed, $ttlSeconds);
-            Cache::forever($lastGoodKey, $composed);
+
+            if (str_starts_with($key, 'schema_templates:json_ld:v'.$this->currentBust().':')) {
+                Cache::forever($lastGoodKey, $composed);
+            }
 
             return $composed;
         } finally {

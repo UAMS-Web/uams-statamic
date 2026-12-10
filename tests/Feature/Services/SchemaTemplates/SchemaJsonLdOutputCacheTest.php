@@ -488,11 +488,11 @@ beforeEach(function (): void {
     Config::set('schema_templates.json_ld_cache.rebuild_lock_seconds', 300);
 });
 
-it('names the last-good key after the generation-scoped key without its generation', function (): void {
+it('names the last-good key after the generation-scoped key, with the clear epoch for its generation', function (): void {
     $cache = new SchemaJsonLdOutputCache;
 
     expect($cache->lastGoodKey('schema_templates:json_ld:v12:default:en:ctx-1:aa:bb'))
-        ->toBe('schema_templates:json_ld_last:default:en:ctx-1:aa:bb')
+        ->toBe('schema_templates:json_ld_last:e0:default:en:ctx-1:aa:bb')
         ->and($cache->lastGoodKey('schema_templates:json_ld:v0:default:en:ctx-1:aa:bb'))
         ->toBe($cache->lastGoodKey('schema_templates:json_ld:v7:default:en:ctx-1:aa:bb'));
 });
@@ -656,7 +656,119 @@ it('holds the rebuild lock for the configured time', function (mixed $configured
 })->with([
     'configured' => [120, 120],
     'numeric string' => ['45', 45],
-    'unset' => [null, 300],
+    'null' => [null, 300],
     'not numeric' => ['soon', 300],
     'below one' => [0, 1],
 ]);
+
+it('reads the clear epoch as zero when the stored value is not a number', function (mixed $stored): void {
+    Cache::forever('schema_templates:json_ld:clear_epoch', $stored);
+    $cache = new SchemaJsonLdOutputCache;
+
+    expect($cache->lastGoodKey('schema_templates:json_ld:v3:default:en:ctx-1:aa:bb'))
+        ->toBe('schema_templates:json_ld_last:e0:default:en:ctx-1:aa:bb');
+})->with([
+    'text' => ['soon'],
+    'negative' => [-4],
+]);
+
+it('drops the last-good copies on clear, so the next read composes inline', function (): void {
+    $cache = new SchemaJsonLdOutputCache;
+    $calls = 0;
+    $cache->remember('schema_templates:json_ld:v0:default:en:ctx-1:aa:bb', 60, outputCacheCountingCompose($calls));
+
+    $cache->clear();
+    $served = $cache->remember('schema_templates:json_ld:v1:default:en:ctx-1:aa:bb', 60, outputCacheCountingCompose($calls));
+
+    expect($cache->currentBust())->toBe(1)
+        ->and($cache->lastGoodKey('schema_templates:json_ld:v1:default:en:ctx-1:aa:bb'))
+        ->toBe('schema_templates:json_ld_last:e1:default:en:ctx-1:aa:bb')
+        ->and($served)->toBe('<script>2</script>')
+        ->and(outputCacheDeferredCount())->toBe(0);
+});
+
+it('rebuilds inline outside a web request', function (): void {
+    $cache = new SchemaJsonLdOutputCache;
+    $calls = 0;
+    $cache->remember('schema_templates:json_ld:v0:default:en:ctx-1:aa:bb', 60, outputCacheCountingCompose($calls));
+    $cache->bump();
+    $environment = app()['env'];
+    app()['env'] = 'production';
+
+    try {
+        $served = $cache->remember('schema_templates:json_ld:v1:default:en:ctx-1:aa:bb', 60, outputCacheCountingCompose($calls));
+    } finally {
+        app()['env'] = $environment;
+    }
+
+    expect($served)->toBe('<script>2</script>')
+        ->and(outputCacheDeferredCount())->toBe(0);
+});
+
+it('serves the last-good payload outside a web request while another request holds the lock', function (): void {
+    $cache = new SchemaJsonLdOutputCache;
+    $key = 'schema_templates:json_ld:v1:default:en:ctx-1:aa:bb';
+    Cache::forever($cache->lastGoodKey($key), '<script>last</script>');
+    $held = Cache::lock($key.':rebuild', 60);
+    expect($held->get())->toBeTrue();
+    $environment = app()['env'];
+    app()['env'] = 'production';
+    $calls = 0;
+
+    try {
+        $served = $cache->remember($key, 60, outputCacheCountingCompose($calls));
+    } finally {
+        app()['env'] = $environment;
+        $held->release();
+    }
+
+    expect($served)->toBe('<script>last</script>')
+        ->and($calls)->toBe(0);
+});
+
+it('holds back further rebuilds for the lock period after a deferred rebuild fails', function (): void {
+    $this->freezeTime();
+    Config::set('schema_templates.json_ld_cache.rebuild_lock_seconds', 120);
+    $cache = new SchemaJsonLdOutputCache;
+    $key = 'schema_templates:json_ld:v1:default:en:ctx-1:aa:bb';
+    Cache::forever($cache->lastGoodKey($key), '<script>last</script>');
+    $failing = fn (): never => throw new RuntimeException('compose failed');
+
+    expect($cache->remember($key, 60, $failing))->toBe('<script>last</script>');
+    outputCacheRunAfterResponse();
+    $marked = Cache::get($key.':failed');
+    $this->travel(119)->seconds();
+    $whileMarked = $cache->remember($key, 60, $failing);
+    $queuedWhileMarked = outputCacheDeferredCount();
+    $this->travel(1)->seconds();
+    $cache->remember($key, 60, $failing);
+
+    expect($marked)->toBeTrue()
+        ->and($whileMarked)->toBe('<script>last</script>')
+        ->and($queuedWhileMarked)->toBe(0)
+        ->and(outputCacheDeferredCount())->toBe(1);
+});
+
+it('leaves no failure marker when an inline compose fails', function (): void {
+    $cache = new SchemaJsonLdOutputCache;
+    $key = 'schema_templates:json_ld:v0:default:en:ctx-1:aa:bb';
+
+    expect(fn (): string => $cache->remember($key, 60, fn (): never => throw new RuntimeException('compose failed')))
+        ->toThrow(RuntimeException::class)
+        ->and(Cache::get($key.':failed'))->toBeNull();
+});
+
+it('keeps the newer last-good copy when a rebuild for an older generation finishes later', function (): void {
+    $cache = new SchemaJsonLdOutputCache;
+    $old = 'schema_templates:json_ld:v0:default:en:ctx-1:aa:bb';
+    $cache->bump();
+    Cache::forever($cache->lastGoodKey($old), '<script>newer</script>');
+    $calls = 0;
+
+    $cache->remember($old, 60, outputCacheCountingCompose($calls));
+    outputCacheRunAfterResponse();
+
+    expect($calls)->toBe(1)
+        ->and(Cache::get($old))->toBe('<script>1</script>')
+        ->and(Cache::get($cache->lastGoodKey($old)))->toBe('<script>newer</script>');
+});
