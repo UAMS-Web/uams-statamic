@@ -162,10 +162,11 @@ it('scores each hit as its ranking score times 100, rounded down, and keeps its 
         'spock' => 'Spock',
     ];
 
-    $ids = [];
+    $references = [];
 
+    // Spock matches in `content`, the second attribute, so Loupe ranks that hit below 1.0
     foreach ($titles as $slug => $title) {
-        $ids[$title] = siteFilteredLoupePerson($slug, $title, $slug === 'spock' ? 'First officer, serving under Kirk' : '')->id();
+        $references[$title] = siteFilteredLoupePerson($slug, $title, $slug === 'spock' ? 'First officer, serving under Kirk' : '')->getSearchReference();
     }
 
     $hits = siteFilteredLoupeProbeIndex('probe')->lookupInSites('kirk', null);
@@ -179,7 +180,7 @@ it('scores each hit as its ranking score times 100, rounded down, and keeps its 
         $title = mustBeString($hit['title'] ?? null, 'a hit title');
 
         expect($hit['search_score'] ?? null)->toBe(floor($score * 100))
-            ->and($hit['reference'] ?? null)->toBe($ids[$title])
+            ->and($hit['reference'] ?? null)->toBe($references[$title])
             ->and($score)->toBeGreaterThan(0.0);
 
         $fractions[] = $score * 100 - floor($score * 100);
@@ -195,6 +196,9 @@ it('keeps only the hits whose ranking score reaches the threshold, given as a nu
     siteFilteredLoupePerson('james-t-kirk', 'James Tiberius Kirk');
     siteFilteredLoupePerson('captain-kirk', 'Captain James Tiberius Kirk of the Starship Enterprise');
 
+    // A match in `content`, the second attribute, ranks below a match in `title`
+    siteFilteredLoupePerson('spock', 'Spock', 'First officer, serving under Kirk');
+
     $scores = siteFilteredLoupeProbeIndex('probe')->lookupInSites('kirk', null)
         ->map(fn (array $hit): float => siteFilteredLoupeRankingScore($hit))
         ->all();
@@ -206,7 +210,7 @@ it('keeps only the hits whose ranking score reaches the threshold, given as a nu
     $top = max($scores);
 
     // The threshold must fall between the scores, or it keeps every hit or none
-    expect(count($scores))->toBe(3)
+    expect(count($scores))->toBe(4)
         ->and(min($scores))->toBeLessThan($top);
 
     $kept = siteFilteredLoupeProbeIndex('strict', ['ranking_score_threshold' => (string) $top])->lookupInSites('kirk', null);
