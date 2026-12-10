@@ -601,6 +601,31 @@ it('composes nothing while another request holds the rebuild lock', function (bo
     'with nothing built' => [false],
 ]);
 
+it('marks the request only when it leaves the JSON-LD out (#1927)', function (bool $withLastGood, bool $lockHeld, bool $leftOut): void {
+    $cache = new SchemaJsonLdOutputCache;
+    $key = 'schema_templates:json_ld:v1:default:en:ctx-1:aa:bb';
+    if ($withLastGood) {
+        Cache::forever($cache->lastGoodKey($key), '<script>last</script>');
+    }
+    $held = Cache::lock($key.':rebuild', 60);
+    if ($lockHeld) {
+        expect($held->get())->toBeTrue();
+    }
+    $calls = 0;
+
+    $served = $cache->remember($key, 60, outputCacheCountingCompose($calls));
+    outputCacheRunAfterResponse();
+    $held->release();
+
+    expect($served === '')->toBe($leftOut)
+        ->and(request()->attributes->get(SchemaJsonLdOutputCache::LEFT_OUT_ATTRIBUTE))->toBe($leftOut ? true : null);
+})->with([
+    'composed inline' => [false, false, false],
+    'last-good served, rebuild queued' => [true, false, false],
+    'last-good served while another request rebuilds' => [true, true, false],
+    'nothing built while another request rebuilds' => [false, true, true],
+]);
+
 it('lets the next rebuild run once a rebuild has released its lock', function (): void {
     $cache = new SchemaJsonLdOutputCache;
     $calls = 0;

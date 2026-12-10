@@ -24,6 +24,14 @@ use function Illuminate\Support\defer;
 final class SchemaJsonLdOutputCache
 {
     /**
+     * Request attribute set when a page's JSON-LD was left out (#1927).
+     *
+     * `MarkLeftOutSchemaUncacheable` reads it, so Statamic's static cache does
+     * not store a page that rendered without its JSON-LD.
+     */
+    public const string LEFT_OUT_ATTRIBUTE = 'schema_templates.json_ld_left_out';
+
+    /**
      * Read the current bust generation from cache (defaults to zero when unset).
      *
      * @return int Non-negative integer generation used in cache key material
@@ -172,7 +180,8 @@ final class SchemaJsonLdOutputCache
      * - **No payload at all** (a cleared cache, or a page never rendered): this
      *   request composes inline, as before #1915. A concurrent request that
      *   finds the rebuild lock held emits no JSON-LD rather than starting a
-     *   second compose.
+     *   second compose, and marks the request with {@see self::LEFT_OUT_ATTRIBUTE}
+     *   so Statamic's static cache does not store that page (#1927).
      *
      * A deferred rebuild that throws is reported by the deferred-callback
      * runner and leaves a failure marker for `rebuild_lock_seconds`. While the
@@ -217,10 +226,21 @@ final class SchemaJsonLdOutputCache
             return $lastGood;
         }
 
-        // Compose now, or emit nothing while another request does
+        // Compose now, or serve the last-good payload while another request does
         $rebuilt = $this->rebuild($key, $lastGoodKey, $ttlSeconds, $compose, false);
 
-        return $rebuilt ?? (\is_string($lastGood) ? $lastGood : '');
+        if ($rebuilt !== null) {
+            return $rebuilt;
+        }
+
+        if (\is_string($lastGood)) {
+            return $lastGood;
+        }
+
+        // With nothing to serve, leave the JSON-LD out and keep the page out of the static cache
+        request()->attributes->set(self::LEFT_OUT_ATTRIBUTE, true);
+
+        return '';
     }
 
     /**
