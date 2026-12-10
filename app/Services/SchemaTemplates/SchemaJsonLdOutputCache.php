@@ -24,12 +24,9 @@ use function Illuminate\Support\defer;
 final class SchemaJsonLdOutputCache
 {
     /**
-     * Request attribute set when a page's JSON-LD was left out (#1927).
-     *
-     * `MarkLeftOutSchemaUncacheable` reads it, so Statamic's static cache does
-     * not store a page that rendered without its JSON-LD.
+     * Request attribute set when a page renders without current JSON-LD.
      */
-    public const string LEFT_OUT_ATTRIBUTE = 'schema_templates.json_ld_left_out';
+    public const string INCOMPLETE_ATTRIBUTE = 'schema_templates.json_ld_incomplete';
 
     /**
      * Read the current bust generation from cache (defaults to zero when unset).
@@ -172,15 +169,17 @@ final class SchemaJsonLdOutputCache
      *   last-good payload is served now and the rebuild is deferred until after
      *   the response, so the first request after a content change still
      *   carries the previous JSON-LD and requests after the rebuild finishes
-     *   carry the new one. The client stops waiting at the response only where
-     *   PHP can finish a request early (PHP-FPM or LiteSpeed); under other SAPIs
+     *   carry the new one. The response stays out of the static page cache
+     *   while it carries the previous payload (#1930). The client stops waiting
+     *   at the response only where PHP can finish a request early (PHP-FPM or
+     *   LiteSpeed); under other SAPIs
      *   the deferred rebuild still holds the connection open. Outside a web
      *   request (a console command such as the static site generator, or a
      *   queue job) nothing runs after a response, so the rebuild runs inline.
      * - **No payload at all** (a cleared cache, or a page never rendered): this
      *   request composes inline, as before #1915. A concurrent request that
      *   finds the rebuild lock held emits no JSON-LD rather than starting a
-     *   second compose, and marks the request with {@see self::LEFT_OUT_ATTRIBUTE}
+     *   second compose, and marks the request with {@see self::INCOMPLETE_ATTRIBUTE}
      *   so Statamic's static cache does not store that page (#1927).
      *
      * A deferred rebuild that throws is reported by the deferred-callback
@@ -223,6 +222,9 @@ final class SchemaJsonLdOutputCache
                 );
             }
 
+            // Re-render the page after the deferred rebuild updates the schema cache.
+            request()->attributes->set(self::INCOMPLETE_ATTRIBUTE, true);
+
             return $lastGood;
         }
 
@@ -233,14 +235,10 @@ final class SchemaJsonLdOutputCache
             return $rebuilt;
         }
 
-        if (\is_string($lastGood)) {
-            return $lastGood;
-        }
+        // Another request is rebuilding. Keep the response out of the static cache.
+        request()->attributes->set(self::INCOMPLETE_ATTRIBUTE, true);
 
-        // With nothing to serve, leave the JSON-LD out and keep the page out of the static cache
-        request()->attributes->set(self::LEFT_OUT_ATTRIBUTE, true);
-
-        return '';
+        return \is_string($lastGood) ? $lastGood : '';
     }
 
     /**

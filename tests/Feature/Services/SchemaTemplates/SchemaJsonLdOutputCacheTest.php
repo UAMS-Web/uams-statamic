@@ -601,7 +601,7 @@ it('composes nothing while another request holds the rebuild lock', function (bo
     'with nothing built' => [false],
 ]);
 
-it('marks the request only when it leaves the JSON-LD out (#1927)', function (bool $withLastGood, bool $lockHeld, bool $leftOut): void {
+it('marks the request when it serves previous or missing JSON-LD', function (bool $withLastGood, bool $lockHeld, bool $leftOut, bool $incomplete): void {
     $cache = new SchemaJsonLdOutputCache;
     $key = 'schema_templates:json_ld:v1:default:en:ctx-1:aa:bb';
     if ($withLastGood) {
@@ -618,12 +618,12 @@ it('marks the request only when it leaves the JSON-LD out (#1927)', function (bo
     $held->release();
 
     expect($served === '')->toBe($leftOut)
-        ->and(request()->attributes->get(SchemaJsonLdOutputCache::LEFT_OUT_ATTRIBUTE))->toBe($leftOut ? true : null);
+        ->and(request()->attributes->get(SchemaJsonLdOutputCache::INCOMPLETE_ATTRIBUTE))->toBe($incomplete ? true : null);
 })->with([
-    'composed inline' => [false, false, false],
-    'last-good served, rebuild queued' => [true, false, false],
-    'last-good served with the rebuild lock held' => [true, true, false],
-    'nothing built while another request rebuilds' => [false, true, true],
+    'composed inline' => [false, false, false, false],
+    'last-good served, rebuild queued' => [true, false, false, true],
+    'last-good served with the rebuild lock held' => [true, true, false, true],
+    'nothing built while another request rebuilds' => [false, true, true, true],
 ]);
 
 it('lets the next rebuild run once a rebuild has released its lock', function (): void {
@@ -765,13 +765,16 @@ it('holds back further rebuilds for the lock period after a deferred rebuild fai
     outputCacheRunAfterResponse();
     $marked = Cache::get($key.':failed');
     $this->travel(119)->seconds();
+    request()->attributes->remove(SchemaJsonLdOutputCache::INCOMPLETE_ATTRIBUTE);
     $whileMarked = $cache->remember($key, 60, $failing);
+    $incompleteWhileMarked = request()->attributes->get(SchemaJsonLdOutputCache::INCOMPLETE_ATTRIBUTE);
     $queuedWhileMarked = outputCacheDeferredCount();
     $this->travel(1)->seconds();
     $cache->remember($key, 60, $failing);
 
     expect($marked)->toBeTrue()
         ->and($whileMarked)->toBe('<script>last</script>')
+        ->and($incompleteWhileMarked)->toBeTrue()
         ->and($queuedWhileMarked)->toBe(0)
         ->and(outputCacheDeferredCount())->toBe(1);
 });
