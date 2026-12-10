@@ -94,7 +94,8 @@ class SiteFilteredLoupeIndex extends Index
      *
      * The add-on's `lookup()` builds its search parameters inline, so this repeats them with the
      * filter added. It mirrors `Daun\StatamicLoupe\Loupe\Index::lookup()` in `daun/statamic-loupe`
-     * 4.2.0 (`f0b6f70f`).
+     * 4.2.0 (`f0b6f70f`), less its `array_unique()` on the attributes to highlight: Loupe sorts that
+     * list and tests it with `in_array()`, so a repeat or a gap in its keys changes nothing.
      *
      * @param  string  $query  The search phrase.
      * @param  list<string>|null  $sites  The site handles to keep, or null for every site.
@@ -118,9 +119,9 @@ class SiteFilteredLoupeIndex extends Index
             ->withMatchingStrategy($this->matchingStrategy())
             ->withHitsPerPage($this->hitsPerPage())
             ->withShowRankingScore(true)
-            ->withRankingScoreThreshold((float) $this->configNumber('ranking_score_threshold'))
+            ->withRankingScoreThreshold($this->configNumber('ranking_score_threshold'))
             ->withAttributesToHighlight(
-                array_values(array_unique([...$this->configStrings('highlight_attributes'), ...array_keys($this->snippetAttributes())])),
+                [...$this->configStrings('highlight_attributes'), ...array_keys($this->snippetAttributes())],
                 $highlightTags[0],
                 $highlightTags[1]
             )
@@ -143,6 +144,9 @@ class SiteFilteredLoupeIndex extends Index
             ->map(fn (array $hit): array => [
                 ...$hit,
                 'reference' => $hit[$primaryKey],
+                // Loupe sets `_rankingScore` as a float on every hit, since the search asks for it, so the
+                // cast changes nothing and the 0.0 fallback is never read; it only narrows the type.
+                // @pest-mutate-ignore: RemoveDoubleCast, DecrementFloat, IncrementFloat
                 'search_score' => floor((is_numeric($hit['_rankingScore'] ?? null) ? (float) $hit['_rankingScore'] : 0.0) * 100),
             ]);
     }
@@ -190,6 +194,8 @@ class SiteFilteredLoupeIndex extends Index
             throw $this->invalidSetting($key, 'a number');
         }
 
+        // `- 0` gives the same number as `+ 0`; either turns a numeric string into a number.
+        // @pest-mutate-ignore: PlusToMinus
         return $value + 0;
     }
 
