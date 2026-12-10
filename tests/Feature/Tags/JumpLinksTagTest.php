@@ -87,6 +87,11 @@ it('honors a different threshold', function (): void {
 });
 
 it('gives a heading without an id a unique one that its link reaches', function (): void {
+    // One duplicate first: a mutant that drops the number from the id fails this render
+    // instead of looping forever on the render below, where its numberless id is taken too.
+    expect(jumpLinkTargets(renderJumpLinks('<h2 id="jump-hours">Elsewhere</h2><h2 data-jump-link="">Hours</h2>', ' min="1"')))
+        ->toBe(['jump-hours-2' => 'Hours']);
+
     $html = renderJumpLinks('<h2 id="jump-telemedicine">Elsewhere</h2><h2 data-jump-link="">Telemedicine</h2><h2 data-jump-link="Telemedicine">Virtual Visits</h2>');
 
     expect(jumpLinkTargets($html))->toBe(['jump-telemedicine-2' => 'Telemedicine', 'jump-telemedicine-3' => 'Telemedicine'])
