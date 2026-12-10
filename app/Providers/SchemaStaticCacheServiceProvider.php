@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Http\Middleware\MarkLeftOutSchemaUncacheable;
+use App\Http\Middleware\MarkIncompleteSchemaUncacheable;
 use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Statamic\Statamic;
 
 /**
- * Registers the guard that keeps pages without their JSON-LD out of the static cache.
+ * Registers the guard that keeps pages without current JSON-LD out of the static cache.
  */
 class SchemaStaticCacheServiceProvider extends ServiceProvider
 {
@@ -21,7 +21,7 @@ class SchemaStaticCacheServiceProvider extends ServiceProvider
             // The guard must run inside it to set the header before the cache stores the page.
             $this->app->make(Router::class)->pushMiddlewareToGroup(
                 'statamic.web',
-                MarkLeftOutSchemaUncacheable::class
+                MarkIncompleteSchemaUncacheable::class
             );
         });
     }
