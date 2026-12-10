@@ -532,6 +532,7 @@ it('serves the last-good payload after a bust and rebuilds after the response', 
     $after = 'schema_templates:json_ld:v1:default:en:ctx-1:aa:bb';
     $calls = 0;
     $cache->remember($before, 60, outputCacheCountingCompose($calls));
+    $cache->bump();
 
     $served = $cache->remember($after, 60, outputCacheCountingCompose($calls));
     $callsBeforeResponse = $calls;
@@ -623,6 +624,7 @@ it('releases the rebuild lock when the compose throws', function (): void {
 
 it('skips the compose when a payload was stored before the deferred rebuild ran', function (): void {
     $cache = new SchemaJsonLdOutputCache;
+    $cache->bump();
     $key = 'schema_templates:json_ld:v1:default:en:ctx-1:aa:bb';
     Cache::forever($cache->lastGoodKey($key), '<script>last</script>');
     $calls = 0;
