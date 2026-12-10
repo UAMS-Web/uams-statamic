@@ -436,8 +436,10 @@ class SchemaOutputService
             return $composed;
         }
 
-        // Cache the JSON-LD script tag
-        $cached = Cache::remember(
+        // Serve the JSON-LD script tag from the cache. After expiry or a bust the
+        // previous payload is served and the rebuild runs after the response
+        // (#1915), so a reader never waits for it while one exists.
+        $cached = $jsonLdCache->remember(
             $cacheKey,
             $cacheTtlSeconds,
             fn (): string => $this->composeJsonLdOutputScriptTagForResolvedSlots(

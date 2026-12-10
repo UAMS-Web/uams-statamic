@@ -115,10 +115,9 @@ return [
          *
          * Split from `enabled` in UAMS-Web/uams-statamic-archive#1842 so the output cache can be switched off without
          * silently taking `fragments_enabled` with it. Tests that build nodes for
-         * in-memory fixtures must disable *this* rather than the master switch: the
-         * output key falls back to `spl_object_hash()` for an entity with no id, and PHP
-         * reuses those hashes once an object is freed, so two unrelated fixtures can
-         * collide on one key.
+         * in-memory fixtures disable *this* rather than the master switch. An
+         * entity with no id is never cached (UAMS-Web/uams-statamic-archive#1909),
+         * but fixtures that share an id would share a payload.
          *
          * Controlled by `SCHEMA_JSON_LD_OUTPUT_CACHE_ENABLED`; defaults to true.
          */
@@ -135,6 +134,27 @@ return [
         'ttl_seconds' => (int) env('SCHEMA_JSON_LD_CACHE_TTL', 3600),
 
         /**
+         * How long one request may hold the lock that rebuilds a page's JSON-LD
+         * output, in seconds (#1915). Set it above the slowest compose: a lock
+         * that lapses mid-compose lets a second request compose the same page.
+         *
+         * Refresh window: after a content change or the TTL above, the first
+         * web request for a page serves its previous JSON-LD and rebuilds it
+         * after the response; requests after that rebuild finishes serve the
+         * new JSON-LD. A console render (the static site generator) rebuilds
+         * inline instead. Disabling schema for a page, or removing the page,
+         * takes effect on the next request, because neither reaches the cache.
+         * An entry a page only references (a person, an organization) is the
+         * exception: after it is unpublished or deleted, the page's previous
+         * JSON-LD, which still includes it, is served once more on the page's
+         * next request, whenever that comes. The CP **Clear** action and
+         * `schema-templates:clear-json-ld-cache` drop every previous copy.
+         *
+         * Controlled by `SCHEMA_JSON_LD_REBUILD_LOCK_SECONDS`; defaults to 300.
+         */
+        'rebuild_lock_seconds' => (int) env('SCHEMA_JSON_LD_REBUILD_LOCK_SECONDS', 300),
+
+        /**
          * Whether page-invariant relationship fragments (global-set targets built
          * with `merge_source_context="false"`, e.g. `founder` / `accountable_person`
          * / `media_contact` people) are cached across requests so only the first
@@ -148,6 +168,13 @@ return [
          * on configured content saves).
          */
         'bust_cache_key' => 'schema_templates:json_ld:bust',
+
+        /**
+         * Cache key for the clear epoch, incremented only by the CP **Clear**
+         * action and `schema-templates:clear-json-ld-cache`. It is part of every
+         * last-good key, so a clear drops the copies a bust keeps (#1915).
+         */
+        'clear_epoch_cache_key' => 'schema_templates:json_ld:clear_epoch',
 
         /**
          * ISO8601 timestamp of the last bust (for CP display).
