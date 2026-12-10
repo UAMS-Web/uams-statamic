@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Rules;
 
-use App\Rules\BaseRules\BaseValidationRule;
 use Closure;
 use UAMSWeb\Aether\Fieldtypes\Rules\Latitude;
 use UAMSWeb\Aether\Fieldtypes\Rules\Longitude;
+use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
 /**
  * Custom validation rule for validating comma-separated latitude and longitude

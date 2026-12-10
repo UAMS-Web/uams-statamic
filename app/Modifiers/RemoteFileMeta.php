@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modifiers;
 
-use App\Support\Http\OutboundUrlGuard;
 use Illuminate\Http\Client\PendingRequest;
 use Statamic\Modifiers\Modifier;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 /**
  * Returns remote file metadata as an associative array matching Statamic asset

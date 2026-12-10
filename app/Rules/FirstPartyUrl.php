@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Rules;
 
 use App\Providers\ValidationServiceProvider;
-use App\Rules\BaseRules\BaseValidationRule;
 use Closure;
+use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
 /**
  * Custom validation rule for classifying a URL as first-party (a domain UAMS

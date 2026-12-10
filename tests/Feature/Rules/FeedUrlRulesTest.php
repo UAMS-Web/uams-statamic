@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Rules\AtomFeedUrl;
-use App\Rules\BaseRules\BaseValidationRule;
 use App\Rules\RssFeedUrl;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
 uses(TestCase::class);
 
