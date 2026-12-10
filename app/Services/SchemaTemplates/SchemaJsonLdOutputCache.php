@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\SchemaTemplates;
 
+use Closure;
 use Illuminate\Support\Facades\Cache;
 use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\Contracts\Taxonomies\Term;
 use Statamic\Entries\Entry as EntryModel;
 use Statamic\Facades\Site;
 use Statamic\Taxonomies\LocalizedTerm;
+
+use function Illuminate\Support\defer;
 
 /**
  * Service for generation-scoped JSON-LD output cache keys and CP-facing metadata.
@@ -144,6 +147,135 @@ final class SchemaJsonLdOutputCache
         // Return the cached warm summary as a string-keyed associative row
         /** @var array<string, mixed> $raw */
         return $raw;
+    }
+
+    /**
+     * Serve the JSON-LD script tag cached under a key, composing it at most once
+     * per key and bust generation, and never making a reader wait for a rebuild
+     * while an earlier payload exists (#1915).
+     *
+     * Each payload is written twice: under the generation-scoped key for
+     * `$ttlSeconds`, and under a last-good key without the generation, kept
+     * until the next rebuild replaces it. A read then falls into one of three
+     * cases:
+     *
+     * - **Current payload:** served as is.
+     * - **Expired or busted, with a last-good payload:** the last-good payload is
+     *   served now, and the rebuild is deferred until after the response. So the
+     *   first request after a content change still carries the previous
+     *   JSON-LD, and requests after the rebuild finishes carry the new one.
+     * - **No payload at all** (a cleared store, or a page never rendered): this
+     *   request composes inline, as before #1915. A concurrent request that
+     *   finds the rebuild lock held emits no JSON-LD rather than starting a
+     *   second compose.
+     *
+     * The rebuild holds a lock per key for `rebuild_lock_seconds`, and checks the
+     * key again once it holds it, so concurrent requests compose once.
+     *
+     * @param  string  $key  Generation-scoped key from {@see self::cacheKey()}
+     * @param  int  $ttlSeconds  Lifetime of the generation-scoped payload, above zero
+     * @param  Closure(): string  $compose  Builds the script tag
+     * @return string The script tag, or an empty string when another request holds the rebuild and no payload exists
+     */
+    public function remember(
+        string $key,
+        int $ttlSeconds,
+        Closure $compose
+    ): string {
+        // Serve the current payload when one is stored
+        $current = Cache::get($key);
+
+        if (\is_string($current)) {
+            return $current;
+        }
+
+        // Read the last payload built for this context in any generation
+        $lastGoodKey = $this->lastGoodKey($key);
+        $lastGood = Cache::get($lastGoodKey);
+
+        // Serve it, and rebuild after the response. The name makes a second
+        // read of the same key in one request queue one rebuild, not two.
+        if (\is_string($lastGood)) {
+            defer(
+                fn (): ?string => $this->rebuild($key, $lastGoodKey, $ttlSeconds, $compose),
+                'schema-json-ld-rebuild:'.$key
+            );
+
+            return $lastGood;
+        }
+
+        // Nothing to serve: compose now, or emit nothing while another request does
+        return $this->rebuild($key, $lastGoodKey, $ttlSeconds, $compose) ?? '';
+    }
+
+    /**
+     * The key under which the last payload built for a context is kept across
+     * bust generations: the generation-scoped key without its `v<N>` segment.
+     *
+     * @param  string  $cacheKey  Generation-scoped key from {@see self::cacheKey()}
+     * @return string The last-good key for the same site, locale, entity, slots and overrides
+     */
+    public function lastGoodKey(
+        string $cacheKey
+    ): string {
+        return (string) preg_replace(
+            '/^schema_templates:json_ld:v\d+:/',
+            'schema_templates:json_ld_last:',
+            $cacheKey
+        );
+    }
+
+    /**
+     * Compose and store the payload for a key while holding its rebuild lock.
+     *
+     * @param  string  $key  Generation-scoped key
+     * @param  string  $lastGoodKey  Last-good key for the same context
+     * @param  int  $ttlSeconds  Lifetime of the generation-scoped payload
+     * @param  Closure(): string  $compose  Builds the script tag
+     * @return string|null The payload, or null when another request holds the lock
+     */
+    private function rebuild(
+        string $key,
+        string $lastGoodKey,
+        int $ttlSeconds,
+        Closure $compose
+    ): ?string {
+        // Take the rebuild lock without waiting; a holder is already composing
+        $lock = Cache::lock($key.':rebuild', $this->rebuildLockSeconds());
+
+        if (! $lock->get()) {
+            return null;
+        }
+
+        try {
+            // A rebuild that finished while this one waited to run needs no second compose
+            $current = Cache::get($key);
+
+            if (\is_string($current)) {
+                return $current;
+            }
+
+            // Compose and store under both keys
+            $composed = $compose();
+
+            Cache::put($key, $composed, $ttlSeconds);
+            Cache::forever($lastGoodKey, $composed);
+
+            return $composed;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * How long a rebuild lock is held before it lapses, in seconds: configured,
+     * else 300, and never less than one.
+     */
+    private function rebuildLockSeconds(): int
+    {
+        $configured = config('schema_templates.json_ld_cache.rebuild_lock_seconds', 300);
+
+        return max(1, \is_numeric($configured) ? (int) $configured : 300);
     }
 
     /**

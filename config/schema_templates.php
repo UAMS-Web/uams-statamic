@@ -135,6 +135,21 @@ return [
         'ttl_seconds' => (int) env('SCHEMA_JSON_LD_CACHE_TTL', 3600),
 
         /**
+         * How long one request may hold the lock that rebuilds a page's JSON-LD
+         * output, in seconds (#1915). Set it above the slowest compose: a lock
+         * that lapses mid-compose lets a second request compose the same page.
+         *
+         * Refresh window: after a content change or the TTL above, the first
+         * request for a page serves its previous JSON-LD and rebuilds it after
+         * the response; requests after that rebuild finishes serve the new
+         * JSON-LD. Disabling schema for a page, or removing the page, takes
+         * effect on the next request, because neither reaches the cache.
+         *
+         * Controlled by `SCHEMA_JSON_LD_REBUILD_LOCK_SECONDS`; defaults to 300.
+         */
+        'rebuild_lock_seconds' => (int) env('SCHEMA_JSON_LD_REBUILD_LOCK_SECONDS', 300),
+
+        /**
          * Whether page-invariant relationship fragments (global-set targets built
          * with `merge_source_context="false"`, e.g. `founder` / `accountable_person`
          * / `media_contact` people) are cached across requests so only the first
