@@ -7,10 +7,12 @@ use App\Services\SchemaTemplates\MedicalOrganizationSubtypeAtTypeResolver;
 use App\Services\SchemaTemplates\PodcastEpisodeAtTypeResolver;
 use App\Services\SchemaTemplates\SchemaClassificationsIdentifiersMerger;
 use App\Services\SchemaTemplates\SchemaJsonLdAtIdDeduplication;
+use App\Services\SchemaTemplates\SchemaJsonLdOutputCache;
 use App\Services\SchemaTemplates\SchemaJsonLdSchemaObjectEmissionCoordinator;
 use App\Services\SchemaTemplates\SchemaOutputService;
 use App\Services\SchemaTemplates\SchemaTemplatesCascadeService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -113,6 +115,7 @@ function sosPageCompose(array &$calls): Closure
 
 beforeEach(function (): void {
     Cache::flush();
+    app(DeferredCallbackCollection::class)->invoke();
     Config::set('schema_templates.json_ld_cache.enabled', true);
     Config::set('schema_templates.json_ld_cache.output_enabled', true);
     Config::set('schema_templates.json_ld_cache.ttl_seconds', 3600);
@@ -219,8 +222,11 @@ it('caches the output for an hour when the cache is not configured', function ()
     $second = $service->outputForCurrentContext();
     $this->travel(1)->seconds();
     $third = $service->outputForCurrentContext();
+    app(DeferredCallbackCollection::class)->invoke();
+    $fourth = $service->outputForCurrentContext();
 
-    expect([$first, $second, $third])->toBe(['<script>1</script>', '<script>1</script>', '<script>2</script>']);
+    // The expired read serves the last payload and rebuilds after the response (#1915).
+    expect([$first, $second, $third, $fourth])->toBe(['<script>1</script>', '<script>1</script>', '<script>1</script>', '<script>2</script>']);
 });
 
 it('caches the output for a one-second TTL', function (): void {
@@ -263,9 +269,37 @@ it('serves a repeat call for the same entity and slots from the output cache, fo
     $second = $service->outputForCurrentContext();
     $this->travel(2)->seconds();
     $third = $service->outputForCurrentContext();
+    $callsBeforeResponse = \count($calls);
+    app(DeferredCallbackCollection::class)->invoke();
+    $fourth = $service->outputForCurrentContext();
 
-    expect([$first, $second, $third])->toBe(['<script>1</script>', '<script>1</script>', '<script>2</script>'])
+    // The expired read serves the last payload and rebuilds after the response (#1915).
+    expect([$first, $second, $third, $fourth])->toBe(['<script>1</script>', '<script>1</script>', '<script>1</script>', '<script>2</script>'])
+        ->and($callsBeforeResponse)->toBe(1)
         ->and($calls)->toBe([['s1', null, null, null], ['s1', null, null, null]]);
+});
+
+it('serves the last payload after a bust, and nothing once the cascade disables schema', function (): void {
+    $calls = [];
+    $enabled = true;
+    $cascade = Mockery::mock(SchemaTemplatesCascadeService::class);
+    $cascade->shouldReceive('resolve')->andReturnUsing(function () use (&$enabled): array {
+        return ['enabled' => $enabled, 'subject_entry' => 's1', 'website_entry' => null, 'webpage_entry' => null, 'main_content_entry' => null];
+    });
+    $service = sosPageService($cascade, [
+        'resolveEntity' => fn (): EntryContract => sosPageEntry('ctx-1'),
+        'composeJsonLdOutputScriptTagForResolvedSlots' => sosPageCompose($calls),
+    ]);
+
+    $first = $service->outputForCurrentContext();
+    app(SchemaJsonLdOutputCache::class)->bump();
+    $afterBust = $service->outputForCurrentContext();
+    app(DeferredCallbackCollection::class)->invoke();
+    $afterRebuild = $service->outputForCurrentContext();
+    $enabled = false;
+
+    expect([$first, $afterBust, $afterRebuild])->toBe(['<script>1</script>', '<script>1</script>', '<script>2</script>'])
+        ->and($service->outputForCurrentContext())->toBe('');
 });
 
 it('keys the output cache on the slots, so different tag parameters compose separately', function (): void {

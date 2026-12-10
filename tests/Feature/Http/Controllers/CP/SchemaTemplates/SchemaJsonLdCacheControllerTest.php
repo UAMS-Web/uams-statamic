@@ -167,12 +167,14 @@ it('reports an hour when no time to live is configured', function (): void {
 it('clears the cache by bumping its generation, and returns to the page it came from', function (): void {
     $cache = app(SchemaJsonLdOutputCache::class);
     $bust = $cache->currentBust();
+    $lastGood = $cache->lastGoodKey('schema_templates:json_ld:v0:default:en:ctx-1:aa:bb');
 
     from('/cp/somewhere')->post(jsonLdCacheRoute('clear'))
         ->assertRedirect('/cp/somewhere')
         ->assertSessionHas('success', 'Schema JSON-LD cache cleared.');
 
-    expect($cache->currentBust())->toBe($bust + 1);
+    expect($cache->currentBust())->toBe($bust + 1)
+        ->and($cache->lastGoodKey('schema_templates:json_ld:v0:default:en:ctx-1:aa:bb'))->not->toBe($lastGood);
 });
 
 it('warms the cache for one site, and flashes what the command printed', function (): void {
