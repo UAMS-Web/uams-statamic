@@ -9,6 +9,8 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Laravel\Prompts\Prompt;
+use Laravel\Prompts\Terminal;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Statamic\Contracts\Globals\GlobalSet as GlobalSetContract;
@@ -17,6 +19,9 @@ use Statamic\Entries\Entry as EntryModel;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Output\OutputInterface;
 use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
@@ -415,4 +420,174 @@ it('draws every completion line from the whole catalog', function (): void {
     }
 
     expect(array_keys($seen))->toEqualCanonicalizing(warmJsonLdCompletionMessages());
+});
+
+/**
+ * Run the command as if STDOUT were a terminal, and answer every message it wrote.
+ *
+ * No test process has a terminal, so the command's `stdoutIsTerminal()` seam is overridden. The
+ * output records each message whatever its verbosity, so a quiet run that drew progress would
+ * show it. The Laravel Prompts terminal is swapped for one that reports no terminal, so the
+ * collecting spinner renders once instead of forking a child that animates it, and is put back.
+ *
+ * @param  array<string, mixed>  $options  The command's options, as `--name` keys.
+ */
+function warmJsonLdRunOnTerminal(array $options = [], bool $decorated = true, int $verbosity = OutputInterface::VERBOSITY_NORMAL): string
+{
+    $command = new class extends SchemaTemplatesWarmJsonLdCache
+    {
+        protected function stdoutIsTerminal(): bool
+        {
+            return true;
+        }
+    };
+
+    // PHP attributes are not inherited, so the subclass misses the command's #[Signature] and its options
+    $command->setDefinition((new SchemaTemplatesWarmJsonLdCache)->getDefinition());
+    $command->setLaravel(app());
+
+    $output = new class($verbosity, $decorated) extends BufferedOutput
+    {
+        public string $written = '';
+
+        /**
+         * @param  string|iterable<string>  $messages
+         */
+        public function write(string|iterable $messages, bool $newline = false, int $options = 0): void
+        {
+            foreach (is_iterable($messages) ? $messages : [$messages] as $message) {
+                $this->written .= $message.($newline ? "\n" : '');
+            }
+
+            parent::write($messages, $newline, $options);
+        }
+    };
+
+    $terminal = new ReflectionProperty(Prompt::class, 'terminal');
+    $previous = Prompt::terminal();
+    $terminal->setValue(null, new class extends Terminal
+    {
+        public function isOutputTty(?OutputInterface $output = null): bool
+        {
+            return false;
+        }
+    });
+
+    try {
+        expect($command->run(new ArrayInput($options), $output))->toBe(0);
+    } finally {
+        $terminal->setValue(null, $previous);
+    }
+
+    return $output->written;
+}
+
+/**
+ * Two sites whose homes answer after 50 ms each, so the progress bar's 1/25 s redraw
+ * limit lets it draw the step between them. Beta's home answers 500 unless told otherwise.
+ *
+ * @param  bool  $betaFails  Whether beta's home answers 500 rather than 200.
+ */
+function warmJsonLdTwoSlowSites(bool $betaFails = true): void
+{
+    warmJsonLdSites(['alpha', 'beta']);
+
+    $homes = [
+        'alpha' => warmJsonLdHomeEntry(true, 'https://alpha.test/'),
+        'beta' => warmJsonLdHomeEntry(true, 'https://beta.test/'),
+    ];
+
+    EntryFacade::shouldReceive('findByUri')
+        ->andReturnUsing(fn (string $uri, string $site): ?EntryModel => $uri === '/' ? ($homes[$site] ?? null) : null);
+
+    Http::fake(function (Request $request) use ($betaFails) {
+        usleep(50_000);
+
+        return $betaFails && str_contains($request->url(), 'beta.test')
+            ? Http::response('server error', 500)
+            : Http::response('ok', 200);
+    });
+}
+
+it('shows the collecting spinner and a progress bar on a terminal, and erases the bar with ANSI when decorated', function (): void {
+    warmJsonLdTwoSlowSites();
+
+    $written = warmJsonLdRunOnTerminal();
+
+    // The 0/2 frame is drawn only by start(), and the taskbar progress reset only by finish()
+    expect($written)->toContain('Collecting JSON-LD warm URLs...')
+        ->toContain(' 0/2 [')
+        ->toContain(' 1/2 [')
+        ->toContain(' 2/2 [')
+        ->toContain('100% Requesting warm URLs')
+        ->toContain("\x1b]9;4;0;0\x1b\\")
+        ->toContain("\x1b[2K\r")
+        ->not->toContain("\r".str_repeat(' ', 120)."\r");
+
+    $sent = Http::recorded()->map(fn (array $pair): string => $pair[0]->url())->all();
+    expect($sent)->toBe(['https://alpha.test/', 'https://beta.test/']);
+
+    $summary = warmJsonLdStoredSummary();
+    expect($summary['requested'] ?? null)->toBe(2)
+        ->and($summary['failures'] ?? null)->toBe(1)
+        ->and($summary['urls_merged_count'] ?? null)->toBe(2);
+});
+
+it('counts no failure on a terminal when every warm request succeeds', function (): void {
+    warmJsonLdTwoSlowSites(betaFails: false);
+
+    warmJsonLdRunOnTerminal();
+
+    $summary = warmJsonLdStoredSummary();
+    expect($summary['requested'] ?? null)->toBe(2)
+        ->and($summary['failures'] ?? null)->toBe(0);
+});
+
+it('blanks the progress bar line with 120 spaces when the terminal output is not decorated', function (): void {
+    warmJsonLdTwoSlowSites();
+
+    $written = warmJsonLdRunOnTerminal(decorated: false);
+
+    expect($written)->toContain('Requesting warm URLs')
+        ->toContain("\r".str_repeat(' ', 120)."\r")
+        ->not->toContain("\r".str_repeat(' ', 121)."\r")
+        ->not->toContain("\x1b[2K\r");
+
+    $summary = warmJsonLdStoredSummary();
+    expect($summary['requested'] ?? null)->toBe(2)
+        ->and($summary['failures'] ?? null)->toBe(1);
+});
+
+it('draws no progress bar on a terminal when no site contributes a URL', function (): void {
+    warmJsonLdSites(['alpha']);
+
+    $home = warmJsonLdHomeEntry(false, 'https://alpha.test/');
+    EntryFacade::shouldReceive('findByUri')
+        ->andReturnUsing(fn (string $uri): ?EntryModel => $uri === '/' ? $home : null);
+    Http::fake();
+
+    $written = warmJsonLdRunOnTerminal();
+
+    expect($written)->toContain('Collecting JSON-LD warm URLs...')
+        ->not->toContain('Requesting warm URLs')
+        ->not->toContain("\x1b[2K\r");
+
+    Http::assertNothingSent();
+
+    $summary = warmJsonLdStoredSummary();
+    expect($summary['requested'] ?? null)->toBe(0)
+        ->and($summary['failures'] ?? null)->toBe(0);
+});
+
+it('draws neither the spinner nor the progress bar on a terminal when quiet', function (): void {
+    warmJsonLdTwoSlowSites();
+
+    $written = warmJsonLdRunOnTerminal(verbosity: OutputInterface::VERBOSITY_QUIET);
+
+    expect($written)->not->toContain('Collecting JSON-LD warm URLs...')
+        ->not->toContain('Requesting warm URLs')
+        ->not->toContain("\x1b[2K\r");
+
+    // The URLs are still warmed, through the plain path
+    expect(warmJsonLdStoredSummary()['requested'] ?? null)->toBe(2);
 });
