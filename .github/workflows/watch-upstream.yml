@@ -93,6 +93,13 @@ jobs:
           # already closed weeks earlier. Keyed by repo#number, each signal notifies exactly once.
           sentinel_for() { printf '<!-- watch-upstream:tripped:%s#%s -->' "$1" "$2"; }
 
+          # Whether the tracker's comments already carry a sentinel. A bash pattern match, never
+          # `printf | grep -q`: under `pipefail`, `grep -q` exits on the first match and `printf`
+          # is killed by the broken pipe writing the rest, so the pipeline fails and an already-reported signal
+          # posts again. That fails every time once the comments outgrow a pipe buffer, and at
+          # random below it (#1923).
+          already_notified() { [[ "$existing" == *"$1"* ]]; }
+
           # Walk unique trackers so a tracker with several rows gets ONE comment per run rather than one
           # comment per row.
           for tracker in $(echo "$WATCHES" | jq -r '[.[].tracker] | unique | .[]'); do
@@ -149,7 +156,7 @@ jobs:
               # Signal A is notified once per signal.
               if [ -n "$reason" ]; then
                 s=$(sentinel_for "$repo" "$number")
-                if printf '%s' "$existing" | grep -qF "$s"; then
+                if already_notified "$s"; then
                   echo "Already notified for $repo#$number — skipping."
                 else
                   new_reasons="${new_reasons}${reason}"
@@ -165,7 +172,7 @@ jobs:
               # fails the run rather than reading as "not released yet".
               if [ "$released" = "true" ] && [ "$kind" = "pr" ] && [ "$up_state" = "MERGED" ] && [ -n "$merge_sha" ] && [ -n "$base_ref" ]; then
                 s=$(sentinel_for "$repo" "$number-released")
-                if printf '%s' "$existing" | grep -qF "$s"; then
+                if already_notified "$s"; then
                   echo "Already notified for the release carrying $repo#$number — skipping."
                 else
                   check=$(node scripts/check-upstream-release.mjs "$repo" "$base_ref" "$merge_sha")
@@ -194,7 +201,7 @@ jobs:
                   newest=$(printf '%s\n%s\n' "${pin#v}" "${latest#v}" | sort -V | tail -1)
                   if [ "${latest#v}" = "$newest" ] && [ "${latest#v}" != "${pin#v}" ]; then
                     s=$(sentinel_for "$composer" "release-$latest")
-                    if printf '%s' "$existing" | grep -qF "$s"; then
+                    if already_notified "$s"; then
                       echo "Already notified for $composer $latest — skipping."
                     else
                       new_reasons="${new_reasons}- Packagist published \`$composer\` **$latest**, past our installed **$pin** — check whether it carries the fix and retires \`patches/\`.\n"
