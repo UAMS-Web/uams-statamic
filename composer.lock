@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6799ce8988e907752fca5563fe102b58",
+    "content-hash": "d282d5a4d38bc8cb581c1aaa1f47f579",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -11728,7 +11728,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-alpine-csp-forms/issues",
                 "source": "https://github.com/UAMS-Web/aether-alpine-csp-forms"
             },
-            "time": "2026-12-02T21:49:59+00:00"
+            "time": "2026-12-02T21:49:59+00:00",
+            "published-time": "2026-12-02T21:50:47+00:00"
         },
         {
             "name": "uams-web/aether-blueprint-labels",
@@ -11804,20 +11805,21 @@
                 "issues": "https://github.com/UAMS-Web/aether-blueprint-labels/issues",
                 "source": "https://github.com/UAMS-Web/aether-blueprint-labels"
             },
-            "time": "2026-12-03T00:55:36+00:00"
+            "time": "2026-12-03T00:55:36+00:00",
+            "published-time": "2026-12-03T00:56:00+00:00"
         },
         {
             "name": "uams-web/aether-calculators",
-            "version": "v0.1.2",
+            "version": "v0.1.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-calculators.git",
-                "reference": "c07dbdc3e39b121880790803afcb52bf9cf85a47"
+                "reference": "0a02c8ea9bca532f608e96a2dbdb9bedc15fd2ce"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-calculators/zipball/c07dbdc3e39b121880790803afcb52bf9cf85a47",
-                "reference": "c07dbdc3e39b121880790803afcb52bf9cf85a47",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-calculators/zipball/0a02c8ea9bca532f608e96a2dbdb9bedc15fd2ce",
+                "reference": "0a02c8ea9bca532f608e96a2dbdb9bedc15fd2ce",
                 "shasum": ""
             },
             "require": {
@@ -11835,7 +11837,7 @@
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "rector/rector": "^2.7",
-                "uams-web/patches-orchestra-testbench-core": "^1.2.0",
+                "uams-web/patches-orchestra-testbench-core": "^1.3.0",
                 "uams-web/patches-pest-plugin-mutate": "^1.4.0",
                 "uams-web/patches-statamic-cms": "1.4"
             },
@@ -11880,7 +11882,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-calculators/issues",
                 "source": "https://github.com/UAMS-Web/aether-calculators"
             },
-            "time": "2026-12-03T03:23:58+00:00"
+            "time": "2026-12-07T19:38:36+00:00",
+            "published-time": "2026-12-07T19:46:40+00:00"
         },
         {
             "name": "uams-web/aether-campus",
@@ -12033,7 +12036,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-classifieds/issues",
                 "source": "https://github.com/UAMS-Web/aether-classifieds"
             },
-            "time": "2026-12-07T18:02:01+00:00"
+            "time": "2026-12-07T18:02:01+00:00",
+            "published-time": "2026-12-07T18:04:40+00:00"
         },
         {
             "name": "uams-web/aether-clinical",
@@ -12116,7 +12120,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-clinical/issues",
                 "source": "https://github.com/UAMS-Web/aether-clinical"
             },
-            "time": "2026-12-08T18:17:17+00:00"
+            "time": "2026-12-08T18:17:17+00:00",
+            "published-time": "2026-12-08T18:34:30+00:00"
         },
         {
             "name": "uams-web/aether-enums",
@@ -12191,7 +12196,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-enums/issues",
                 "source": "https://github.com/UAMS-Web/aether-enums"
             },
-            "time": "2026-12-03T18:52:07+00:00"
+            "time": "2026-12-03T18:52:07+00:00",
+            "published-time": "2026-12-03T21:09:47+00:00"
         },
         {
             "name": "uams-web/aether-fieldtypes",
@@ -12274,7 +12280,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-fieldtypes/issues",
                 "source": "https://github.com/UAMS-Web/aether-fieldtypes"
             },
-            "time": "2026-12-03T17:33:07+00:00"
+            "time": "2026-12-03T17:33:07+00:00",
+            "published-time": "2026-12-03T17:33:50+00:00"
         },
         {
             "name": "uams-web/aether-form-settings",
@@ -12349,7 +12356,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-form-settings/issues",
                 "source": "https://github.com/UAMS-Web/aether-form-settings"
             },
-            "time": "2026-12-03T12:04:01+00:00"
+            "time": "2026-12-03T12:04:01+00:00",
+            "published-time": "2026-12-03T12:05:21+00:00"
         },
         {
             "name": "uams-web/aether-geography",
@@ -12424,20 +12432,21 @@
                 "issues": "https://github.com/UAMS-Web/aether-geography/issues",
                 "source": "https://github.com/UAMS-Web/aether-geography"
             },
-            "time": "2026-12-07T16:30:04+00:00"
+            "time": "2026-12-07T16:30:04+00:00",
+            "published-time": "2026-12-07T16:36:35+00:00"
         },
         {
             "name": "uams-web/aether-incomplete-entries",
-            "version": "v0.2.4",
+            "version": "v0.2.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-incomplete-entries.git",
-                "reference": "9173c3acb826a153e8bb1b1e18b87f2e6cc52f92"
+                "reference": "defdebe5e1d67982051be43ece2d608573cc5147"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-incomplete-entries/zipball/9173c3acb826a153e8bb1b1e18b87f2e6cc52f92",
-                "reference": "9173c3acb826a153e8bb1b1e18b87f2e6cc52f92",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-incomplete-entries/zipball/defdebe5e1d67982051be43ece2d608573cc5147",
+                "reference": "defdebe5e1d67982051be43ece2d608573cc5147",
                 "shasum": ""
             },
             "require": {
@@ -12449,11 +12458,12 @@
                 "driftingly/rector-laravel": "^2.6",
                 "larastan/larastan": "^3.13",
                 "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
                 "orchestra/testbench": "^11.3",
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "rector/rector": "^2.7",
-                "uams-web/patches-orchestra-testbench-core": "^1.1.0",
+                "uams-web/patches-orchestra-testbench-core": "^1.3.0",
                 "uams-web/patches-pest-plugin-mutate": "^1.4.0"
             },
             "type": "statamic-addon",
@@ -12499,7 +12509,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-incomplete-entries/issues",
                 "source": "https://github.com/UAMS-Web/aether-incomplete-entries"
             },
-            "time": "2026-11-23T19:01:47+00:00"
+            "time": "2026-12-08T16:47:29+00:00",
+            "published-time": "2026-12-08T16:52:04+00:00"
         },
         {
             "name": "uams-web/aether-knowledge-base",
@@ -12577,20 +12588,21 @@
                 "issues": "https://github.com/UAMS-Web/aether-knowledge-base/issues",
                 "source": "https://github.com/UAMS-Web/aether-knowledge-base"
             },
-            "time": "2026-12-08T18:02:39+00:00"
+            "time": "2026-12-08T18:02:39+00:00",
+            "published-time": "2026-12-08T18:05:29+00:00"
         },
         {
             "name": "uams-web/aether-listings-management",
-            "version": "v0.4.3",
+            "version": "v0.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-listings-management.git",
-                "reference": "94b5cc63f39a46194c55b5278d54da1e9a6a43e9"
+                "reference": "eeb55d066a86be2ad665febf8a754911c5256224"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-listings-management/zipball/94b5cc63f39a46194c55b5278d54da1e9a6a43e9",
-                "reference": "94b5cc63f39a46194c55b5278d54da1e9a6a43e9",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-listings-management/zipball/eeb55d066a86be2ad665febf8a754911c5256224",
+                "reference": "eeb55d066a86be2ad665febf8a754911c5256224",
                 "shasum": ""
             },
             "require": {
@@ -12607,7 +12619,7 @@
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "rector/rector": "^2.7",
-                "uams-web/patches-orchestra-testbench-core": "^1.1",
+                "uams-web/patches-orchestra-testbench-core": "^1.3",
                 "uams-web/patches-pest-plugin-mutate": "^1.4"
             },
             "suggest": {
@@ -12656,7 +12668,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-listings-management/issues",
                 "source": "https://github.com/UAMS-Web/aether-listings-management"
             },
-            "time": "2026-12-03T11:49:23+00:00"
+            "time": "2026-12-10T04:17:20+00:00",
+            "published-time": "2026-12-10T04:19:46+00:00"
         },
         {
             "name": "uams-web/aether-logo-list",
@@ -12735,7 +12748,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-logo-list/issues",
                 "source": "https://github.com/UAMS-Web/aether-logo-list"
             },
-            "time": "2026-12-08T18:20:14+00:00"
+            "time": "2026-12-08T18:20:14+00:00",
+            "published-time": "2026-12-08T18:33:21+00:00"
         },
         {
             "name": "uams-web/aether-multisite-forms",
@@ -12811,20 +12825,21 @@
                 "issues": "https://github.com/UAMS-Web/aether-multisite-forms/issues",
                 "source": "https://github.com/UAMS-Web/aether-multisite-forms"
             },
-            "time": "2026-12-03T11:50:09+00:00"
+            "time": "2026-12-03T11:50:09+00:00",
+            "published-time": "2026-12-03T11:52:58+00:00"
         },
         {
             "name": "uams-web/aether-page-builder",
-            "version": "v0.5.2",
+            "version": "v0.5.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-page-builder.git",
-                "reference": "25b6626d06dd0a526850a3ed8d67b1947c4671f0"
+                "reference": "c36e4e16ef2c124c658c5f42c69f978669c59a31"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/25b6626d06dd0a526850a3ed8d67b1947c4671f0",
-                "reference": "25b6626d06dd0a526850a3ed8d67b1947c4671f0",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/c36e4e16ef2c124c658c5f42c69f978669c59a31",
+                "reference": "c36e4e16ef2c124c658c5f42c69f978669c59a31",
                 "shasum": ""
             },
             "require": {
@@ -12887,7 +12902,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-page-builder/issues",
                 "source": "https://github.com/UAMS-Web/aether-page-builder"
             },
-            "time": "2026-12-08T02:24:51+00:00"
+            "time": "2026-12-10T02:48:37+00:00",
+            "published-time": "2026-12-10T02:51:06+00:00"
         },
         {
             "name": "uams-web/aether-pages",
@@ -13042,7 +13058,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-passcal/issues",
                 "source": "https://github.com/UAMS-Web/aether-passcal"
             },
-            "time": "2026-12-04T01:56:55+00:00"
+            "time": "2026-12-04T01:56:55+00:00",
+            "published-time": "2026-12-04T02:04:13+00:00"
         },
         {
             "name": "uams-web/aether-people",
@@ -13204,20 +13221,21 @@
                 "issues": "https://github.com/UAMS-Web/aether-posts/issues",
                 "source": "https://github.com/UAMS-Web/aether-posts"
             },
-            "time": "2026-12-08T18:19:10+00:00"
+            "time": "2026-12-08T18:19:10+00:00",
+            "published-time": "2026-12-08T18:32:23+00:00"
         },
         {
             "name": "uams-web/aether-redirects",
-            "version": "v0.6.1",
+            "version": "v0.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-redirects.git",
-                "reference": "ff001198fac049fd568c564744442550ebfaf351"
+                "reference": "6d30302d44a6cdf04a96ff4489e7f16d3c477a6e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-redirects/zipball/ff001198fac049fd568c564744442550ebfaf351",
-                "reference": "ff001198fac049fd568c564744442550ebfaf351",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-redirects/zipball/6d30302d44a6cdf04a96ff4489e7f16d3c477a6e",
+                "reference": "6d30302d44a6cdf04a96ff4489e7f16d3c477a6e",
                 "shasum": ""
             },
             "require": {
@@ -13238,7 +13256,7 @@
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "rector/rector": "^2.7",
-                "uams-web/patches-orchestra-testbench-core": "^1.1",
+                "uams-web/patches-orchestra-testbench-core": "^1.3",
                 "uams-web/patches-pest-plugin-mutate": "^1.4",
                 "uams-web/patches-statamic-cms": "^1.3"
             },
@@ -13284,20 +13302,21 @@
                 "issues": "https://github.com/UAMS-Web/aether-redirects/issues",
                 "source": "https://github.com/UAMS-Web/aether-redirects"
             },
-            "time": "2026-12-03T04:46:08+00:00"
+            "time": "2026-12-10T00:19:55+00:00",
+            "published-time": "2026-12-10T00:39:57+00:00"
         },
         {
             "name": "uams-web/aether-reusable-content",
-            "version": "v0.1.2",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-reusable-content.git",
-                "reference": "6266102f0bb4b64f88e90e3e44a932ad324f74a8"
+                "reference": "2a1b66e9e13b50f332c1347525e23737ba488619"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-reusable-content/zipball/6266102f0bb4b64f88e90e3e44a932ad324f74a8",
-                "reference": "6266102f0bb4b64f88e90e3e44a932ad324f74a8",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-reusable-content/zipball/2a1b66e9e13b50f332c1347525e23737ba488619",
+                "reference": "2a1b66e9e13b50f332c1347525e23737ba488619",
                 "shasum": ""
             },
             "require": {
@@ -13316,9 +13335,13 @@
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "rector/rector": "^2.7",
-                "uams-web/patches-orchestra-testbench-core": "^1.2.0",
+                "uams-web/patches-orchestra-testbench-core": "^1.3.0",
                 "uams-web/patches-pest-plugin-mutate": "^1.4.0",
                 "uams-web/patches-statamic-cms": "^1.3"
+            },
+            "suggest": {
+                "uams-web/aether-clinical": "Version 0.4 or later registers the three Find-a-Doc blocks the landing page blueprint offered from aether-page-builder before v0.4.0",
+                "uams-web/aether-tables": "Version 0.4 or later registers the table Bard set the basic page blueprint offered from aether-page-builder before v0.5.0"
             },
             "type": "statamic-addon",
             "extra": {
@@ -13361,7 +13384,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-reusable-content/issues",
                 "source": "https://github.com/UAMS-Web/aether-reusable-content"
             },
-            "time": "2026-12-03T00:15:24+00:00"
+            "time": "2026-12-07T17:33:42+00:00",
+            "published-time": "2026-12-07T17:38:36+00:00"
         },
         {
             "name": "uams-web/aether-search",
@@ -13436,7 +13460,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-search/issues",
                 "source": "https://github.com/UAMS-Web/aether-search"
             },
-            "time": "2026-12-02T01:46:04+00:00"
+            "time": "2026-12-02T01:46:04+00:00",
+            "published-time": "2026-12-02T01:46:56+00:00"
         },
         {
             "name": "uams-web/aether-shared",
@@ -13515,16 +13540,16 @@
         },
         {
             "name": "uams-web/aether-tables",
-            "version": "v0.4.1",
+            "version": "v0.4.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-tables.git",
-                "reference": "9f686f5472607f985ec0bd2f0b4831eaa9ab3085"
+                "reference": "cb6d615aba5ceb4347aa9455b7ce86c0e164f670"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-tables/zipball/9f686f5472607f985ec0bd2f0b4831eaa9ab3085",
-                "reference": "9f686f5472607f985ec0bd2f0b4831eaa9ab3085",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-tables/zipball/cb6d615aba5ceb4347aa9455b7ce86c0e164f670",
+                "reference": "cb6d615aba5ceb4347aa9455b7ce86c0e164f670",
                 "shasum": ""
             },
             "require": {
@@ -13590,7 +13615,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-tables/issues",
                 "source": "https://github.com/UAMS-Web/aether-tables"
             },
-            "time": "2026-12-03T03:20:42+00:00"
+            "time": "2026-12-08T13:25:52+00:00",
+            "published-time": "2026-12-08T13:58:44+00:00"
         },
         {
             "name": "uams-web/aether-wordpress-importer",
@@ -20819,7 +20845,8 @@
                 "issues": "https://github.com/UAMS-Web/patches-pest-plugin-mutate/issues",
                 "source": "https://github.com/UAMS-Web/patches-pest-plugin-mutate"
             },
-            "time": "2026-12-04T15:16:09+00:00"
+            "time": "2026-12-04T15:16:09+00:00",
+            "published-time": "2026-12-04T15:16:24+00:00"
         }
     ],
     "aliases": [],
