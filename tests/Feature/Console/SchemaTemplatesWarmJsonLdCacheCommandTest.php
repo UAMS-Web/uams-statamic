@@ -441,6 +441,9 @@ function warmJsonLdRunOnTerminal(array $options = [], bool $decorated = true, in
             return true;
         }
     };
+
+    // PHP attributes are not inherited, so the subclass misses the command's #[Signature] and its options
+    $command->setDefinition((new SchemaTemplatesWarmJsonLdCache)->getDefinition());
     $command->setLaravel(app());
 
     $output = new class($verbosity, $decorated) extends BufferedOutput
