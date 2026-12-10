@@ -605,7 +605,6 @@ tests/Feature/SubjectMatterCodeSetBoundaryTest.php
 tests/Feature/SubjectMatterCollectionTest.php
 tests/Feature/Support/AssetReferenceSweepTest.php
 tests/Feature/Support/Classifieds/ClassifiedCategoriesTest.php
-tests/Feature/Support/Collections/CollectionExtensionsTest.php
 tests/Feature/Support/ContentAncestorIdsTest.php
 tests/Feature/Support/ContentDescendantIdsTermTreeTest.php
 tests/Feature/Support/ContentDescendantIdsTest.php
