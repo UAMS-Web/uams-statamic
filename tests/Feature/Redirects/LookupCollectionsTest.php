@@ -22,12 +22,12 @@ use UAMSWeb\Aether\Redirects\Support\TaggedUrlLookup;
  * and the `tagged_url_parameters` global set that the tagged URL builder in
  * `uams-web/aether-redirects` reads.
  *
- * The collections and the global set are defined in `content/`. An add-on cannot
- * serve a collection's blueprint (UAMS-Web/aether-redirects#51), so the two
- * collection blueprints are copies of the add-on's reference blueprints, kept in
- * `resources/blueprints/collections/`, where `statamic.system.blueprints_path`
- * points. The cases below compare their fields with the add-on's own handles, so
- * a cascade step added to the add-on fails here until the blueprint carries it.
+ * The collections and the global set are defined in `content/`. The two collection
+ * blueprints are served by the add-on from its `collections.<handle>` blueprint
+ * namespace (UAMS-Web/aether-redirects#237), so this host keeps no copy of them
+ * (#1932). The cases below compare their fields with the add-on's own handles, so
+ * a copy left in `resources/blueprints/collections/` would show here as a second
+ * blueprint or a missing field.
  *
  * @command  php artisan test --compact tests/Feature/Redirects/LookupCollectionsTest.php
  */
@@ -104,9 +104,9 @@ it('defines both lookup collections on the default site only, with no route', fu
     'options' => [TaggedUrlLookup::OPTIONS_COLLECTION],
 ]);
 
-it('gives a lookup list a title and its ordered member lists', function (): void {
+it('gives a lookup list a title, its ordered member lists and the values it excludes', function (): void {
     // Statamic adds `slug` to every collection entry blueprint that does not declare it.
-    expect(lookupFieldHandles(lookupBlueprint(TaggedUrlLookup::LISTS_COLLECTION)))->toBe(['title', 'members', 'slug']);
+    expect(lookupFieldHandles(lookupBlueprint(TaggedUrlLookup::LISTS_COLLECTION)))->toBe(['title', 'members', 'excluded_values', 'slug']);
 })->coversNothing();
 
 it('gives a lookup option its list, a downstream list for each cascade step, and the active flag and order', function (): void {
