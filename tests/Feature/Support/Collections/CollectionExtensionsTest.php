@@ -13,6 +13,8 @@ use UAMSWeb\Aether\People\Support\PeopleCollection;
 
 uses(TestCase::class);
 
+covers(CollectionExtensions::class, ApplyScheduledPublishing::class, SitemapInclusionComputedsRegistrar::class, DocumentTitleComputedsRegistrar::class);
+
 /**
  * Tests the registration point through which a package adds collection behavior to site core (UAMS-Web/uams-statamic-archive#3180).
  *
@@ -25,10 +27,6 @@ uses(TestCase::class);
  *
  * One equivalent is annotated in the class: `TrueToFalse` on the `in_array()` strict flag in
  * `scheduledPublishing()`, since the needle and every element are strings.
- *
- * @covers \App\Support\Collections\CollectionExtensions
- * @covers \UAMSWeb\Aether\People\Support\PeopleCollection
- * @covers \App\Providers\PeopleCollectionServiceProvider
  *
  * @command  php artisan test --compact tests/Feature/Support/Collections/CollectionExtensionsTest.php
  */
