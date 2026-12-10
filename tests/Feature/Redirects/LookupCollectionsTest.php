@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Collection as IlluminateCollection;
-use Statamic\Auth\User as StatamicUser;
+use Statamic\Auth\File\User as StatamicUser;
 use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Facades\Blueprint as BlueprintFacade;
 use Statamic\Facades\Collection;
@@ -81,11 +81,13 @@ function lookupSiteHandles(mixed $sites): array
 }
 
 /**
- * An unsaved user holding one role.
+ * An unsaved user holding one role. It needs an id, because Statamic caches each
+ * user's permissions by id.
  */
 function lookupUserWithRole(string $email, string $role): StatamicUser
 {
     $user = mustBe(StatamicUser::class, User::make(), 'a new user');
+    $user->id('lookup-collections-'.$role);
     $user->email($email);
     $user->assignRole($role);
 
@@ -97,25 +99,26 @@ it('defines both lookup collections on the default site only, with no route', fu
 
     expect(lookupSiteHandles($collection->sites()))->toBe(['default'])
         ->and($collection->route('default'))->toBeNull();
-})->with([
+})->coversNothing()->with([
     'lists' => [TaggedUrlLookup::LISTS_COLLECTION],
     'options' => [TaggedUrlLookup::OPTIONS_COLLECTION],
 ]);
 
 it('gives a lookup list a title and its ordered member lists', function (): void {
-    expect(lookupFieldHandles(lookupBlueprint(TaggedUrlLookup::LISTS_COLLECTION)))->toBe(['title', 'members']);
-});
+    // Statamic adds `slug` to every collection entry blueprint that does not declare it.
+    expect(lookupFieldHandles(lookupBlueprint(TaggedUrlLookup::LISTS_COLLECTION)))->toBe(['title', 'members', 'slug']);
+})->coversNothing();
 
 it('gives a lookup option its list, a downstream list for each cascade step, and the active flag and order', function (): void {
     expect(lookupFieldHandles(lookupBlueprint(TaggedUrlLookup::OPTIONS_COLLECTION)))
-        ->toBe(['title', 'value', 'list', ...TaggedUrlLookup::steps(), 'active', 'order']);
-});
+        ->toBe(['title', 'value', 'list', ...TaggedUrlLookup::steps(), 'active', 'order', 'slug']);
+})->coversNothing();
 
 it('points every list field at the lookup lists collection', function (string $collection, string $field): void {
     $definition = mustBe(Field::class, lookupBlueprint($collection)->field($field), "the {$collection} {$field} field");
 
     expect($definition->get('collections'))->toBe([TaggedUrlLookup::LISTS_COLLECTION]);
-})->with(function (): array {
+})->coversNothing()->with(function (): array {
     $cases = [
         'list members' => [TaggedUrlLookup::LISTS_COLLECTION, 'members'],
         'option list' => [TaggedUrlLookup::OPTIONS_COLLECTION, 'list'],
@@ -135,13 +138,13 @@ it('defines the tagged URL parameters global on the default site, with a generic
 
     expect(lookupSiteHandles($global->sites()))->toBe(['default'])
         ->and($handles)->toContain(...array_map(static fn (string $step): string => 'fallback_'.$step, TaggedUrlLookup::steps()));
-});
+})->coversNothing();
 
 it('lets the list manager role edit both collections and the global, and the editor role not', function (string $permission): void {
     expect(Role::find('list_manager'))->not->toBeNull()
         ->and(lookupUserWithRole('kirk@enterprise.test', 'list_manager')->hasPermission($permission))->toBeTrue()
         ->and(lookupUserWithRole('mccoy@enterprise.test', 'editor')->hasPermission($permission))->toBeFalse();
-})->with([
+})->coversNothing()->with([
     'view lists' => ['view lookup_lists entries'],
     'edit lists' => ['edit lookup_lists entries'],
     'create lists' => ['create lookup_lists entries'],
