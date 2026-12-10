@@ -483,10 +483,12 @@ function warmJsonLdRunOnTerminal(array $options = [], bool $decorated = true, in
 }
 
 /**
- * Two sites whose homes answer 200 and 500, each after 50 ms, so the progress bar's
- * 1/25 s redraw limit lets it draw the step between them.
+ * Two sites whose homes answer after 50 ms each, so the progress bar's 1/25 s redraw
+ * limit lets it draw the step between them. Beta's home answers 500 unless told otherwise.
+ *
+ * @param  bool  $betaFails  Whether beta's home answers 500 rather than 200.
  */
-function warmJsonLdTwoSlowSites(): void
+function warmJsonLdTwoSlowSites(bool $betaFails = true): void
 {
     warmJsonLdSites(['alpha', 'beta']);
 
@@ -498,10 +500,10 @@ function warmJsonLdTwoSlowSites(): void
     EntryFacade::shouldReceive('findByUri')
         ->andReturnUsing(fn (string $uri, string $site): ?EntryModel => $uri === '/' ? ($homes[$site] ?? null) : null);
 
-    Http::fake(function (Request $request) {
+    Http::fake(function (Request $request) use ($betaFails) {
         usleep(50_000);
 
-        return str_contains($request->url(), 'beta.test')
+        return $betaFails && str_contains($request->url(), 'beta.test')
             ? Http::response('server error', 500)
             : Http::response('ok', 200);
     });
@@ -512,10 +514,13 @@ it('shows the collecting spinner and a progress bar on a terminal, and erases th
 
     $written = warmJsonLdRunOnTerminal();
 
+    // The 0/2 frame is drawn only by start(), and the taskbar progress reset only by finish()
     expect($written)->toContain('Collecting JSON-LD warm URLs...')
+        ->toContain(' 0/2 [')
         ->toContain(' 1/2 [')
         ->toContain(' 2/2 [')
         ->toContain('100% Requesting warm URLs')
+        ->toContain("\x1b]9;4;0;0\x1b\\")
         ->toContain("\x1b[2K\r")
         ->not->toContain("\r".str_repeat(' ', 120)."\r");
 
@@ -526,6 +531,16 @@ it('shows the collecting spinner and a progress bar on a terminal, and erases th
     expect($summary['requested'] ?? null)->toBe(2)
         ->and($summary['failures'] ?? null)->toBe(1)
         ->and($summary['urls_merged_count'] ?? null)->toBe(2);
+});
+
+it('counts no failure on a terminal when every warm request succeeds', function (): void {
+    warmJsonLdTwoSlowSites(betaFails: false);
+
+    warmJsonLdRunOnTerminal();
+
+    $summary = warmJsonLdStoredSummary();
+    expect($summary['requested'] ?? null)->toBe(2)
+        ->and($summary['failures'] ?? null)->toBe(0);
 });
 
 it('blanks the progress bar line with 120 spaces when the terminal output is not decorated', function (): void {
