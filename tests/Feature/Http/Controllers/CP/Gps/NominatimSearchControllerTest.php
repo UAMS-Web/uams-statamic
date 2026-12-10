@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Support\Http\OutboundUrlGuard;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
@@ -11,6 +10,7 @@ use Illuminate\Testing\TestResponse;
 use Statamic\Facades\User;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;

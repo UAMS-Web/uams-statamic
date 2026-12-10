@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Rules;
 
-use App\Rules\BaseRules\BaseValidationRule;
 use Closure;
 use Illuminate\Support\Facades\Http;
+use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
 /**
  * Custom validation rule for validating National Provider Identifiers (NPIs)

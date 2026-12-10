@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Rules\Ahaid;
-use App\Rules\BaseRules\BaseValidationRule;
 use App\Rules\CageCode;
 use App\Rules\CmsSpecialtyCode;
 use App\Rules\GoogleCid;
@@ -27,6 +26,7 @@ use App\Rules\Uei;
 use App\Rules\VaStationSubstationId;
 use App\Rules\VaSubstationId;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
 uses(TestCase::class);
 
