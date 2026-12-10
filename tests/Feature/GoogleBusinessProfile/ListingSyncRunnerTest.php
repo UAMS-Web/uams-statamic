@@ -25,6 +25,13 @@ use UAMSWeb\Aether\People\ListingsManagement\Notifications\ReviewListingLookup;
 
 uses(StacheIsolatedTestCase::class);
 
+covers(
+    DispatchListingSync::class,
+    SyncBusinessProfileEntry::class,
+    ListingSyncEntries::class,
+    ListingSyncRunner::class,
+);
+
 beforeEach(function (): void {
     foreach (['clinical_locations', 'people'] as $name) {
         $collection = Collection::make($name);

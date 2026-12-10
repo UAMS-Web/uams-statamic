@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Services\GoogleBusinessProfile\Listings\ListingEntryMatcher;
+use App\Services\GoogleBusinessProfile\Listings\SiteReviewListingLookup;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Statamic\Entries\Entry as EntryItem;
@@ -14,6 +15,8 @@ use UAMSWeb\Aether\People\ListingsManagement\BusinessProfile\ListingIndex;
 use UAMSWeb\Aether\People\ListingsManagement\Notifications\ReviewListingLookup;
 
 uses(StacheIsolatedTestCase::class);
+
+covers(ListingEntryMatcher::class, SiteReviewListingLookup::class);
 
 beforeEach(function (): void {
     foreach (['clinical_locations', 'people', 'organizations'] as $handle) {
