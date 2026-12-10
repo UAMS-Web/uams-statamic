@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Entry;
+use Tests\TestCase;
 use UAMSWeb\Aether\Redirects\Services\TaggedUrlLookupReader;
 use UAMSWeb\Aether\Redirects\Support\LookupOption;
 use UAMSWeb\Aether\Redirects\Support\TaggedUrlComposer;
@@ -21,6 +22,7 @@ use UAMSWeb\Aether\Redirects\Support\TaggedUrlRequest;
  *
  * @invertsOn UAMS-Web/aether-redirects#235
  */
+uses(TestCase::class);
 
 /**
  * The builder's composer over the loaded lookup data.
