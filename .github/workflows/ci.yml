@@ -220,7 +220,7 @@ defaults:
 jobs:
   submodule-access:
     name: Submodule access (manual runs only)
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     # Proves that `secrets.COMPOSER_AUTH_TOKEN` can still clone every private
     # submodule the gates read, without switching remote CI back on (UAMS-Web/uams-statamic-archive#2497).
     # Every other job is gated on RUN_REMOTE_CI, so while that is `false` a manual
@@ -296,11 +296,11 @@ jobs:
         # the matrix and the totals together, and `pest-report` passes the same
         # total to the merge.
         shard: [1, 2, 3, 4]
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [blacksmith-4vcpu-ubuntu-2604, blacksmith-4vcpu-windows-2025, blacksmith-6vcpu-macos-26]
         include:
-          - os: windows-latest
+          - os: blacksmith-4vcpu-windows-2025
             shard: 5
-          - os: windows-latest
+          - os: blacksmith-4vcpu-windows-2025
             shard: 6
     # `actions: read` lets "Choose shard timings" list the timings cache entries and
     # read when this run first started (#519); a job-level block replaces the
@@ -731,7 +731,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [blacksmith-4vcpu-ubuntu-2604, blacksmith-4vcpu-windows-2025, blacksmith-6vcpu-macos-26]
     # The serial group, beside the parallel band's shards rather than after them
     # (#387): the two share nothing at run time, since each job has its own
     # checkout, seed and route cache. Its setup is the shards' setup, step for
@@ -1041,11 +1041,11 @@ jobs:
     # those shards' reports, keeps their SHARD_TOTAL, writes the same per-OS
     # artifact and cache key, and keeps the check name `... (<os>)` the required
     # aggregate reads.
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [blacksmith-4vcpu-ubuntu-2604, windows-latest, macos-latest]
     # Merges each leg's shard reports into the one parallel band report the two
     # band checks read, and refuses a band the shards did not run exactly once
     # (#387). Both checks judge the WHOLE band: the skip baseline is a count for
@@ -1167,7 +1167,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [blacksmith-4vcpu-ubuntu-2604, blacksmith-4vcpu-windows-2025, blacksmith-6vcpu-macos-26]
     # Local-chain cost rank: after Rector. Cheap (~9s of work) so it sits ahead
     # of the two 2-min+ jobs there.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
@@ -1269,7 +1269,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [blacksmith-4vcpu-ubuntu-2604, blacksmith-4vcpu-windows-2025]
     # Linux and Windows, no macOS (#1171): see THREE LEGS in the header.
     # Local-chain cost rank: after the JS unit tests.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
@@ -1339,7 +1339,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [blacksmith-4vcpu-ubuntu-2604, blacksmith-4vcpu-windows-2025]
     # Linux and Windows, no macOS (#1171): see THREE LEGS in the header.
     # Local-chain cost rank: after spell.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
@@ -1411,7 +1411,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [blacksmith-4vcpu-ubuntu-2604, blacksmith-4vcpu-windows-2025]
     # Linux and Windows, no macOS (#1171): cspell reads the same files everywhere, but
     # `scripts/spell.mjs` spawns it through `spawn-helpers.mjs`, whose Windows arm runs a
     # `.cmd` shim through `cmd.exe` with its own quoting. Linux and macOS take the same
@@ -1453,7 +1453,7 @@ jobs:
 
   browser:
     name: CP browser smoke (Pest + Playwright, shard ${{ matrix.shard }} of 4)
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     # Linux only, in four shards (#521). The suite checks the same built assets in
     # Chromium on every platform and no test in tests/Browser branches on the
     # operating system, so the Windows and macOS legs were dropped (decided
@@ -1637,7 +1637,7 @@ jobs:
 
   browser-report:
     name: CP browser smoke (report)
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     # Merges the browser shards' reports and refuses a suite the shards did not run
     # exactly once (#521): a class no shard ran, a class two shards ran, a case
     # count that differs from the listing, or shards that read different timings.
@@ -1686,7 +1686,7 @@ jobs:
 
   composer-validate:
     name: Composer validate (composer.lock freshness)
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     # Linux only (#1171): `composer validate` and the PSR-4 check read composer.json,
     # composer.lock and class names against path strings, and the one-class scan reads
     # the PHP tokens of the files git lists, none of which an operating system changes.
@@ -1762,7 +1762,7 @@ jobs:
 
   no-emoji-guard:
     name: No-emoji guard (durable records)
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     # Linux only (#1171): it decodes the UTF-8 of tracked files with Node, and the
     # bytes and code points are the same on every operating system.
     # Local-chain cost rank: after the composer.lock validation and BEFORE the
@@ -1796,7 +1796,7 @@ jobs:
 
   content-pointer-guard:
     name: Submodule pointer guard (each on its main)
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     # Linux only (#1171): it compares gitlinks with git and asks `gh` about commits,
     # so it reads the repository's object graph, which no operating system changes.
     # Local-chain cost rank: after the no-emoji guard and BEFORE the encoding
@@ -1859,7 +1859,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [blacksmith-4vcpu-ubuntu-2604, blacksmith-4vcpu-windows-2025]
     # Linux and Windows, no macOS (#1171): the mutate-ignore auditor's reason 2 and the
     # breadth check depend on `PHP_EOL`, which is CRLF on Windows and LF on Linux and
     # macOS alike, and the lone-CR guard exists for the line endings Windows produces.
@@ -1987,7 +1987,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [blacksmith-4vcpu-ubuntu-2604, blacksmith-4vcpu-windows-2025]
     # Linux and Windows, no macOS (#1171): the guard scans PHP tokens under tests/ and
     # normalizes Windows drive letters and backslashes, the one platform difference it
     # handles; macOS paths read exactly as Linux paths do.
@@ -2106,7 +2106,7 @@ jobs:
     name: CI
     needs: [checks, encoding-guard, test-isolation-guard, no-emoji-guard, content-pointer-guard, composer-validate, spell, js, build, mutate, pest, pest-report, pest-serial, browser-report, browser]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 5
     steps:
       # REMOTE-ONLY: the local runner stops at the first failure (`chain` in

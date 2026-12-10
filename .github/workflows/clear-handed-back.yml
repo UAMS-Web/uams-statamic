@@ -52,7 +52,7 @@ jobs:
       || (github.event.action == 'edited'
       && github.event.changes.body != null
       && github.event.sender.type != 'Bot'))
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 2
     permissions:
       pull-requests: write

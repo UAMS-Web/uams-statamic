@@ -58,7 +58,7 @@ jobs:
     name: Attribution footer
     needs: [checks]
     if: always() && vars.RUN_REMOTE_CI != 'false'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 5
     steps:
       - name: Require the called job to have succeeded
@@ -72,7 +72,7 @@ jobs:
     name: Closing keywords
     needs: [checks]
     if: always() && vars.RUN_REMOTE_CI != 'false'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 5
     steps:
       - name: Require the called job to have succeeded
