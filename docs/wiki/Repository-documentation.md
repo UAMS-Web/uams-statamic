@@ -11,3 +11,13 @@ Most of the site's design records live in the repository, beside the code they d
 | [`docs/accessibility/`](https://github.com/UAMS-Web/uams-statamic/tree/main/docs/accessibility), [`docs/editorial/`](https://github.com/UAMS-Web/uams-statamic/tree/main/docs/editorial), [`docs/forms/`](https://github.com/UAMS-Web/uams-statamic/tree/main/docs/forms) | Accessibility, editorial and form notes. |
 | [`CONTRIBUTING.md`](https://github.com/UAMS-Web/uams-statamic/blob/main/CONTRIBUTING.md) | The path from an issue to a merged pull request. |
 | [`patches/README.md`](https://github.com/UAMS-Web/uams-statamic/blob/main/patches/README.md) | The vendor patches applied through Composer. |
+
+## Schema refresh and cache controls
+
+After a content edit, an HTTP request can serve the previous valid JSON-LD while the schema rebuilds after the response. The next request after the rebuild finishes can render and cache the updated page. The `SCHEMA_JSON_LD_REBUILD_LOCK_SECONDS` setting defaults to 300 seconds. Set it above the longest schema rebuild so concurrent requests share one rebuild.
+
+The JSON-LD cache **Clear** action and `php artisan schema-templates:clear-json-ld-cache` discard previous payloads. The next request for each affected page must build its JSON-LD again. See the [schema configuration](https://github.com/UAMS-Web/uams-statamic/blob/main/config/schema_templates.php).
+
+## Tagged URL lookup lists
+
+The **List manager** role can manage entries in the Lookup Lists and Lookup Options collections and edit the Tagged URL Parameters global on the default site. The lookup data ships in the `content` submodule. See [Git submodules](Git-submodules.md) for updating a checkout and [the lookup-list setup](https://github.com/UAMS-Web/uams-statamic/pull/1919) for the role and fields.
