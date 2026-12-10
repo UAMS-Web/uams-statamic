@@ -386,6 +386,54 @@ it('stays silent on the release while the newest 13.x tag lacks the merge', func
         ->and($run['compared'])->toBe(['repos/laravel/framework/compare/v13.34.0...6070a6d7e9804a490b12cb889173fbb926b8e3c8']);
 })->skipOnWindows();
 
+/**
+ * A tracker's comments with the given comment first and enough later history to outgrow a pipe
+ * buffer (64 KiB on Linux and macOS), so a sentinel check that pipes the comments into `grep -q`
+ * under `pipefail` loses them every time rather than at random (#1923).
+ *
+ * @param  string  $comment  The comment to replay
+ */
+function watchUpstreamLongHistory(string $comment): string
+{
+    return $comment."\n".implode("\n", array_fill(0, 3000, str_repeat('Later discussion on the tracker. ', 3)));
+}
+
+it('does not re-post a replayed merge comment when the tracker history outgrows a pipe buffer', function (): void {
+    $pr = '{"state":"MERGED","mergedAt":"2026-09-29T12:00:00Z","mergeCommit":{"oid":"abc1234"},"baseRefName":"5.x"}';
+    $first = runWatchUpstream(['pr.json' => $pr]);
+
+    $history = watchUpstreamLongHistory($first['posted'][0] ?? '');
+    $second = runWatchUpstream(['pr.json' => $pr, 'comments' => $history]);
+
+    expect(strlen($history))->toBeGreaterThan(65536)
+        ->and($first['posted'])->toHaveCount(1)
+        ->and($second['exit'])->toBe(0, $second['output'])
+        ->and($second['posted'])->toBe([]);
+})->skipOnWindows();
+
+it('does not re-post a replayed release comment when the tracker history outgrows a pipe buffer', function (): void {
+    $packagist = watchUpstreamPackagist([watchUpstreamNextMutateVersion(), watchUpstreamInstalledMutateVersion()]);
+    $first = runWatchUpstream(['packagist.json' => $packagist]);
+
+    $second = runWatchUpstream(['packagist.json' => $packagist, 'comments' => watchUpstreamLongHistory($first['posted'][0] ?? '')]);
+
+    expect($first['posted'])->toHaveCount(1)
+        ->and($second['exit'])->toBe(0, $second['output'])
+        ->and($second['posted'])->toBe([]);
+})->skipOnWindows();
+
+it('does not re-check a reported release when the tracker history outgrows a pipe buffer', function (): void {
+    $files = ['pr.json' => WATCH_UPSTREAM_LARAVEL_MERGED, 'compare-status' => "behind\n"];
+    $first = runWatchUpstream($files, WATCH_UPSTREAM_LARAVEL_ROW, WATCH_UPSTREAM_LARAVEL_FIXTURE);
+
+    $second = runWatchUpstream([...$files, 'comments' => watchUpstreamLongHistory($first['posted'][0] ?? '')], WATCH_UPSTREAM_LARAVEL_ROW, WATCH_UPSTREAM_LARAVEL_FIXTURE);
+
+    expect($first['posted'])->toHaveCount(1)
+        ->and($second['exit'])->toBe(0, $second['output'])
+        ->and($second['posted'])->toBe([])
+        ->and($second['compared'])->toBe([]);
+})->skipOnWindows();
+
 it('does not check for a release before the pull request merges', function (): void {
     $run = runWatchUpstream(['compare-status' => "behind\n"], WATCH_UPSTREAM_LARAVEL_ROW, WATCH_UPSTREAM_LARAVEL_FIXTURE);
 
