@@ -19,10 +19,10 @@ declare(strict_types=1);
  */
 
 /** The number of #1851 exclusion markers under app/. Lower it as #255 removes them; never raise it. */
-const BOOT_WIDE_EXCLUSION_MARKERS = 67;
+const BOOT_WIDE_EXCLUSION_MARKERS = 66;
 
 /** The number of files under app/ that hold one or more of them. */
-const BOOT_WIDE_EXCLUSION_FILES = 38;
+const BOOT_WIDE_EXCLUSION_FILES = 37;
 
 /**
  * Every #1851 exclusion marker under app/, as path => number of markers.

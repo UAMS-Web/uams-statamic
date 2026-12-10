@@ -4220,3 +4220,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Arm B, keeping `username` as an additional field with no change now*: keeps what two of the three WordPress registration forms collected, but leaves an unexplained field on the form and an extra identifier per account that nothing uses.
 
 **Companion.** #1695 (the decision, the usage reading and the comparison); #1901 and `UAMS-Web/aether-pages#70` (the builds); #1694 (the `user_site` removal, decided separately).
+
+## 2026-12-10: The full mutation pass runs each mutant against only the tests that name its class (#1851)
+
+**Decision.** Decided by Josh on 2026-12-10 on #1851, option A. The full pass's shared coverage report is built from only the test files that declare a coverage target, leaving out the files in `tests/covers-declaration.baseline.txt`, so each mutant runs only the tests whose `covers()` names its class. A class that no such test names reads as uncovered until #255 adds `covers()` to a test of it. The build is #1942.
+
+**Why.** [Run 48305180509](https://github.com/UAMS-Web/uams-statamic/actions/runs/48305180509), with the boot-wide code already left out by the 2026-12-07 decision, scored 6,004 of 24,804 mutants before every one of its 20 shards hit the 340-minute job limit. Ordinary mutants averaged about 0.65 minutes each, which comes to about 800 minutes per shard, so speeding up the 55 slow mutants alone cannot finish the pass. Seeding the test Stache ([run 48467127139](https://github.com/UAMS-Web/uams-statamic/actions/runs/48467127139)) cut a cheap file's per-mutant time by 40% and left `Asset.php` at about 49 seconds, so the cost is the covering tests a mutant runs. Narrowed runs already finished for #1911 ([run 48424073175](https://github.com/UAMS-Web/uams-statamic/actions/runs/48424073175)) and for the #1864, #1858 and #1860 slices. An uncovered reading points at a missing `covers()`, which #255 can act on.
+
+**Rejected.** *B, more shards with every covering test kept*: needs roughly 50 or more shards at the measured rate, spends about the same runner time, and leaves the per-mutant cost as it is. *C, both*: adds the shard cost for a full pass before #255 finishes, which was not asked for.
+
+**Companion.** #1851 (the measurements and the decision); #1942 (the build); #255 (the `covers()` batches); #1662 and #1241 (the full pass). The full-pass dispatch that checks the result stays on #1851 and needs Josh's yes.

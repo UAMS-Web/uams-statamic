@@ -157,12 +157,6 @@
             "detail": "RemoveArrayItem=2"
         },
         {
-            "path": "app/Support/Collections/CollectionExtensions.php",
-            "marker": "// @pest-mutate-ignore: AlwaysReturnEmptyArray, IfNegated, RemoveNot",
-            "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "AlwaysReturnEmptyArray=3, IfNegated=1, RemoveNot=1"
-        },
-        {
             "path": "app/Support/ContentRoot.php",
             "marker": "// @pest-mutate-ignore: IdenticalToNotIdentical, TernaryNegated",
             "finding": "removes MORE than one mutant of a named mutator",
