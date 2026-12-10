@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Rules;
 
-use App\Rules\BaseRules\BaseValidationRule;
 use Closure;
 use Illuminate\Contracts\Validation\ValidatorAwareRule;
 use Illuminate\Validation\Validator;
 use InvalidArgumentException;
 use JoshDaugherty\IpaUnicodeInventory\TranscriptionValidator;
+use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
 /**
  * Validates that a string uses only Unicode scalars allowed by the

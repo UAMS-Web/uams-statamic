@@ -11,6 +11,7 @@ use Illuminate\Http\Client\Response;
 use Override;
 use RuntimeException;
 use UAMSWeb\Aether\Fieldtypes\Contracts\EgressGuard;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 /**
  * The site's egress guard for the shared fieldtype add-on.

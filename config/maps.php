@@ -184,7 +184,7 @@ return [
     | via the queued App\Jobs\BackfillLocationRegion job (UAMS-Web/uams-statamic-archive#962, UAMS-Web/uams-statamic-archive#1112).
     |
     | The lookup is server-side (so the request carries an identifying
-    | `User-Agent`) and routed through App\Support\Http\OutboundUrlGuard (egress
+    | `User-Agent`) and routed through UAMSWeb\Aether\Shared\Http\OutboundUrlGuard (egress
     | hardening). Successful results are cached: county boundaries are static, so
     | repeated saves / a bulk import of the same coordinate never re-fetch.
     |

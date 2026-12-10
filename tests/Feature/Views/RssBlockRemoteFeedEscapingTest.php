@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Support\Http\OutboundUrlGuard;
 use App\Tags\RssFeed;
 use Illuminate\Support\Facades\Http;
 use Statamic\Facades\Antlers;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 uses(TestCase::class);
 

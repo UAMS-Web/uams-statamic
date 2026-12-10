@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Support\Http\OutboundUrlGuard;
 use App\Support\Statamic\Tags\TagParam;
 use Exception;
 use Illuminate\Http\Client\PendingRequest;
@@ -13,6 +12,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 /**
  * Provides Statamic tags for fetching and parsing RSS/Atom feeds.

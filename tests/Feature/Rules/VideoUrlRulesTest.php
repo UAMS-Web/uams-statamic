@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Rules\BaseRules\BaseValidationRule;
 use App\Rules\UamsVideoUrl;
 use App\Rules\VimeoUrl;
 use App\Rules\YouTubeUrl;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
 uses(TestCase::class);
 

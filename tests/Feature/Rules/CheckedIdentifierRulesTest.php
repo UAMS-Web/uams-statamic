@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Rules\BaseRules\BaseValidationRule;
 use App\Rules\GlobalLocationNumber;
 use App\Rules\Gs1Modulo10;
 use App\Rules\LatLng;
@@ -11,6 +10,7 @@ use App\Rules\Name;
 use App\Rules\Pmid;
 use App\Services\PubMed\PubMedEsummaryService;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
 uses(TestCase::class);
 
