@@ -47,8 +47,6 @@ class SchemaTemplatesWarmJsonLdCache extends Command
     /**
      * Width used to blank a progress bar line when ANSI erase is unavailable.
      */
-    // Read only while a progress bar is drawn, which needs a TTY that Artisan::call never has
-    // @pest-mutate-ignore: DecrementInteger, IncrementInteger
     private const int ERASE_LINE_FILL_WIDTH = 120;
 
     /**
@@ -90,8 +88,6 @@ class SchemaTemplatesWarmJsonLdCache extends Command
     private function shouldAnimateWarmProgress(): bool
     {
         // Quiet mode suppresses all progress UI
-        // Without a TTY the method answers false whichever way this branch goes
-        // @pest-mutate-ignore: IfNegated, FalseToTrue, RemoveEarlyReturn
         if ($this->output->isQuiet()) {
             return false;
         }
@@ -100,9 +96,22 @@ class SchemaTemplatesWarmJsonLdCache extends Command
         // Under PHP CLI it always does, and stream_isatty() then answers false without a TTY
         // @pest-mutate-ignore: IfNegated, RemoveNot
         if (! defined('STDOUT')) {
+            // A test runs under PHP CLI, where STDOUT is always defined, so no test reaches this line
+            // @pest-mutate-ignore: FalseToTrue, RemoveEarlyReturn
             return false;
         }
 
+        return $this->stdoutIsTerminal();
+    }
+
+    /**
+     * Whether STDOUT is attached to a terminal.
+     *
+     * A seam: a test overrides it to drive the spinner and progress bar, which no test
+     * process has a terminal for.
+     */
+    protected function stdoutIsTerminal(): bool
+    {
         // Treat PHP stream errors as non-interactive so output stays usable
         return @stream_isatty(STDOUT);
     }
