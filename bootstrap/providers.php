@@ -14,6 +14,7 @@ use App\Providers\KnowledgeBaseServiceProvider;
 use App\Providers\MapsServiceProvider;
 use App\Providers\PeopleCollectionServiceProvider;
 use App\Providers\SchemaObjectServiceProvider;
+use App\Providers\SchemaStaticCacheServiceProvider;
 use App\Providers\SchemaTemplatesServiceProvider;
 use App\Providers\SearchServiceProvider;
 use App\Providers\SecurityDefaultsServiceProvider;
@@ -36,6 +37,7 @@ return [
     HealthTalkServiceProvider::class,
     SchemaObjectServiceProvider::class,
     SchemaTemplatesServiceProvider::class,
+    SchemaStaticCacheServiceProvider::class,
     SearchServiceProvider::class,
     StillatRelationshipsServiceProvider::class,
     SecurityDefaultsServiceProvider::class,
