@@ -14,5 +14,6 @@ The convention and the reasons that justify an exception are in the shared [`ame
 | --- | --- | --- |
 | `analyse` | A name that cannot be reworded | `phpstan analyse` is the command the `phpstan` job runs, and `excludePaths.analyse` is a key in [`phpstan.neon.dist`](../phpstan.neon.dist). Neither is free text. |
 | `Centreville` | A name that cannot be reworded | A place name. Its entry dates from the commit that adopted cspell. |
+| `vcpu` | A name that cannot be reworded | Part of the Blacksmith runner labels (`blacksmith-4vcpu-ubuntu-2604`) that the workflows' `runs-on:` keys name. A label is not free text. |
 
 The British spelling of `defense` was removed on UAMS-Web/uams-statamic-archive#2318. The shared rule records why as its worked example, with the counts measured in this repository: the standardized data it was meant to protect is covered by `ignorePaths` under `app/Enums/`, or sits in files cspell does not scan under `app/Services/EnumGeneration/Schema/`.
