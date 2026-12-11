@@ -9,6 +9,7 @@ use App\Support\Entries\PrivateEntryAccess;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Routing\Events\ResponsePrepared;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\View;
@@ -121,6 +122,19 @@ function protectedCacheStoredCount(string $url): int
     return $stored;
 }
 
+/**
+ * Store a page for the URL the way a real request does.
+ *
+ * `ApplicationCacher::cachePage()` only registers a `ResponsePrepared` listener; the page is
+ * written when that event fires for the response, so the event is dispatched here.
+ */
+function protectedCacheSeed(ApplicationCacher $cacher, string $url, string $content): void
+{
+    $request = Request::create($url);
+    $cacher->cachePage($request, $content);
+    event(new ResponsePrepared($request, new Response($content)));
+}
+
 it('runs the gate in front of the static cache middleware and the marker inside it on a frontend route', function (): void {
     $route = app('router')->getRoutes()->match(Request::create('/protected-cache-probe'));
     $middleware = array_values(array_filter(
@@ -183,7 +197,7 @@ it('sets each header only for the gate the entry passed', function (string $id, 
 it('refuses a guest a private entry under the half strategy even when a copy is stored', function (): void {
     $cacher = new ApplicationCacher(Cache::store(), ['base_url' => 'http://localhost']);
     $url = 'http://localhost/private-stored-probe';
-    $cacher->cachePage(Request::create($url), 'STORED PRIVATE COPY');
+    protectedCacheSeed($cacher, $url, 'STORED PRIVATE COPY');
     protectedCacheEntry('private-stored', 'private', false, false);
 
     expect($cacher->hasCachedPage(Request::create($url)))->toBeTrue();
@@ -202,7 +216,7 @@ it('refuses a guest a private entry under the half strategy even when a copy is 
 it('prompts a guest for a password-protected page under the half strategy even when a copy is stored', function (): void {
     $cacher = new ApplicationCacher(Cache::store(), ['base_url' => 'http://localhost']);
     $url = 'http://localhost/locked-stored-probe';
-    $cacher->cachePage(Request::create($url), 'STORED UNLOCKED COPY');
+    protectedCacheSeed($cacher, $url, 'STORED UNLOCKED COPY');
     protectedCacheEntry('locked-stored', null, true, false);
 
     expect($cacher->hasCachedPage(Request::create($url)))->toBeTrue();
