@@ -11,6 +11,7 @@ use App\Services\SchemaTemplates\SchemaJsonLdOutputCache;
 use App\Services\SchemaTemplates\SchemaJsonLdSchemaObjectEmissionCoordinator;
 use App\Services\SchemaTemplates\SchemaOutputService;
 use App\Services\SchemaTemplates\SchemaTemplatesCascadeService;
+use App\Services\SchemaTemplates\SupersededSchemaJsonLdRebuild;
 use Illuminate\Http\Request;
 use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Cache;
@@ -629,3 +630,69 @@ it('finds no slot entry when its id finds no entry', function (mixed $found): vo
 })->with([
     'nothing' => [null],
 ]);
+
+it('passes a generation check from the output cache to the deferred page composer', function (): void {
+    $cache = app(SchemaJsonLdOutputCache::class);
+    $checkpoints = [];
+    $service = sosPageService(sosPageCascade(['subject_entry' => 's1']), [
+        'resolveEntity' => fn (): EntryContract => sosPageEntry(),
+        'composeJsonLdOutputScriptTagForResolvedSlots' => function (
+            EntryContract $entity,
+            ?string $subject,
+            ?string $website,
+            ?string $webpage,
+            ?string $main,
+            ?Closure $checkpoint = null
+        ) use ($cache, &$checkpoints): string {
+            $checkpoints[] = $checkpoint !== null;
+            if ($checkpoint !== null) {
+                $cache->bump();
+                $checkpoint();
+            }
+
+            return '<script>last</script>';
+        },
+    ]);
+
+    expect($service->outputForCurrentContext())->toBe('<script>last</script>');
+    $cache->bump();
+    expect($service->outputForCurrentContext())->toBe('<script>last</script>');
+    app(DeferredCallbackCollection::class)->invoke();
+
+    expect($checkpoints)->toBe([false, true]);
+});
+
+it('shares the generation check with nested composers and clears it after cancellation', function (): void {
+    $visited = [];
+    $nested = sosPageService(stubs: [
+        'schemaObjectEntryToNode' => function (string $id) use (&$visited): ?array {
+            $visited[] = $id;
+
+            return null;
+        },
+    ]);
+    $entry = sosPageEntry();
+    $compose = new ReflectionMethod(SchemaOutputService::class, 'composeJsonLdOutputScriptTagForResolvedSlots');
+    $service = sosPageService(stubs: [
+        'schemaObjectEntryToNode' => function () use ($compose, $nested, $entry): ?array {
+            $compose->invoke($nested, $entry, 'nested', null, null, null);
+
+            return null;
+        },
+    ]);
+    $checks = 0;
+    $checkpoint = function () use (&$checks): void {
+        $checks++;
+        if ($checks === 2) {
+            throw new SupersededSchemaJsonLdRebuild;
+        }
+    };
+
+    expect(fn (): mixed => $compose->invoke($service, $entry, 'outer', null, null, null, $checkpoint))
+        ->toThrow(SupersededSchemaJsonLdRebuild::class)
+        ->and($visited)->toBe([]);
+
+    expect($compose->invoke($nested, $entry, 'nested', null, null, null))->toBe('')
+        ->and($visited)->toBe(['nested'])
+        ->and($checks)->toBe(2);
+});

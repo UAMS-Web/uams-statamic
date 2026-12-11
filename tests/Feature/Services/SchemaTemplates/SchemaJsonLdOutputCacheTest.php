@@ -568,6 +568,7 @@ it('queues one rebuild when one request reads the same stale key twice', functio
     $cache = new SchemaJsonLdOutputCache;
     $calls = 0;
     $cache->remember('schema_templates:json_ld:v0:default:en:ctx-1:aa:bb', 60, outputCacheCountingCompose($calls));
+    $cache->bump();
     $key = 'schema_templates:json_ld:v1:default:en:ctx-1:aa:bb';
 
     $cache->remember($key, 60, outputCacheCountingCompose($calls));
@@ -630,6 +631,7 @@ it('lets the next rebuild run once a rebuild has released its lock', function ()
     $cache = new SchemaJsonLdOutputCache;
     $calls = 0;
     $cache->remember('schema_templates:json_ld:v0:default:en:ctx-1:aa:bb', 60, outputCacheCountingCompose($calls));
+    $cache->bump();
     $cache->remember('schema_templates:json_ld:v1:default:en:ctx-1:aa:bb', 60, outputCacheCountingCompose($calls));
     outputCacheRunAfterResponse();
 
@@ -757,6 +759,7 @@ it('holds back further rebuilds for the lock period after a deferred rebuild fai
     $this->freezeTime();
     Config::set('schema_templates.json_ld_cache.rebuild_lock_seconds', 120);
     $cache = new SchemaJsonLdOutputCache;
+    $cache->bump();
     $key = 'schema_templates:json_ld:v1:default:en:ctx-1:aa:bb';
     Cache::forever($cache->lastGoodKey($key), '<script>last</script>');
     $failing = fn (): never => throw new RuntimeException('compose failed');
@@ -788,7 +791,7 @@ it('leaves no failure marker when an inline compose fails', function (): void {
         ->and(Cache::get($key.':failed'))->toBeNull();
 });
 
-it('keeps the newer last-good copy when a rebuild for an older generation finishes later', function (): void {
+it('skips a queued rebuild whose generation is already outdated', function (): void {
     $cache = new SchemaJsonLdOutputCache;
     $old = 'schema_templates:json_ld:v0:default:en:ctx-1:aa:bb';
     $cache->bump();
@@ -798,7 +801,134 @@ it('keeps the newer last-good copy when a rebuild for an older generation finish
     $cache->remember($old, 60, outputCacheCountingCompose($calls));
     outputCacheRunAfterResponse();
 
-    expect($calls)->toBe(1)
-        ->and(Cache::get($old))->toBe('<script>1</script>')
+    expect($calls)->toBe(0)
+        ->and(Cache::get($old))->toBeNull()
+        ->and(Cache::get($old.':failed'))->toBeNull()
         ->and(Cache::get($cache->lastGoodKey($old)))->toBe('<script>newer</script>');
+});
+
+it('stops the running rebuild and skips the queued middle rebuild across three rapid publishes', function (): void {
+    $cache = new SchemaJsonLdOutputCache;
+    $first = 'schema_templates:json_ld:v1:default:en:ctx-1:aa:bb';
+    $second = 'schema_templates:json_ld:v2:default:en:ctx-1:aa:bb';
+    $third = 'schema_templates:json_ld:v3:default:en:ctx-1:aa:bb';
+    $lastGood = $cache->lastGoodKey($first);
+    Cache::forever($lastGood, '<script>previous</script>');
+    $steps = [];
+    $servedDuringPublishes = [];
+
+    $cache->bump();
+    $served = $cache->remember($first, 60, function (?Closure $checkpoint = null) use ($cache, $second, $third, &$steps, &$servedDuringPublishes): string {
+        $steps[] = 'first started';
+        $cache->bump();
+        $servedDuringPublishes[] = $cache->remember($second, 60, function () use (&$steps): string {
+            $steps[] = 'second started';
+
+            return '<script>second</script>';
+        });
+        $cache->bump();
+        $servedDuringPublishes[] = $cache->remember($third, 60, function () use (&$steps): string {
+            $steps[] = 'third started';
+
+            return '<script>third</script>';
+        });
+
+        try {
+            $checkpoint?->__invoke();
+        } catch (Throwable $exception) {
+            throw new RuntimeException('The template engine wrapped the stop', previous: $exception);
+        }
+
+        $steps[] = 'first finished';
+
+        return '<script>first</script>';
+    });
+    expect($served)->toBe('<script>previous</script>')
+        ->and($steps)->toBe([]);
+
+    outputCacheRunAfterResponse();
+
+    $lock = Cache::lock($first.':rebuild', 1);
+    expect($lock->get())->toBeTrue();
+    $lock->release();
+
+    expect($steps)->toBe(['first started', 'third started'])
+        ->and($servedDuringPublishes)->toBe(['<script>previous</script>', '<script>previous</script>'])
+        ->and(Cache::get($first))->toBeNull()
+        ->and(Cache::get($first.':failed'))->toBeNull()
+        ->and(Cache::get($second))->toBeNull()
+        ->and(Cache::get($second.':failed'))->toBeNull()
+        ->and(Cache::get($third))->toBe('<script>third</script>')
+        ->and(Cache::get($lastGood))->toBe('<script>third</script>');
+});
+
+it('finishes an inline compose on an empty cache even when a publish arrives during it', function (): void {
+    $cache = new SchemaJsonLdOutputCache;
+    $first = 'schema_templates:json_ld:v0:default:en:ctx-1:aa:bb';
+    $next = 'schema_templates:json_ld:v1:default:en:ctx-1:aa:bb';
+    $lastGood = $cache->lastGoodKey($first);
+    $sawCheckpoint = false;
+
+    $served = $cache->remember($first, 60, function (?Closure $checkpoint = null) use ($cache, &$sawCheckpoint): string {
+        $sawCheckpoint = $checkpoint !== null;
+        $cache->bump();
+
+        return '<script>inline</script>';
+    });
+
+    expect($served)->toBe('<script>inline</script>')
+        ->and($sawCheckpoint)->toBeFalse()
+        ->and(outputCacheDeferredCount())->toBe(0)
+        ->and(Cache::get($lastGood))->toBeNull()
+        ->and(Cache::get($next))->toBeNull();
+
+    expect($cache->remember($next, 60, fn (): string => '<script>current</script>'))->toBe('<script>current</script>')
+        ->and(Cache::get($lastGood))->toBe('<script>current</script>');
+});
+
+it('still marks a real deferred rebuild failure when publishing makes its generation outdated', function (): void {
+    $cache = new SchemaJsonLdOutputCache;
+    $key = 'schema_templates:json_ld:v0:default:en:ctx-1:aa:bb';
+    $lastGood = $cache->lastGoodKey($key);
+    Cache::forever($lastGood, '<script>previous</script>');
+    $ran = false;
+
+    $cache->remember($key, 60, function () use ($cache, &$ran): never {
+        $ran = true;
+        $cache->bump();
+
+        throw new RuntimeException('Template rendering failed', previous: new LogicException('Missing schema data'));
+    });
+    outputCacheRunAfterResponse();
+
+    $lock = Cache::lock($key.':rebuild', 1);
+    expect($lock->get())->toBeTrue();
+    $lock->release();
+
+    expect($ran)->toBeTrue()
+        ->and(Cache::get($key.':failed'))->toBeTrue()
+        ->and(Cache::get($key))->toBeNull()
+        ->and(Cache::get($lastGood))->toBe('<script>previous</script>');
+});
+
+it('drops the result when a publish arrives after the last checkpoint', function (): void {
+    $cache = new SchemaJsonLdOutputCache;
+    $key = 'schema_templates:json_ld:v0:default:en:ctx-1:aa:bb';
+    $lastGood = $cache->lastGoodKey($key);
+    Cache::forever($lastGood, '<script>previous</script>');
+    $ran = false;
+
+    $cache->remember($key, 60, function (?Closure $checkpoint = null) use ($cache, &$ran): string {
+        $checkpoint?->__invoke();
+        $ran = true;
+        $cache->bump();
+
+        return '<script>finished after the new publish</script>';
+    });
+    outputCacheRunAfterResponse();
+
+    expect($ran)->toBeTrue()
+        ->and(Cache::get($key))->toBeNull()
+        ->and(Cache::get($key.':failed'))->toBeNull()
+        ->and(Cache::get($lastGood))->toBe('<script>previous</script>');
 });
