@@ -88,20 +88,41 @@ final readonly class ListingSyncRunner
         $retry = false;
         foreach ($pending as [$item, $account, $mode, $key, $fingerprint, $state]) {
             $listings = $index->find($item->storeCode);
-            if (! isset($accounts[$account]) || ($listings === [] && isset($state['listing']))) {
+            $name = Values::str($listings[0]['listing']['name'] ?? null);
+            $awaitingInventory = ($state['awaiting_inventory'] ?? false) === true;
+            if ($mode === Mode::Live && $awaitingInventory && $listings === [] && isset($accounts[$account])) {
+                Log::info('New listing is not yet visible in Google inventory.', ['entry' => $entryId, 'store_code' => $item->storeCode]);
+                $retry = true;
+
+                continue;
+            }
+
+            if (! isset($accounts[$account])
+                || ($listings === [] && isset($state['listing']))
+                || ($awaitingInventory && count($listings) === 1 && $name !== ($state['listing'] ?? null))) {
                 Log::warning('Listing sync needs review before writing.', ['entry' => $entryId, 'store_code' => $item->storeCode]);
 
                 continue;
             }
 
-            $name = Values::str($listings[0]['listing']['name'] ?? null);
             $photosKey = 'gbp-listings:photos:'.hash('sha256', $name);
             if ($name !== '') {
                 $sent = array_values(array_filter(Values::arr(Cache::get($photosKey)), is_string(...)));
                 $item = $item->withPhotosSent([$name => $sent]);
             }
 
+            // A failed or interrupted live update can leave some changes in Google.
+            if ($mode === Mode::Live && isset($state['fingerprint'])) {
+                unset($state['fingerprint']);
+                Cache::forever($key, $state);
+            }
+
             [$outcome] = $sync->run([$item]);
+            if ($mode === Mode::Live && $listings === [] && $outcome->written && ! $outcome->isSettled() && $outcome->listingName !== '') {
+                // Google accepted the create before a later step failed.
+                Cache::forever($key, ['listing' => $outcome->listingName, 'awaiting_inventory' => true]);
+            }
+
             Log::info('Listing sync outcome.', ['entry' => $entryId, ...$outcome->toArray()]);
             if ($outcome->photosSent !== [] && $outcome->listingName !== '') {
                 $sentKey = 'gbp-listings:photos:'.hash('sha256', $outcome->listingName);
