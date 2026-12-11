@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "74dc6af2df28b87b7c4f04bd6765afd8",
+    "content-hash": "4fa78ee12f32cf3bfb248473223621a4",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12593,16 +12593,16 @@
         },
         {
             "name": "uams-web/aether-listings-management",
-            "version": "v0.7.0",
+            "version": "v0.8.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-listings-management.git",
-                "reference": "e8736b6ed0b06e1b7722b21fc43063ea09abb675"
+                "reference": "bc80fb8f1222c1cb6eb590214c71560b65f99a94"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-listings-management/zipball/e8736b6ed0b06e1b7722b21fc43063ea09abb675",
-                "reference": "e8736b6ed0b06e1b7722b21fc43063ea09abb675",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-listings-management/zipball/bc80fb8f1222c1cb6eb590214c71560b65f99a94",
+                "reference": "bc80fb8f1222c1cb6eb590214c71560b65f99a94",
                 "shasum": ""
             },
             "require": {
@@ -12668,8 +12668,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-listings-management/issues",
                 "source": "https://github.com/UAMS-Web/aether-listings-management"
             },
-            "time": "2026-12-10T19:23:32+00:00",
-            "published-time": "2026-12-10T19:26:39+00:00"
+            "time": "2026-12-10T21:42:27+00:00",
+            "published-time": "2026-12-10T21:45:10+00:00"
         },
         {
             "name": "uams-web/aether-logo-list",
