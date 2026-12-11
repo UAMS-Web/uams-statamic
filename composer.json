@@ -73,7 +73,7 @@
         "uams-web/aether-listings-management": ">=0.8.0 <1.0",
         "uams-web/aether-logo-list": ">=0.2.1 <1.0",
         "uams-web/aether-multisite-forms": ">=0.9.0 <1.0",
-        "uams-web/aether-page-builder": ">=0.5.3 <0.6",
+        "uams-web/aether-page-builder": ">=0.6.0 <0.7",
         "uams-web/aether-pages": ">=0.1.6 <1.0",
         "uams-web/aether-passcal": ">=0.1.0 <1.0",
         "uams-web/aether-people": ">=0.15.0 <1.0",
