@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Rules;
 
-use App\Rules\BaseRules\BaseValidationRule;
 use App\Support\BoxSharedStaticDirectUrl;
 use Closure;
+use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
 /**
  * Validates Box.com direct links whose extension maps to an `audio` MIME category.

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Rules;
 
-use App\Rules\BaseRules\BaseValidationRule;
 use App\Services\PubMed\PubMedEsummaryService;
 use Closure;
+use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
 /**
  * Custom validation rule for validating PubMed Identifiers (PMIDs).

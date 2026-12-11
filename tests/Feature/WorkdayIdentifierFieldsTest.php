@@ -15,7 +15,7 @@ use Tests\TestCase;
 /**
  * Resolution coverage for the four Workday identifier fields (UAMS-Web/uams-statamic-archive#2151).
  *
- * The identifiers are declared once in `uamsweb_common_identifiers.yaml` and
+ * The identifiers are declared once in `aether-people`'s `uamsweb_common_identifiers.yaml` (#1877) and
  * imported by handle into a `uams_workday_id` group on the `person` and
  * `provider` blueprints. An import is written `<fieldset>.<handle>`, so a
  * rename on either side resolves to nothing and Statamic drops the field
@@ -158,12 +158,12 @@ it('resolves the Workday Student ID as an optional text field', function (string
 })->with('workday blueprint targets');
 
 it('declares every Workday identifier in the shared fieldset as a text field', function (string $handle): void {
-    // Load the shared identifiers fieldset
-    $fieldset = Fieldset::find('uamsweb_common_identifiers');
+    // Load the identifiers fieldset `aether-people` serves (#1877)
+    $fieldset = Fieldset::find('aether-people::uamsweb_common_identifiers');
 
     // Check whether the fieldset resolved
     if (! $fieldset instanceof StatamicFieldset) {
-        throw new RuntimeException('The `uamsweb_common_identifiers` fieldset did not resolve.');
+        throw new RuntimeException('The `aether-people::uamsweb_common_identifiers` fieldset did not resolve.');
     }
 
     // Find the declaration for this handle

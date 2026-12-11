@@ -76,3 +76,23 @@ it('names no registry, relying on the organization-level grant for the private i
 
     expect($config)->toBeArray()->not->toHaveKey('registries');
 });
+
+it('holds PHPStan, Larastan and Rector below the 2.4 line together (#1890)', function (): void {
+    $composer = array_values(array_filter(dependabotUpdates(), fn (array $update): bool => ($update['package-ecosystem'] ?? null) === 'composer'));
+    $ignore = $composer[0]['ignore'] ?? null;
+
+    expect($ignore)->toBeArray();
+
+    /** @var list<array<mixed>> $ignore */
+    $held = [];
+    foreach ($ignore as $entry) {
+        $held[mustBeString($entry['dependency-name'] ?? null, 'an ignore entry name')] = $entry['versions'] ?? null;
+    }
+
+    // Larastan 3.16.0 and Rector 2.9.3 require phpstan ^2.4, so all three move together or not at all
+    expect($held)->toMatchArray([
+        'phpstan/phpstan' => ['>= 2.4.0'],
+        'larastan/larastan' => ['>= 3.16.0'],
+        'rector/rector' => ['>= 2.9.3'],
+    ]);
+});

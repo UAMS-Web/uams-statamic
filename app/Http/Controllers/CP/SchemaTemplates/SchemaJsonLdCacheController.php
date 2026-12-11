@@ -69,7 +69,7 @@ class SchemaJsonLdCacheController extends CpController
     }
 
     /**
-     * Bump the cache generation so existing JSON-LD entries are abandoned.
+     * Clear the JSON-LD output cache, last-good copies included, so existing entries are abandoned.
      *
      * @return RedirectResponse Redirect back to the prior CP page after flashing success
      */
@@ -78,8 +78,8 @@ class SchemaJsonLdCacheController extends CpController
         // Authorize the user to manage the schema JSON-LD cache
         $this->authorize('manage schema json ld cache');
 
-        // Bump the schema JSON-LD cache
-        app(SchemaJsonLdOutputCache::class)->bump();
+        // Clear the schema JSON-LD cache
+        app(SchemaJsonLdOutputCache::class)->clear();
 
         // ---
         // Flash the standard CP success session key

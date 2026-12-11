@@ -9,6 +9,7 @@ use App\Listeners\AppendPublishDependencyBanner;
 use App\Listeners\CaptureRedirectOnEntryDelete;
 use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
+use App\Listeners\DispatchListingSync;
 use App\Listeners\DispatchLocationRegionBackfill;
 use App\Listeners\ForgetSiteTree;
 use App\Listeners\HashVisibilityPassword;
@@ -33,6 +34,7 @@ use Statamic\Events\EntryDeleted;
 use Statamic\Events\EntryDeleting;
 use Statamic\Events\EntrySaved;
 use Statamic\Events\EntrySaving;
+use Statamic\Events\EntryScheduleReached;
 use Statamic\Events\FormSubmitted;
 use Statamic\Events\GlobalSetDeleted;
 use Statamic\Events\GlobalSetSaved;
@@ -136,6 +138,11 @@ class EventServiceProvider extends BaseServiceProvider
             SetCurrentEntryForTitleFormat::class,
             InvalidateSchemaJsonLdCache::class,
             DispatchLocationRegionBackfill::class,
+            DispatchListingSync::class,
+        ],
+
+        EntryScheduleReached::class => [
+            DispatchListingSync::class,
         ],
 
         // Capture a redirect for a deleted entry; `aether-posts` removes a deleted news

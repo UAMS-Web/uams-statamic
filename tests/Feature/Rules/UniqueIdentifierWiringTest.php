@@ -179,7 +179,8 @@ it('states the comparison semantics where this repository is free to say it', fu
     // UAMSWP-Find-a-Doc#819) and pinned character for character by
     // `WorkdayIdentifierFieldsTest`; UAMS-Web/uams-statamic-archive#2469's decision lets this repository append
     // a sentence of its own after it, and that sentence is where the semantics are.
-    $fieldset = identifierYaml('resources/fieldsets/uamsweb_common_identifiers.yaml');
+    // `epic_ser_id` and the Workday fields are served by `aether-people` since #1877, so they are read there
+    $fieldset = identifierYaml('vendor/uams-web/aether-people/resources/fieldsets/uamsweb_common_identifiers.yaml');
 
     /** @var array<string, string> $seen */
     $seen = [];
@@ -205,10 +206,14 @@ it('states the comparison semantics where this repository is free to say it', fu
         $seen[$handle] = \is_string($instructions) ? $instructions : '';
     }
 
-    foreach (['npi', 'epic_ser_id'] as $handle) {
-        expect($seen)->toHaveKey($handle);
-        expect($seen[$handle] ?? '')->toContain(SEMANTICS);
-    }
+    expect($seen)->toHaveKey('epic_ser_id');
+    expect($seen['epic_ser_id'] ?? '')->toContain(SEMANTICS);
+
+    // `npi` is served by `aether-shared` since UAMS-Web/uams-statamic#1875, so its instruction is read there
+    $shared = identifierYaml('vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common_identifiers.yaml');
+    $npi = collect(\is_array($shared['fields'] ?? null) ? $shared['fields'] : [])->firstWhere('handle', 'npi');
+    $npiInstructions = \is_array($npi) && \is_array($npi['field'] ?? null) ? ($npi['field']['instructions'] ?? '') : '';
+    expect($npiInstructions)->toBeString()->toContain(SEMANTICS);
 
     // The Workday fields state it in the sentence appended after the agreed text
     foreach ([

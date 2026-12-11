@@ -17,13 +17,9 @@ declare(strict_types=1);
  *
  * Reads the YAML directly rather than through `Blueprint`, so the assertions are
  * about the source and need no booted application. The clinical location blueprint
- * ships in `uams-web/aether-clinical` (#1612), so it is read from the installed add-on.
+ * ships in `uams-web/aether-clinical` (#1612) and the shared `npi` field in
+ * `uams-web/aether-shared` (#1875), so both are read from the installed add-ons.
  */
-function npiResourcePath(string $relative): string
-{
-    return dirname(__DIR__, 3).'/resources/'.$relative;
-}
-
 it('labels the clinical location npi row as organizational, not individual', function (): void {
     $yaml = file_get_contents(
         dirname(__DIR__, 3).'/vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_locations/location.yaml'
@@ -35,7 +31,7 @@ it('labels the clinical location npi row as organizational, not individual', fun
 });
 
 it('leaves the shared fieldset label neutral, so other consumers are unaffected', function (): void {
-    $yaml = file_get_contents(npiResourcePath('fieldsets/uamsweb_common_identifiers.yaml'));
+    $yaml = file_get_contents(dirname(__DIR__, 3).'/vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common_identifiers.yaml');
 
     expect($yaml)->toBeString()
         ->toContain("display: 'National Provider Identifier (NPI)'")

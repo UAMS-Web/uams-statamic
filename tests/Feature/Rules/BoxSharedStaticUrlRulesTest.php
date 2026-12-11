@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Rules\BaseRules\BaseValidationRule;
 use App\Rules\BoxSharedStaticAudioUrl;
 use App\Rules\BoxSharedStaticUrl;
 use App\Rules\BoxSharedStaticVideoUrl;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
 uses(TestCase::class);
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Services\LinkHealth\HostThrottle;
 use App\Services\LinkHealth\ProbeOutcome;
-use App\Support\Http\OutboundUrlGuard;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -19,6 +18,7 @@ use Statamic\Facades\Entry;
 use Statamic\Fields\Blueprint;
 use Tests\Support\StacheIsolatedTestCase;
 use Tests\Support\ThrowawayRoot;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 /**
  * Coverage for `link-health:scan` — the console entry point (UAMS-Web/uams-statamic-archive#1766).

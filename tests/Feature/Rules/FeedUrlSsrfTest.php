@@ -5,14 +5,14 @@ declare(strict_types=1);
 use App\Modifiers\RemoteFileMeta;
 use App\Rules\AtomFeedUrl;
 use App\Rules\RssFeedUrl;
-use App\Support\Http\OutboundUrlGuard;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 uses(TestCase::class);
 
 /**
- * Wiring tests proving the SSRF egress guard (App\Support\Http\OutboundUrlGuard)
+ * Wiring tests proving the SSRF egress guard (UAMSWeb\Aether\Shared\Http\OutboundUrlGuard)
  * is applied at each editor-controlled outbound fetch: the RSS/Atom feed-URL
  * validation rules and the RemoteFileMeta modifier short-circuit
  * internal/loopback/link-local/private targets BEFORE any HTTP request, and a
@@ -20,8 +20,8 @@ uses(TestCase::class);
  * record — UAMS-Web/uams-statamic-archive#1013 F1) is likewise refused before connecting.
  *
  * Scope: this is a focused SSRF-wiring test (the only test exercising these three
- * classes). The guard's own allow/deny + pinning logic is covered by
- * tests/Unit/Support/Http/OutboundUrlGuardTest. Resolution is injected
+ * classes). The guard's own allow/deny + pinning logic is covered by the
+ * aether-shared add-on's tests/Integration/Http/OutboundUrlGuard*Test. Resolution is injected
  * (OutboundUrlGuard::setResolver) so the DNS-name cases stay offline.
  *
  * @command  php artisan test --compact tests/Feature/Rules/FeedUrlSsrfTest.php

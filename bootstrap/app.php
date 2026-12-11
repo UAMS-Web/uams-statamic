@@ -54,6 +54,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // anyone at their canonical permalink. Append it to `statamic.web` (the
         // group FrontendController runs under) so it gates every frontend
         // request, after Statamic's session middleware so the unlock flag works.
+        // It lands in front of Statamic's static cache middleware, which Statamic
+        // pushes later; ProtectEntryStaticCacheServiceProvider adds the part that
+        // must run inside that cache (#1929).
         $middleware->appendToGroup('statamic.web', ProtectEntry::class);
 
         // Exempt the knowledge base engagement beacons (UAMS-Web/uams-statamic-archive#286 ratings, UAMS-Web/uams-statamic-archive#287 views)

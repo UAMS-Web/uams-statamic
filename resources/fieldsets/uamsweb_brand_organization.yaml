@@ -459,31 +459,31 @@ fields:
     field: uamsweb_schema.health_plan_network_id
   -
     handle: tickersymbol
-    field: uamsweb_common_identifiers.tickersymbol
+    field: aether-shared::uamsweb_common_identifiers.tickersymbol
   -
     handle: duns
-    field: uamsweb_common_identifiers.duns
+    field: aether-shared::uamsweb_common_identifiers.duns
   -
     handle: globallocationnumber
-    field: uamsweb_common_identifiers.globallocationnumber
+    field: aether-campus::uamsweb_common_identifiers.globallocationnumber
   -
     handle: isicv4
-    field: uamsweb_common_identifiers.isicv4
+    field: aether-shared::uamsweb_common_identifiers.isicv4
   -
     handle: iso6523code
-    field: uamsweb_common_identifiers.iso6523code
+    field: aether-shared::uamsweb_common_identifiers.iso6523code
   -
     handle: leicode
-    field: uamsweb_common_identifiers.leicode
+    field: aether-shared::uamsweb_common_identifiers.leicode
   -
     handle: naics
-    field: uamsweb_common_identifiers.naics
+    field: aether-shared::uamsweb_common_identifiers.naics
   -
     handle: taxid
-    field: uamsweb_common_identifiers.taxid
+    field: aether-shared::uamsweb_common_identifiers.taxid
   -
     handle: vatid
-    field: uamsweb_common_identifiers.vatid
+    field: aether-shared::uamsweb_common_identifiers.vatid
   -
     handle: google_business_profile_cid_query
     field: aether-shared::uamsweb_common.true_false
@@ -494,7 +494,7 @@ fields:
         - sometimes
   -
     handle: google_business_profile_cid
-    field: uamsweb_common_identifiers.google_business_profile_cid
+    field: aether-shared::uamsweb_common_identifiers.google_business_profile_cid
     config:
       validate:
         - required

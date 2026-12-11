@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\LinkHealth;
 
-use App\Support\Http\OutboundUrlGuard;
 use Illuminate\Http\Client\PendingRequest;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 /**
  * Probe external targets over HTTP, through the guard, once per unique URL (UAMS-Web/uams-statamic-archive#1766).

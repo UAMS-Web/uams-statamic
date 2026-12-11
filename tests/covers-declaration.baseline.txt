@@ -605,7 +605,6 @@ tests/Feature/SubjectMatterCodeSetBoundaryTest.php
 tests/Feature/SubjectMatterCollectionTest.php
 tests/Feature/Support/AssetReferenceSweepTest.php
 tests/Feature/Support/Classifieds/ClassifiedCategoriesTest.php
-tests/Feature/Support/Collections/CollectionExtensionsTest.php
 tests/Feature/Support/ContentAncestorIdsTest.php
 tests/Feature/Support/ContentDescendantIdsTermTreeTest.php
 tests/Feature/Support/ContentDescendantIdsTest.php
@@ -613,7 +612,6 @@ tests/Feature/Support/CpRelFieldEditContextTest.php
 tests/Feature/Support/Footer/FooterLogoResolverContentTest.php
 tests/Feature/Support/Footer/FooterLogoResolverTest.php
 tests/Feature/Support/Http/OutboundUrlGuardCallersTest.php
-tests/Feature/Support/Http/OutboundUrlGuardTest.php
 tests/Feature/Support/Identifiers/ResolvesIdentifierValuesTest.php
 tests/Feature/Support/Imaging/BrandLogoRasterizerTest.php
 tests/Feature/Support/Multisite/SiteTreeCacheTest.php

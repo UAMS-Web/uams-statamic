@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Rules;
 
-use App\Rules\BaseRules\BaseValidationRule;
-use App\Support\Http\OutboundUrlGuard;
 use Closure;
 use Illuminate\Http\Client\PendingRequest;
 use Throwable;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
+use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
 /**
  * Custom validation rule for validating RSS feed URLs

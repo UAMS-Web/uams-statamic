@@ -85,6 +85,22 @@ afterEach(function (): void {
 it('registers a visitor and signs them in', function (): void {
     $this->post(route('statamic.register'), [
         'name' => 'Ada Lovelace',
+        'email' => 'ada@example.com',
+        'password' => 'correct-horse-battery',
+        'password_confirmation' => 'correct-horse-battery',
+    ])->assertSessionHasNoErrors();
+
+    $user = mustBe(Statamic\Auth\User::class, User::findByEmail('ada@example.com'), 'the registered member');
+    expect($user->get('name'))->toBe('Ada Lovelace');
+    $this->assertAuthenticated();
+});
+
+it('registers a visitor without storing a username the form still posts (#1901)', function (): void {
+    // The register page in `uams-web/aether-pages` posts a `username` until that add-on
+    // drops the input. With the field gone from the blueprint, registration still succeeds
+    // and the value is not written to the account.
+    $this->post(route('statamic.register'), [
+        'name' => 'Ada Lovelace',
         'username' => 'ada',
         'email' => 'ada@example.com',
         'password' => 'correct-horse-battery',
@@ -92,8 +108,21 @@ it('registers a visitor and signs them in', function (): void {
     ])->assertSessionHasNoErrors();
 
     $user = mustBe(Statamic\Auth\User::class, User::findByEmail('ada@example.com'), 'the registered member');
-    expect($user->get('username'))->toBe('ada');
+    expect($user->get('username'))->toBeNull();
     $this->assertAuthenticated();
+});
+
+it('edits a signed-in member profile without a username (#1901)', function (): void {
+    $this->actingAs(member('grace@example.com', 'correct-horse-battery'));
+
+    $this->post(route('statamic.profile'), [
+        'name' => 'Grace Hopper',
+        'email' => 'grace@example.com',
+    ])->assertSessionHasNoErrors();
+
+    $user = mustBe(Statamic\Auth\User::class, User::findByEmail('grace@example.com'), 'the edited member');
+    expect($user->get('name'))->toBe('Grace Hopper')
+        ->and($user->get('username'))->toBeNull();
 });
 
 it('signs in an existing member with the right password', function (): void {

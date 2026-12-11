@@ -182,7 +182,7 @@ fields:
                   field: uamsweb_schema.drug_prescription_status
                 -
                   handle: rxcui
-                  field: uamsweb_common_identifiers.rxcui
+                  field: aether-clinical::uamsweb_common_identifiers.rxcui
                   config:
                     instructions: |-
                       Search for concept unique identifiers on the National Library of Medicine RxNorm website at <a href='https://mor.nlm.nih.gov/RxNav/' target='_blank'>https://mor.nlm.nih.gov/RxNav/</a>.

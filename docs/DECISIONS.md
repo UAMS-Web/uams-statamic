@@ -4190,3 +4190,85 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Option A, a whole-file `--ignore` in `composer mutate`*: the plugin applies `--ignore` through Symfony Finder's `filter()`, which never reaches files named by `--path`, and the shared chain's mutate job names its files with `--path` on every shard and every pull request, so the flag would exclude nothing from the full pass. *A3, a marker above every statement in the 29 files*: the same effect with several hundred markers, about 380 lines in `ValidationServiceProvider` alone. *A4, an exclude input in the shared CI workflows*: a cross-repository change and a release before #1241 could use it. *Adding `covers()` to every existing test before turning on the pass*: the full pass would stay unusable until #255 finished.
 
 **Companion.** #1851 (the measurement and the decision); #255 (the batches that return each class to the pass); #1854 (the class-constant mutant on `SchemaOutputService.php` line 196); #1241 (turns on the full pass).
+
+## 2026-12-08: The 14 leftover unreferenced `uamsweb_common_*` fields move to `aether-shared` (#1879)
+
+**Decision.** Decided on 2026-12-08 on #1879. The 14 fields that no blueprint or fieldset in the site or any installed add-on reaches move to `aether-shared` with their handles unchanged, and the site copies are deleted. They are the 3 fields of `uamsweb_common_fad_medline` (`medline_code_type`, `medline_code_id`, `medline_data_verification`) and 11 fields of `uamsweb_common_identifiers`: `pubmed_author_id_replicator`, `va_station_id`, `va_station_substation_id`, `duns`, `isicv4`, `iso6523code`, `leicode`, `naics`, `taxid`, `tickersymbol` and `vatid`. This follows the 2026-12-04 decision on #1741 for the 23 unreferenced fields. The build is #1881.
+
+**Why.** The fields stay available to future blueprints, served by the add-on, and the site keeps only what belongs to it. The reach was read by following references through fieldsets until no new field was reached, over 270 YAML files (118 site, 152 add-on) at `ba78bc6`.
+
+**Rejected.** *Removing the fields*: not cheaply reversible, and `va_station_id`, `va_station_substation_id`, `duns` and `naics` appear in code and `content` as keys. *Keeping them in the site*: the site is meant to hold only the fields it owns.
+
+**Companion.** #1879 (the decision); #1881 (the build); #1741 (the precedent); #1646 (the audit this follows). **Residual.** Whether the code that uses `va_station_id`, `va_station_substation_id`, `duns` or `naics` as a key reads the field is not established; #1881 leaves that code alone, and a later read that shows it does moves the field's serving with it.
+
+## 2026-12-08: Each of the 19 doubly-defined `uamsweb_common_fad` fields keeps the copy in the add-on that uses it (#1880)
+
+**Decision.** Decided on 2026-12-08 on #1880, after the re-measure on #1882 (270 YAML files at `ba78bc6`, three controls). Of the 19 `uamsweb_common_fad` fields defined both in `aether-clinical` and in the add-on #1698 placed them in, the `aether-clinical` copy stays for the 10 that only clinical uses: `expertise`, `special_interest_clinical_conditions`, `special_interest_clinical_services`, `clinical_resources`, `conditions`, `treatments`, `portal`, `service_line`, `clinical_specializations` and `podcast_guest_name_uams_health_talk`; their `aether-shared` and `aether-people` copies are deleted. The `aether-shared` copy stays for the other 9: `clinical_locations`, `open`, `close` and `time_comment`, which clinical and the site both reach, and `regions`, `portal_multiple`, `hours_day`, `page_builder` and `syndication_embed_code`, which nothing reaches; their clinical copies are deleted and the references to them repointed to `aether-shared::`.
+
+**Why.** The measure counted every reference whatever namespace it is written under, because the references pointed at `aether-clinical` only because #1815 moved the whole fieldset there. None of the 19 is reached through the `aether-shared` or `aether-people` copy, so the copy that stays is the one in the add-on that uses the field. The five used by none follow the 2026-12-04 decision on #1741.
+
+**Rejected.** *Keeping the #1698 placement for all 19*: clinical alone uses the ten, and their references would be repointed away from the only add-on that uses them. *Keeping all 19 in `aether-clinical`*: reverses the 2026-12-04 decision and makes `aether-shared` reference `aether-clinical`. *Deciding either way without the re-measure*: the #1698 placement predates the clinical move.
+
+**Companion.** #1880 (the decision); #1882 (the measure); the build: #1884 (site repoint, delivered by #1892), `UAMS-Web/aether-clinical#113`, `UAMS-Web/aether-shared#83` and `UAMS-Web/aether-people#265`; #1875 (the hours-rule move the four site-reached fields depended on).
+
+## 2026-12-08: Member accounts sign up with the email address alone, and `username` is removed (#1695)
+
+**Decision.** Decided by Josh on 2026-12-08, arm A on #1695. Member accounts on the public site register with the email address only. The `username` field comes out of the `user` blueprint, the registration and profile pages, the test that pins it, and the two page copies in `uams-web/aether-pages`; values already stored in account files are left alone. Email stays the login handle. The builds are #1901 (the site) and `UAMS-Web/aether-pages#70` (the add-on's copies).
+
+**Why.** Nothing reads the stored value: it is not used to sign in, not displayed and not used to look an account up, and `statamic/cms` has no setting that switches its sign-in to a username. A second identifier lengthens the registration form for every member to no benefit. The case for keeping it rested on a member-facing feature that needs a handle, or a migration of existing WordPress accounts with their usernames, and no tracker plans either. The change is reversible: the stored values stay, and the field can return.
+
+**Rejected.** *Arm B, keeping `username` as an additional field with no change now*: keeps what two of the three WordPress registration forms collected, but leaves an unexplained field on the form and an extra identifier per account that nothing uses.
+
+**Companion.** #1695 (the decision, the usage reading and the comparison); #1901 and `UAMS-Web/aether-pages#70` (the builds); #1694 (the `user_site` removal, decided separately).
+
+## 2026-12-10: The full mutation pass runs each mutant against only the tests that name its class (#1851)
+
+**Decision.** Decided by Josh on 2026-12-10 on #1851, option A. The full pass's shared coverage report is built from only the test files that declare a coverage target, leaving out the files in `tests/covers-declaration.baseline.txt`, so each mutant runs only the tests whose `covers()` names its class. A class that no such test names reads as uncovered until #255 adds `covers()` to a test of it. The build is #1942.
+
+**Why.** [Run 48305180509](https://github.com/UAMS-Web/uams-statamic/actions/runs/48305180509), with the boot-wide code already left out by the 2026-12-07 decision, scored 6,004 of 24,804 mutants before every one of its 20 shards hit the 340-minute job limit. Ordinary mutants averaged about 0.65 minutes each, which comes to about 800 minutes per shard, so speeding up the 55 slow mutants alone cannot finish the pass. Seeding the test Stache ([run 48467127139](https://github.com/UAMS-Web/uams-statamic/actions/runs/48467127139)) cut a cheap file's per-mutant time by 40% and left `Asset.php` at about 49 seconds, so the cost is the covering tests a mutant runs. Narrowed runs already finished for #1911 ([run 48424073175](https://github.com/UAMS-Web/uams-statamic/actions/runs/48424073175)) and for the #1864, #1858 and #1860 slices. An uncovered reading points at a missing `covers()`, which #255 can act on.
+
+**Rejected.** *B, more shards with every covering test kept*: needs roughly 50 or more shards at the measured rate, spends about the same runner time, and leaves the per-mutant cost as it is. *C, both*: adds the shard cost for a full pass before #255 finishes, which was not asked for.
+
+**Companion.** #1851 (the measurements and the decision); #1942 (the build); #255 (the `covers()` batches); #1662 and #1241 (the full pass). The full-pass dispatch that checks the result stays on #1851 and needs Josh's yes.
+
+## 2026-12-10: Press Ganey comments render from our cache, and the sync settings live in the Control Panel (#143)
+
+**Decision.** Decided by Josh on 2026-12-10, matching the WordPress Find-a-Doc plugin. This replaces the 2026-11-28 review-detail decision on #143, which used Press Ganey's Amplify detail widget.
+
+- **Patient comments are rendered on our server from the cache:** escaped, with the first 10 in the page and further pages served from the cache (UAMS-Web/aether-clinical#136).
+- **The sync job reads the Comments API by default**, with a setting for the Reviews API, which also counts rating-only responses and ones whose comments were not approved or published.
+- **It requests 540 days**, and a rating is published at 30 ratings, Press Ganey's recommended minimum.
+- **On a failed fetch the last good data stays**, by a Control Panel setting: indefinitely by default, as WordPress does, or for a number of days (default 30).
+- **The sync cadence is a Control Panel setting in hours**, default 2, as WordPress runs.
+- **The settings sit under their own Press Ganey item in the Tools section of the navigation, not under Utilities, with a Transparency page and their own permission** (UAMS-Web/aether-clinical#135).
+- **The profile shows per-question ratings and the "Why not?" explanation as WordPress does** (UAMS-Web/aether-clinical#133).
+- **The integration, its settings and its display are built in `UAMS-Web/aether-clinical` from the start**, beside the clinical collections and the Find a Doc blocks, and their tickets moved there.
+
+**Why.**
+- **Amplify's settings can't be controlled from our code.** Its filters, including the threshold and date range, are set only in Press Ganey's admin screen, so its counts could differ from the rating block on the same page.
+- **Its install guide conflicts with our CSP.** The guide asks for `style-src 'unsafe-inline'`, which `config/security-headers.php` removed in favor of nonces.
+- **It renders in the browser**, so the comments are not in the page source.
+- **Our job already receives the comments** in the same Comments call that gives the rating, and Press Ganey checks them before release.
+- **No refresh-rate reason on record.** Press Ganey's data changes at most every 24 hours and is cached for 24 hours, but the plugin's two-hour schedule has no recorded reason, so the cadence is a setting that starts at today's value.
+
+**Rejected.**
+- **The Amplify widget.**
+- **An exact port of WordPress's "More reviews"**, which calls Press Ganey live on each click and needed a nonce check and output escaping added afterwards.
+- **A fixed staleness limit and a fixed daily cadence**: WordPress's behavior is the default, and the alternatives are settings.
+
+**Companion.** #143 (the decision and its reasoning); #1640 (credential); UAMS-Web/aether-clinical#133 (rating display), UAMS-Web/aether-clinical#134 (identifiers), UAMS-Web/aether-clinical#135 (the sync and settings), UAMS-Web/aether-clinical#136 (comments).
+
+## 2026-12-10: The tagged URL builder carries all 18 spreadsheet parameters, in the spreadsheet's order (#1945)
+
+**Decision.** Decided by Josh on 2026-12-10 on #1945, on the single ordered `parameters` list of `UAMS-Web/aether-redirects#242`, where row order is URL order.
+
+1. **Standard parameters on:** `utm_source`, `utm_medium`, `utm_source_platform`, `utm_term`, `utm_content`, `utm_creative_format`, `utm_marketing_tactic` and `utm_campaign`. `utm_campaign` is the standard set with its list source, reading the Campaign list. `utm_id` stays off.
+2. **`utm_specs` and `utm_placement`** are custom rows reading the specifications and placement cascade steps, through the new `cascade_step` source.
+3. **The other seven are all added.** `utm_org_unit`, `utm_audience`, `utm_region` and `utm_agency` read the loaded lists; `utm_job` reads a typed request field; `utm_date` reads a date picker and writes `YYYY-MM-DD`; `utm_vanity` reads the composed `vanity_url` and `utm_qr` reads `qr_code`.
+4. **The URL follows the spreadsheet's order:** `utm_campaign`, `utm_org_unit`, `utm_term`, `utm_content`, `utm_marketing_tactic`, `utm_audience`, `utm_region`, `utm_agency`, `utm_source`, `utm_source_platform`, `utm_medium`, `utm_creative_format`, `utm_specs`, `utm_placement`, `utm_date`, `utm_job`, `utm_vanity`, `utm_qr`. This reverses the earlier answer on #1945 to keep the standard parameters first.
+
+**Why.** The global checked no standard parameter, so the request form asked for no cascade step. One ordered list removes the limits behind the open questions: a custom row can read a cascade step, the standard `utm_campaign` can read a list and so steer the Term and Content lists, and any order is reachable, so nothing is left to favor standard-first. `utm_id` is off because the spreadsheet never carried it.
+
+**Rejected.** *A custom `utm_campaign` row*: it collides with the standard set's name and needs the second mechanism. *Google's three standard parameters only.* *Leaving out `utm_specs` and `utm_placement`, or giving them standalone lists.* *Adding none of the other seven, or only `utm_vanity` and `utm_qr`.* *Standard parameters first, then custom*: only the two-field model needed it.
+
+**Companion.** #1945 (the decision); `UAMS-Web/aether-redirects#242` (the ordered list, the `cascade_step` source and the list-backed campaign set); `UAMS-Web/aether-redirects#243` (the date input); #1957 (the content change, without the date row); #1958 (the `utm_date` row, after `UAMS-Web/aether-redirects#243`). **Residual.** The Region list's `region--option` entry looks like a stray row; #1957 checks it before the Region row ships.
