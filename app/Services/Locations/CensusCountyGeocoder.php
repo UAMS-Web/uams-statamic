@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Locations;
 
-use App\Support\Http\OutboundUrlGuard;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 /**
  * Reverse-geocodes a coordinate to its containing US county via the free,

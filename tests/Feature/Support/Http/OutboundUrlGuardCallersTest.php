@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Rules\FirstPartyUrl;
-use App\Support\Http\OutboundUrlGuard;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\StaticCall;
@@ -13,6 +12,7 @@ use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
 use Symfony\Component\Finder\Finder;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 /**
  * The guard's private-network host exception reaches the link checker and nothing else (UAMS-Web/uams-statamic-archive#1768).
@@ -131,10 +131,6 @@ function outboundGuardTreeReport(): array
     foreach (Finder::create()->files()->in($directories)->name('*.php')->contains('OutboundUrlGuard') as $file) {
         $relative = str_replace('\\', '/', substr((string) $file->getRealPath(), strlen(base_path()) + 1));
 
-        if ($relative === 'app/Support/Http/OutboundUrlGuard.php') {
-            continue;
-        }
-
         $report[$relative] = outboundGuardClassify($file->getContents());
     }
 
@@ -143,7 +139,7 @@ function outboundGuardTreeReport(): array
 
 it('detects every way of passing the list, and every shape it cannot see into', function (string $call, string $counted) {
     // The negative controls. Each snippet carries one evasion; the classifier must count it.
-    $code = sprintf("<?php\nuse App\\Support\\Http\\OutboundUrlGuard;\nfunction probe(\$u, \$args, \$c, \$m) {\n    %s;\n}\n", $call);
+    $code = sprintf("<?php\nuse UAMSWeb\\Aether\\Shared\\Http\\OutboundUrlGuard;\nfunction probe(\$u, \$args, \$c, \$m) {\n    %s;\n}\n", $call);
 
     expect(outboundGuardClassify($code)[$counted])->toBe(1);
 })->with([
@@ -152,7 +148,7 @@ it('detects every way of passing the list, and every shape it cannot see into', 
     'a spread' => ['OutboundUrlGuard::fetch(...$args)', 'passing'],
     'resolveMapFor positionally' => ["OutboundUrlGuard::resolveMapFor(\$u, ['h'])", 'passing'],
     'pinnedCurlOptions by name' => ["OutboundUrlGuard::pinnedCurlOptions(\$u, privateNetworkHosts: ['h'])", 'passing'],
-    'a fully qualified name' => ["\\App\\Support\\Http\\OutboundUrlGuard::fetch('GET', \$u, null, 5, ['h'])", 'passing'],
+    'a fully qualified name' => ["\\UAMSWeb\\Aether\\Shared\\Http\\OutboundUrlGuard::fetch('GET', \$u, null, 5, ['h'])", 'passing'],
     'a dynamic class' => ["\$c::fetch('GET', \$u, null, 5, ['h'])", 'opaque'],
     'self' => ["self::fetch('GET', \$u, null, 5, ['h'])", 'opaque'],
     'parent' => ["parent::fetch('GET', \$u, null, 5, ['h'])", 'opaque'],
@@ -162,7 +158,7 @@ it('detects every way of passing the list, and every shape it cannot see into', 
 ]);
 
 it('does not count a call that passes no list', function () {
-    $code = "<?php\nuse App\\Support\\Http\\OutboundUrlGuard;\nOutboundUrlGuard::fetch('GET', \$u, null, 5);\nOutboundUrlGuard::isAllowedUrl(\$u);\n";
+    $code = "<?php\nuse UAMSWeb\\Aether\\Shared\\Http\\OutboundUrlGuard;\nOutboundUrlGuard::fetch('GET', \$u, null, 5);\nOutboundUrlGuard::isAllowedUrl(\$u);\n";
 
     expect(outboundGuardClassify($code))->toBe(['sites' => 1, 'passing' => 0, 'opaque' => 0]);
 });

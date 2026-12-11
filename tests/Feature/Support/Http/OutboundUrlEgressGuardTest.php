@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 use App\Support\Http\OutboundUrlEgressGuard;
-use App\Support\Http\OutboundUrlGuard;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 /**
  * The adapter that answers the shared fieldtype add-on's egress-guard contract with the site's

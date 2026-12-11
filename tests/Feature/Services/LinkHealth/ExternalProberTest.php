@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 use App\Services\LinkHealth\ExternalProber;
 use App\Services\LinkHealth\ProbeOutcome;
-use App\Support\Http\OutboundUrlGuard;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 /**
  * Coverage for {@see ExternalProber} — probing external targets through the guard (UAMS-Web/uams-statamic-archive#1766).

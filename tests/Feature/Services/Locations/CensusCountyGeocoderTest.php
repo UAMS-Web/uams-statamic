@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Services\Locations\CensusCountyGeocoder;
-use App\Support\Http\OutboundUrlGuard;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Mockery\LegacyMockInterface;
 use Tests\TestCase;
+use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 /**
  * Coverage for the Census county reverse-geocoder backing coordinate-derived

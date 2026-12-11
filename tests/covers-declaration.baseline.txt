@@ -612,7 +612,6 @@ tests/Feature/Support/CpRelFieldEditContextTest.php
 tests/Feature/Support/Footer/FooterLogoResolverContentTest.php
 tests/Feature/Support/Footer/FooterLogoResolverTest.php
 tests/Feature/Support/Http/OutboundUrlGuardCallersTest.php
-tests/Feature/Support/Http/OutboundUrlGuardTest.php
 tests/Feature/Support/Identifiers/ResolvesIdentifierValuesTest.php
 tests/Feature/Support/Imaging/BrandLogoRasterizerTest.php
 tests/Feature/Support/Multisite/SiteTreeCacheTest.php
