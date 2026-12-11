@@ -27,8 +27,10 @@
 				{{ /aoe_section_nav }}
 			{{ else }}
 			{{# Default to the site's primary navigation. #}}
-			{{ $manual_primary_navigation = uams_multisite_settings:manual_primary_navigation ? 'primary_navigation' : void }}
-			{{ $navigation_main_handle = {nav :handle="$manual_primary_navigation"} ? $manual_primary_navigation : void }}
+			{{ $navigation_main_handle = void }}
+			{{ if uams_multisite_settings:manual_primary_navigation }}
+				{{ $navigation_main_handle = {nav handle="primary_navigation"} ? 'primary_navigation' : void }}
+			{{ /if }}
 			{{ $navigation_main_from = void }}
 			{{# When the current page is within a subsection, scope the primary nav to
 				the subsection's page-tree branch. The {{ subsection }} tag MUST be

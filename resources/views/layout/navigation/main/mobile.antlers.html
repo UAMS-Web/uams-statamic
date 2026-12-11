@@ -26,8 +26,10 @@
 			{{# Same source resolution as desktop.antlers.html (kept in sync). The
 				{{ subsection }} tag MUST be a PAIR — the embedded-assignment form
 				does not capture its array, so scoping would silently never activate. #}}
-			{{ $manual_primary_navigation = uams_multisite_settings:manual_primary_navigation ? 'primary_navigation' : void }}
-			{{ $navigation_main_handle = {nav :handle="$manual_primary_navigation"} ? $manual_primary_navigation : void }}
+			{{ $navigation_main_handle = void }}
+			{{ if uams_multisite_settings:manual_primary_navigation }}
+				{{ $navigation_main_handle = {nav handle="primary_navigation"} ? 'primary_navigation' : void }}
+			{{ /if }}
 			{{ $navigation_main_from = void }}
 			{{ subsection }}
 				{{ if active }}
