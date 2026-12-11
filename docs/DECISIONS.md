@@ -4272,3 +4272,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *A custom `utm_campaign` row*: it collides with the standard set's name and needs the second mechanism. *Google's three standard parameters only.* *Leaving out `utm_specs` and `utm_placement`, or giving them standalone lists.* *Adding none of the other seven, or only `utm_vanity` and `utm_qr`.* *Standard parameters first, then custom*: only the two-field model needed it.
 
 **Companion.** #1945 (the decision); `UAMS-Web/aether-redirects#242` (the ordered list, the `cascade_step` source and the list-backed campaign set); `UAMS-Web/aether-redirects#243` (the date input); #1957 (the content change, without the date row); #1958 (the `utm_date` row, after `UAMS-Web/aether-redirects#243`). **Residual.** The Region list's `region--option` entry looks like a stray row; #1957 checks it before the Region row ships.
+
+## 2026-12-11: The embedded-form content security policy entries come from `aether-page-builder`, per response (#1969)
+
+**Decision.** Decided by Josh on 2026-12-11 on #1969. `uams-web/aether-page-builder` adds a response-allowance hook to its `AetherEmbeddedForm` tag. The hook adds the content security policy entries an embedded form needs only on a response where an allowed form renders: the form's origin in `frame-src`, and the pinned iframe-resizer script path in `script-src`. This site supplies data only: the allowed form origins, managed in the add-on's Control Panel setting, and the pinned script path. The script source is `https://cdn.jsdelivr.net/npm/@iframe-resizer/parent@5.5.9/index.umd.js`, never the bare `cdn.jsdelivr.net` host. The starting origin list is the one the WordPress `uamswp-embedded-forms` network setting holds on uamshealth.com: `https://forms.appcloud.uams.edu`.
+
+**Why.** The tag knows when a form renders and which origin it loads, so the entry is added where that fact is known, and any host that uses the tag gets the entries without repeating its logic. Adding them per response keeps the existing policy on every page without a form. The bare host would allow any script published to npm.
+
+**Rejected.** *A subclass of the tag in this site that adds the allowance*: it ships without an add-on release, but keeps embed-specific policy logic in the host, where a later change to the tag can stop matching it unnoticed. *Site-wide entries on every page*: they widen the policy on pages with no form.
+
+**Companion.** #1969 (the decision and the site's part, blocked by the add-on work); `UAMS-Web/aether-page-builder#105` (the iframe-resizer license question). **Residual.** The add-on ticket number is added to #1969 as a native dependency once it is filed.
