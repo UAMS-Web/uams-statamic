@@ -28,6 +28,8 @@ final class SchemaJsonLdOutputCache
      */
     public const string INCOMPLETE_ATTRIBUTE = 'schema_templates.json_ld_incomplete';
 
+    public const string DEFERRED_CACHE_KEY_ATTRIBUTE = 'schema_templates.deferred_cache_key';
+
     /**
      * Read the current bust generation from cache (defaults to zero when unset).
      *
@@ -220,6 +222,13 @@ final class SchemaJsonLdOutputCache
                     fn (): ?string => $this->rebuild($key, $lastGoodKey, $ttlSeconds, $compose, true),
                     'schema-json-ld-rebuild:'.$key
                 );
+                $pending = request()->attributes->get(self::DEFERRED_CACHE_KEY_ATTRIBUTE);
+                request()->attributes->set(
+                    self::DEFERRED_CACHE_KEY_ATTRIBUTE,
+                    $pending === null || $pending === $key ? $key : false,
+                );
+            } else {
+                request()->attributes->set(self::DEFERRED_CACHE_KEY_ATTRIBUTE, false);
             }
 
             // Re-render the page after the deferred rebuild updates the schema cache.
@@ -237,6 +246,7 @@ final class SchemaJsonLdOutputCache
 
         // Another request is rebuilding. Keep the response out of the static cache.
         request()->attributes->set(self::INCOMPLETE_ATTRIBUTE, true);
+        request()->attributes->set(self::DEFERRED_CACHE_KEY_ATTRIBUTE, false);
 
         return \is_string($lastGood) ? $lastGood : '';
     }

@@ -84,7 +84,7 @@ class ComputedPropertiesProvider extends ServiceProvider
         $this->app->make(DocumentTitleComputedsRegistrar::class)->register();
 
         // `StripProviderPeopleVirtualFieldsOnEntrySaving` removes these virtual
-        // fields before a save; it is listed in `EventServiceProvider::$listen`
-        // (UAMS-Web/uams-statamic-archive#3240)
+        // fields before a save; `uams-web/aether-people` registers it for
+        // `EntrySaving` (#696), not this application's `EventServiceProvider`
     }
 }

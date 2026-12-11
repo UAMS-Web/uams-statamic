@@ -28,7 +28,7 @@ class SecurityHeaders
     /**
      * Request attribute listing the allowances this response takes up.
      */
-    private const string ALLOWANCES_KEY = 'security-headers.csp-allowances';
+    public const string ALLOWANCES_KEY = 'security-headers.csp-allowances';
 
     /**
      * The allowance for Google's search results.
