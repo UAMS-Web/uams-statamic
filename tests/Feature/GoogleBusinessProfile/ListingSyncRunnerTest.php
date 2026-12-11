@@ -278,6 +278,121 @@ it('retries a rate-limited update without settling its inputs', function (): voi
     expect(Http::recorded(static fn (Request $request): bool => $request->method() === 'PATCH'))->toHaveCount(2);
 });
 
+/** @return array{street: string, city: string, state: string, postal: string} */
+function listingRetryAddress(): array
+{
+    return ['street' => '1 Main St', 'city' => 'Little Rock', 'state' => 'AR', 'postal' => '72201'];
+}
+
+function fakeListingRetryGoogle(Closure $listingRequest): void
+{
+    Http::fake(static function (Request $request) use ($listingRequest) {
+        return match (parse_url($request->url(), PHP_URL_PATH)) {
+            '/token' => Http::response(['access_token' => 'fake-token', 'expires_in' => 3600]),
+            '/v1/accounts' => Http::response(['accounts' => [['name' => 'accounts/101', 'type' => 'LOCATION_GROUP']]]),
+            '/v1/attributes' => Http::response(['attributeMetadata' => [
+                ['valueType' => 'BOOL', 'parent' => 'attributes/has_wheelchair_accessible_entrance'],
+            ]]),
+            default => $listingRequest($request),
+        };
+    });
+}
+
+it('does not create again while a partially configured listing is missing from Google inventory', function (): void {
+    listingSyncFixture('clinical_locations', 'west', listingRetryAddress() + [
+        'google_business_profile_has_wheelchair_accessible_entrance' => true,
+    ]);
+    $inventory = new class
+    {
+        public ?string $visibleName = null;
+
+        /** @var array<array-key, mixed> */
+        public array $created = [];
+    };
+    fakeListingRetryGoogle(static function (Request $request) use ($inventory) {
+        $path = parse_url($request->url(), PHP_URL_PATH);
+        if ($path === '/v1/accounts/101/locations') {
+            if ($request->method() === 'POST') {
+                $inventory->created = $request->data() + ['name' => 'locations/9'];
+
+                return Http::response(['name' => 'locations/9']);
+            }
+
+            return Http::response(['locations' => $inventory->visibleName === null ? [] : [['name' => $inventory->visibleName] + $inventory->created]]);
+        }
+
+        if ($path === '/v1/locations/9/attributes') {
+            if ($request->method() === 'GET') {
+                return Http::response(['attributes' => []]);
+            }
+            if ($inventory->visibleName === null) {
+                return Http::response(['error' => ['message' => 'Per-minute limit']], 429);
+            }
+
+            return Http::response([]);
+        }
+
+        throw new RuntimeException('Unexpected Google listing request '.$request->method().' '.$request->url());
+    });
+
+    $runner = app(ListingSyncRunner::class);
+    $run = static fn (): ?int => $runner->run('clinical_locations-west');
+    $isCreate = static fn (Request $request): bool => $request->method() === 'POST' && ($request->data()['storeCode'] ?? null) === 'west';
+    $isAttributeUpdate = static fn (Request $request): bool => $request->method() === 'PATCH'
+        && parse_url($request->url(), PHP_URL_PATH) === '/v1/locations/9/attributes';
+    expect($run)->toThrow(RateLimitedException::class);
+    expect($run)->toThrow(RateLimitedException::class);
+    expect(Http::recorded($isCreate))->toHaveCount(1);
+    $inventory->visibleName = 'locations/99';
+    expect($run())->toBeNull();
+    expect(Http::recorded($isAttributeUpdate))->toHaveCount(1);
+
+    $inventory->visibleName = 'locations/9';
+    expect($run())->toBeNull();
+    expect(Http::recorded($isAttributeUpdate))->toHaveCount(2)
+        ->and(Http::recorded($isCreate))->toHaveCount(1);
+    $count = Http::recorded()->count();
+    expect($run())->toBeNull();
+    Http::assertSentCount($count);
+});
+
+it('repairs a partial update after an editor restores the previously settled title', function (): void {
+    $entry = listingSyncFixture('clinical_locations', 'west', listingRetryAddress());
+    $item = app(ListingSyncEntries::class)->items($entry)[0];
+    $remote = $item->fields + ['name' => 'locations/9', 'storeCode' => 'west'];
+    $previousTitle = $remote['title'];
+    fakeListingRetryGoogle(static function (Request $request) use (&$remote) {
+        return match ([parse_url($request->url(), PHP_URL_PATH), $request->method()]) {
+            ['/v1/accounts/101/locations', 'GET'] => Http::response(['locations' => [$remote]]),
+            ['/v1/locations/9/attributes', 'GET'] => Http::response(['attributes' => []]),
+            ['/v1/locations/9', 'PATCH'] => Http::response($remote = array_replace($remote, $request->data())),
+            ['/v1/locations/9/attributes', 'PATCH'] => Http::response(['error' => ['message' => 'Per-minute limit']], 429),
+            default => throw new RuntimeException('Unexpected Google listing request '.$request->method().' '.$request->url()),
+        };
+    });
+
+    $runner = app(ListingSyncRunner::class);
+    $run = static fn (): ?int => $runner->run('clinical_locations-west');
+    expect($run())->toBeNull();
+    $count = Http::recorded()->count();
+    expect($run())->toBeNull();
+    Http::assertSentCount($count);
+
+    $entry->set('title', 'Changed clinic title');
+    $entry->set('google_business_profile_has_wheelchair_accessible_entrance', true);
+    $entry->saveQuietly();
+    expect($run)->toThrow(RateLimitedException::class);
+    expect($remote['title'])->toBe('Changed clinic title');
+
+    $entry->set('title', $previousTitle);
+    $entry->set('google_business_profile_has_wheelchair_accessible_entrance', null);
+    $entry->saveQuietly();
+    expect($run())->toBeNull();
+    expect($remote['title'])->toBe($previousTitle);
+    expect(Http::recorded(static fn (Request $request): bool => $request->method() === 'PATCH'
+        && parse_url($request->url(), PHP_URL_PATH) === '/v1/locations/9'))->toHaveCount(2);
+});
+
 it('blocks a live provider write if the health site would change the public provider URL', function (): void {
     Site::setSites([
         'default' => ['name' => 'Default', 'url' => '/', 'locale' => 'en_US'],

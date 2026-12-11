@@ -4257,3 +4257,18 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 - **A fixed staleness limit and a fixed daily cadence**: WordPress's behavior is the default, and the alternatives are settings.
 
 **Companion.** #143 (the decision and its reasoning); #1640 (credential); UAMS-Web/aether-clinical#133 (rating display), UAMS-Web/aether-clinical#134 (identifiers), UAMS-Web/aether-clinical#135 (the sync and settings), UAMS-Web/aether-clinical#136 (comments).
+
+## 2026-12-10: The tagged URL builder carries all 18 spreadsheet parameters, in the spreadsheet's order (#1945)
+
+**Decision.** Decided by Josh on 2026-12-10 on #1945, on the single ordered `parameters` list of `UAMS-Web/aether-redirects#242`, where row order is URL order.
+
+1. **Standard parameters on:** `utm_source`, `utm_medium`, `utm_source_platform`, `utm_term`, `utm_content`, `utm_creative_format`, `utm_marketing_tactic` and `utm_campaign`. `utm_campaign` is the standard set with its list source, reading the Campaign list. `utm_id` stays off.
+2. **`utm_specs` and `utm_placement`** are custom rows reading the specifications and placement cascade steps, through the new `cascade_step` source.
+3. **The other seven are all added.** `utm_org_unit`, `utm_audience`, `utm_region` and `utm_agency` read the loaded lists; `utm_job` reads a typed request field; `utm_date` reads a date picker and writes `YYYY-MM-DD`; `utm_vanity` reads the composed `vanity_url` and `utm_qr` reads `qr_code`.
+4. **The URL follows the spreadsheet's order:** `utm_campaign`, `utm_org_unit`, `utm_term`, `utm_content`, `utm_marketing_tactic`, `utm_audience`, `utm_region`, `utm_agency`, `utm_source`, `utm_source_platform`, `utm_medium`, `utm_creative_format`, `utm_specs`, `utm_placement`, `utm_date`, `utm_job`, `utm_vanity`, `utm_qr`. This reverses the earlier answer on #1945 to keep the standard parameters first.
+
+**Why.** The global checked no standard parameter, so the request form asked for no cascade step. One ordered list removes the limits behind the open questions: a custom row can read a cascade step, the standard `utm_campaign` can read a list and so steer the Term and Content lists, and any order is reachable, so nothing is left to favor standard-first. `utm_id` is off because the spreadsheet never carried it.
+
+**Rejected.** *A custom `utm_campaign` row*: it collides with the standard set's name and needs the second mechanism. *Google's three standard parameters only.* *Leaving out `utm_specs` and `utm_placement`, or giving them standalone lists.* *Adding none of the other seven, or only `utm_vanity` and `utm_qr`.* *Standard parameters first, then custom*: only the two-field model needed it.
+
+**Companion.** #1945 (the decision); `UAMS-Web/aether-redirects#242` (the ordered list, the `cascade_step` source and the list-backed campaign set); `UAMS-Web/aether-redirects#243` (the date input); #1957 (the content change, without the date row); #1958 (the `utm_date` row, after `UAMS-Web/aether-redirects#243`). **Residual.** The Region list's `region--option` entry looks like a stray row; #1957 checks it before the Region row ships.
