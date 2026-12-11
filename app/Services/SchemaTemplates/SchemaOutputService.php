@@ -7,6 +7,7 @@ namespace App\Services\SchemaTemplates;
 use App\Support\AudioSeries;
 use App\Support\RequestAttributeMemo;
 use App\Tags\Schema\SchemaPropertyValidator;
+use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Fluent;
@@ -212,6 +213,8 @@ class SchemaOutputService
         self::ANTLERS_SCHEMA_PROPERTY_KEY,
         self::ANTLERS_SCHEMA_PRIMARY_RELATED_TAXONOMY_TERM,
     ];
+
+    private const string REBUILD_CHECKPOINT_ATTRIBUTE = '_app_schema_rebuild_checkpoint';
 
     public function __construct(
         protected SchemaTemplatesCascadeService $cascadeService,
@@ -442,12 +445,13 @@ class SchemaOutputService
         $cached = $jsonLdCache->remember(
             $cacheKey,
             $cacheTtlSeconds,
-            fn (): string => $this->composeJsonLdOutputScriptTagForResolvedSlots(
+            fn (?Closure $checkpoint): string => $this->composeJsonLdOutputScriptTagForResolvedSlots(
                 $entity,
                 $subjectEntryId,
                 $websiteEntryId,
                 $webpageEntryId,
-                $mainContentEntryId
+                $mainContentEntryId,
+                $checkpoint
             )
         );
 
@@ -507,18 +511,23 @@ class SchemaOutputService
      * @param  string|null  $websiteEntryId  Normalized website schema_objects id
      * @param  string|null  $webpageEntryId  Normalized webpage schema_objects id
      * @param  string|null  $mainContentEntryId  Normalized main content schema_objects id
+     * @param  (Closure(): void)|null  $checkpoint  Detects a newer publish during a deferred rebuild
      */
     protected function composeJsonLdOutputScriptTagForResolvedSlots(
         EntryContract|Term $entity,
         ?string $subjectEntryId,
         ?string $websiteEntryId,
         ?string $webpageEntryId,
-        ?string $mainContentEntryId
+        ?string $mainContentEntryId,
+        ?Closure $checkpoint = null
     ): string {
         $composeWallStart = microtime(true);
 
         $this->jsonLdCompositionProfiler->reset();
         $fieldCacheRequest = SchemaFieldRepository::beginRender();
+        $checkpointRequest = $checkpoint instanceof Closure && app()->bound('request') ? request() : null;
+        $previousCheckpoint = $checkpointRequest?->attributes->get(self::REBUILD_CHECKPOINT_ATTRIBUTE);
+        $checkpointRequest?->attributes->set(self::REBUILD_CHECKPOINT_ATTRIBUTE, $checkpoint);
 
         try {
             $graph = [];
@@ -563,6 +572,7 @@ class SchemaOutputService
                     continue;
                 }
 
+                $this->checkRebuildGeneration();
                 $nodeBuildStart = $this->jsonLdCompositionProfiler->enabled()
                     ? microtime(true)
                     : null;
@@ -738,10 +748,26 @@ class SchemaOutputService
             // Return the script tag
             return $script;
         } finally {
+            if ($checkpointRequest !== null) {
+                if ($previousCheckpoint instanceof Closure) {
+                    $checkpointRequest->attributes->set(self::REBUILD_CHECKPOINT_ATTRIBUTE, $previousCheckpoint);
+                } else {
+                    $checkpointRequest->attributes->remove(self::REBUILD_CHECKPOINT_ATTRIBUTE);
+                }
+            }
             SchemaFieldRepository::endRender($fieldCacheRequest);
             $this->jsonLdCompositionProfiler->finalize(
                 $this->elapsedMsSince($composeWallStart)
             );
+        }
+    }
+
+    private function checkRebuildGeneration(): void
+    {
+        // Nested Antlers tags can resolve a separate instance for the same request.
+        $checkpoint = app()->bound('request') ? request()->attributes->get(self::REBUILD_CHECKPOINT_ATTRIBUTE) : null;
+        if ($checkpoint instanceof Closure) {
+            $checkpoint();
         }
     }
 
@@ -2990,6 +3016,8 @@ class SchemaOutputService
         array $antlersContext = [],
         ?SchemaTemplateInstanceWatermarkBag $templateInstanceWatermarkBag = null
     ): string|int|float|bool|array|null {
+        $this->checkRebuildGeneration();
+
         if ($value === null || $value === '') {
             return null;
         }
@@ -3055,6 +3083,7 @@ class SchemaOutputService
             // An empty list collects nothing and resolves to null below
             $collected = [];
             foreach ($value as $row) {
+                $this->checkRebuildGeneration();
                 /** @var array<string, mixed> $row */
                 $enabled = $row['enabled'] ?? true;
                 if (! $enabled) {
