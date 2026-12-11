@@ -36,13 +36,31 @@ use UAMSWeb\Aether\WordPressImporter\Services\WordPressImport\Utilities\Password
  *
  * Every response for a gated entry carries the header Statamic's static cache
  * reads ({@see Cache}): `X-Statamic-Private` for a `private` entry and
- * `X-Statamic-Protected` for a password-protected one. The cache runs before this
- * middleware and keys on the URL alone, so without the header an editor's view of
- * a private entry, or one visitor's unlocked page, would be stored and served to
- * everyone at that URL.
+ * `X-Statamic-Protected` for a password-protected one. The cache keys on the URL
+ * alone, so without the header an editor's view of a private entry, or one
+ * visitor's unlocked page, would be stored and served to everyone at that URL.
+ *
+ * On a frontend route this middleware runs BEFORE {@see Cache} (UAMS-Web/uams-statamic#1929),
+ * so the gate refuses or prompts before a stored copy could be served, and its own
+ * prompt, 429 and 404 never reach the cache's store step. A page it lets through is
+ * stored by {@see Cache} before this middleware sees the response, so a header set
+ * here on the way out comes too late. It therefore records the gate's decision on the
+ * request ({@see self::PRIVATE_ATTRIBUTE}, {@see self::PROTECTED_ATTRIBUTE}), and
+ * {@see MarkProtectedEntryUncacheable}, which runs inside {@see Cache}, copies it onto
+ * the response before the cache decides whether to store it.
  */
 class ProtectEntry
 {
+    /**
+     * Request attribute set when the entry let through is `private`.
+     */
+    public const string PRIVATE_ATTRIBUTE = 'uams.protect_entry.private';
+
+    /**
+     * Request attribute set when the entry let through is password-protected.
+     */
+    public const string PROTECTED_ATTRIBUTE = 'uams.protect_entry.protected';
+
     /**
      * Password submissions allowed per client address and entry within
      * {@see self::PASSWORD_ATTEMPT_DECAY_SECONDS}.
@@ -124,6 +142,8 @@ class ProtectEntry
             || ! $entry->value('password_protected')
         ) {
             // Allow access if protection is not needed
+            $this->recordGate($request, $private, false);
+
             /** @var Response $response */
             $response = $next($request);
 
@@ -140,6 +160,8 @@ class ProtectEntry
         // Check if the entry is already verified in the session
         if (Session::get($sessionKey)) {
             // Allow access since password was already verified
+            $this->recordGate($request, $private, true);
+
             /** @var Response $response */
             $response = $next($request);
 
@@ -252,12 +274,29 @@ class ProtectEntry
     }
 
     /**
+     * Record on the request which gates the entry it lets through passed.
+     *
+     * {@see MarkProtectedEntryUncacheable} reads these inside {@see Cache} and sets
+     * the matching headers there, where the cache can still see them.
+     *
+     * @param  Request  $request  The request being let through
+     * @param  bool  $private  Whether the entry's status is `private`
+     * @param  bool  $protected  Whether the entry is password-protected
+     */
+    protected function recordGate(Request $request, bool $private, bool $protected): void
+    {
+        $request->attributes->set(self::PRIVATE_ATTRIBUTE, $private);
+        $request->attributes->set(self::PROTECTED_ATTRIBUTE, $protected);
+    }
+
+    /**
      * Mark a gated entry's response so Statamic's static cache skips it.
      *
      * {@see Cache} stores any 200 (and, under the half measure, 404) that carries
-     * none of its skip headers, and serves the stored copy before this middleware
-     * runs. The headers are the ones Statamic's own responses set for the same
-     * two cases, so every strategy already honors them.
+     * none of its skip headers. The headers are the ones Statamic's own responses
+     * set for the same two cases, so every strategy already honors them. On a page
+     * let through, {@see MarkProtectedEntryUncacheable} sets them first, inside the
+     * cache; setting them here as well keeps the response marked wherever it goes.
      *
      * @param  Response  $response  The response about to be returned
      * @param  bool  $private  Whether the entry's status is `private`
