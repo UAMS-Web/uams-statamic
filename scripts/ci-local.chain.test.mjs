@@ -86,8 +86,9 @@ const LINUX_AND_WINDOWS = ['spell', 'encoding-guard', 'test-isolation-guard', 'b
 // the same `--jobs` key. The rest are why `checks` is in REMOTE_ONLY: synced-files,
 // no-emoji and aggregate-needs have no local job (the comparison aggregate-needs
 // makes runs in this file), composer-validate repeats a command the local `validate`
-// job runs. Its mutate-ignore job is off for this caller (#749). changed-tests is on for tests/Unit
-// (#1237). A key dropped from the local chain while the call still runs its job
+// job runs. Its mutate-ignore, mutate-plan and mutate jobs have no local job either:
+// the local `mutate` and `encoding-guard` jobs run this repository's own commands (#749, #639).
+// changed-tests is on for tests/Unit (#1237). A key dropped from the local chain while the call still runs its job
 // fails the case that reads this list.
 const CALLED_CHAIN_KEYS = ['pint', 'rector', 'phpstan', 'changed-tests']
 
@@ -209,13 +210,16 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
 
             return sentence[1].split(/,\s*|\s+and\s+/).map((job) => job.trim()).filter(Boolean)
         }
+        // `mutate` is on for a pull request or a push and off on a dispatch (#639), and the
+        // comment lists what a pull request gets.
         const runsMutateIgnore = (yaml) => {
             const checks = jobText(yaml, 'checks')
+            const mutateOn = /^ {6}mutate: (?:true|\$\{\{ github\.event_name != 'workflow_dispatch' \}\})$/m
 
-            return /^ {6}mutate: true$/m.test(checks) || /^ {6}mutate-ignore: true$/m.test(checks)
+            return mutateOn.test(checks) || /^ {6}mutate-ignore: true$/m.test(checks)
         }
 
-        expect(listed(workflow)).toEqual(['composer-validate', 'synced-files', 'no-emoji', 'aggregate-needs', 'pint', 'rector', 'phpstan', 'changed-tests'])
+        expect(listed(workflow)).toEqual(['composer-validate', 'synced-files', 'no-emoji', 'aggregate-needs', 'pint', 'rector', 'phpstan', 'changed-tests', 'mutate-ignore', 'mutate-plan', 'mutate'])
         // changed-tests is listed because the call turns it on (#1237), and only then.
         expect(listed(workflow).includes('changed-tests')).toBe(/^ {6}changed-tests: true$/m.test(jobText(workflow, 'checks')))
         expect(listed(workflow).includes('mutate-ignore')).toBe(runsMutateIgnore(workflow))
@@ -224,10 +228,26 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         expect(jobText(workflow, 'encoding-guard')).toContain('php scripts/check-mutate-ignore.php app tests')
         expect(JOBS.encoding.map(([label]) => label)).toContain('mutate-ignore auditor')
 
-        // Control: switching the input on makes the same comparison disagree.
-        const planted = workflow.replace(/^( {6}mutate: )false$/m, '$1true')
+        // Control: switching the input off makes the same comparison disagree.
+        const planted = workflow.replace(/^( {6}mutate: ).+$/m, '$1false')
         expect(planted).not.toBe(workflow)
         expect(listed(planted).includes('mutate-ignore')).not.toBe(runsMutateIgnore(planted))
+    })
+
+    it('mutates a pull request\'s changed files under app, advisory, and runs no full pass on a dispatch (#639)', () => {
+        const checks = jobText(workflow, 'checks')
+        const offOnDispatch = (text) => /^ {6}mutate: \$\{\{ github\.event_name != 'workflow_dispatch' \}\}$/m.test(text)
+
+        expect(offOnDispatch(checks)).toBe(true)
+        expect(checks).toMatch(/^ {6}mutate-paths: app$/m)
+        expect(checks).toMatch(/^ {6}mutate-advisory: true$/m)
+        expect(checks).toMatch(/^ {6}mutate-submodules: 'content users resources\/forms'$/m)
+        expect(checks).toMatch(/^ {6}mutate-submodules-token: \$\{\{ secrets\.COMPOSER_AUTH_TOKEN \}\}$/m)
+        // The sharded full pass is #1662's, so this caller sets no shard count.
+        expect(checks).not.toMatch(/^ {6}mutate-shards:/m)
+
+        // Control: a call that mutates on every event fails the dispatch check.
+        expect(offOnDispatch(checks.replace(/^( {6}mutate: ).+$/m, '$1true'))).toBe(false)
     })
 
     it('keeps caller jobs independent except for reporting dependencies (#373, #387)', () => {

@@ -7,7 +7,7 @@ namespace App\Support\UamsAlert;
 use Illuminate\Contracts\Config\Repository as Config;
 
 /**
- * Resolves a Statamic site handle to its UAMS Alert "site" bucket (UAMS-Web/uams-statamic-archive#299).
+ * Maps a Statamic site handle to its UAMS Alert "site" bucket (UAMS-Web/uams-statamic-archive#299).
  *
  * The shared alert feed categorizes alerts by a small set of coarse buckets
  * (`uams`, `uamshealth`, …); there are ~255 Statamic sites, so the mapping is
