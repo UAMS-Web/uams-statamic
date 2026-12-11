@@ -74,7 +74,8 @@ final class ShareHomepageCache extends Cache
         // Statamic calls this under its page lock after checking for a cached page.
         return $this->handleNormally($request, function (Request $request) use ($next, $url): SymfonyResponse {
             $generation = $this->sharedRender->generation();
-            if ($shared = $this->sharedRender->get($request, $url, $generation)) {
+            $shared = $this->sharedRender->get($request, $url, $generation);
+            if ($shared instanceof Response) {
                 return $shared;
             }
 
