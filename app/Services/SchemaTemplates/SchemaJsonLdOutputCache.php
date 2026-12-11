@@ -30,6 +30,8 @@ final class SchemaJsonLdOutputCache
 
     public const string DEFERRED_CACHE_KEY_ATTRIBUTE = 'schema_templates.deferred_cache_key';
 
+    private const int REBUILD_CHECK_INTERVAL_NS = 75_000_000;
+
     /**
      * Read the current bust generation from cache (defaults to zero when unset).
      *
@@ -190,12 +192,15 @@ final class SchemaJsonLdOutputCache
      * rebuild, so a broken template costs one failed compose per period rather
      * than one per request.
      *
+     * A newer publish can stop a deferred rebuild at a composition checkpoint.
+     * A stopped rebuild releases its lock without writing a payload or a failure marker.
+     *
      * The rebuild holds a lock per key for `rebuild_lock_seconds`, and checks the
      * key again once it holds it, so concurrent requests compose once.
      *
      * @param  string  $key  Generation-scoped key from {@see self::cacheKey()}
      * @param  int  $ttlSeconds  Lifetime of the generation-scoped payload, above zero
-     * @param  Closure(): string  $compose  Builds the script tag
+     * @param  Closure((Closure(): void)|null): string  $compose  Builds the script tag with an optional generation check
      * @return string The script tag, or an empty string when another request holds the rebuild and no payload exists
      */
     public function remember(
@@ -316,9 +321,9 @@ final class SchemaJsonLdOutputCache
      * @param  string  $key  Generation-scoped key
      * @param  string  $lastGoodKey  Last-good key for the same context
      * @param  int  $ttlSeconds  Lifetime of the generation-scoped payload
-     * @param  Closure(): string  $compose  Builds the script tag
+     * @param  Closure((Closure(): void)|null): string  $compose  Builds the script tag with an optional generation check
      * @param  bool  $deferred  Whether this runs after the response, where a failure leaves a marker
-     * @return string|null The payload, or null when another request holds the lock
+     * @return string|null The payload, or null when another request holds the lock or the deferred work was superseded
      */
     private function rebuild(
         string $key,
@@ -342,21 +347,33 @@ final class SchemaJsonLdOutputCache
                 return $current;
             }
 
-            // Compose; after the response, a failure holds back further rebuilds for a period
+            if ($deferred && ! $this->isCurrentGeneration($key)) {
+                return null;
+            }
+
             try {
-                $composed = $compose();
+                $composed = $compose($deferred ? $this->rebuildCheckpoint($key) : null);
             } catch (\Throwable $exception) {
                 if ($deferred) {
+                    if (SupersededSchemaJsonLdRebuild::isCauseOf($exception)) {
+                        return null;
+                    }
+
                     Cache::put($key.':failed', true, $this->rebuildLockSeconds());
                 }
 
                 throw $exception;
             }
 
+            // Recheck even when composition ended before the next scheduled check.
+            if ($deferred && ! $this->isCurrentGeneration($key)) {
+                return null;
+            }
+
             // Store under both keys, the last-good copy only for the current generation
             Cache::put($key, $composed, $ttlSeconds);
 
-            if (str_starts_with($key, 'schema_templates:json_ld:v'.$this->currentBust().':')) {
+            if ($this->isCurrentGeneration($key)) {
                 Cache::forever($lastGoodKey, $composed);
             }
 
@@ -364,6 +381,33 @@ final class SchemaJsonLdOutputCache
         } finally {
             $lock->release();
         }
+    }
+
+    private function isCurrentGeneration(string $key): bool
+    {
+        return str_starts_with($key, 'schema_templates:json_ld:v'.$this->currentBust().':');
+    }
+
+    /**
+     * Limit file-cache reads while traversing large graphs.
+     *
+     * @return Closure(): void
+     */
+    private function rebuildCheckpoint(string $key): Closure
+    {
+        $nextCheck = 0;
+
+        return function () use ($key, &$nextCheck): void {
+            $now = hrtime(true);
+            if ($now < $nextCheck) {
+                return;
+            }
+
+            $nextCheck = $now + self::REBUILD_CHECK_INTERVAL_NS;
+            if (! $this->isCurrentGeneration($key)) {
+                throw new SupersededSchemaJsonLdRebuild;
+            }
+        };
     }
 
     /**

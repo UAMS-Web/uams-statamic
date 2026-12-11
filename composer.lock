@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5aaf44b655138a9515fe31a2f93828ee",
+    "content-hash": "4573c0302282a4ee7275960201a855c2",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -7496,16 +7496,16 @@
         },
         {
             "name": "statamic/cms",
-            "version": "v6.43.1",
+            "version": "v6.43.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/statamic/cms.git",
-                "reference": "71387ae6a13659529b135d87b0c5b8eafe2ca7c0"
+                "reference": "9269f2cc1ab7474ba32e0bc96c4ab0b0eb677e3f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/statamic/cms/zipball/71387ae6a13659529b135d87b0c5b8eafe2ca7c0",
-                "reference": "71387ae6a13659529b135d87b0c5b8eafe2ca7c0",
+                "url": "https://api.github.com/repos/statamic/cms/zipball/9269f2cc1ab7474ba32e0bc96c4ab0b0eb677e3f",
+                "reference": "9269f2cc1ab7474ba32e0bc96c4ab0b0eb677e3f",
                 "shasum": ""
             },
             "require": {
@@ -7604,7 +7604,7 @@
             ],
             "support": {
                 "issues": "https://github.com/statamic/cms/issues",
-                "source": "https://github.com/statamic/cms/tree/v6.43.1"
+                "source": "https://github.com/statamic/cms/tree/v6.43.2"
             },
             "funding": [
                 {
@@ -7612,7 +7612,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-21T17:32:13+00:00"
+            "time": "2026-11-23T21:14:15+00:00",
+            "published-time": "2026-11-23T21:14:24+00:00"
         },
         {
             "name": "statamic/eloquent-driver",
@@ -12593,16 +12594,16 @@
         },
         {
             "name": "uams-web/aether-listings-management",
-            "version": "v0.10.0",
+            "version": "v0.11.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-listings-management.git",
-                "reference": "823fa5da30276db19c42dfd5b98ba60f80543d28"
+                "reference": "d5590ce4a5ed451287bfe8e1317f325583924d0d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-listings-management/zipball/823fa5da30276db19c42dfd5b98ba60f80543d28",
-                "reference": "823fa5da30276db19c42dfd5b98ba60f80543d28",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-listings-management/zipball/d5590ce4a5ed451287bfe8e1317f325583924d0d",
+                "reference": "d5590ce4a5ed451287bfe8e1317f325583924d0d",
                 "shasum": ""
             },
             "require": {
@@ -12668,8 +12669,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-listings-management/issues",
                 "source": "https://github.com/UAMS-Web/aether-listings-management"
             },
-            "time": "2026-12-11T04:27:09+00:00",
-            "published-time": "2026-12-11T04:42:18+00:00"
+            "time": "2026-12-11T18:43:30+00:00",
+            "published-time": "2026-12-11T18:52:22+00:00"
         },
         {
             "name": "uams-web/aether-logo-list",
@@ -13063,16 +13064,16 @@
         },
         {
             "name": "uams-web/aether-people",
-            "version": "v0.17.0",
+            "version": "v0.17.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-people.git",
-                "reference": "af7a29da2fc406d8cf38e53b6e830b1f81005c34"
+                "reference": "d57fb3f1e6e78a490811a1e160fdc0141e421dd7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/af7a29da2fc406d8cf38e53b6e830b1f81005c34",
-                "reference": "af7a29da2fc406d8cf38e53b6e830b1f81005c34",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/d57fb3f1e6e78a490811a1e160fdc0141e421dd7",
+                "reference": "d57fb3f1e6e78a490811a1e160fdc0141e421dd7",
                 "shasum": ""
             },
             "require": {
@@ -13140,8 +13141,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-people/issues",
                 "source": "https://github.com/UAMS-Web/aether-people"
             },
-            "time": "2026-12-11T04:30:16+00:00",
-            "published-time": "2026-12-11T04:33:27+00:00"
+            "time": "2026-12-11T16:02:23+00:00",
+            "published-time": "2026-12-11T16:30:19+00:00"
         },
         {
             "name": "uams-web/aether-posts",
@@ -13226,16 +13227,16 @@
         },
         {
             "name": "uams-web/aether-redirects",
-            "version": "v0.8.0",
+            "version": "v0.9.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-redirects.git",
-                "reference": "dc9b92d67433c1bf9053b9df343d76ba31ec8c52"
+                "reference": "3b19ea19a1d5c4141d492f50d0a514ae1e342237"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-redirects/zipball/dc9b92d67433c1bf9053b9df343d76ba31ec8c52",
-                "reference": "dc9b92d67433c1bf9053b9df343d76ba31ec8c52",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-redirects/zipball/3b19ea19a1d5c4141d492f50d0a514ae1e342237",
+                "reference": "3b19ea19a1d5c4141d492f50d0a514ae1e342237",
                 "shasum": ""
             },
             "require": {
@@ -13302,8 +13303,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-redirects/issues",
                 "source": "https://github.com/UAMS-Web/aether-redirects"
             },
-            "time": "2026-12-10T13:50:53+00:00",
-            "published-time": "2026-12-10T13:54:15+00:00"
+            "time": "2026-12-11T14:48:01+00:00",
+            "published-time": "2026-12-11T14:51:31+00:00"
         },
         {
             "name": "uams-web/aether-reusable-content",
@@ -13620,23 +13621,23 @@
         },
         {
             "name": "uams-web/aether-wordpress-importer",
-            "version": "v0.37.0",
+            "version": "v0.40.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-wordpress-importer.git",
-                "reference": "da65871b029476047d118d1289f2fa3f19cf1dbb"
+                "reference": "51bffe47385ea7421d6673f70cec52a72d54d036"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/da65871b029476047d118d1289f2fa3f19cf1dbb",
-                "reference": "da65871b029476047d118d1289f2fa3f19cf1dbb",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/51bffe47385ea7421d6673f70cec52a72d54d036",
+                "reference": "51bffe47385ea7421d6673f70cec52a72d54d036",
                 "shasum": ""
             },
             "require": {
                 "james-heinrich/getid3": "^1.9",
                 "laravel/prompts": "^0.3",
                 "php": "^8.4",
-                "statamic/cms": "6.43.1",
+                "statamic/cms": "6.43.2",
                 "uams-web/aether-wordpress-importer-cleanup": "^2.0"
             },
             "require-dev": {
@@ -13749,7 +13750,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-wordpress-importer/issues",
                 "source": "https://github.com/UAMS-Web/aether-wordpress-importer"
             },
-            "time": "2026-11-25T20:59:52+00:00"
+            "time": "2026-12-10T16:35:42+00:00"
         },
         {
             "name": "uams-web/aether-wordpress-importer-cleanup",
@@ -13841,20 +13842,20 @@
         },
         {
             "name": "uams-web/patches-statamic-cms",
-            "version": "v1.4.0",
+            "version": "v1.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/patches-statamic-cms.git",
-                "reference": "f40c6ef121304e57dfb3749e0147968a6ad49ea7"
+                "reference": "b94736fd4467d20baa2bb91b60eac98ed4768ef0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/patches-statamic-cms/zipball/f40c6ef121304e57dfb3749e0147968a6ad49ea7",
-                "reference": "f40c6ef121304e57dfb3749e0147968a6ad49ea7",
+                "url": "https://api.github.com/repos/UAMS-Web/patches-statamic-cms/zipball/b94736fd4467d20baa2bb91b60eac98ed4768ef0",
+                "reference": "b94736fd4467d20baa2bb91b60eac98ed4768ef0",
                 "shasum": ""
             },
             "require": {
-                "statamic/cms": "6.43.1"
+                "statamic/cms": "6.43.2"
             },
             "type": "library",
             "extra": {
@@ -13880,7 +13881,7 @@
                 "issues": "https://github.com/UAMS-Web/patches-statamic-cms/issues",
                 "source": "https://github.com/UAMS-Web/patches-statamic-cms"
             },
-            "time": "2026-11-24T19:27:22+00:00"
+            "time": "2026-12-10T20:16:19+00:00"
         },
         {
             "name": "ueberdosis/tiptap-php",
