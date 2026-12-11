@@ -195,9 +195,6 @@ it('maps each event to its listeners in the order they run', function (): void {
         EntryDeleting::class => [
             PreventDeletingMounts::class,
         ],
-        FormSubmitted::class => [
-            EnforceChoiceSubmissionLimits::class,
-        ],
         GlobalSetSaved::class => [
             InvalidateSchemaJsonLdCache::class,
             ForgetSiteTree::class,
@@ -241,4 +238,16 @@ it('registers the app listeners with the dispatcher in the order listens() gives
 
         expect($registered)->toBe($own);
     }
+});
+
+it('registers the choice submission limits listener for FormSubmitted exactly once', function (): void {
+    // `aether-fieldtypes` registers it; a second registration here ran it twice on every submission (#1972)
+    expect((new App\Providers\EventServiceProvider(app()))->listens())->not->toHaveKey(FormSubmitted::class);
+
+    $registered = array_values(array_filter(
+        mustBeArray(Event::getRawListeners()[FormSubmitted::class] ?? [], 'the FormSubmitted listeners'),
+        fn (mixed $listener): bool => is_string($listener) && strtok($listener, '@') === EnforceChoiceSubmissionLimits::class,
+    ));
+
+    expect($registered)->toBe([EnforceChoiceSubmissionLimits::class]);
 });
