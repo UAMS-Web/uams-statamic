@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b0a2a2e9bb745b21e8d880b17bd77339",
+    "content-hash": "6fd8cff647e5fb3eed77ff1d2acef022",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12831,16 +12831,16 @@
         },
         {
             "name": "uams-web/aether-page-builder",
-            "version": "v0.5.3",
+            "version": "v0.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-page-builder.git",
-                "reference": "c36e4e16ef2c124c658c5f42c69f978669c59a31"
+                "reference": "8acf2c23695827e1ef4008e3c718d743873f47b0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/c36e4e16ef2c124c658c5f42c69f978669c59a31",
-                "reference": "c36e4e16ef2c124c658c5f42c69f978669c59a31",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/8acf2c23695827e1ef4008e3c718d743873f47b0",
+                "reference": "8acf2c23695827e1ef4008e3c718d743873f47b0",
                 "shasum": ""
             },
             "require": {
@@ -12903,8 +12903,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-page-builder/issues",
                 "source": "https://github.com/UAMS-Web/aether-page-builder"
             },
-            "time": "2026-12-10T02:48:37+00:00",
-            "published-time": "2026-12-10T02:51:06+00:00"
+            "time": "2026-12-10T22:14:05+00:00",
+            "published-time": "2026-12-10T22:18:04+00:00"
         },
         {
             "name": "uams-web/aether-pages",
@@ -13064,16 +13064,16 @@
         },
         {
             "name": "uams-web/aether-people",
-            "version": "v0.15.0",
+            "version": "v0.17.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-people.git",
-                "reference": "9e03d0950d683db8c4f629d42243f48e622ca97b"
+                "reference": "af7a29da2fc406d8cf38e53b6e830b1f81005c34"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/9e03d0950d683db8c4f629d42243f48e622ca97b",
-                "reference": "9e03d0950d683db8c4f629d42243f48e622ca97b",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/af7a29da2fc406d8cf38e53b6e830b1f81005c34",
+                "reference": "af7a29da2fc406d8cf38e53b6e830b1f81005c34",
                 "shasum": ""
             },
             "require": {
@@ -13141,8 +13141,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-people/issues",
                 "source": "https://github.com/UAMS-Web/aether-people"
             },
-            "time": "2026-12-10T13:26:13+00:00",
-            "published-time": "2026-12-10T13:30:04+00:00"
+            "time": "2026-12-11T04:30:16+00:00",
+            "published-time": "2026-12-11T04:33:27+00:00"
         },
         {
             "name": "uams-web/aether-posts",

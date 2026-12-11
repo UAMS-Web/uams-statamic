@@ -18,6 +18,20 @@ body.page-template-default {
 			padding: $uams-module-padding;
 		}
 
+		// A graphic or landing-page header is a full-width module and the article's first
+		// child here, where WordPress rendered it before the article (#1928). It is pulled
+		// out over the article's padding so it reaches the article's edges, and the same
+		// padding is kept below it, above the first paragraph. The padding stays on the
+		// article rather than moving to `.entry-content`: that element is `content-width`,
+		// a fixed width under `border-box`, so padding there would narrow the text column.
+		> .entry-header.uams-module:first-child {
+			margin: (-$uams-module-padding-mobile) (-$uams-module-padding-mobile) $uams-module-padding-mobile;
+
+			@include media-breakpoint-up(sm) {
+				margin: (-$uams-module-padding) (-$uams-module-padding) $uams-module-padding;
+			}
+		}
+
 		.entry-content,
 		.entry-footer {
 			&.content-width {
