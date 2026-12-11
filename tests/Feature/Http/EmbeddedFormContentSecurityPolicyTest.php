@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
 use Statamic\Facades\Addon;
 use Statamic\Facades\Antlers;
@@ -36,18 +37,35 @@ beforeEach(function (): void {
     // A page that renders an Embedded Form for the given address, and a page with none. The
     // template is parsed as trusted, as a page template is: untrusted parsing runs only the
     // tags in `allowedContentTags`, which leaves `aether_embedded_form` out and renders nothing
-    Route::middleware(SecurityHeaders::class)->get(
-        '/__embedded_form_csp_probe/form',
-        fn (): string => (string) Antlers::parse(
-            '{{ aether_embedded_form :url="form_url" }}{{ embed_src }}{{ /aether_embedded_form }}',
-            ['form_url' => request()->query('url', '')],
-            true
-        )
-    );
-    Route::middleware(SecurityHeaders::class)->get(
-        '/__embedded_form_csp_probe/plain',
-        fn (): string => 'no form here'
-    );
+    $probes = [
+        Route::middleware(SecurityHeaders::class)->get(
+            '/__embedded_form_csp_probe/form',
+            fn (): string => (string) Antlers::parse(
+                '{{ aether_embedded_form :url="form_url" }}{{ embed_src }}{{ /aether_embedded_form }}',
+                ['form_url' => request()->query('url', '')],
+                true
+            )
+        ),
+        Route::middleware(SecurityHeaders::class)->get(
+            '/__embedded_form_csp_probe/plain',
+            fn (): string => 'no form here'
+        ),
+    ];
+
+    // Put the probes before Statamic's already-registered catch-all route, which would
+    // otherwise answer both paths with its own page
+    $routes = new RouteCollection;
+    foreach ($probes as $probe) {
+        $routes->add($probe);
+    }
+
+    foreach (app('router')->getRoutes()->getRoutes() as $route) {
+        if (! in_array($route, $probes, true)) {
+            $routes->add($route);
+        }
+    }
+
+    app('router')->setRoutes($routes);
 });
 
 /**
@@ -112,6 +130,9 @@ it('adds the form origin and the pinned script to a page that shows an allowed f
 })->coversNothing();
 
 it('leaves the policy of a page without an allowed form as it was', function (string $path): void {
+    // The probe answers, rather than the site's own page for an unknown address
+    get('/__embedded_form_csp_probe/plain')->assertOk()->assertSeeText('no form here');
+
     $baseline = embeddedFormCspTestPolicy('/__embedded_form_csp_probe/plain');
 
     // A page with no form, or with a form whose address is off the list, gains nothing
