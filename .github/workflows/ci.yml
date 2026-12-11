@@ -2066,6 +2066,10 @@ jobs:
   # - The `mutate` job above keeps the tooling smoke until the chain's job has
   #   passed on a pull request.
   #
+  # `mutate-parallel: true` passes `--parallel` to `composer mutate` (UAMS-Web/uams-ci-workflows#103).
+  # A serial changed-files run spent its whole 40-minute budget on the base suite
+  # under coverage, before creating any mutant (#1241).
+  #
   # `mutate-shared-coverage: true` (#1662) is on, but has no effect while no full
   # pass runs. Once one does, the suite runs under coverage once, in the chain's
   # `mutate-coverage` job, and every shard loads that report instead of running the
@@ -2105,6 +2109,7 @@ jobs:
       mutate-advisory: true
       mutate-submodules: 'content users resources/forms'
       mutate-shared-coverage: true
+      mutate-parallel: true
       changed-tests: true
       changed-tests-paths: tests/Unit
       # PARITY-END
