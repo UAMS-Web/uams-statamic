@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Entry;
+use Statamic\Facades\GlobalSet;
+use Statamic\Globals\Variables;
 use Tests\TestCase;
 use UAMSWeb\Aether\Redirects\Services\TaggedUrlLookupReader;
 use UAMSWeb\Aether\Redirects\Support\LookupOption;
@@ -19,7 +21,8 @@ use UAMSWeb\Aether\Redirects\Support\TaggedUrlRequest;
  *
  * A composed source list leaves out the option values its spreadsheet exclusion table
  * names, and campaign and organizational unit are list parameters whose choices can
- * name the Term and Content lists (#1932).
+ * name the Term and Content lists (#1932). The parameters are one ordered list in the
+ * spreadsheet's order (#1945, #1957).
  */
 uses(TestCase::class);
 
@@ -150,7 +153,7 @@ it('offers an excluded option in its own list', function (): void {
     expect(lookupDataValues('Source: Video, Paid (Third-Party)'))->toContain('youtube', 'hulu', 'general-video');
 })->coversNothing();
 
-it('sets campaign and organizational unit up as list parameters, campaign first', function (): void {
+it('sets the five list parameters up in the order the spreadsheet sets, campaign first', function (): void {
     $parameters = array_map(
         static fn (TaggedUrlParameter $parameter): array => [$parameter->name, $parameter->source],
         lookupDataComposer()->listParameters(),
@@ -159,8 +162,78 @@ it('sets campaign and organizational unit up as list parameters, campaign first'
     expect($parameters)->toBe([
         ['utm_campaign', lookupDataListId('Campaign')],
         ['utm_org_unit', lookupDataListId('Organizational Unit')],
+        ['utm_audience', lookupDataListId('Audience')],
+        ['utm_region', lookupDataListId('UAMS Region')],
+        ['utm_agency', lookupDataListId('Marketing Agency')],
     ]);
 })->coversNothing();
+
+it('defines the tagged URL parameters in the order the spreadsheet sets, each with its source', function (): void {
+    $global = mustBe(Variables::class, GlobalSet::findByHandle('tagged_url_parameters')?->inDefaultSite(), 'the tagged_url_parameters global');
+
+    $parameters = array_map(
+        static fn (TaggedUrlParameter $parameter): array => [$parameter->name, $parameter->from, $parameter->source],
+        TaggedUrlParameter::fromGlobal($global->get('parameters')),
+    );
+
+    // utm_date waits for a date input (#1958), and utm_id is left off (#1945)
+    expect($parameters)->toBe([
+        ['utm_campaign', TaggedUrlParameter::FROM_LIST, lookupDataListId('Campaign')],
+        ['utm_org_unit', TaggedUrlParameter::FROM_LIST, lookupDataListId('Organizational Unit')],
+        ['utm_term', TaggedUrlParameter::FROM_STEP, 'term'],
+        ['utm_content', TaggedUrlParameter::FROM_STEP, 'content'],
+        ['utm_marketing_tactic', TaggedUrlParameter::FROM_REQUEST_FIELD, 'utm_marketing_tactic'],
+        ['utm_audience', TaggedUrlParameter::FROM_LIST, lookupDataListId('Audience')],
+        ['utm_region', TaggedUrlParameter::FROM_LIST, lookupDataListId('UAMS Region')],
+        ['utm_agency', TaggedUrlParameter::FROM_LIST, lookupDataListId('Marketing Agency')],
+        ['utm_source', TaggedUrlParameter::FROM_STEP, 'source'],
+        ['utm_source_platform', TaggedUrlParameter::FROM_STEP, 'source_platform'],
+        ['utm_medium', TaggedUrlParameter::FROM_STEP, 'medium'],
+        ['utm_creative_format', TaggedUrlParameter::FROM_STEP, 'creative_format'],
+        ['utm_specs', TaggedUrlParameter::FROM_STEP, 'specifications'],
+        ['utm_placement', TaggedUrlParameter::FROM_STEP, 'placement'],
+        ['utm_job', TaggedUrlParameter::FROM_REQUEST_FIELD, 'utm_job'],
+        ['utm_vanity', TaggedUrlParameter::FROM_REQUEST_FIELD, 'vanity_url'],
+        ['utm_qr', TaggedUrlParameter::FROM_REQUEST_FIELD, 'qr_code'],
+    ])
+        ->and($global->get('standard_parameters'))->toBeNull()
+        ->and($global->get('custom_parameters'))->toBeNull();
+})->coversNothing();
+
+it('asks for every cascade step, and for the two fields a requester types', function (): void {
+    $composer = lookupDataComposer();
+
+    expect($composer->stepsInUse())->toBe(TaggedUrlLookup::steps())
+        ->and($composer->requestFields())->toBe(['utm_marketing_tactic', 'utm_job']);
+})->coversNothing();
+
+it('writes the parameters a request fills in the order the spreadsheet sets and leaves an empty one out', function (): void {
+    $request = new TaggedUrlRequest(
+        'https://uams.edu/',
+        lists: [
+            lookupDataListId('Campaign') => lookupDataOption('Campaign', 'clinical-location_testimonial')->id,
+            lookupDataListId('Organizational Unit') => lookupDataOption('Organizational Unit', 'cancer-institute_myeloma-center')->id,
+            lookupDataListId('UAMS Region') => lookupDataOption('UAMS Region', '')->id,
+        ],
+        fields: ['utm_job' => 'J-1701'],
+    );
+
+    $url = lookupDataComposer()->compose($request);
+    $names = array_map(static fn (string $pair): string => rawurldecode(explode('=', $pair)[0]), explode('&', (string) parse_url($url, PHP_URL_QUERY)));
+
+    // The Region list's None option has an empty value, so utm_region is left out
+    expect($names)->toBe(['utm_campaign', 'utm_org_unit', 'utm_job'])
+        ->and($url)->toContain('utm_job=J-1701');
+})->coversNothing();
+
+it('carries the vanity domain and back-half, and whether the redirect is the QR one', function (bool $qr, string $expected): void {
+    $request = (new TaggedUrlRequest('https://uams.edu/'))->placedOn('uams.health/Foo', $qr);
+
+    expect(lookupDataComposer()->compose($request))->toBe("https://uams.edu/?utm_vanity=uams.health%2Ffoo&utm_qr={$expected}");
+})->with([
+    'the vanity redirect' => [false, 'false'],
+    'its QR redirect' => [true, 'true'],
+])->coversNothing();
 
 it('offers the Term and Content lists a campaign choice names', function (): void {
     $campaign = lookupDataOption('Campaign', 'clinical-location_testimonial');

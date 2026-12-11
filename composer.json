@@ -78,7 +78,7 @@
         "uams-web/aether-passcal": ">=0.1.0 <1.0",
         "uams-web/aether-people": ">=0.15.0 <1.0",
         "uams-web/aether-posts": ">=0.3.5 <1.0",
-        "uams-web/aether-redirects": ">=0.8.0 <1.0",
+        "uams-web/aether-redirects": ">=0.9.0 <1.0",
         "uams-web/aether-reusable-content": ">=0.2.0 <1.0",
         "uams-web/aether-search": ">=0.4.2 <1.0",
         "uams-web/aether-shared": ">=0.9.0 <1.0",
