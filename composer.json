@@ -53,7 +53,7 @@
         "spatie/image": "^3.8",
         "spatie/laravel-pdf": "^2.5",
         "spatie/schema-org": "^5.0",
-        "statamic/cms": "6.43.1",
+        "statamic/cms": "6.43.2",
         "statamic/eloquent-driver": "5.13.0",
         "statamic/ssg": "^4.1",
         "stillat/relationships": "^2.4",
@@ -83,8 +83,8 @@
         "uams-web/aether-search": ">=0.4.2 <1.0",
         "uams-web/aether-shared": ">=0.9.0 <1.0",
         "uams-web/aether-tables": ">=0.4.2 <1.0",
-        "uams-web/aether-wordpress-importer": ">=0.37.0 <1.0",
-        "uams-web/patches-statamic-cms": "^1.4.0"
+        "uams-web/aether-wordpress-importer": ">=0.40.0 <1.0",
+        "uams-web/patches-statamic-cms": "^1.5.0"
     },
     "require-dev": {
         "brianium/paratest": "^7.29.0",
