@@ -193,7 +193,7 @@ it('derives per-mode role keys from available_in', function () {
 
     expect($map[RoleTitleValue::CONFIGURATION_FACULTY])->toBe(['instructor', 'lecturer', 'professor']);
     expect($map[RoleTitleValue::CONFIGURATION_ACADEMIC_LEADERSHIP])
-        ->toBe(['chair', 'chairperson', 'chairman', 'chairwoman', 'director']);
+        ->toBe(['chair', 'chairperson', 'chairman', 'chairwoman', 'chief', 'director']);
     expect($map[RoleTitleValue::CONFIGURATION_INSTITUTIONAL_LEADERSHIP])->toBe([
         'chancellor',
         'chief_communications_officer',

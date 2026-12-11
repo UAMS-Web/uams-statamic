@@ -204,10 +204,7 @@ it('is registered for EntrySaving', function (): void {
     // happily if it were never wired up. Dispatching the real event instead
     // would run the whole EntrySaving chain — several of whose listeners
     // require a real collection — so assert the registration itself.
-    $listen = new ReflectionProperty(EventServiceProvider::class, 'listen');
-
-    /** @var array<class-string, list<class-string>> $map */
-    $map = $listen->getValue(new EventServiceProvider(app()));
+    $map = (new EventServiceProvider(app()))->listens();
 
     expect($map[EntrySaving::class])->toContain(HashVisibilityPassword::class);
 });
