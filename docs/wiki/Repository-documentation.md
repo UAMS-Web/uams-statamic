@@ -20,4 +20,14 @@ The JSON-LD cache **Clear** action and `php artisan schema-templates:clear-json-
 
 ## Tagged URL lookup lists
 
-The **List manager** role can manage entries in the Lookup Lists and Lookup Options collections and edit the Tagged URL Parameters global on the default site. The lookup data ships in the `content` submodule. See [Git submodules](Git-submodules.md) for updating a checkout and [the lookup-list setup](https://github.com/UAMS-Web/uams-statamic/pull/1919) for the role and fields.
+The **List manager** role can manage entries in the Lookup Lists and Lookup Options collections and edit the Tagged URL Parameters global on the default site. The lookup data ships in the `content` submodule. See [Git submodules](Git-submodules.md) for updating a checkout and [the lookup-list setup](https://github.com/UAMS-Web/uams-statamic/pull/1919) for the role.
+
+The fields of both collections and of the global come from the `uams-web/aether-redirects` add-on, not from this site's blueprints. A lookup list can list **Excluded values** to leave out of its source lists. The global holds the tagged URL parameters as one ordered **Parameters** list, in the order the source spreadsheet sets; campaign and organizational unit are list parameters, so a campaign choice selects the Term and Content lists. See [the exclusions](https://github.com/UAMS-Web/uams-statamic/pull/1944) and [the ordered parameters](https://github.com/UAMS-Web/uams-statamic/pull/1982).
+
+## Google Business Profile listings
+
+Saving or publishing a `people` or `clinical_locations` entry, or a scheduled publication of one, queues one listing sync 20 seconds later. Repeated saves share the job. The sync needs a queue connection that stores jobs for a worker: with the `sync` or `null` connection, nothing is queued and a warning is logged.
+
+The sync runs only for a brand whose mode is `dry-run` (decide and log, write nothing) or `live`. A brand with no mode is off, and none has one by default. A `live` mode writes to Google only from the host named by `BUSINESS_PROFILE_PRODUCTION_HOST`, and runs as a dry run anywhere else. The sign-in comes from `GOOGLE_BUSINESS_PROFILE_CLIENT_ID`, `GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET` and `GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN`; with any one missing, nothing is synced. See the [Listings Management configuration](https://github.com/UAMS-Web/aether-listings-management/blob/v0.8.0/config/aether-listings-management.php) and [the sync change](https://github.com/UAMS-Web/uams-statamic/pull/1954).
+
+Reviews stay off until `BUSINESS_PROFILE_REVIEWS_ENABLED` is set. A user with the `view reviews` permission then sees the reviews of listings in the organizations of their user groups, under the rules that already limit which `people` entries they may edit. A review tied only to a clinic location is not shown yet. See [the review access change](https://github.com/UAMS-Web/uams-statamic/pull/1951).
