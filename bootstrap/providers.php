@@ -9,6 +9,7 @@ use App\Providers\ComputedPropertiesProvider;
 use App\Providers\CustomEntryServiceProvider;
 use App\Providers\CustomFieldComposerServiceProvider;
 use App\Providers\EventServiceProvider;
+use App\Providers\GoogleBusinessProfileListingsServiceProvider;
 use App\Providers\HealthTalkServiceProvider;
 use App\Providers\KnowledgeBaseServiceProvider;
 use App\Providers\ListingsManagementServiceProvider;
@@ -26,6 +27,7 @@ use App\Providers\ValidationServiceProvider;
 
 return [
     AppServiceProvider::class,
+    GoogleBusinessProfileListingsServiceProvider::class,
     PeopleCollectionServiceProvider::class,
     KnowledgeBaseServiceProvider::class,
     ComputedPropertiesProvider::class,
