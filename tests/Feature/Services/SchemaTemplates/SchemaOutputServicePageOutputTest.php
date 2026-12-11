@@ -394,7 +394,7 @@ function sosPageProfiler(bool $enabled, array &$samples, array &$lifecycle): Jso
 function sosPageCall(SchemaOutputService $service, mixed ...$args): string
 {
     return mustBeString(
-        (new ReflectionMethod(SchemaOutputService::class, 'composeJsonLdOutputScriptTagForResolvedSlots'))->invoke($service, ...$args),
+        new ReflectionMethod(SchemaOutputService::class, 'composeJsonLdOutputScriptTagForResolvedSlots')->invoke($service, ...$args),
         'the composed script tag'
     );
 }
@@ -644,8 +644,8 @@ it('passes a generation check from the output cache to the deferred page compose
             ?string $main,
             ?Closure $checkpoint = null
         ) use ($cache, &$checkpoints): string {
-            $checkpoints[] = $checkpoint !== null;
-            if ($checkpoint !== null) {
+            $checkpoints[] = $checkpoint instanceof Closure;
+            if ($checkpoint instanceof Closure) {
                 $cache->bump();
                 $checkpoint();
             }

@@ -525,7 +525,7 @@ class SchemaOutputService
 
         $this->jsonLdCompositionProfiler->reset();
         $fieldCacheRequest = SchemaFieldRepository::beginRender();
-        $checkpointRequest = $checkpoint !== null && app()->bound('request') ? request() : null;
+        $checkpointRequest = $checkpoint instanceof Closure && app()->bound('request') ? request() : null;
         $previousCheckpoint = $checkpointRequest?->attributes->get(self::REBUILD_CHECKPOINT_ATTRIBUTE);
         $checkpointRequest?->attributes->set(self::REBUILD_CHECKPOINT_ATTRIBUTE, $checkpoint);
 

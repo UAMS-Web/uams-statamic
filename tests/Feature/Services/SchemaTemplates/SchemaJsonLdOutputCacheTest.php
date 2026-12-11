@@ -28,7 +28,7 @@ covers(SchemaJsonLdOutputCache::class);
  *
  * @command  php artisan test --compact tests/Feature/Services/SchemaTemplates/SchemaJsonLdOutputCacheTest.php
  */
-it('increments the generation counter when bumped', function () {
+it('increments the generation counter when bumped', function (): void {
     // Reset the cache store so bust and metadata keys start clean
     Cache::flush();
 
@@ -53,7 +53,7 @@ it('increments the generation counter when bumped', function () {
     expect(data_get($meta, 'at'))->not->toBeEmpty();
 });
 
-it('changes the cache key after a bump', function () {
+it('changes the cache key after a bump', function (): void {
     // Reset the cache store so bust generation starts at zero
     Cache::flush();
 
@@ -95,7 +95,7 @@ it('changes the cache key after a bump', function () {
     expect($second)->toContain(':v1:');
 });
 
-it('refuses to key an entity that has no persisted id', function () {
+it('refuses to key an entity that has no persisted id', function (): void {
     // Reset the cache store so bust generation starts at zero
     Cache::flush();
 
@@ -109,7 +109,7 @@ it('refuses to key an entity that has no persisted id', function () {
     expect($cache->cacheKey($entry, [], 's1', 'w1', null, null))->toBeNull();
 });
 
-it('rests on a premise that still holds: PHP recycles a freed object hash', function () {
+it('rests on a premise that still holds: PHP recycles a freed object hash', function (): void {
     // ---
     // The premise behind the guard below, asserted rather than assumed. The old
     // `resolveContextEntityId()` fell back to `spl_object_hash()`, which is a
@@ -143,7 +143,7 @@ it('rests on a premise that still holds: PHP recycles a freed object hash', func
     );
 });
 
-it('yields no key for any id-less entity, so two cannot collide (#1909)', function () {
+it('yields no key for any id-less entity, so two cannot collide (#1909)', function (): void {
     Cache::flush();
 
     $cache = new SchemaJsonLdOutputCache;
@@ -569,10 +569,12 @@ it('queues one rebuild when one request reads the same stale key twice', functio
     $calls = 0;
     $cache->remember('schema_templates:json_ld:v0:default:en:ctx-1:aa:bb', 60, outputCacheCountingCompose($calls));
     $cache->bump();
+
     $key = 'schema_templates:json_ld:v1:default:en:ctx-1:aa:bb';
 
     $cache->remember($key, 60, outputCacheCountingCompose($calls));
     $cache->remember($key, 60, outputCacheCountingCompose($calls));
+
     $queued = outputCacheDeferredCount();
     outputCacheRunAfterResponse();
 
@@ -652,6 +654,7 @@ it('releases the rebuild lock when the compose throws', function (): void {
 it('skips the compose when a payload was stored before the deferred rebuild ran', function (): void {
     $cache = new SchemaJsonLdOutputCache;
     $cache->bump();
+
     $key = 'schema_templates:json_ld:v1:default:en:ctx-1:aa:bb';
     Cache::forever($cache->lastGoodKey($key), '<script>last</script>');
     $calls = 0;
@@ -707,6 +710,7 @@ it('drops the last-good copies on clear, so the next read composes inline', func
     $cache->remember('schema_templates:json_ld:v0:default:en:ctx-1:aa:bb', 60, outputCacheCountingCompose($calls));
 
     $cache->clear();
+
     $served = $cache->remember('schema_templates:json_ld:v1:default:en:ctx-1:aa:bb', 60, outputCacheCountingCompose($calls));
 
     expect($cache->currentBust())->toBe(1)
@@ -721,6 +725,7 @@ it('rebuilds inline outside a web request', function (): void {
     $calls = 0;
     $cache->remember('schema_templates:json_ld:v0:default:en:ctx-1:aa:bb', 60, outputCacheCountingCompose($calls));
     $cache->bump();
+
     $environment = app()['env'];
     app()['env'] = 'production';
 
@@ -760,6 +765,7 @@ it('holds back further rebuilds for the lock period after a deferred rebuild fai
     Config::set('schema_templates.json_ld_cache.rebuild_lock_seconds', 120);
     $cache = new SchemaJsonLdOutputCache;
     $cache->bump();
+
     $key = 'schema_templates:json_ld:v1:default:en:ctx-1:aa:bb';
     Cache::forever($cache->lastGoodKey($key), '<script>last</script>');
     $failing = fn (): never => throw new RuntimeException('compose failed');
@@ -835,8 +841,8 @@ it('stops the running rebuild and skips the queued middle rebuild across three r
 
         try {
             $checkpoint?->__invoke();
-        } catch (Throwable $exception) {
-            throw new RuntimeException('The template engine wrapped the stop', previous: $exception);
+        } catch (Throwable $throwable) {
+            throw new RuntimeException('The template engine wrapped the stop', previous: $throwable);
         }
 
         $steps[] = 'first finished';
@@ -870,7 +876,7 @@ it('finishes an inline compose on an empty cache even when a publish arrives dur
     $sawCheckpoint = false;
 
     $served = $cache->remember($first, 60, function (?Closure $checkpoint = null) use ($cache, &$sawCheckpoint): string {
-        $sawCheckpoint = $checkpoint !== null;
+        $sawCheckpoint = $checkpoint instanceof Closure;
         $cache->bump();
 
         return '<script>inline</script>';
