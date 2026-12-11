@@ -33,12 +33,15 @@ const EMBEDDED_FORM_CSP_TEST_RESIZER = 'https://cdn.jsdelivr.net/npm/@iframe-res
 const EMBEDDED_FORM_CSP_TEST_ORIGIN = 'https://forms.appcloud.uams.edu';
 
 beforeEach(function (): void {
-    // A page that renders an Embedded Form for the given address, and a page with none
+    // A page that renders an Embedded Form for the given address, and a page with none. The
+    // template is parsed as trusted, as a page template is: untrusted parsing runs only the
+    // tags in `allowedContentTags`, which leaves `aether_embedded_form` out and renders nothing
     Route::middleware(SecurityHeaders::class)->get(
         '/__embedded_form_csp_probe/form',
         fn (): string => (string) Antlers::parse(
             '{{ aether_embedded_form :url="form_url" }}{{ embed_src }}{{ /aether_embedded_form }}',
-            ['form_url' => request()->query('url', '')]
+            ['form_url' => request()->query('url', '')],
+            true
         )
     );
     Route::middleware(SecurityHeaders::class)->get(
@@ -92,7 +95,12 @@ it('turns the policy entries on, with the pinned resizer script and the allowed 
 })->coversNothing();
 
 it('adds the form origin and the pinned script to a page that shows an allowed form', function (): void {
-    $policy = embeddedFormCspTestPolicy('/__embedded_form_csp_probe/form?url='.urlencode(EMBEDDED_FORM_CSP_TEST_ORIGIN.'/forms/contact'));
+    $path = '/__embedded_form_csp_probe/form?url='.urlencode(EMBEDDED_FORM_CSP_TEST_ORIGIN.'/forms/contact');
+
+    // The probe renders the form's frame address, so the tag ran on this page
+    get($path)->assertSeeHtml(EMBEDDED_FORM_CSP_TEST_ORIGIN.'/forms/contact?embedded');
+
+    $policy = embeddedFormCspTestPolicy($path);
 
     expect(embeddedFormCspTestSources($policy, 'frame-src'))->toContain(EMBEDDED_FORM_CSP_TEST_ORIGIN)
         ->and(embeddedFormCspTestSources($policy, 'script-src'))->toContain(EMBEDDED_FORM_CSP_TEST_RESIZER);
