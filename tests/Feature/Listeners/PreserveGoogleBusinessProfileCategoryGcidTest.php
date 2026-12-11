@@ -157,10 +157,9 @@ it('backfills each existing category with its Google category id', function (str
 ]);
 
 it('is registered for TermSaving', function (): void {
-    $listen = (new ReflectionProperty(EventServiceProvider::class, 'listen'))->getValue(new EventServiceProvider(app()));
+    $listen = (new EventServiceProvider(app()))->listens();
 
-    expect($listen)->toBeArray()
-        ->and(is_array($listen) ? $listen[TermSaving::class] ?? [] : [])->toContain(PreserveGoogleBusinessProfileCategoryGcid::class);
+    expect($listen[TermSaving::class] ?? [])->toContain(PreserveGoogleBusinessProfileCategoryGcid::class);
 });
 
 it('restores a stored gcid that a save would change', function (): void {
