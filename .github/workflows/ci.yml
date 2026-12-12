@@ -2095,6 +2095,18 @@ jobs:
       changed-tests: true
       changed-tests-paths: tests/Unit
       # PARITY-END
+      # The full pass's shared coverage report (#1942), outside the PARITY region because no
+      # local job mirrors it. It is built from only the test files that declare a coverage
+      # target, listed by the coverage declaration guard, so a mutant runs only the tests whose
+      # covers() names its class, and a class no declaring test names reads as uncovered (#255
+      # returns those). The guard prints how many files it listed to the job log, and exits 2
+      # when it lists none, which stops the command before Pest could run the whole suite.
+      # Without --parallel, because paratest takes one path argument (#1911); the 212 files of
+      # #1851's run 48689516395 took 12 minutes this way. The warning flags keep a passing suite
+      # that raises PHPUnit warnings under coverage from exiting 1 before the report is kept.
+      # Read only by the scheduled or dispatched full pass: pull-request and push mutation runs
+      # never run this command. No effect while `mutate` is false.
+      mutate-coverage-command: files=$(php scripts/check-test-declares-covers.php --list-declaring) && vendor/bin/pest --exclude-group=serial --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings $files --coverage-php="$MUTATE_COVERAGE_OUT"
 
   # The merge gate (#337). The ruleset on `main` requires this job's name and none of
   # the names above, so renaming a job never touches the ruleset, and the job set

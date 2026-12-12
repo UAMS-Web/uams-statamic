@@ -43,9 +43,19 @@ declare(strict_types=1);
  * Before scanning, every run checks the inline control cases ({@see controlCases()}) and
  * exits 2 unless each is read correctly.
  *
+ * `--list-declaring` prints the test files that declare a coverage target, space-separated on
+ * one line of stdout, for the full mutation pass's coverage command (UAMS-Web/uams-statamic#1942):
+ * the shared coverage report is built from those files alone, so each mutant runs only the tests
+ * whose `covers()` names its class, and a class no declaring test names reads as uncovered. The
+ * count goes to stderr, so the job log records how many files ran. It reads no baseline: the
+ * selection is every file that declares, which is every scanned file not on the baseline while
+ * the guard itself passes. It exits 2 when no file declares, so a command built on it cannot
+ * fall back to the whole suite.
+ *
  * Usage:
  *   php scripts/check-test-declares-covers.php                    scan and compare with the baseline
  *   php scripts/check-test-declares-covers.php --write-baseline   rewrite the baseline from the tree
+ *   php scripts/check-test-declares-covers.php --list-declaring   print the files that declare a target
  *   php scripts/check-test-declares-covers.php --root=<dir>       scan another tree (for the tests)
  *
  * Exit codes: 0 clean, 1 a file or a baseline entry fails, 2 the check could not run.
@@ -182,10 +192,13 @@ function runGuard(array $arguments): int
 {
     $root = getcwd();
     $write = false;
+    $list = false;
 
     foreach ($arguments as $argument) {
         if ($argument === '--write-baseline') {
             $write = true;
+        } elseif ($argument === '--list-declaring') {
+            $list = true;
         } elseif (str_starts_with($argument, '--root=')) {
             $root = substr($argument, strlen('--root='));
         } else {
@@ -233,6 +246,21 @@ function runGuard(array $arguments): int
         if (! declaresCoverage($source)) {
             $undeclared[] = $file;
         }
+    }
+
+    if ($list) {
+        $declaring = array_values(array_diff($files, $undeclared));
+
+        if ($declaring === []) {
+            fwrite(STDERR, 'None of the '.count($files)." test files declares a coverage target: nothing to list.\n");
+
+            return 2;
+        }
+
+        fwrite(STDERR, 'Listing '.count($declaring).' of '.count($files).' test files, the ones that declare a coverage target ('.count($undeclared)." declare none).\n");
+        echo implode(' ', $declaring)."\n";
+
+        return 0;
     }
 
     $baselinePath = $root.'/'.BASELINE;
