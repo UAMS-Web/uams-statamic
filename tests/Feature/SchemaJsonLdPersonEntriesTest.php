@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaJsonLdOutputCache;
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Illuminate\Http\Request;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\Assert;
 use Statamic\Facades\Asset;
 use Tests\Support\SchemaFixtureStacheTestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdOutputCache;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
  * Person schema JSON-LD output assertions over a hermetic, synthetic fixture graph.

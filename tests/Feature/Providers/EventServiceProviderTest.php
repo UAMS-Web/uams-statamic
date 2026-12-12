@@ -10,7 +10,6 @@ use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\DispatchLocationRegionBackfill;
 use App\Listeners\ForgetSiteTree;
 use App\Listeners\HashVisibilityPassword;
-use App\Listeners\InvalidateSchemaJsonLdCache;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
@@ -44,6 +43,7 @@ use Statamic\Events\TermSaved;
 use Statamic\Events\TermSaving;
 use Tests\TestCase;
 use UAMSWeb\Aether\Fieldtypes\Listeners\EnforceChoiceSubmissionLimits;
+use UAMSWeb\Aether\Schema\Listeners\InvalidateSchemaJsonLdCache;
 
 /**
  * Every listener in `app/Listeners` is registered once, through
@@ -180,7 +180,6 @@ it('maps each event to its listeners in the order they run', function (): void {
             ScanLinksOnPublish::class,
             DisambiguateEntryTitle::class,
             SetCurrentEntryForTitleFormat::class,
-            InvalidateSchemaJsonLdCache::class,
             DispatchLocationRegionBackfill::class,
         ],
         EntryDeleted::class => [
@@ -190,7 +189,6 @@ it('maps each event to its listeners in the order they run', function (): void {
             PreventDeletingMounts::class,
         ],
         GlobalSetSaved::class => [
-            InvalidateSchemaJsonLdCache::class,
             ForgetSiteTree::class,
         ],
         GlobalSetDeleted::class => [
@@ -207,9 +205,6 @@ it('maps each event to its listeners in the order they run', function (): void {
         ],
         StacheWarmed::class => [
             ForgetSiteTree::class,
-        ],
-        TermSaved::class => [
-            InvalidateSchemaJsonLdCache::class,
         ],
         TermSaving::class => [
             PreserveGoogleBusinessProfileCategoryGcid::class,
@@ -244,4 +239,18 @@ it('registers the choice submission limits listener for FormSubmitted exactly on
     ));
 
     expect($registered)->toBe([EnforceChoiceSubmissionLimits::class]);
+});
+
+it('registers one cache invalidation listener for each schema content event', function (): void {
+    $events = [EntrySaved::class, GlobalSetSaved::class, GlobalVariablesSaved::class, TermSaved::class];
+
+    foreach ($events as $event) {
+        $listeners = mustBeArray(Event::getRawListeners()[$event] ?? [], 'the '.$event.' listeners');
+        $registered = array_filter(
+            $listeners,
+            fn (mixed $listener): bool => is_string($listener) && strtok($listener, '@') === InvalidateSchemaJsonLdCache::class,
+        );
+
+        expect($registered)->toHaveCount(1);
+    }
 });

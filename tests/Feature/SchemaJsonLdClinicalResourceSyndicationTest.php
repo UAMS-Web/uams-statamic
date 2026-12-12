@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Illuminate\Http\Request;
 use Statamic\Facades\Entry;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
  * Schema JSON-LD coverage for clinical_resources syndication (UAMS-Web/uams-statamic-archive#1099).

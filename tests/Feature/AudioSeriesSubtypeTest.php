@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Scopes\AudioSeriesBySubtype;
-use App\Support\AudioSeries;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Entry;
@@ -13,6 +12,7 @@ use Statamic\Query\Builder;
 use Statamic\Taxonomies\LocalizedTerm;
 use Statamic\Taxonomies\Term as TaxonomyTerm;
 use Tests\Support\EntriesAndTermsIsolatedTestCase;
+use UAMSWeb\Aether\Schema\Support\AudioSeries;
 
 uses(EntriesAndTermsIsolatedTestCase::class);
 

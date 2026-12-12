@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaJsonLdFragmentCache;
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -13,6 +11,8 @@ use PHPUnit\Framework\Assert;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Asset;
 use Tests\Support\SchemaFixtureStacheTestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdFragmentCache;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
  * Guards the JSON-LD cache regime the `SchemaJsonLd*` suites run under (UAMS-Web/uams-statamic-archive#1842).

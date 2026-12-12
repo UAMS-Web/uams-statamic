@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\Mergers\OnetSocOccupationCodeMerger;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Mergers\OnetSocOccupationCodeMerger;
 
 uses(TestCase::class);
 
@@ -15,7 +15,7 @@ uses(TestCase::class);
  * classification into a schema node, augmenting CategoryCode with API-backed
  * name and description when the overview is available).
  *
- * Mutation: not recorded. An earlier figure here (100% on App\Services\SchemaTemplates\Mergers\OnetSocOccupationCodeMerger,
+ * Mutation: not recorded. An earlier figure here (100% on UAMSWeb\Aether\Schema\Mergers\OnetSocOccupationCodeMerger,
  * 52 mutants, --covered-only) named no command or revision and was removed (UAMS-Web/uams-statamic-archive#2915).
  *
  * @command  php artisan test --compact tests/Feature/Services/SchemaTemplates/Mergers/OnetSocOccupationCodeMergerTest.php

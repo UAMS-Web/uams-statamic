@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3befebfcb7af08bdc2b230e0914ba966",
+    "content-hash": "e806661665db5681d7f2e670a0d41a8b",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12044,16 +12044,16 @@
         },
         {
             "name": "uams-web/aether-clinical",
-            "version": "v0.8.0",
+            "version": "v0.9.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-clinical.git",
-                "reference": "eb21af6d51720963a6c3fbab26795067a79e4d0d"
+                "reference": "a8df18738303e5e0c57172eebf5a1a29f1da648f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/eb21af6d51720963a6c3fbab26795067a79e4d0d",
-                "reference": "eb21af6d51720963a6c3fbab26795067a79e4d0d",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/a8df18738303e5e0c57172eebf5a1a29f1da648f",
+                "reference": "a8df18738303e5e0c57172eebf5a1a29f1da648f",
                 "shasum": ""
             },
             "require": {
@@ -12064,6 +12064,7 @@
                 "uams-web/aether-geography": ">=0.1 <1.0",
                 "uams-web/aether-page-builder": ">=0.1 <1.0",
                 "uams-web/aether-people": ">=0.15 <1.0",
+                "uams-web/aether-schema": ">=0.1 <1.0",
                 "uams-web/aether-search": ">=0.1 <1.0",
                 "uams-web/aether-shared": ">=0.11 <1.0"
             },
@@ -12123,8 +12124,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-clinical/issues",
                 "source": "https://github.com/UAMS-Web/aether-clinical"
             },
-            "time": "2026-12-12T09:05:56+00:00",
-            "published-time": "2026-12-12T09:11:44+00:00"
+            "time": "2026-12-12T19:46:26+00:00",
+            "published-time": "2026-12-12T19:49:19+00:00"
         },
         {
             "name": "uams-web/aether-digital-governance",
@@ -13463,6 +13464,86 @@
             },
             "time": "2026-12-07T17:33:42+00:00",
             "published-time": "2026-12-07T17:38:36+00:00"
+        },
+        {
+            "name": "uams-web/aether-schema",
+            "version": "v0.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-schema.git",
+                "reference": "36ce246b5ad8e4a2b6232cd996c0701d6c45e68d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/36ce246b5ad8e4a2b6232cd996c0701d6c45e68d",
+                "reference": "36ce246b5ad8e4a2b6232cd996c0701d6c45e68d",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "spatie/schema-org": "^5.0",
+                "statamic/cms": "^6.35",
+                "uams-web/aether-enums": ">=0.2.3 <1.0",
+                "uams-web/aether-fieldtypes": ">=0.5.1 <1.0",
+                "uams-web/aether-shared": ">=0.13 <1.0"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.3.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0",
+                "uams-web/patches-statamic-cms": "^1.5"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWeb\\Aether\\Schema\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "Aether Schema",
+                    "description": "The shared schema-template engine and its resolvers."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\Schema\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "The shared schema-template engine and its resolvers for UAMS Statamic sites.",
+            "homepage": "https://github.com/UAMS-Web/aether-schema",
+            "keywords": [
+                "statamic",
+                "statamic-addon"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-schema/issues",
+                "source": "https://github.com/UAMS-Web/aether-schema"
+            },
+            "time": "2026-12-12T20:06:51+00:00",
+            "published-time": "2026-12-12T20:11:38+00:00"
         },
         {
             "name": "uams-web/aether-search",
