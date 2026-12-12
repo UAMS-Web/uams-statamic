@@ -17,6 +17,9 @@ use UAMSWeb\Aether\People\ListingsManagement\Listings\SyncListingEntry;
  * a config that leaves the switch off, fails here.
  * `ListingSyncSwitchedOffTest` is the same save with the switch off.
  *
+ * Its subject is the site's config file, and the listener it drives is the
+ * add-on's, so it covers no class here.
+ *
  * @command  php artisan test --compact tests/Feature/GoogleBusinessProfile/ListingSyncSwitchTest.php
  */
 uses(ListingSyncSwitchTestCase::class);
@@ -35,7 +38,7 @@ it('turns the sync on when the environment does not set it, and off when it says
     expect(config('aether-listings-management.sync.enabled'))->toBeTrue()
         ->and($unset['sync']['enabled'])->toBeTrue()
         ->and($off['sync']['enabled'])->toBeFalse();
-});
+})->coversNothing();
 
 it('lists every sync key the add-on defines, so none is lost', function (): void {
     // The site's `sync` array replaces the add-on's whole array, so a key left out of it is gone
@@ -47,7 +50,7 @@ it('lists every sync key the add-on defines, so none is lost', function (): void
         ->and(array_keys(mustBeArray($siteSync['queue'] ?? null, 'site sync queue')))
         ->toEqualCanonicalizing(array_keys(mustBeArray($addOnSync['queue'] ?? null, 'add-on sync queue')))
         ->and($siteSync['per_minute'])->toBe($addOnSync['per_minute']);
-});
+})->coversNothing();
 
 it('queues one sync for a saved location and one for a saved provider', function (): void {
     Bus::fake([SyncListingEntry::class]);
@@ -58,4 +61,4 @@ it('queues one sync for a saved location and one for a saved provider', function
     Bus::assertDispatchedTimes(SyncListingEntry::class, 2);
     Bus::assertDispatchedTimes(static fn (SyncListingEntry $job): bool => $job->entryId === 'clinical_locations-west', 1);
     Bus::assertDispatchedTimes(static fn (SyncListingEntry $job): bool => $job->entryId === 'people-jane', 1);
-});
+})->coversNothing();

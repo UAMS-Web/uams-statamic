@@ -11,6 +11,7 @@ use UAMSWeb\Aether\People\ListingsManagement\Listings\SyncListingEntry;
  *
  * The add-on registers its entry listener at boot, so this file boots the
  * application with the switch off rather than changing the config mid-test.
+ * Like `ListingSyncSwitchTest`, it covers no class here.
  *
  * @command  php artisan test --compact tests/Feature/GoogleBusinessProfile/ListingSyncSwitchedOffTest.php
  */
@@ -24,4 +25,4 @@ it('queues no sync for a saved location or provider when the switch is off', fun
 
     Bus::assertNotDispatched(SyncListingEntry::class);
     expect(config('aether-listings-management.sync.enabled'))->toBeFalse();
-});
+})->coversNothing();
