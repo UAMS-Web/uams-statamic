@@ -2084,13 +2084,18 @@ jobs:
   checks:
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     if: vars.RUN_REMOTE_CI != 'false'
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.23.3
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.29.1
     # PARITY: mirrored by the changed-tests job in local-ci.json, with the same
     # directory, so a local run reports what this job reports. The region opens
     # below the `uses:` pin, so a pin move alone stays outside it (#1682).
     with:
       pest: false
-      mutate: false
+      mutate: true
+      mutate-paths: app
+      mutate-advisory: true
+      mutate-shards: 20
+      mutate-submodules: 'content users resources/forms'
+      mutate-changed-coverage-command: vendor/bin/pest --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --coverage-php="$MUTATE_COVERAGE_OUT"
       mutate-shared-coverage: true
       changed-tests: true
       changed-tests-paths: tests/Unit
@@ -2109,6 +2114,8 @@ jobs:
       # Read only by the scheduled or dispatched full pass: pull-request and push mutation runs
       # never run this command. No effect while `mutate` is false.
       mutate-coverage-command: files=$(php scripts/check-test-declares-covers.php --list-covering) && vendor/bin/pest --exclude-group=serial --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings $files --coverage-php="$MUTATE_COVERAGE_OUT"
+    secrets:
+      mutate-submodules-token: ${{ secrets.COMPOSER_AUTH_TOKEN }}
 
   # The merge gate (#337). The ruleset on `main` requires this job's name and none of
   # the names above, so renaming a job never touches the ruleset, and the job set
