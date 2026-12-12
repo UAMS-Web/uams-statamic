@@ -418,7 +418,19 @@ class CtdlClass extends Fieldtype
         // Walk parent shorthand URIs using successive selections
         $parentShorthand = 'ceterms:'.$data['ceterms_type'];
 
-        while (true) {
+        // Parents already walked, so a selection pointing back up the chain stops it
+        $walked = [];
+
+        // One pass per parent with subclasses, plus the pass that stops: no chain is
+        // longer, and a fixed count ends the walk whatever its body does (#2024)
+        foreach (range(0, \count($childrenBy)) as $pass) {
+            // Stop on a parent this walk already passed through
+            if (isset($walked[$parentShorthand])) {
+                break;
+            }
+
+            $walked[$parentShorthand] = $pass;
+
             // Read direct subclasses for this parent
             $kids = $childrenBy[$parentShorthand] ?? [];
 
