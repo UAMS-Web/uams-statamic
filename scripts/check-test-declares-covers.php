@@ -43,19 +43,21 @@ declare(strict_types=1);
  * Before scanning, every run checks the inline control cases ({@see controlCases()}) and
  * exits 2 unless each is read correctly.
  *
- * `--list-declaring` prints the test files that declare a coverage target, space-separated on
- * one line of stdout, for the full mutation pass's coverage command (UAMS-Web/uams-statamic#1942):
+ * `--list-covering` prints the test files that name a coverage target, space-separated on one
+ * line of stdout, for the full mutation pass's coverage command (UAMS-Web/uams-statamic#1942):
  * the shared coverage report is built from those files alone, so each mutant runs only the tests
- * whose `covers()` names its class, and a class no declaring test names reads as uncovered. The
- * count goes to stderr, so the job log records how many files ran. It reads no baseline: the
- * selection is every file that declares, which is every scanned file not on the baseline while
- * the guard itself passes. It exits 2 when no file declares, so a command built on it cannot
- * fall back to the whole suite.
+ * whose `covers()` names its class, and a class no listed test names reads as uncovered. A file
+ * whose only declaration is `coversNothing()` is left out: PHPUnit records no coverage for its
+ * tests, so they add nothing to the report and no mutant ever runs them, and running them there
+ * only costs time and lets their failure stop the whole pass (run 48954511091 stopped on one).
+ * The count goes to stderr, so the job log records how many files ran. It reads no baseline. It
+ * exits 2 when no file names a target, so a command built on it cannot fall back to the whole
+ * suite.
  *
  * Usage:
  *   php scripts/check-test-declares-covers.php                    scan and compare with the baseline
  *   php scripts/check-test-declares-covers.php --write-baseline   rewrite the baseline from the tree
- *   php scripts/check-test-declares-covers.php --list-declaring   print the files that declare a target
+ *   php scripts/check-test-declares-covers.php --list-covering    print the files that name a target
  *   php scripts/check-test-declares-covers.php --root=<dir>       scan another tree (for the tests)
  *
  * Exit codes: 0 clean, 1 a file or a baseline entry fails, 2 the check could not run.
@@ -73,9 +75,18 @@ const METHOD_NAMES = ['covers', 'coversClass', 'coversTrait', 'coversFunction', 
 
 /**
  * Whether the PHP source declares a coverage target, as the docblock above defines it.
+ *
+ * @param  bool  $countCoversNothing  Whether `coversNothing()` counts; false asks whether the
+ *                                    source names a target that coverage is recorded for
  */
-function declaresCoverage(string $source): bool
+function declaresCoverage(string $source, bool $countCoversNothing = true): bool
 {
+    $methodNames = array_map(strtolower(...), METHOD_NAMES);
+
+    if (! $countCoversNothing) {
+        $methodNames = array_values(array_diff($methodNames, [strtolower('coversNothing')]));
+    }
+
     $tokens = array_values(array_filter(
         PhpToken::tokenize($source),
         static fn (PhpToken $token): bool => ! $token->isIgnorable(),
@@ -92,7 +103,7 @@ function declaresCoverage(string $source): bool
 
         // A test's own method: `->covers(...)` or `?->coversNothing()`.
         if ($previous !== null && $previous->is([T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR])) {
-            if ($token->is(T_STRING) && in_array($name, array_map(strtolower(...), METHOD_NAMES), true)) {
+            if ($token->is(T_STRING) && in_array($name, $methodNames, true)) {
                 return true;
             }
 
@@ -111,23 +122,25 @@ function declaresCoverage(string $source): bool
 }
 
 /**
- * The control cases every run checks first: source, and whether it declares.
+ * The control cases every run checks first: source, whether it declares, and whether it
+ * names a target (the reading `--list-covering` uses, where `coversNothing()` does not count).
  *
- * @return array<string, array{string, bool}>
+ * @return array<string, array{string, bool, bool}>
  */
 function controlCases(): array
 {
     return [
-        'a file-level covers() call' => ["<?php\ncovers(Foo::class);\nit('works', fn () => true);\n", true],
-        'a fully qualified Pest\covers() call' => ["<?php\n\Pest\covers(Foo::class);\n", true],
-        'a covers() method on a test' => ["<?php\nit('works', fn () => true)->covers(Foo::class);\n", true],
-        'a coversClass() method on a test' => ["<?php\ntest('works', fn () => true)->coversClass(Foo::class);\n", true],
-        'a coversNothing() method on a test' => ["<?php\nit('reads a file', fn () => true)->coversNothing();\n", true],
-        'no declaration' => ["<?php\nit('works', fn () => true);\n", false],
-        'only mutates(), which narrows no coverage' => ["<?php\nmutates(Foo::class);\nit('works', fn () => true);\n", false],
-        'covers() only in a comment and a string' => ["<?php\n// covers(Foo::class);\n/** covers(Foo::class) */\nit('covers(Foo::class)', fn () => true);\n", false],
-        'a function named covers declared, not called' => ["<?php\nfunction covers(string \$x): void {}\n", false],
-        'a static covers() call on another class' => ["<?php\nFoo::covers(Bar::class);\n", false],
+        'a file-level covers() call' => ["<?php\ncovers(Foo::class);\nit('works', fn () => true);\n", true, true],
+        'a fully qualified Pest\covers() call' => ["<?php\n\Pest\covers(Foo::class);\n", true, true],
+        'a covers() method on a test' => ["<?php\nit('works', fn () => true)->covers(Foo::class);\n", true, true],
+        'a coversClass() method on a test' => ["<?php\ntest('works', fn () => true)->coversClass(Foo::class);\n", true, true],
+        'a coversNothing() method on a test' => ["<?php\nit('reads a file', fn () => true)->coversNothing();\n", true, false],
+        'coversNothing() beside a covers() call' => ["<?php\ncovers(Foo::class);\nit('reads a file', fn () => true)->coversNothing();\n", true, true],
+        'no declaration' => ["<?php\nit('works', fn () => true);\n", false, false],
+        'only mutates(), which narrows no coverage' => ["<?php\nmutates(Foo::class);\nit('works', fn () => true);\n", false, false],
+        'covers() only in a comment and a string' => ["<?php\n// covers(Foo::class);\n/** covers(Foo::class) */\nit('covers(Foo::class)', fn () => true);\n", false, false],
+        'a function named covers declared, not called' => ["<?php\nfunction covers(string \$x): void {}\n", false, false],
+        'a static covers() call on another class' => ["<?php\nFoo::covers(Bar::class);\n", false, false],
     ];
 }
 
@@ -197,7 +210,7 @@ function runGuard(array $arguments): int
     foreach ($arguments as $argument) {
         if ($argument === '--write-baseline') {
             $write = true;
-        } elseif ($argument === '--list-declaring') {
+        } elseif ($argument === '--list-covering') {
             $list = true;
         } elseif (str_starts_with($argument, '--root=')) {
             $root = substr($argument, strlen('--root='));
@@ -216,8 +229,8 @@ function runGuard(array $arguments): int
 
     $root = rtrim(str_replace('\\', '/', $root), '/');
 
-    foreach (controlCases() as $name => [$source, $expected]) {
-        if (declaresCoverage($source) !== $expected) {
+    foreach (controlCases() as $name => [$source, $declares, $namesTarget]) {
+        if (declaresCoverage($source) !== $declares || declaresCoverage($source, false) !== $namesTarget) {
             fwrite(STDERR, "Control case misread ({$name}): the scan cannot be trusted.\n");
 
             return 2;
@@ -233,6 +246,7 @@ function runGuard(array $arguments): int
     }
 
     $undeclared = [];
+    $covering = [];
 
     foreach ($files as $file) {
         $source = file_get_contents($root.'/'.$file);
@@ -245,20 +259,22 @@ function runGuard(array $arguments): int
 
         if (! declaresCoverage($source)) {
             $undeclared[] = $file;
+        } elseif (declaresCoverage($source, false)) {
+            $covering[] = $file;
         }
     }
 
     if ($list) {
-        $declaring = array_values(array_diff($files, $undeclared));
-
-        if ($declaring === []) {
-            fwrite(STDERR, 'None of the '.count($files)." test files declares a coverage target: nothing to list.\n");
+        if ($covering === []) {
+            fwrite(STDERR, 'None of the '.count($files)." test files names a coverage target: nothing to list.\n");
 
             return 2;
         }
 
-        fwrite(STDERR, 'Listing '.count($declaring).' of '.count($files).' test files, the ones that declare a coverage target ('.count($undeclared)." declare none).\n");
-        echo implode(' ', $declaring)."\n";
+        $nothingOnly = count($files) - count($undeclared) - count($covering);
+
+        fwrite(STDERR, 'Listing '.count($covering).' of '.count($files).' test files, the ones that name a coverage target ('.count($undeclared).' declare none, '.$nothingOnly." declare only coversNothing()).\n");
+        echo implode(' ', $covering)."\n";
 
         return 0;
     }
