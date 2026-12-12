@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\People;
 
-use App\Support\RequestAttributeMemo;
 use Illuminate\Support\Collection as IlluminateCollection;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
@@ -12,6 +11,7 @@ use Statamic\Facades\Term;
 use Statamic\Fields\Value;
 use Statamic\Taxonomies\LocalizedTerm;
 use Statamic\Taxonomies\Term as TaxonomyTerm;
+use UAMSWeb\Aether\Schema\Support\RequestAttributeMemo;
 
 /**
  * Computes `knows_about_terms`, `knows_about_entries`, and `knows_about_strings` for

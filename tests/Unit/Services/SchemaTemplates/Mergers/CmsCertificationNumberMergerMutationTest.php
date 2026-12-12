@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\Mergers\CmsCertificationNumberMerger;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Mergers\CmsCertificationNumberMerger;
 
 uses(TestCase::class);
 

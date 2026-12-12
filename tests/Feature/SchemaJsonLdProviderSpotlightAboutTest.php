@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -10,6 +9,7 @@ use Statamic\Facades\Blink;
 use Statamic\Facades\Entry;
 use Statamic\Facades\YAML;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
  * UAMS-Web/uams-statamic-archive#1630 — a `provider_spotlight` page is *about* its one featured provider, so

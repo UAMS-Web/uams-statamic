@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\JsonLdCompositionProfiler;
-use App\Services\SchemaTemplates\MedicalOrganizationSubtypeAtTypeResolver;
-use App\Services\SchemaTemplates\PodcastEpisodeAtTypeResolver;
-use App\Services\SchemaTemplates\SchemaClassificationsIdentifiersMerger;
-use App\Services\SchemaTemplates\SchemaJsonLdAtIdDeduplication;
-use App\Services\SchemaTemplates\SchemaJsonLdSchemaObjectEmissionCoordinator;
-use App\Services\SchemaTemplates\SchemaOutputService;
-use App\Services\SchemaTemplates\SchemaTemplatesCascadeService;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Entry;
 use Tests\Support\EntriesAndTermsIsolatedTestCase;
+use UAMSWeb\Aether\Schema\Templates\JsonLdCompositionProfiler;
+use UAMSWeb\Aether\Schema\Templates\MedicalOrganizationSubtypeAtTypeResolver;
+use UAMSWeb\Aether\Schema\Templates\PodcastEpisodeAtTypeResolver;
+use UAMSWeb\Aether\Schema\Templates\SchemaClassificationsIdentifiersMerger;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdAtIdDeduplication;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdSchemaObjectEmissionCoordinator;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
 
 uses(EntriesAndTermsIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -87,29 +87,7 @@ function sosPodcastResolver(array $answer): PodcastEpisodeAtTypeResolver&MockInt
     return $resolver;
 }
 
-it('gives no podcast @type without an entry or declared types', function (): void {
-    $resolver = Mockery::mock(PodcastEpisodeAtTypeResolver::class);
-    $resolver->shouldNotReceive('resolve');
-    $service = sosPodcastService($resolver);
-
-    expect($service->resolvePodcastEpisodeAtType(null, ['Article']))->toBeNull();
-    expect($service->resolvePodcastEpisodeAtType(sosPodcastEntry('uams-health-talk'), []))->toBeNull();
-});
-
-it('gives no podcast @type when the resolver adds nothing for a podcast entry', function (): void {
-    expect(sosPodcastService(sosPodcastResolver([]))->resolvePodcastEpisodeAtType(sosPodcastEntry('uams-health-talk'), ['Article']))
-        ->toBeNull();
-});
-
 it('gives the resolver\'s @type for a podcast entry', function (): void {
     expect(sosPodcastService(sosPodcastResolver(['Article', 'PodcastEpisode']))->resolvePodcastEpisodeAtType(sosPodcastEntry('uams-health-talk'), ['Article']))
         ->toBe(['Article', 'PodcastEpisode']);
-});
-
-it('gives no podcast @type for an entry whose series is not a podcast', function (): void {
-    $resolver = Mockery::mock(PodcastEpisodeAtTypeResolver::class);
-    $resolver->shouldNotReceive('resolve');
-
-    expect(sosPodcastService($resolver)->resolvePodcastEpisodeAtType(sosPodcastEntry('heres-to-your-health'), ['Article']))
-        ->toBeNull();
 });

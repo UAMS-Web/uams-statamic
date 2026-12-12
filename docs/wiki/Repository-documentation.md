@@ -14,6 +14,8 @@ Most of the site's design records live in the repository, beside the code they d
 
 ## Schema refresh and cache controls
 
+Aether Schema owns the schema templates, editor screens, and cache commands. This site keeps its template entries, output settings, and cache settings. [Aether Schema host setup](https://github.com/UAMS-Web/aether-schema/wiki/Host-setup)
+
 After a content edit, an HTTP request can serve the previous valid JSON-LD while the schema rebuilds after the response. The next request after the rebuild finishes can render and cache the updated page. The `SCHEMA_JSON_LD_REBUILD_LOCK_SECONDS` setting defaults to 300 seconds. Set it above the longest schema rebuild so concurrent requests share one rebuild.
 
 The JSON-LD cache **Clear** action and `php artisan schema-templates:clear-json-ld-cache` discard previous payloads. The next request for each affected page must build its JSON-LD again. See the [schema configuration](https://github.com/UAMS-Web/uams-statamic/blob/main/config/schema_templates.php).

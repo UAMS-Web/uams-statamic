@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\JsonLdCompositionProfiler;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\JsonLdCompositionProfiler;
 
 uses(TestCase::class);
 

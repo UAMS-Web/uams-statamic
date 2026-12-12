@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use App\Fieldtypes\SchemaType;
 use App\Services\CredentialRegistry\CtdlClassHierarchyBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Statamic\Fields\Field;
 use Statamic\Fields\Fieldtype;
 use Symfony\Component\Yaml\Yaml;
+use UAMSWeb\Aether\Schema\Fieldtypes\SchemaType;
 
 /**
  * Finds `contains_any` field conditions that over-match because a candidate is part of an option

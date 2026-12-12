@@ -3,10 +3,6 @@
 declare(strict_types=1);
 
 use App\Scopes\CredentialTypeCertification;
-use App\Services\SchemaTemplates\SchemaJsonLdAtIdDeduplication;
-use App\Services\SchemaTemplates\SchemaOutputService;
-use App\Services\SchemaTemplates\SchemaTemplatesCascadeService;
-use App\Services\SchemaTemplates\SchemaThingFromRelationshipResolver;
 use Statamic\Assets\Asset;
 use Statamic\Contracts\Entries\Entry;
 use Statamic\Contracts\Taxonomies\Term as TermContract;
@@ -17,6 +13,10 @@ use Statamic\Query\OrderedQueryBuilder;
 use Statamic\Query\StatusQueryBuilder;
 use Statamic\Taxonomies\LocalizedTerm;
 use Statamic\Taxonomies\Term as TaxonomyTerm;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdAtIdDeduplication;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
+use UAMSWeb\Aether\Schema\Templates\SchemaThingFromRelationshipResolver;
 
 covers(SchemaThingFromRelationshipResolver::class);
 

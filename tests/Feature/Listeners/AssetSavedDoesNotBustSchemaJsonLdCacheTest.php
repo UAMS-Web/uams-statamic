@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaJsonLdOutputCache;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Contracts\Assets\Asset as AssetContract;
 use Statamic\Events\AssetSaved;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdOutputCache;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -22,7 +22,7 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * i.e. a site-wide 504). Asset-driven staleness is now bounded by the cache
  * `ttl_seconds` instead.
  *
- * Mutation: 100% on App\Services\SchemaTemplates\SchemaJsonLdOutputCache (12 mutants, --covered-only).
+ * Mutation: 100% on UAMSWeb\Aether\Schema\Templates\SchemaJsonLdOutputCache (12 mutants, --covered-only).
  *
  * @command  php artisan test --compact tests/Feature/Listeners/AssetSavedDoesNotBustSchemaJsonLdCacheTest.php
  */

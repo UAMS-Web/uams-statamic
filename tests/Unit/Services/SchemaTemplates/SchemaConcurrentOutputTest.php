@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Illuminate\Cache\FileStore;
 use Illuminate\Filesystem\Filesystem;
 use PHPUnit\Framework\Assert;
 use Symfony\Component\Process\Process;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 covers(SchemaOutputService::class);
 
@@ -74,15 +74,15 @@ it('composes once for overlapping requests after clearing the schema cache, and 
 function concurrentSchemaWorker(): string
 {
     return <<<'PHP_WORKER'
-        use App\Providers\SchemaTemplatesServiceProvider;
-        use App\Services\SchemaTemplates\JsonLdCompositionProfiler;
-        use App\Services\SchemaTemplates\MedicalOrganizationSubtypeAtTypeResolver;
-        use App\Services\SchemaTemplates\PodcastEpisodeAtTypeResolver;
-        use App\Services\SchemaTemplates\SchemaClassificationsIdentifiersMerger;
-        use App\Services\SchemaTemplates\SchemaJsonLdAtIdDeduplication;
-        use App\Services\SchemaTemplates\SchemaJsonLdSchemaObjectEmissionCoordinator;
-        use App\Services\SchemaTemplates\SchemaOutputService;
-        use App\Services\SchemaTemplates\SchemaTemplatesCascadeService;
+        use UAMSWeb\Aether\Schema\Templates\JsonLdCompositionProfiler;
+        use UAMSWeb\Aether\Schema\Templates\MedicalOrganizationSubtypeAtTypeResolver;
+        use UAMSWeb\Aether\Schema\Templates\PodcastEpisodeAtTypeResolver;
+        use UAMSWeb\Aether\Schema\Templates\SchemaClassificationsIdentifiersMerger;
+        use UAMSWeb\Aether\Schema\Templates\SchemaFieldRepository;
+        use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdAtIdDeduplication;
+        use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdSchemaObjectEmissionCoordinator;
+        use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
+        use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
         use Illuminate\Cache\FileStore;
         use Illuminate\Cache\Repository;
         use Illuminate\Config\Repository as Config;
@@ -127,7 +127,7 @@ function concurrentSchemaWorker(): string
         });
 
         $app->singleton(FieldRepository::class, static fn () => $base);
-        (new SchemaTemplatesServiceProvider($app))->register();
+        $app->extend(FieldRepository::class, static fn (FieldRepository $repository): SchemaFieldRepository => new SchemaFieldRepository($repository));
         $repository = $app->make(FieldRepository::class);
         $entity = (new Entry)->id('home')->locale('default');
 

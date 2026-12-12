@@ -2,11 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Http\Middleware\MarkIncompleteSchemaUncacheable;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ShareHomepageCache;
-use App\Listeners\InvalidateSchemaJsonLdCache;
-use App\Services\SchemaTemplates\SchemaJsonLdOutputCache;
 use App\Services\SharedHomepageRender;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Http\Request;
@@ -22,6 +19,9 @@ use Statamic\StaticCaching\Cachers\ApplicationCacher;
 use Statamic\StaticCaching\Middleware\Cache as StaticCacheMiddleware;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Http\Middleware\MarkIncompleteSchemaUncacheable;
+use UAMSWeb\Aether\Schema\Listeners\InvalidateSchemaJsonLdCache;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdOutputCache;
 
 // cspell:ignore Cachers (Statamic's cache implementation namespace).
 

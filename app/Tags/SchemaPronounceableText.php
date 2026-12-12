@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Support\RequestAttributeMemo;
 use Statamic\Fields\Value;
 use Statamic\Fields\Values;
 use Statamic\Support\Str;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\Schema\Support\RequestAttributeMemo;
 
 /**
  * Antlers tag: JSON-encode Schema.org `PronounceableText` nodes for JSON-LD.

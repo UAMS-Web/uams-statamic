@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Services\SchemaTemplates\Mergers\AhaidMerger;
-use App\Services\SchemaTemplates\Mergers\CmsCertificationNumberMerger;
-use App\Services\SchemaTemplates\Mergers\NpiMerger;
-use App\Services\SchemaTemplates\Mergers\VaSubstationIdMerger;
 use Statamic\Fields\LabeledValue;
 use Statamic\Fields\Value;
 use Statamic\Fields\Values;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\Schema\Mergers\AhaidMerger;
+use UAMSWeb\Aether\Schema\Mergers\CmsCertificationNumberMerger;
+use UAMSWeb\Aether\Schema\Mergers\NpiMerger;
+use UAMSWeb\Aether\Schema\Mergers\VaSubstationIdMerger;
 
 /**
  * Antlers tag: emit a location's regulatory identifiers as JSON-LD

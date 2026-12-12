@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modifiers;
 
-use App\Services\Encoding\UrlSafeBase64StringCodec;
 use InvalidArgumentException;
 use Statamic\Modifiers\Modifier;
+use UAMSWeb\Aether\Schema\Support\UrlSafeBase64StringCodec;
 
 /**
  * Antlers modifier: decode URL-safe Base64 without padding.

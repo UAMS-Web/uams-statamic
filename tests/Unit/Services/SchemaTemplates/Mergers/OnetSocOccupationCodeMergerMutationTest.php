@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use App\Services\OnetWebServices\OnetOccupationOverviewService;
-use App\Services\SchemaTemplates\Mergers\OnetSocOccupationCodeMerger;
 use Mockery\MockInterface;
+use UAMSWeb\Aether\Schema\Mergers\OnetSocOccupationCodeMerger;
 
 covers(OnetSocOccupationCodeMerger::class);
 

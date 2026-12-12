@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ddd09803980b0379abcb0d5e1ea5cc77",
+    "content-hash": "3088d5ca4ec0a26c951d721809222d45",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -13466,16 +13466,16 @@
         },
         {
             "name": "uams-web/aether-schema",
-            "version": "v0.1.0",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-schema.git",
-                "reference": "d5bfb8531f0befe31c6a0f433c6335d96536210b"
+                "reference": "36ce246b5ad8e4a2b6232cd996c0701d6c45e68d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/d5bfb8531f0befe31c6a0f433c6335d96536210b",
-                "reference": "d5bfb8531f0befe31c6a0f433c6335d96536210b",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/36ce246b5ad8e4a2b6232cd996c0701d6c45e68d",
+                "reference": "36ce246b5ad8e4a2b6232cd996c0701d6c45e68d",
                 "shasum": ""
             },
             "require": {
@@ -13483,7 +13483,8 @@
                 "spatie/schema-org": "^5.0",
                 "statamic/cms": "^6.35",
                 "uams-web/aether-enums": ">=0.2.3 <1.0",
-                "uams-web/aether-shared": ">=0.11 <1.0"
+                "uams-web/aether-fieldtypes": ">=0.5.1 <1.0",
+                "uams-web/aether-shared": ">=0.13 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -13496,7 +13497,8 @@
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "rector/rector": "^2.7",
                 "uams-web/patches-orchestra-testbench-core": "^1.3.0",
-                "uams-web/patches-pest-plugin-mutate": "^1.4.0"
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0",
+                "uams-web/patches-statamic-cms": "^1.5"
             },
             "type": "statamic-addon",
             "extra": {
@@ -13539,8 +13541,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-schema/issues",
                 "source": "https://github.com/UAMS-Web/aether-schema"
             },
-            "time": "2026-12-12T14:59:55+00:00",
-            "published-time": "2026-12-12T15:02:59+00:00"
+            "time": "2026-12-12T20:06:51+00:00",
+            "published-time": "2026-12-12T20:11:38+00:00"
         },
         {
             "name": "uams-web/aether-search",
@@ -13620,16 +13622,16 @@
         },
         {
             "name": "uams-web/aether-shared",
-            "version": "v0.12.0",
+            "version": "v0.13.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-shared.git",
-                "reference": "495a49c20a84ab7c1c58fe3eeeb4e1a15490982b"
+                "reference": "2d5684cd0f1a22bbd66a4967646e08b319c66c4e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/495a49c20a84ab7c1c58fe3eeeb4e1a15490982b",
-                "reference": "495a49c20a84ab7c1c58fe3eeeb4e1a15490982b",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/2d5684cd0f1a22bbd66a4967646e08b319c66c4e",
+                "reference": "2d5684cd0f1a22bbd66a4967646e08b319c66c4e",
                 "shasum": ""
             },
             "require": {
@@ -13693,8 +13695,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-shared/issues",
                 "source": "https://github.com/UAMS-Web/aether-shared"
             },
-            "time": "2026-12-12T09:04:20+00:00",
-            "published-time": "2026-12-12T09:07:12+00:00"
+            "time": "2026-12-12T17:49:15+00:00",
+            "published-time": "2026-12-12T17:51:49+00:00"
         },
         {
             "name": "uams-web/aether-tables",
