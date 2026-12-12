@@ -7,8 +7,6 @@ use UAMSWeb\Aether\Schema\Mergers\CmsCertificationNumberMerger;
 
 uses(TestCase::class);
 
-covers(CmsCertificationNumberMerger::class);
-
 /**
  * Narrow mutate coverage for CmsCertificationNumberMerger.
  *
@@ -24,7 +22,7 @@ beforeEach(function (): void {
 
 it('reports the hospital_ccn_id source key', function (): void {
     expect((new CmsCertificationNumberMerger)->sourceKey())->toBe('hospital_ccn_id');
-});
+})->coversNothing();
 
 it('builds the exact CMS Certification Number PropertyValue fragment', function (): void {
     expect((new CmsCertificationNumberMerger)->buildFragment('044001'))->toBe([
@@ -48,4 +46,4 @@ it('builds the exact CMS Certification Number PropertyValue fragment', function 
             'value' => '044001',
         ],
     ]);
-});
+})->coversNothing();

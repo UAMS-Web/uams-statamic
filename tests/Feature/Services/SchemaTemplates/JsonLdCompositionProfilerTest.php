@@ -9,8 +9,6 @@ use UAMSWeb\Aether\Schema\Templates\JsonLdCompositionProfiler;
 
 uses(TestCase::class);
 
-covers(JsonLdCompositionProfiler::class);
-
 /**
  * Pins JsonLdCompositionProfiler: its config reads, the request bag each
  * recorder writes, and the log lines `finalize()` emits.
@@ -82,13 +80,13 @@ describe('enabled()', function (): void {
         'string 1' => ['1', true],
         'string 0' => ['0', false],
         'null' => [null, false],
-    ]);
+    ])->coversNothing();
 
     it('is off when the key is absent', function (): void {
         Config::set('schema_templates.json_ld_compose_profile', []);
 
         expect((new JsonLdCompositionProfiler)->enabled())->toBeFalse();
-    });
+    })->coversNothing();
 });
 
 describe('topNLimit()', function (): void {
@@ -105,13 +103,13 @@ describe('topNLimit()', function (): void {
         'null' => [null, 1],
         'true' => [true, 1],
         'array' => [[5], 10],
-    ]);
+    ])->coversNothing();
 
     it('defaults to 10 when the key is absent', function (): void {
         Config::set('schema_templates.json_ld_compose_profile', ['enabled' => true]);
 
         expect((new JsonLdCompositionProfiler)->topNLimit())->toBe(10);
-    });
+    })->coversNothing();
 });
 
 describe('reset()', function (): void {
@@ -153,7 +151,7 @@ describe('reset()', function (): void {
             'relationship_full_build_top' => [],
             'antlers_parse_top' => [],
         ]);
-    });
+    })->coversNothing();
 
     it('leaves the request alone when profiling is disabled', function (): void {
         Config::set('schema_templates.json_ld_compose_profile.enabled', false);
@@ -162,7 +160,7 @@ describe('reset()', function (): void {
         (new JsonLdCompositionProfiler)->reset();
 
         expect(profilerBag())->toBe(['dedupe_calls' => 9]);
-    });
+    })->coversNothing();
 
     it('does nothing when no request is bound', function (): void {
         $request = request();
@@ -172,7 +170,7 @@ describe('reset()', function (): void {
 
         expect(app()->bound('request'))->toBeFalse()
             ->and($request->attributes->has(PROFILER_BAG))->toBeFalse();
-    });
+    })->coversNothing();
 });
 
 describe('recordBucketSample()', function (): void {
@@ -182,7 +180,7 @@ describe('recordBucketSample()', function (): void {
         (new JsonLdCompositionProfiler)->recordBucketSample('dedupe_calls', 'dedupe_ms', 2.25);
 
         expect(profilerBag())->toBe(['dedupe_calls' => 3, 'dedupe_ms' => 3.75, 'other' => 'kept']);
-    });
+    })->coversNothing();
 
     it('starts a missing bucket at zero', function (): void {
         request()->attributes->set(PROFILER_BAG, []);
@@ -190,7 +188,7 @@ describe('recordBucketSample()', function (): void {
         (new JsonLdCompositionProfiler)->recordBucketSample('inflate_calls', 'inflate_ms', 4.0);
 
         expect(profilerBag())->toBe(['inflate_calls' => 1, 'inflate_ms' => 4.0]);
-    });
+    })->coversNothing();
 
     it('casts scalar counters and treats non-scalar ones as zero', function (): void {
         request()->attributes->set(PROFILER_BAG, [
@@ -215,7 +213,7 @@ describe('recordBucketSample()', function (): void {
             'c_calls' => 6,
             'c_ms' => 3.0,
         ]);
-    });
+    })->coversNothing();
 
     it('writes nothing without a bag, when disabled, or with no request', function (): void {
         $profiler = new JsonLdCompositionProfiler;
@@ -237,7 +235,7 @@ describe('recordBucketSample()', function (): void {
         app()->offsetUnset('request');
         $profiler->recordBucketSample('dedupe_calls', 'dedupe_ms', 1.0);
         expect($request->attributes->get(PROFILER_BAG))->toBe(['dedupe_calls' => 1]);
-    });
+    })->coversNothing();
 });
 
 describe('recordAntlersParseSample()', function (): void {
@@ -257,7 +255,7 @@ describe('recordAntlersParseSample()', function (): void {
             ],
             'other' => 1,
         ]);
-    });
+    })->coversNothing();
 
     it('keeps only the top N samples', function (): void {
         Config::set('schema_templates.json_ld_compose_profile.top_n', 2);
@@ -274,7 +272,7 @@ describe('recordAntlersParseSample()', function (): void {
                 ['ms' => 2.0, 'template_entry_id' => 'b', 'property_key' => null],
             ],
         ]);
-    });
+    })->coversNothing();
 
     it('keeps exactly N samples when N are recorded', function (): void {
         Config::set('schema_templates.json_ld_compose_profile.top_n', 2);
@@ -290,7 +288,7 @@ describe('recordAntlersParseSample()', function (): void {
                 ['ms' => 1.0, 'template_entry_id' => 'a', 'property_key' => null],
             ],
         ]);
-    });
+    })->coversNothing();
 
     it('replaces a non-array top list and sorts past non-array entries', function (): void {
         request()->attributes->set(PROFILER_BAG, ['antlers_parse_top' => 'junk']);
@@ -313,7 +311,7 @@ describe('recordAntlersParseSample()', function (): void {
                 [],
             ],
         ]);
-    });
+    })->coversNothing();
 
     it('sorts entries with no ms, or that are not arrays, as zero', function (): void {
         request()->attributes->set(PROFILER_BAG, ['antlers_parse_top' => [
@@ -332,7 +330,7 @@ describe('recordAntlersParseSample()', function (): void {
             ['ms' => 0.0, 'template_entry_id' => 'zero', 'property_key' => null],
             ['ms' => -0.5],
         ]]);
-    });
+    })->coversNothing();
 
     it('writes nothing without a bag, when disabled, or with no request', function (): void {
         $profiler = new JsonLdCompositionProfiler;
@@ -354,7 +352,7 @@ describe('recordAntlersParseSample()', function (): void {
         app()->offsetUnset('request');
         $profiler->recordAntlersParseSample(1.0, 'a', 'b');
         expect($request->attributes->get(PROFILER_BAG))->toBe([]);
-    });
+    })->coversNothing();
 });
 
 describe('recordAugmentUncachedSample()', function (): void {
@@ -372,7 +370,7 @@ describe('recordAugmentUncachedSample()', function (): void {
             'augment_uncached_ms' => 1.75,
             'other' => 'kept',
         ]);
-    });
+    })->coversNothing();
 
     it('starts a bag of its own when the request has none', function (): void {
         (new JsonLdCompositionProfiler)->recordAugmentUncachedSample(2.5);
@@ -381,7 +379,7 @@ describe('recordAugmentUncachedSample()', function (): void {
             'augment_uncached_calls' => 1,
             'augment_uncached_ms' => 2.5,
         ]);
-    });
+    })->coversNothing();
 
     it('starts missing counters at zero in an existing bag', function (): void {
         request()->attributes->set(PROFILER_BAG, ['other' => 'kept']);
@@ -393,7 +391,7 @@ describe('recordAugmentUncachedSample()', function (): void {
             'augment_uncached_calls' => 1,
             'augment_uncached_ms' => 2.5,
         ]);
-    });
+    })->coversNothing();
 
     it('writes nothing when disabled or with no request', function (): void {
         $profiler = new JsonLdCompositionProfiler;
@@ -407,7 +405,7 @@ describe('recordAugmentUncachedSample()', function (): void {
         app()->offsetUnset('request');
         $profiler->recordAugmentUncachedSample(1.0);
         expect($request->attributes->has(PROFILER_BAG))->toBeFalse();
-    });
+    })->coversNothing();
 });
 
 describe('finalize()', function (): void {
@@ -486,7 +484,7 @@ describe('finalize()', function (): void {
             ['schema_json_ld_antlers_parse_top', ['top' => [['ms' => 3.0]]]],
             ['schema_json_ld_relationship_full_build_top', ['top' => [['ms' => 4.0]]]],
         ]);
-    });
+    })->coversNothing();
 
     it('logs zeros for missing and non-scalar counters, and skips empty top lists', function (): void {
         $logged = captureProfilerLogs();
@@ -538,7 +536,7 @@ describe('finalize()', function (): void {
         expect($logged->getArrayCopy())->toBe([
             ['schema_json_ld_composition_profile', $zeros],
         ]);
-    });
+    })->coversNothing();
 
     it('logs zero for every counter missing from the bag', function (): void {
         $logged = captureProfilerLogs();
@@ -559,7 +557,7 @@ describe('finalize()', function (): void {
                 static fn (mixed $value, string $key): bool => $value !== (str_ends_with($key, '_ms') ? 0.0 : 0),
                 ARRAY_FILTER_USE_BOTH,
             ))->toBe([]);
-    });
+    })->coversNothing();
 
     it('logs only the wall time and augment zeros when the request has no bag', function (): void {
         $logged = captureProfilerLogs();
@@ -574,7 +572,7 @@ describe('finalize()', function (): void {
                 'augment_uncached_ms' => 0.0,
             ]],
         ]);
-    });
+    })->coversNothing();
 
     it('logs nothing when disabled or with no request', function (): void {
         $logged = captureProfilerLogs();
@@ -588,5 +586,5 @@ describe('finalize()', function (): void {
         (new JsonLdCompositionProfiler)->finalize(1.0);
 
         expect($logged->getArrayCopy())->toBe([]);
-    });
+    })->coversNothing();
 });

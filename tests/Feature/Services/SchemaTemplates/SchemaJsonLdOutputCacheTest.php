@@ -13,8 +13,6 @@ use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdOutputCache;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
-covers(SchemaJsonLdOutputCache::class);
-
 /**
  * Unit tests for JSON-LD output cache busting, last bump metadata, and cache key
  * material.
@@ -52,7 +50,7 @@ it('yields no key for any id-less entity, so two cannot collide (#1909)', functi
     expect($cache->cacheKey($identified, [], 's1', 'w1', null, null))
         ->toBeString()
         ->toContain('entry-abc');
-});
+})->coversNothing();
 
 /**
  * Build a mocked entry with a fixed id and locale.

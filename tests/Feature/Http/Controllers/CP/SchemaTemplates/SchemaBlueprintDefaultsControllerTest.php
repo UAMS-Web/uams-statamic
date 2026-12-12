@@ -29,8 +29,6 @@ use function Pest\Laravel\withoutVite;
 
 uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
 
-covers(SchemaBlueprintDefaultsController::class);
-
 /**
  * `SchemaBlueprintDefaultsController` lists the collections and taxonomies whose blueprints
  * can hold Schema Templates defaults, and shows and saves one blueprint's defaults
@@ -174,7 +172,7 @@ it('shows the form for a collection\'s or a taxonomy\'s blueprint', function (st
 })->with([
     ['collection', 'collections'],
     ['taxonomy', 'taxonomies'],
-]);
+])->coversNothing();
 
 it('defaults to Inherit whatever the section\'s own form saves', function (string $type, string $enabled, bool $disabled): void {
     blueprintDefaultsStub(['enabled' => ! $disabled]);
@@ -199,7 +197,7 @@ it('defaults to Inherit whatever the section\'s own form saves', function (strin
     'collection enabled' => ['collection', 'true', false],
     'taxonomy disabled' => ['taxonomy', 'false', true],
     'taxonomy enabled' => ['taxonomy', 'true', false],
-]);
+])->coversNothing();
 
 it('defaults to Inherit whatever the selected site\'s defaults say', function (): void {
     Site::setSites([
@@ -213,4 +211,4 @@ it('defaults to Inherit whatever the selected site\'s defaults say', function ()
     blueprintDefaultsStub(['enabled' => 'false'], ['enabled' => 'inherit'], '7');
 
     expect(data_get(blueprintDefaultsForm(), 'values.inherit_webpage_entry'))->toBe('true');
-});
+})->coversNothing();

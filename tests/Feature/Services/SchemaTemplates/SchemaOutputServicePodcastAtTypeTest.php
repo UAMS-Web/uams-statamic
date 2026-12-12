@@ -19,8 +19,6 @@ use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
 
 uses(EntriesAndTermsIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
 
-covers(SchemaOutputService::class);
-
 beforeEach(function (): void {
     Blink::flush();
     ensureAudioSeriesTaxonomyRegistered();
@@ -90,4 +88,4 @@ function sosPodcastResolver(array $answer): PodcastEpisodeAtTypeResolver&MockInt
 it('gives the resolver\'s @type for a podcast entry', function (): void {
     expect(sosPodcastService(sosPodcastResolver(['Article', 'PodcastEpisode']))->resolvePodcastEpisodeAtType(sosPodcastEntry('uams-health-talk'), ['Article']))
         ->toBe(['Article', 'PodcastEpisode']);
-});
+})->coversNothing();

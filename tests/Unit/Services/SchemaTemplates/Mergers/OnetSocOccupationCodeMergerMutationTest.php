@@ -6,8 +6,6 @@ use App\Services\OnetWebServices\OnetOccupationOverviewService;
 use Mockery\MockInterface;
 use UAMSWeb\Aether\Schema\Mergers\OnetSocOccupationCodeMerger;
 
-covers(OnetSocOccupationCodeMerger::class);
-
 /**
  * Pins OnetSocOccupationCodeMerger's whole fragment for each overview shape.
  *
@@ -75,12 +73,12 @@ it('reports the onet_soc_occupation_code source key', function (): void {
 
     expect((new OnetSocOccupationCodeMerger($service))->sourceKey())
         ->toBe(pinnedOnetSocMergerFragment()['sourceKey']);
-});
+})->coversNothing();
 
 it('builds the pinned fragment when no overview is available', function (): void {
     expect(onetSocMergerReturning(null)->buildFragment('VALUE-1'))
         ->toBe(pinnedOnetSocMergerFragment()['fragment']);
-});
+})->coversNothing();
 
 it('adds the overview title as the CategoryCode name', function (): void {
     $expected = pinnedOnetSocMergerFragment()['fragment'];
@@ -91,7 +89,7 @@ it('adds the overview title as the CategoryCode name', function (): void {
 
     expect(onetSocMergerReturning(['title' => 'Civil Engineers'])->buildFragment('VALUE-1'))
         ->toBe($expected);
-});
+})->coversNothing();
 
 it('adds the overview description after the name', function (): void {
     $expected = pinnedOnetSocMergerFragment()['fragment'];
@@ -105,4 +103,4 @@ it('adds the overview description after the name', function (): void {
         'title' => 'Civil Engineers',
         'description' => 'Perform engineering duties.',
     ])->buildFragment('VALUE-1'))->toBe($expected);
-});
+})->coversNothing();

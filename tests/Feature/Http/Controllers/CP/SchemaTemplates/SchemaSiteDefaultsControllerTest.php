@@ -21,8 +21,6 @@ use function Pest\Laravel\withoutVite;
 
 uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
 
-covers(SchemaSiteDefaultsController::class);
-
 /**
  * `SchemaSiteDefaultsController` shows and saves the Schema Templates defaults of the site selected
  * in the Control Panel (UAMS-Web/uams-statamic#849).
@@ -85,4 +83,4 @@ it('shows the selected site\'s saved defaults on the form', function (): void {
         ->and($form['icon'] ?? null)->toBe('earth')
         ->and($form['submitUrl'] ?? null)->toBe(siteDefaultsRoute('update'))
         ->and(data_get($form, 'values.enabled'))->toBe('false');
-});
+})->coversNothing();

@@ -15,8 +15,6 @@ use function Pest\Laravel\withoutMiddleware;
 
 uses(StacheIsolatedTestCase::class);
 
-covers(SchemaObjectReplicatorDataController::class);
-
 /**
  * `SchemaObjectReplicatorDataController` answers the schema_object fieldtype with the
  * replicator config and meta for each property of the selected schema types
@@ -80,11 +78,11 @@ it('lists each type\'s properties in turn, each property once', function (): voi
     expect(array_diff($rating, $thing))->not->toBe([])
         ->and(replicatorPropertyNames(['types' => ['Thing', 'Rating']]))->toBe([...$thing, ...array_values(array_diff($rating, $thing))])
         ->and(replicatorPropertyNames(['types' => ['Rating', 'Thing']]))->toBe($rating);
-});
+})->coversNothing();
 
 it('hides a type\'s own properties when there is no general list', function (): void {
     config(['schema_object.property_blacklist' => ['specific' => ['Thing' => ['name']]]]);
 
     expect(replicatorPropertyNames(['types' => ['Thing']]))
         ->toBe(array_values(array_diff(SchemaPropertyValidator::validPropertiesForType('Thing'), ['name'])));
-});
+})->coversNothing();

@@ -12,7 +12,6 @@ use Statamic\Facades\Taxonomy;
 use Statamic\Facades\User;
 use Statamic\Taxonomies\Taxonomy as StatamicTaxonomy;
 use Tests\Support\StacheIsolatedTestCase;
-use UAMSWeb\Aether\Schema\Http\Controllers\CP\SchemaSectionDefaultsController;
 use UAMSWeb\Aether\Schema\Templates\SchemaSectionDefaultsRepository;
 use UAMSWeb\Aether\Schema\Templates\SchemaSiteDefaultsRepository;
 
@@ -22,8 +21,6 @@ use function Pest\Laravel\withoutMiddleware;
 use function Pest\Laravel\withoutVite;
 
 uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
-
-covers(SchemaSectionDefaultsController::class);
 
 /**
  * The Schema Section Defaults form never locks its inherit fields, and defaults them to "Inherit"
@@ -141,4 +138,4 @@ it('names a collection\'s or a taxonomy\'s form by its title', function (string 
         ->and($form['icon'] ?? null)->toBe('folder')
         ->and($form['submitUrl'] ?? null)->toBe(sectionDefaultsRoute('update', [$type, 'probe_posts']))
         ->and(data_get($form, 'values.enabled'))->toBe($type === 'collection' ? 'inherit' : 'true');
-})->with(['collection', 'taxonomy']);
+})->with(['collection', 'taxonomy'])->coversNothing();

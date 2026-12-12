@@ -197,6 +197,9 @@
     "extra": {
         "composer-exit-on-patch-failure": true,
         "patches": {
+            "uams-web/aether-schema": {
+                "Resolve the group shell as a package import in the installed schema source (temporary; see #2018)": "patches/aether-schema-group-fieldtype-shell-import.patch"
+            },
             "pestphp/pest-plugin-browser": {
                 "Give each retry attempt the configured Playwright timeout instead of a hardcoded 1000ms (temporary; see #1816)": "vendor/uams-web/patches-pest-plugin-browser/patches/pest-plugin-browser-per-attempt-timeout.patch",
                 "Start the Playwright server without a shell so Linux cannot orphan it (temporary; see #1818)": "vendor/uams-web/patches-pest-plugin-browser/patches/pest-plugin-browser-server-no-shell.patch",

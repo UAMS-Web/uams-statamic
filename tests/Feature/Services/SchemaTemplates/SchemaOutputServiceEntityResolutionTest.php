@@ -15,8 +15,6 @@ use UAMSWeb\Aether\Schema\Templates\SchemaTemplateInstanceWatermarkBag;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
-covers(SchemaOutputService::class);
-
 /**
  * Pins the lookups and identities of {@see SchemaOutputService}: `resolveEntity()`,
  * which finds the page's entry or term from the route's `data` parameter or the
@@ -89,4 +87,4 @@ it('reissues the index a replicator row already holds, and commits a new row\'s 
 
     expect([$row('row-1'), $row('row-2', false), $row('row-1'), $row('row-2')])->toBe([0, 1, 0, 1])
         ->and($bag->issuedByRowIdentity)->toBe([sosEntityIndexKey() => ["entry-1\0"."0\0".'row-1' => 0, "entry-1\0"."0\0".'row-2' => 1]]);
-});
+})->coversNothing();

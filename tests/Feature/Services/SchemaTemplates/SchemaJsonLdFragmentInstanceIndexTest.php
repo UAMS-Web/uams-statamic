@@ -20,8 +20,6 @@ use UAMSWeb\Aether\Schema\Templates\SchemaThingFromRelationshipResolver;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
-covers(SchemaOutputService::class);
-
 /**
  * Pins how a cached JSON-LD fragment's template instance suffixes are placed in
  * a later graph build (UAMS-Web/uams-statamic#1692).
@@ -171,4 +169,4 @@ it('gives the page person her own occupations when the graph is composed again f
         ->and($own)->toBe([2, 3])
         ->and($emit->emittedNodeIds)->not->toHaveKey(fragIdxAtId(FRAG_IDX_OCCUPATION, 2))
         ->and($emit->emittedNodeIds)->not->toHaveKey(fragIdxAtId(FRAG_IDX_OCCUPATION, 3));
-});
+})->coversNothing();

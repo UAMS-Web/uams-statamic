@@ -22,8 +22,6 @@ use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
-covers(SchemaOutputService::class);
-
 /**
  * Pins the guard branches of {@see SchemaOutputService} that the rendering suites
  * do not reach: early returns for empty, missing, skipped or unparseable input in
@@ -134,7 +132,7 @@ it('finds a type override compatible only through a known type\'s ancestors', fu
     'a subtype of the entry type' => [['Person'], ['Thing'], true],
     'an unrelated known type' => [['Person'], ['Place'], false],
     'an unknown override equal to a later entry type' => [['NotARealSchemaOrgType'], ['Thing', 'NotARealSchemaOrgType'], true],
-]);
+])->coversNothing();
 
 it('decides whether a group\'s custom rows are set', function (mixed $value, bool $expected): void {
     expect(sosGuardCall(sosGuardService(), 'propertyValueRowsNonEmpty', $value))->toBe($expected);
@@ -144,7 +142,7 @@ it('decides whether a group\'s custom rows are set', function (mixed $value, boo
     'an empty list' => [[], false],
     'rows' => [[['type' => 'text']], true],
     'a legacy string' => ['legacy', true],
-]);
+])->coversNothing();
 
 /**
  * The service with each replicator row resolving to its own `out` value.
@@ -218,7 +216,7 @@ it('types the context entity\'s own business node by its subtype, else as a podc
     'a subtype' => [['MedicalClinic'], null, 'MedicalClinic'],
     'a podcast episode' => [null, ['Article', 'PodcastEpisode'], ['Article', 'PodcastEpisode']],
     'neither' => [null, null, 'MedicalOrganization'],
-]);
+])->coversNothing();
 
 it('keeps the declared type for a node that is not the context entity\'s own business node', function (?string $ownBusinessId): void {
     $service = sosGuardNodeService('MedicalOrganization', []);
@@ -231,7 +229,7 @@ it('keeps the declared type for a node that is not the context entity\'s own bus
 })->with([
     'no own business node' => [null],
     'another entry' => ['tpl-2'],
-]);
+])->coversNothing();
 
 /**
  * The service as a partial mock over the given cascade, recording each node build.
@@ -274,4 +272,4 @@ it('builds a standalone node against the context entity\'s cascade slots and own
 
     expect($builds[0]['graph'])->toBe(['s1', 'm1'])
         ->and($builds[0]['own'])->toBe('m1');
-});
+})->coversNothing();

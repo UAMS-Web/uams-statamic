@@ -18,8 +18,6 @@ use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
-covers(SchemaOutputService::class);
-
 /**
  * Pins the branches of {@see SchemaOutputService::getEffectiveSchema()} that the
  * rendering suites do not reach: a properties value that is not an array, a
@@ -111,4 +109,4 @@ it('keeps the entry\'s own schema when its structure parent cannot be found', fu
 
     expect(sosEffResolve(sosEffService(['e-1' => 'p-missing']), $entry))->toBe(['type' => 'Thing', 'properties' => ['name' => 'X']]);
     expect($lookups)->toBe(['p-missing']);
-});
+})->coversNothing();

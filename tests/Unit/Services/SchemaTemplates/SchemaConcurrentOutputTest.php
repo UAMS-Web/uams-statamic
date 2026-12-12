@@ -6,9 +6,6 @@ use Illuminate\Cache\FileStore;
 use Illuminate\Filesystem\Filesystem;
 use PHPUnit\Framework\Assert;
 use Symfony\Component\Process\Process;
-use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
-
-covers(SchemaOutputService::class);
 
 it('composes once for overlapping requests after clearing the schema cache, and the other request emits no JSON-LD', function (): void {
     $files = new Filesystem;
@@ -69,7 +66,7 @@ it('composes once for overlapping requests after clearing the schema cache, and 
         $second->stop(0);
         $files->deleteDirectory($directory);
     }
-});
+})->coversNothing();
 
 function concurrentSchemaWorker(): string
 {

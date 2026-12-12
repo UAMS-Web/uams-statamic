@@ -33,8 +33,6 @@ use UAMSWeb\Aether\Schema\Templates\SchemaThingFromRelationshipResolver;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
-covers(SchemaThingFromRelationshipResolver::class);
-
 /**
  * Pins the private helpers of {@see SchemaThingFromRelationshipResolver}
  * directly, through reflection, so each branch is asserted on its own rather
@@ -166,7 +164,7 @@ it('gives routeless subjects and specializations an @id from their slug', functi
 })->with([
     'subject matter' => ['subject_matter', '/subject-matter/'],
     'clinical specialization' => ['clinical_specializations', '/clinical-specializations/'],
-]);
+])->coversNothing();
 
 it('gives a routeless entry no @id without a usable slug or a known collection', function (array $returns): void {
     /** @var array<string, mixed> $returns */
@@ -177,7 +175,7 @@ it('gives a routeless entry no @id without a usable slug or a known collection',
     'specialization with an empty slug' => [['collectionHandle' => 'clinical_specializations', 'slug' => '']],
     'specialization with a non-string slug' => [['collectionHandle' => 'clinical_specializations', 'slug' => 5]],
     'other collection' => [['collectionHandle' => 'pages', 'slug' => 'heart']],
-]);
+])->coversNothing();
 
 // ---
 // Entity normalizers
@@ -226,7 +224,7 @@ it('reads no asset when the metadata table cannot be queried', function (): void
     Statamic\Facades\Asset::shouldReceive('find')->once()->andReturnNull();
 
     expect(thingHelpersCall('normalizeToAsset', 'a/x.jpg', null))->toBeNull();
-});
+})->coversNothing();
 
 // ---
 // Context entity
