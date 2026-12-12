@@ -158,6 +158,15 @@ class EntryRepository extends BaseEntryRepository
             $newEntry->blueprint($entryBlueprint->handle());
         }
 
+        // ---
+        // Record the copied state as the entry's original, as the Stache does for
+        // the row parent::find() returned. Without it `getOriginal()` is empty, so
+        // every field reads as changed on the next save, and `SyncEntryPublishedStatus`
+        // cannot tell a Control Panel save that changed nothing about publishing
+        // from one that did (#2036).
+        // ---
+        $newEntry->syncOriginal();
+
         // Return the re-instantiated entry with the correct class type
         return $newEntry;
     }

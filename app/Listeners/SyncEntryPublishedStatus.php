@@ -31,7 +31,9 @@ use Statamic\Fields\Fieldtype;
  *   1. **Honor a direct `published` change.** The native publish toggle / Unpublish
  *      action flips `published` without touching the status field. When `published`
  *      is dirty and the status is not, that explicit intent wins and the status is
- *      brought back in line (so the two never split-brain).
+ *      brought back in line (so the two never split-brain). On an entry stored
+ *      without a status, the `draft` default the CP fills in does not count as a
+ *      status change, so turning the Published switch on publishes it (#2036).
  *   2. **Protect legacy content.** An entry authored before the field was added
  *      carries no stored `status_and_visibility`, so the CP injects the field's
  *      `draft` default on an unrelated edit. That must not silently unpublish
@@ -149,7 +151,11 @@ class SyncEntryPublishedStatus
             return null;
         }
 
-        $statusDirty = $entry->isDirty('status_and_visibility');
+        // On an entry already stored without a status, the `draft` default the form
+        // fills in is not a status anyone chose, so it does not count as a change
+        // here (#2036). On a new entry the status is the one it is created with.
+        $statusDirty = $entry->isDirty('status_and_visibility')
+            && ($entry->getOriginal() === [] || ! $this->isDefaultInjected($entry, $status));
         $publishedDirty = $entry->isDirty('published');
 
         // (1) A native publish toggle / Unpublish action changed `published`
@@ -247,11 +253,24 @@ class SyncEntryPublishedStatus
      */
     private function isDefaultInjectedOntoLegacyPublished(Entry $entry, string $status, bool $publishedDirty): bool
     {
-        if ($status !== self::DEFAULT_STATUS || $publishedDirty) {
+        if ($publishedDirty) {
             return false;
         }
 
         if ($entry->getOriginal('published') !== true) {
+            return false;
+        }
+
+        return $this->isDefaultInjected($entry, $status);
+    }
+
+    /**
+     * Whether the status is the `draft` default filled in for an entry that has
+     * no stored status, rather than a status someone set.
+     */
+    private function isDefaultInjected(Entry $entry, string $status): bool
+    {
+        if ($status !== self::DEFAULT_STATUS) {
             return false;
         }
 
