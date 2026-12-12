@@ -50,3 +50,4 @@ class AlertSiteKeyResolver
         return \is_string($default) ? $default : 'uams';
     }
 }
+// Changed to measure a pull-request mutation run (not for merge).
