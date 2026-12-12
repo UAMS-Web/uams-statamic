@@ -17,7 +17,7 @@ use Statamic\Facades\Data;
 use Statamic\StaticCaching\Middleware\Cache;
 use Statamic\Structures\Page;
 use Symfony\Component\HttpFoundation\Response;
-use UAMSWeb\Aether\WordPressImporter\Services\WordPressImport\Utilities\PasswordVerifier;
+use UAMSWeb\Aether\Shared\Entries\PasswordVerifier;
 
 /**
  * Middleware to protect Statamic entries by status/visibility (UAMS-Web/uams-statamic-archive#223).
