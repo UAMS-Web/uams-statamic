@@ -7,7 +7,6 @@ use App\Listeners\AppendPublishDependencyBanner;
 use App\Listeners\CaptureRedirectOnEntryDelete;
 use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
-use App\Listeners\DispatchListingSync;
 use App\Listeners\DispatchLocationRegionBackfill;
 use App\Listeners\ForgetSiteTree;
 use App\Listeners\HashVisibilityPassword;
@@ -33,7 +32,6 @@ use Statamic\Events\EntryDeleted;
 use Statamic\Events\EntryDeleting;
 use Statamic\Events\EntrySaved;
 use Statamic\Events\EntrySaving;
-use Statamic\Events\EntryScheduleReached;
 use Statamic\Events\FormSubmitted;
 use Statamic\Events\GlobalSetDeleted;
 use Statamic\Events\GlobalSetSaved;
@@ -145,13 +143,13 @@ it('registers each listener in app/Listeners once for each event it handles', fu
 
 it('keeps listener discovery off', function (): void {
     // Discovery registers the same pairs a second time, after `listens()`
-    expect((new EventServiceProvider(app()))->shouldDiscoverEvents())->toBeFalse();
+    expect(new EventServiceProvider(app())->shouldDiscoverEvents())->toBeFalse();
 });
 
 it('maps each event to its listeners in the order they run', function (): void {
     // Each entry is written out so that dropping one, the listener another package also
     // registers included, fails here: the pair check above reads only `App\Listeners`
-    expect((new App\Providers\EventServiceProvider(app()))->listens())->toBe([
+    expect(new App\Providers\EventServiceProvider(app())->listens())->toBe([
         EntrySaving::class => [
             SetCurrentEntryForTitleFormat::class,
             ValidateClinicalExpertiseEntry::class,
@@ -184,10 +182,6 @@ it('maps each event to its listeners in the order they run', function (): void {
             SetCurrentEntryForTitleFormat::class,
             InvalidateSchemaJsonLdCache::class,
             DispatchLocationRegionBackfill::class,
-            DispatchListingSync::class,
-        ],
-        EntryScheduleReached::class => [
-            DispatchListingSync::class,
         ],
         EntryDeleted::class => [
             CaptureRedirectOnEntryDelete::class,
@@ -224,7 +218,7 @@ it('maps each event to its listeners in the order they run', function (): void {
 });
 
 it('registers the app listeners with the dispatcher in the order listens() gives', function (): void {
-    $map = (new App\Providers\EventServiceProvider(app()))->listens();
+    $map = new App\Providers\EventServiceProvider(app())->listens();
 
     // A map read as empty would make this pass vacuously
     expect($map)->not->toBeEmpty();
@@ -242,7 +236,7 @@ it('registers the app listeners with the dispatcher in the order listens() gives
 
 it('registers the choice submission limits listener for FormSubmitted exactly once', function (): void {
     // `aether-fieldtypes` registers it; a second registration here ran it twice on every submission (#1972)
-    expect((new App\Providers\EventServiceProvider(app()))->listens())->not->toHaveKey(FormSubmitted::class);
+    expect(new App\Providers\EventServiceProvider(app())->listens())->not->toHaveKey(FormSubmitted::class);
 
     $registered = array_values(array_filter(
         mustBeArray(Event::getRawListeners()[FormSubmitted::class] ?? [], 'the FormSubmitted listeners'),
