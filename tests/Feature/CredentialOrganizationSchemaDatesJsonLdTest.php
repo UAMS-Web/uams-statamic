@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use PHPUnit\Framework\Assert;
@@ -12,6 +11,7 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\GlobalSet;
 use Statamic\Globals\Variables;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
  * Date properties on the credential and organization nodes of a person's JSON-LD

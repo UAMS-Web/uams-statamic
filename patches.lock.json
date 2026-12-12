@@ -1,6 +1,18 @@
 {
-    "_hash": "5bfe687b5a5429ac82bfcd87f22c2f41188a36d84c6b630185c52e0e17e3a8d3",
+    "_hash": "bf1e73ee92dff178b8f6fbf154e097ffbd901f212276619731abc8848300df01",
     "patches": {
+        "uams-web/aether-schema": [
+            {
+                "package": "uams-web/aether-schema",
+                "description": "Resolve the group shell as a package import in the installed schema source (temporary; see #2018)",
+                "url": "patches/aether-schema-group-fieldtype-shell-import.patch",
+                "sha256": "9887d3999581e3e71f890e779e34548350c511e479e49963844661351476da64",
+                "depth": 1,
+                "extra": {
+                    "provenance": "root"
+                }
+            }
+        ],
         "pestphp/pest-plugin-browser": [
             {
                 "package": "pestphp/pest-plugin-browser",

@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Console\Commands\SchemaTemplatesWarmJsonLdCache;
-use App\Services\SchemaTemplates\SchemaJsonLdOutputCache;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -13,16 +11,15 @@ use Laravel\Prompts\Prompt;
 use Laravel\Prompts\Terminal;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
-use Statamic\Contracts\Globals\GlobalSet as GlobalSetContract;
-use Statamic\Contracts\Globals\Variables as GlobalVariablesContract;
 use Statamic\Entries\Entry as EntryModel;
 use Statamic\Facades\Entry as EntryFacade;
-use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Commands\SchemaTemplatesWarmJsonLdCache;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdOutputCache;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -84,6 +81,7 @@ function warmJsonLdHomeEntry(bool $published, string $absoluteUrl): EntryModel
     /** @var EntryModel&MockInterface $entry */
     $entry = Mockery::mock(EntryModel::class);
     $entry->shouldReceive('published')->andReturn($published);
+    $entry->shouldReceive('isRedirect')->andReturnFalse();
     $entry->shouldReceive('collection')->andReturn($collection);
     $entry->shouldReceive('absoluteUrl')->andReturn($absoluteUrl);
 
@@ -135,33 +133,6 @@ function warmJsonLdCompletionMessages(): array
         'You have gently heated the JSON-LD oven and pulled out a perfect batch. Golden brown, fully cached, and ready for action.',
     ];
 }
-
-it('stores an empty summary and warns when no site matches the --site handle', function (): void {
-    warmJsonLdSites(['alpha']);
-    Http::fake();
-
-    expect(Artisan::call('schema-templates:warm-json-ld-cache', ['--site' => 'nope']))->toBe(0)
-        ->and(Artisan::output())->toContain('No Statamic sites matched the warm run (check --site handle).');
-
-    Http::assertNothingSent();
-
-    expect(warmJsonLdStoredSummary())->toBe([
-        'at' => '2026-11-14T08:00:00+00:00',
-        'mode' => 'multisite',
-        'requested' => 0,
-        'skipped_no_url' => 0,
-        'failures' => 0,
-        'duplicate_urls_skipped' => 0,
-        'urls_merged_count' => 0,
-        'per_site_url_counts' => [],
-        'slot_schema_object_ids' => [],
-        'people_entry_ids' => [],
-        'warnings' => ['No sites to process.'],
-        'sites' => [],
-        'site' => 'nope',
-        'warm_config_snapshot' => warmJsonLdBaseSnapshot(),
-    ]);
-});
 
 it('merges every site\'s URLs, requests each once, and counts duplicates and failures', function (array $options): void {
     warmJsonLdSites(['alpha', 'beta', 'gamma', 'delta', 'epsilon']);
@@ -222,205 +193,6 @@ it('merges every site\'s URLs, requests each once, and counts duplicates and fai
     'no --site option' => [[]],
     'an empty --site option' => [['--site' => '']],
 ]);
-
-it('keeps merging the URLs of a site past a duplicate, and gathers each person and schema object once', function (): void {
-    warmJsonLdSites(['alpha', 'beta']);
-
-    config(['schema_templates.json_ld_cache.warm.global_entry_fields_by_collection' => [
-        'pages' => ['settings.pages'],
-        'people' => ['settings.team'],
-        'schema_objects' => ['settings.object'],
-    ]]);
-
-    $homes = [
-        'alpha' => warmJsonLdHomeEntry(true, 'https://alpha.test/'),
-        'beta' => warmJsonLdHomeEntry(true, 'https://beta.test/'),
-    ];
-    $pages = [
-        'page-shared' => warmJsonLdHomeEntry(true, 'https://shared.test/'),
-        'page-beta' => warmJsonLdHomeEntry(true, 'https://beta-extra.test/'),
-    ];
-
-    EntryFacade::shouldReceive('findByUri')
-        ->andReturnUsing(fn (string $uri, string $site): ?EntryModel => $uri === '/' ? ($homes[$site] ?? null) : null);
-    EntryFacade::shouldReceive('find')->andReturnUsing(fn (string $id): ?EntryModel => $pages[$id] ?? null);
-
-    // beta's shared page duplicates alpha's and comes before a page only beta has, so the
-    // merge must skip the one and still reach the next
-    $variables = [
-        'alpha' => ['pages' => ['page-shared'], 'team' => ['kirk', 'spock'], 'object' => 'object-enterprise'],
-        'beta' => ['pages' => ['page-shared', 'page-beta'], 'team' => ['spock', 'mccoy'], 'object' => 'object-galileo'],
-    ];
-
-    GlobalSet::shouldReceive('findByHandle')->andReturnUsing(function (string $handle) use ($variables): GlobalSetContract {
-        $set = Mockery::mock(GlobalSetContract::class);
-        $set->shouldReceive('in')->andReturnUsing(function (string $site) use ($variables): GlobalVariablesContract {
-            $siteVariables = Mockery::mock(GlobalVariablesContract::class);
-            $siteVariables->shouldReceive('get')->andReturnUsing(fn (string $field): mixed => $variables[$site][$field] ?? null);
-
-            return $siteVariables;
-        });
-
-        return $set;
-    });
-
-    Http::fake(['*' => Http::response('ok', 200)]);
-
-    expect(Artisan::call('schema-templates:warm-json-ld-cache'))->toBe(0);
-
-    $sent = Http::recorded()->map(fn (array $pair): string => $pair[0]->url())->all();
-    expect($sent)->toBe(['https://alpha.test/', 'https://shared.test/', 'https://beta.test/', 'https://beta-extra.test/']);
-
-    $summary = warmJsonLdStoredSummary();
-    expect($summary['duplicate_urls_skipped'] ?? null)->toBe(1)
-        ->and($summary['urls_merged_count'] ?? null)->toBe(4)
-        ->and($summary['slot_schema_object_ids'] ?? null)->toBe(['object-enterprise', 'object-galileo'])
-        ->and($summary['people_entry_ids'] ?? null)->toBe(['kirk', 'spock', 'mccoy']);
-});
-
-it('skips anything in the site list that is not a Statamic site', function (): void {
-    warmJsonLdSites(['alpha']);
-
-    $alpha = Site::get('alpha');
-    Site::partialMock()->shouldReceive('all')->andReturn(collect(['not-a-site', $alpha]));
-
-    EntryFacade::shouldReceive('findByUri')
-        ->andReturnUsing(fn (string $uri, string $site): EntryModel => warmJsonLdHomeEntry(true, 'https://'.$site.'.test/'));
-
-    Http::fake(['*' => Http::response('ok', 200)]);
-
-    expect(Artisan::call('schema-templates:warm-json-ld-cache'))->toBe(0);
-
-    $sent = Http::recorded()->map(fn (array $pair): string => $pair[0]->url())->all();
-
-    expect($sent)->toBe(['https://alpha.test/'])
-        ->and(warmJsonLdStoredSummary()['sites'] ?? null)->toBe(['alpha']);
-});
-
-it('warms only the site --site names', function (): void {
-    warmJsonLdSites(['alpha', 'beta']);
-
-    EntryFacade::shouldReceive('findByUri')
-        ->andReturnUsing(fn (string $uri, string $site): EntryModel => warmJsonLdHomeEntry(true, 'https://'.$site.'.test/'));
-
-    Http::fake(['*' => Http::response('ok', 200)]);
-
-    expect(Artisan::call('schema-templates:warm-json-ld-cache', ['--site' => 'beta']))->toBe(0);
-
-    $sent = Http::recorded()->map(fn (array $pair): string => $pair[0]->url())->all();
-    $summary = warmJsonLdStoredSummary();
-
-    expect($sent)->toBe(['https://beta.test/'])
-        ->and($summary['sites'] ?? null)->toBe(['beta'])
-        ->and($summary['site'] ?? null)->toBe('beta')
-        ->and($summary['requested'] ?? null)->toBe(1)
-        ->and($summary['failures'] ?? null)->toBe(0);
-});
-
-it('requests each URL with a 120 s timeout and a 15 s connect timeout', function (): void {
-    warmJsonLdSites(['alpha']);
-
-    EntryFacade::shouldReceive('findByUri')
-        ->andReturnUsing(fn (string $uri, string $site): EntryModel => warmJsonLdHomeEntry(true, 'https://'.$site.'.test/'));
-
-    $timeouts = [];
-
-    Http::fake(function (Request $request, array $options) use (&$timeouts) {
-        $timeouts[] = [$options['timeout'] ?? null, $options['connect_timeout'] ?? null];
-
-        return Http::response('ok', 200);
-    });
-
-    expect(Artisan::call('schema-templates:warm-json-ld-cache'))->toBe(0)
-        ->and($timeouts)->toBe([[120, 15]]);
-});
-
-it('snapshots the warm config, defaulting what is absent or malformed', function (mixed $warm, array $snapshot): void {
-    warmJsonLdSites(['alpha']);
-    config(['schema_templates.json_ld_cache.warm' => $warm]);
-
-    // An unmatched --site stores the snapshot without running the collector
-    Artisan::call('schema-templates:warm-json-ld-cache', ['--site' => 'nope']);
-
-    expect(warmJsonLdStoredSummary()['warm_config_snapshot'] ?? null)->toBe($snapshot);
-})->with([
-    'not an array' => ['nonsense', warmJsonLdBaseSnapshot()],
-    'counted references, rules and a legacy fallback key' => [
-        [
-            'global_entry_fields_by_collection' => [
-                // Only the non-empty strings count
-                'schema_objects' => ['globals.one', '', 5, 'globals.two'],
-                // A non-array value contributes nothing
-                'people' => 'globals.three',
-                'locations' => ['globals.four'],
-            ],
-            'global_taxonomy_entry_traversals' => [['rule' => 1], ['rule' => 2]],
-            'multisite_global_fallback_site_handle' => 'legacy',
-            'homepage_collection_handle' => 'home_pages',
-            // Empty strings are kept, non-strings dropped
-            'homepage_uri_candidates' => ['', '/home', 7],
-        ],
-        [
-            'homepage_collection_handle' => 'home_pages',
-            'homepage_uri_candidates' => ['', '/home'],
-            'global_fallback_site_handle' => 'legacy',
-            'global_entry_field_reference_total_count' => 3,
-            'global_taxonomy_traversal_rule_count' => 2,
-        ],
-    ],
-    'malformed values fall back to the defaults' => [
-        [
-            'global_entry_fields_by_collection' => 'not a list',
-            'global_taxonomy_entry_traversals' => 'not a list',
-            'global_fallback_site_handle' => '',
-            'multisite_global_fallback_site_handle' => 'ignored',
-            'homepage_collection_handle' => 5,
-            'homepage_uri_candidates' => 'not a list',
-        ],
-        warmJsonLdBaseSnapshot(),
-    ],
-    'a candidate list with no strings becomes the root' => [
-        ['homepage_uri_candidates' => [7, null]],
-        warmJsonLdBaseSnapshot(),
-    ],
-    'the current fallback key wins over the legacy one' => [
-        ['global_fallback_site_handle' => 'current', 'multisite_global_fallback_site_handle' => 'legacy'],
-        [...warmJsonLdBaseSnapshot(), 'global_fallback_site_handle' => 'current'],
-    ],
-]);
-
-it('prints one completion line, and none when quiet', function (): void {
-    warmJsonLdSites(['alpha']);
-    EntryFacade::shouldReceive('findByUri')->andReturn(null);
-    Http::fake();
-
-    Artisan::call('schema-templates:warm-json-ld-cache');
-    $output = Artisan::output();
-    $printed = array_values(array_filter(warmJsonLdCompletionMessages(), fn (string $line): bool => str_contains($output, $line)));
-
-    expect($printed)->toHaveCount(1);
-
-    Artisan::call('schema-templates:warm-json-ld-cache', ['--quiet' => true]);
-
-    expect(trim(Artisan::output()))->toBe('');
-});
-
-it('draws every completion line from the whole catalog', function (): void {
-    $command = new SchemaTemplatesWarmJsonLdCache;
-    $pick = (new ReflectionMethod($command, 'randomJsonLdWarmCompletionMessage'))->getClosure($command);
-
-    $seen = [];
-
-    // 500 draws from 9 lines miss any one line with probability (8/9)^500, about 3e-26
-    for ($draw = 0; $draw < 500; $draw++) {
-        $line = $pick();
-        expect($line)->toBeString();
-        /** @var string $line */
-        $seen[$line] = true;
-    }
-
-    expect(array_keys($seen))->toEqualCanonicalizing(warmJsonLdCompletionMessages());
-});
 
 /**
  * Run the command as if STDOUT were a terminal, and answer every message it wrote.
@@ -508,86 +280,3 @@ function warmJsonLdTwoSlowSites(bool $betaFails = true): void
             : Http::response('ok', 200);
     });
 }
-
-it('shows the collecting spinner and a progress bar on a terminal, and erases the bar with ANSI when decorated', function (): void {
-    warmJsonLdTwoSlowSites();
-
-    $written = warmJsonLdRunOnTerminal();
-
-    // The 0/2 frame is drawn only by start(), and the taskbar progress reset only by finish()
-    expect($written)->toContain('Collecting JSON-LD warm URLs...')
-        ->toContain(' 0/2 [')
-        ->toContain(' 1/2 [')
-        ->toContain(' 2/2 [')
-        ->toContain('100% Requesting warm URLs')
-        ->toContain("\x1b]9;4;0;0\x1b\\")
-        ->toContain("\x1b[2K\r")
-        ->not->toContain("\r".str_repeat(' ', 120)."\r");
-
-    $sent = Http::recorded()->map(fn (array $pair): string => $pair[0]->url())->all();
-    expect($sent)->toBe(['https://alpha.test/', 'https://beta.test/']);
-
-    $summary = warmJsonLdStoredSummary();
-    expect($summary['requested'] ?? null)->toBe(2)
-        ->and($summary['failures'] ?? null)->toBe(1)
-        ->and($summary['urls_merged_count'] ?? null)->toBe(2);
-});
-
-it('counts no failure on a terminal when every warm request succeeds', function (): void {
-    warmJsonLdTwoSlowSites(betaFails: false);
-
-    warmJsonLdRunOnTerminal();
-
-    $summary = warmJsonLdStoredSummary();
-    expect($summary['requested'] ?? null)->toBe(2)
-        ->and($summary['failures'] ?? null)->toBe(0);
-});
-
-it('blanks the progress bar line with 120 spaces when the terminal output is not decorated', function (): void {
-    warmJsonLdTwoSlowSites();
-
-    $written = warmJsonLdRunOnTerminal(decorated: false);
-
-    expect($written)->toContain('Requesting warm URLs')
-        ->toContain("\r".str_repeat(' ', 120)."\r")
-        ->not->toContain("\r".str_repeat(' ', 121)."\r")
-        ->not->toContain("\x1b[2K\r");
-
-    $summary = warmJsonLdStoredSummary();
-    expect($summary['requested'] ?? null)->toBe(2)
-        ->and($summary['failures'] ?? null)->toBe(1);
-});
-
-it('draws no progress bar on a terminal when no site contributes a URL', function (): void {
-    warmJsonLdSites(['alpha']);
-
-    $home = warmJsonLdHomeEntry(false, 'https://alpha.test/');
-    EntryFacade::shouldReceive('findByUri')
-        ->andReturnUsing(fn (string $uri): ?EntryModel => $uri === '/' ? $home : null);
-    Http::fake();
-
-    $written = warmJsonLdRunOnTerminal();
-
-    expect($written)->toContain('Collecting JSON-LD warm URLs...')
-        ->not->toContain('Requesting warm URLs')
-        ->not->toContain("\x1b[2K\r");
-
-    Http::assertNothingSent();
-
-    $summary = warmJsonLdStoredSummary();
-    expect($summary['requested'] ?? null)->toBe(0)
-        ->and($summary['failures'] ?? null)->toBe(0);
-});
-
-it('draws neither the spinner nor the progress bar on a terminal when quiet', function (): void {
-    warmJsonLdTwoSlowSites();
-
-    $written = warmJsonLdRunOnTerminal(verbosity: OutputInterface::VERBOSITY_QUIET);
-
-    expect($written)->not->toContain('Collecting JSON-LD warm URLs...')
-        ->not->toContain('Requesting warm URLs')
-        ->not->toContain("\x1b[2K\r");
-
-    // The URLs are still warmed, through the plain path
-    expect(warmJsonLdStoredSummary()['requested'] ?? null)->toBe(2);
-});

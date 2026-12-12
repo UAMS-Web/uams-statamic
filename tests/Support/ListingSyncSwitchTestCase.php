@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use Illuminate\Support\Env;
+use ReflectionProperty;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 
@@ -41,13 +43,7 @@ class ListingSyncSwitchTestCase extends StacheIsolatedTestCase
         $this->hadEnvSwitch = array_key_exists(self::SWITCH, $_ENV);
         $this->hadServerSwitch = array_key_exists(self::SWITCH, $_SERVER);
 
-        if (static::SWITCH_VALUE === null) {
-            putenv(self::SWITCH);
-            unset($_ENV[self::SWITCH], $_SERVER[self::SWITCH]);
-        } else {
-            putenv(self::SWITCH.'='.static::SWITCH_VALUE);
-            $_ENV[self::SWITCH] = $_SERVER[self::SWITCH] = static::SWITCH_VALUE;
-        }
+        self::setSwitch(static::SWITCH_VALUE);
 
         parent::setUp();
 
@@ -85,6 +81,30 @@ class ListingSyncSwitchTestCase extends StacheIsolatedTestCase
         if ($this->hadServerSwitch && $this->previousSwitch !== false) {
             $_SERVER[self::SWITCH] = $this->previousSwitch;
         }
+    }
+
+    /**
+     * Set the switch for the next boot, or unset it with null.
+     *
+     * Laravel keeps one environment repository for the whole process, and its
+     * writer lets the `.env` file overwrite any variable that file set at an
+     * earlier boot. `.env.example` sets the switch to `true`, so once a test in
+     * the process has booted with the switch unset, every later boot puts
+     * `true` back over a value set here (#2021). Dropping the repository makes
+     * the next boot build a new one that has loaded nothing from the file, so
+     * the value set here wins.
+     */
+    public static function setSwitch(?string $value): void
+    {
+        if ($value === null) {
+            putenv(self::SWITCH);
+            unset($_ENV[self::SWITCH], $_SERVER[self::SWITCH]);
+        } else {
+            putenv(self::SWITCH.'='.$value);
+            $_ENV[self::SWITCH] = $_SERVER[self::SWITCH] = $value;
+        }
+
+        new ReflectionProperty(Env::class, 'repository')->setValue(null, null);
     }
 
     /**

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Illuminate\Http\Request;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\Assert;
@@ -11,6 +10,7 @@ use Statamic\Facades\Asset;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Tests\Support\SchemaFixtureStacheTestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
  * A person's subjects in the Person `knowsAbout` JSON-LD after UAMS-Web/uams-statamic-archive#2822 made

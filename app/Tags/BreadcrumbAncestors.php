@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Support\Statamic\Tags\TagParam;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
 use Statamic\Tags\Context;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\Shared\Tags\TagParam;
 
 /**
  * Provides a Statamic tag for resolving the existing-entry ancestor chain of a URL.

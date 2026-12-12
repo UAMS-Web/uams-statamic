@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\Contracts\Taxonomies\Term;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Term as TermFacade;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
- * Mutation: 100% on App\Services\SchemaTemplates\SchemaOutputService (799 mutants, --covered-only).
+ * Mutation: 100% on UAMSWeb\Aether\Schema\Templates\SchemaOutputService (799 mutants, --covered-only).
  */
 uses(TestCase::class);
 

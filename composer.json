@@ -63,7 +63,7 @@
         "uams-web/aether-calculators": ">=0.1.3 <1.0",
         "uams-web/aether-campus": ">=0.2.3 <1.0",
         "uams-web/aether-classifieds": ">=0.2.0 <1.0",
-        "uams-web/aether-clinical": ">=0.8.0 <1.0",
+        "uams-web/aether-clinical": ">=0.9.0 <1.0",
         "uams-web/aether-digital-governance": "^0.1.0",
         "uams-web/aether-enums": ">=0.2.3 <1.0",
         "uams-web/aether-fieldtypes": ">=0.5.1 <1.0",
@@ -81,6 +81,7 @@
         "uams-web/aether-posts": ">=0.3.5 <1.0",
         "uams-web/aether-redirects": ">=0.10.0 <1.0",
         "uams-web/aether-reusable-content": ">=0.2.0 <1.0",
+        "uams-web/aether-schema": "^0.2",
         "uams-web/aether-search": ">=0.4.2 <1.0",
         "uams-web/aether-shared": ">=0.13.0 <1.0",
         "uams-web/aether-tables": ">=0.4.2 <1.0",
@@ -196,6 +197,9 @@
     "extra": {
         "composer-exit-on-patch-failure": true,
         "patches": {
+            "uams-web/aether-schema": {
+                "Resolve the group shell as a package import in the installed schema source (temporary; see #2018)": "patches/aether-schema-group-fieldtype-shell-import.patch"
+            },
             "pestphp/pest-plugin-browser": {
                 "Give each retry attempt the configured Playwright timeout instead of a hardcoded 1000ms (temporary; see #1816)": "vendor/uams-web/patches-pest-plugin-browser/patches/pest-plugin-browser-per-attempt-timeout.patch",
                 "Start the Playwright server without a shell so Linux cannot orphan it (temporary; see #1818)": "vendor/uams-web/patches-pest-plugin-browser/patches/pest-plugin-browser-server-no-shell.patch",

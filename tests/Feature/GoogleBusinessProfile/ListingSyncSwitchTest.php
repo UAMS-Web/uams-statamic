@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+use Dotenv\Dotenv;
+use Dotenv\Loader\Loader;
+use Dotenv\Parser\Parser;
+use Dotenv\Store\StringStore;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\Bus;
 use Tests\Support\ListingSyncSwitchTestCase;
 use UAMSWeb\Aether\People\ListingsManagement\Listings\SyncListingEntry;
@@ -61,4 +66,26 @@ it('queues one sync for a saved location and one for a saved provider', function
     Bus::assertDispatchedTimes(SyncListingEntry::class, 2);
     Bus::assertDispatchedTimes(static fn (SyncListingEntry $job): bool => $job->entryId === 'clinical_locations-west', 1);
     Bus::assertDispatchedTimes(static fn (SyncListingEntry $job): bool => $job->entryId === 'people-jane', 1);
+})->coversNothing();
+
+it('keeps a switch it sets when the env file set the variable at an earlier boot', function (): void {
+    // What a boot does: load the env file through the process's one repository
+    $boot = static fn () => new Dotenv(new StringStore(ListingSyncSwitchTestCase::SWITCH.'=true'), new Parser, new Loader, Env::getRepository())->load();
+    $previous = getenv(ListingSyncSwitchTestCase::SWITCH);
+
+    try {
+        // An earlier test boots with the variable unset, so the file sets it
+        ListingSyncSwitchTestCase::setSwitch(null);
+        $boot();
+        $fromFile = Env::get(ListingSyncSwitchTestCase::SWITCH);
+
+        // A later test sets it off, and the next boot loads the file again
+        ListingSyncSwitchTestCase::setSwitch('false');
+        $boot();
+
+        expect($fromFile)->toBeTrue()
+            ->and(Env::get(ListingSyncSwitchTestCase::SWITCH))->toBeFalse();
+    } finally {
+        ListingSyncSwitchTestCase::setSwitch($previous === false ? null : $previous);
+    }
 })->coversNothing();

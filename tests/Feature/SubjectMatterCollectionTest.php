@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaJsonLdFragmentAtId;
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Blueprint as BlueprintFacade;
@@ -22,6 +20,8 @@ use Statamic\Taxonomies\LocalizedTerm;
 use Symfony\Component\Yaml\Yaml;
 use Tests\Concerns\RequiresContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdFragmentAtId;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 uses(TestCase::class, RequiresContentSubmodule::class);
 

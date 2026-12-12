@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Listeners\InvalidateSchemaJsonLdCache;
-use App\Services\SchemaTemplates\SchemaJsonLdOutputCache;
+use UAMSWeb\Aether\Schema\Listeners\InvalidateSchemaJsonLdCache;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdOutputCache;
 
 /**
  * Shared JSON-LD cache regime for the `SchemaJsonLd*` suites (UAMS-Web/uams-statamic-archive#1842).
