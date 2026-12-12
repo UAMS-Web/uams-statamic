@@ -211,7 +211,6 @@ tests/Feature/Fieldtypes/QuantitativeValueFieldtypeTest.php
 tests/Feature/Fieldtypes/RadioFieldtypeConfigTest.php
 tests/Feature/Fieldtypes/ReplicatorFieldtypeTest.php
 tests/Feature/Fieldtypes/RoleTitleFieldtypeTest.php
-tests/Feature/Fieldtypes/SchemaObjectFieldtypeTest.php
 tests/Feature/Fieldtypes/SchemaTypeFieldtypeTest.php
 tests/Feature/Fieldtypes/SectionFieldtypeTest.php
 tests/Feature/Fieldtypes/SelectFieldtypeConfigTest.php
@@ -300,7 +299,6 @@ tests/Feature/Listeners/DisambiguateEntryTitleTest.php
 tests/Feature/Listeners/DispatchLocationRegionBackfillTest.php
 tests/Feature/Listeners/EnforceChoiceSubmissionLimitsTest.php
 tests/Feature/Listeners/HashVisibilityPasswordTest.php
-tests/Feature/Listeners/InvalidateSchemaJsonLdCacheTest.php
 tests/Feature/Listeners/PreserveGoogleBusinessProfileCategoryGcidTest.php
 tests/Feature/Listeners/PreventDeletingMountsTest.php
 tests/Feature/Listeners/PreventMountingToTreeRootTest.php
@@ -556,25 +554,16 @@ tests/Feature/Services/Redirects/MigrationRedirectDedupTest.php
 tests/Feature/Services/Redirects/MigrationRedirectGeneratorTest.php
 tests/Feature/Services/Redirects/MigrationRedirectStructuralTest.php
 tests/Feature/Services/Redirects/SafeRedirectManagerCoverageTest.php
-tests/Feature/Services/SchemaObject/SchemaPropertyReplicatorSetsRequestMemoTest.php
 tests/Feature/Services/SchemaObject/SchemaPropertyReplicatorSetsTest.php
 tests/Feature/Services/SchemaTemplates/Mergers/CmsCertificationNumberMergerTest.php
 tests/Feature/Services/SchemaTemplates/Mergers/OnetSocOccupationCodeMergerTest.php
 tests/Feature/Services/SchemaTemplates/SchemaBlueprintDefaultsRepositoryTest.php
-tests/Feature/Services/SchemaTemplates/SchemaClassificationsIdentifiersMergerTest.php
-tests/Feature/Services/SchemaTemplates/SchemaJsonLdScriptEncodingTest.php
 tests/Feature/Services/SchemaTemplates/SchemaJsonLdWarmUrlCollectorTest.php
 tests/Feature/Services/SchemaTemplates/SchemaOutputServiceMemoIdentityTest.php
-tests/Feature/Services/SchemaTemplates/SchemaOutputServiceSubtypeAtTypeTest.php
 tests/Feature/Services/SchemaTemplates/SchemaOutputServiceTest.php
 tests/Feature/Services/SchemaTemplates/SchemaSectionDefaultsRepositoryTest.php
 tests/Feature/Services/SchemaTemplates/SchemaSiteDefaultsRepositoryTest.php
-tests/Feature/Services/SchemaTemplates/SchemaTemplatesCascadeServiceRequestMemoTest.php
 tests/Feature/Services/SchemaTemplates/SchemaTemplatesCascadeServiceTest.php
-tests/Feature/Services/SchemaTemplates/SchemaThingFromRelationshipResolverAssetContextTest.php
-tests/Feature/Services/SchemaTemplates/SchemaThingFromRelationshipResolverEntryContextTest.php
-tests/Feature/Services/SchemaTemplates/SchemaThingFromRelationshipResolverGlobalsContextTest.php
-tests/Feature/Services/SchemaTemplates/SchemaThingFromRelationshipResolverTest.php
 tests/Feature/Services/SchemaTemplates/SubsiteHubResolverTest.php
 tests/Feature/Services/TitleDisambiguatorTest.php
 tests/Feature/SetupGitHooksTest.php
@@ -657,7 +646,6 @@ tests/Feature/Tags/GetConfigTagTest.php
 tests/Feature/Tags/GetGlobalTagTest.php
 tests/Feature/Tags/GetParamTagTest.php
 tests/Feature/Tags/GetSchemaLogoUrlsTagTest.php
-tests/Feature/Tags/GetSchemaSlotTagTest.php
 tests/Feature/Tags/GetSiteTagTest.php
 tests/Feature/Tags/GlobalOriginTagTest.php
 tests/Feature/Tags/JumpLinksTagTest.php
@@ -673,7 +661,6 @@ tests/Feature/Tags/ProviderLanguageFacetOptionsTest.php
 tests/Feature/Tags/RssFeedTest.php
 tests/Feature/Tags/SchemaAdministrativeAreasTest.php
 tests/Feature/Tags/SchemaAmenityFeaturesTest.php
-tests/Feature/Tags/SchemaCountryTest.php
 tests/Feature/Tags/SchemaGeoCoordinatesTest.php
 tests/Feature/Tags/SchemaLanguageTest.php
 tests/Feature/Tags/SchemaLanguagesTest.php
@@ -686,9 +673,6 @@ tests/Feature/Tags/SchemaPaymentMethodsTest.php
 tests/Feature/Tags/SchemaPlaceTest.php
 tests/Feature/Tags/SchemaPronounceableTextTest.php
 tests/Feature/Tags/SchemaPronounsTest.php
-tests/Feature/Tags/SchemaSubjectMatterKeywordsTagTest.php
-tests/Feature/Tags/SchemaTemplateNodeTest.php
-tests/Feature/Tags/SchemaThingFromRelationshipTest.php
 tests/Feature/Tags/SchemaThingRefsTest.php
 tests/Feature/Tags/ServerRequestTagsOutputTest.php
 tests/Feature/Tags/StaticMapUrlTagTest.php
@@ -870,7 +854,6 @@ tests/Unit/Scopes/ValidArticleParentScopeTest.php
 tests/Unit/Scripts/SearchUpdateProxyGeneratorTest.php
 tests/Unit/Seo/SitemapInclusionTest.php
 tests/Unit/Services/BardContentSanitizerTest.php
-tests/Unit/Services/Encoding/UrlSafeBase64StringCodecTest.php
 tests/Unit/Services/KnowledgeBase/CrawlerDetectorTest.php
 tests/Unit/Services/Locations/LocationRegionBackfillerTest.php
 tests/Unit/Services/People/MergeValueObjectsTest.php
@@ -879,13 +862,7 @@ tests/Unit/Services/Podcasts/HealthTalkParsersTest.php
 tests/Unit/Services/Podcasts/HealthTalkSyncReportTest.php
 tests/Unit/Services/Redirects/NotMigratedRedirectResolverTest.php
 tests/Unit/Services/Redirects/StructuralRedirectSynthesizerTest.php
-tests/Unit/Services/SchemaTemplates/PodcastEpisodeAtTypeResolverTest.php
-tests/Unit/Services/SchemaTemplates/SchemaJsonLdSchemaObjectEmissionCoordinatorTest.php
-tests/Unit/Services/SchemaTemplates/SchemaTemplatesCascadePrecedenceTest.php
-tests/Unit/Services/SchemaTemplates/SchemaTemplatesCascadeSubtypeRoutingTest.php
-tests/Unit/Services/SchemaTemplates/SchemaTypeOptionsTest.php
 tests/Unit/StatamicAddonChangelogNullLicenseTest.php
-tests/Unit/Support/AudioSeriesTest.php
 tests/Unit/Support/BoxSharedStaticDirectUrlTest.php
 tests/Unit/Support/Classifieds/ClassifiedExpiryTest.php
 tests/Unit/Support/ContentMirrorBandLockDefaultPathTest.php
@@ -918,7 +895,6 @@ tests/Unit/Support/WorkerCacheDirectoryTest.php
 tests/Unit/Tags/MountedKnowledgeBasesTest.php
 tests/Unit/Tags/NewsArchiveTest.php
 tests/Unit/Tags/NewsHomeTest.php
-tests/Unit/Tags/Schema/SchemaPropertyValidatorTest.php
 tests/Unit/WordPressImport/BardParserScriptStrippingTest.php
 tests/Unit/WordPressImport/BardParserSetAttributePassthroughTest.php
 tests/Unit/WordPressImportMigrationApiConfigTest.php

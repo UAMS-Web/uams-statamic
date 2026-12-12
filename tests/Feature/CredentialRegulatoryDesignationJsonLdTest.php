@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use PHPUnit\Framework\Assert;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
  * The regulatory-designation answer in a credential's JSON-LD (UAMS-Web/uams-statamic#343).

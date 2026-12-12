@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaJsonLdFragmentAtId;
-use App\Services\SchemaTemplates\SchemaOutputService;
-use App\Services\SchemaTemplates\SchemaTemplateEmitContext;
-use App\Services\SchemaTemplates\SchemaTemplateEmitContextRuntimeStack;
-use App\Services\SchemaTemplates\SchemaTemplateInstanceWatermarkBag;
 use Statamic\Facades\Antlers;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdFragmentAtId;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplateEmitContext;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplateEmitContextRuntimeStack;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplateInstanceWatermarkBag;
 
 uses(TestCase::class);
 

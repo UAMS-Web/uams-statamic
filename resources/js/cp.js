@@ -8,32 +8,12 @@
 // ---------------------------------------
 
 /**
- * Schema Object Fieldtype
- * (Schema.org type select + dynamic property fields via spatie/schema-org)
- */
-
-import SchemaObjectFieldtype from './components/fieldtypes/SchemaObjectFieldtype.vue';
-
-Statamic.booting(() => {
-    Statamic.$components.register('schema_object-fieldtype', SchemaObjectFieldtype);
-});
-
-/**
  * Quantitative Value fieldtype (number range / duration units)
  */
 import QuantitativeValueFieldtype from './components/fieldtypes/QuantitativeValueFieldtype.vue';
 
 Statamic.booting(() => {
     Statamic.$components.register('quantitative_value-fieldtype', QuantitativeValueFieldtype);
-});
-
-/**
- * Schema.org type (chained drilldown or subtree combobox)
- */
-import SchemaTypeFieldtype from './components/fieldtypes/SchemaTypeFieldtype.vue';
-
-Statamic.booting(() => {
-    Statamic.$components.register('schema_type-fieldtype', SchemaTypeFieldtype);
 });
 
 /**
@@ -85,15 +65,11 @@ Statamic.booting(() => {
 import CustomInput from './components/fieldtypes/partials/CustomInput.vue';
 import CustomInputText from './components/fieldtypes/partials/CustomInputText.vue';
 import GroupFieldtypeShell from '../../vendor/uams-web/aether-fieldtypes/resources/js/components/fieldtypes/partials/GroupFieldtypeShell.vue';
-import SchemaOrgDocsAlert from './components/fieldtypes/partials/SchemaOrgDocsAlert.vue';
-import SchemaOrgTypeCombobox from './components/fieldtypes/partials/SchemaOrgTypeCombobox.vue';
 
 Statamic.booting(() => {
     Statamic.$components.register('custom-input', CustomInput);
     Statamic.$components.register('custom-text-input', CustomInputText);
     Statamic.$components.register('group-fieldtype-shell', GroupFieldtypeShell);
-    Statamic.$components.register('schema-org-docs-alert', SchemaOrgDocsAlert);
-    Statamic.$components.register('schema-org-type-combobox', SchemaOrgTypeCombobox);
 });
 
 /**
@@ -115,19 +91,3 @@ Statamic.booting(() => {
  */
 
 import './conditions.js';
-
-// ---------------------------------------
-// Schema Templates (Tools > Schema Templates)
-// ---------------------------------------
-
-import SchemaTemplatesIndex from './pages/SchemaTemplates/Index.vue';
-import SchemaTemplatesSectionDefaultsIndex from './pages/SchemaTemplates/SectionDefaults/Index.vue';
-import SchemaTemplatesBlueprintDefaultsIndex from './pages/SchemaTemplates/BlueprintDefaults/Index.vue';
-import SchemaTemplatesJsonLdCache from './pages/SchemaTemplates/JsonLdCache.vue';
-
-Statamic.booting(() => {
-    Statamic.$inertia.register('app::SchemaTemplatesIndex', SchemaTemplatesIndex);
-    Statamic.$inertia.register('app::SchemaTemplatesSectionDefaultsIndex', SchemaTemplatesSectionDefaultsIndex);
-    Statamic.$inertia.register('app::SchemaTemplatesBlueprintDefaultsIndex', SchemaTemplatesBlueprintDefaultsIndex);
-    Statamic.$inertia.register('app::SchemaTemplatesJsonLdCache', SchemaTemplatesJsonLdCache);
-});

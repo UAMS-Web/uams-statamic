@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Http\Middleware\SecurityHeaders;
-use App\Services\SchemaTemplates\SchemaJsonLdOutputCache;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Statamic\StaticCaching\Replacers\CsrfTokenReplacer;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdOutputCache;
 
 final readonly class SharedHomepageRender
 {

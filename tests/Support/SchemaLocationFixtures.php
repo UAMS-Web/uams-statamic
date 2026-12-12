@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
-use App\Services\SchemaTemplates\SchemaTemplatesCascadeService;
 use Statamic\Facades\Entry;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
 
 /**
  * Shared fixtures and node builders for the `clinical_locations` JSON-LD suites (UAMS-Web/uams-statamic-archive#967).

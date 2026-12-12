@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
-use App\Services\SchemaTemplates\SchemaTemplatesCascadeService;
-use App\Tags\Schema\SchemaPropertyValidator;
 use Illuminate\Http\Request;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\EntryCollection;
@@ -12,6 +9,9 @@ use Statamic\Facades\Blink;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
+use UAMSWeb\Aether\Schema\Templates\SchemaPropertyValidator;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
 
 /**
  * UAMS-Web/uams-statamic-archive#1067 slice 4 + UAMS-Web/uams-statamic-archive#1444 — transitive `availableService` on the routed per-subtype

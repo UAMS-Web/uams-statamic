@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Modifiers\MembershipHeading;
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use PHPUnit\Framework\Assert;
@@ -14,6 +13,7 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Field;
 use Statamic\Fields\Value;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 uses(TestCase::class);
 
