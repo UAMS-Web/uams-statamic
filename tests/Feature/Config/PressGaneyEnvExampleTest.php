@@ -10,9 +10,8 @@ uses(TestCase::class);
  * UAMS-Web/uams-statamic#1992: `.env.example` lists the two Press Ganey
  * credential names with empty values, so a person setting up an environment is
  * prompted to supply them. The real values are supplied per environment and
- * never committed.
- *
- * @coversNothing
+ * never committed. The test reads a file and names no class, so it is marked
+ * `->coversNothing()`.
  *
  * @command php artisan test --compact tests/Feature/Config/PressGaneyEnvExampleTest.php
  */
@@ -56,4 +55,4 @@ it('lists the Press Ganey credential names with empty values', function (string 
 })->with([
     'application id' => 'PRESS_GANEY_APP_ID',
     'application secret' => 'PRESS_GANEY_APP_SECRET',
-]);
+])->coversNothing();
