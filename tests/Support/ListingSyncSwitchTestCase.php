@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use Statamic\Entries\Entry;
+use Statamic\Facades\Collection;
+
+/**
+ * Boots the application with the listing sync switch as a test names it (#2004).
+ *
+ * `uams-web/aether-listings-management` registers its entry listener in
+ * `bootAddon()` only when `aether-listings-management.sync.enabled` is on, so
+ * the switch has to be set before the application boots: changing the config
+ * afterwards registers nothing and removes nothing. This base sets or unsets
+ * `BUSINESS_PROFILE_SYNC_ENABLED` before `parent::setUp()` and puts it back
+ * after `parent::tearDown()`, so no later test boots with it.
+ *
+ * It then gives the test a `dry-run` silo, the location and provider
+ * collections, and a queue connection that keeps jobs, which is what the
+ * add-on's listener needs before it queues anything.
+ */
+class ListingSyncSwitchTestCase extends StacheIsolatedTestCase
+{
+    /** The environment variable the add-on's switch reads in the site's config. */
+    public const string SWITCH = 'BUSINESS_PROFILE_SYNC_ENABLED';
+
+    /** The value the application boots with, or null to boot with the variable unset. */
+    protected const ?string SWITCH_VALUE = null;
+
+    private string|false $previousSwitch = false;
+
+    private bool $hadEnvSwitch = false;
+
+    private bool $hadServerSwitch = false;
+
+    protected function setUp(): void
+    {
+        $this->previousSwitch = getenv(self::SWITCH);
+        $this->hadEnvSwitch = array_key_exists(self::SWITCH, $_ENV);
+        $this->hadServerSwitch = array_key_exists(self::SWITCH, $_SERVER);
+
+        if (static::SWITCH_VALUE === null) {
+            putenv(self::SWITCH);
+            unset($_ENV[self::SWITCH], $_SERVER[self::SWITCH]);
+        } else {
+            putenv(self::SWITCH.'='.static::SWITCH_VALUE);
+            $_ENV[self::SWITCH] = $_SERVER[self::SWITCH] = static::SWITCH_VALUE;
+        }
+
+        parent::setUp();
+
+        foreach (['clinical_locations', 'people'] as $handle) {
+            $collection = Collection::make($handle);
+            $collection->sites(['default']);
+            $collection->save();
+        }
+
+        config()->set([
+            'aether-listings-management.state_path' => $this->fakeStacheDirectory.'/listing-state',
+            'aether-listings-management.silos' => ['uams' => ['brand' => null, 'accounts' => ['location' => 'accounts/101', 'provider' => 'accounts/102']]],
+            'aether-listings-management.modes' => ['uams' => 'dry-run'],
+            // The suite's default connection runs jobs in place, which the add-on refuses to queue on
+            'aether-listings-management.sync.queue.connection' => 'database',
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+
+        if ($this->previousSwitch === false) {
+            putenv(self::SWITCH);
+        } else {
+            putenv(self::SWITCH.'='.$this->previousSwitch);
+        }
+
+        unset($_ENV[self::SWITCH], $_SERVER[self::SWITCH]);
+
+        if ($this->hadEnvSwitch && $this->previousSwitch !== false) {
+            $_ENV[self::SWITCH] = $this->previousSwitch;
+        }
+
+        if ($this->hadServerSwitch && $this->previousSwitch !== false) {
+            $_SERVER[self::SWITCH] = $this->previousSwitch;
+        }
+    }
+
+    /**
+     * Save a published entry through Statamic, so `EntrySaved` fires.
+     */
+    protected function saveListingEntry(string $collection, string $slug): Entry
+    {
+        $entry = new Entry;
+        $entry->collection($collection);
+        $entry->id($collection.'-'.$slug);
+        $entry->locale('default');
+        $entry->slug($slug);
+        $entry->published(true);
+        $entry->data(['title' => ucfirst($slug)]);
+        $entry->save();
+
+        return $entry;
+    }
+}
