@@ -22,7 +22,7 @@ use UAMSWeb\Aether\Redirects\Support\TaggedUrlRequest;
  * A composed source list leaves out the option values its spreadsheet exclusion table
  * names, and campaign and organizational unit are list parameters whose choices can
  * name the Term and Content lists (#1932). The parameters are one ordered list in the
- * spreadsheet's order (#1945, #1957).
+ * spreadsheet's order (#1945, #1957), and `utm_date` is filled with a date picker (#1958).
  */
 uses(TestCase::class);
 
@@ -176,7 +176,7 @@ it('defines the tagged URL parameters in the order the spreadsheet sets, each wi
         TaggedUrlParameter::fromGlobal($global->get('parameters')),
     );
 
-    // utm_date waits for a date input (#1958), and utm_id is left off (#1945)
+    // utm_id is left off (#1945)
     expect($parameters)->toBe([
         ['utm_campaign', TaggedUrlParameter::FROM_LIST, lookupDataListId('Campaign')],
         ['utm_org_unit', TaggedUrlParameter::FROM_LIST, lookupDataListId('Organizational Unit')],
@@ -192,6 +192,7 @@ it('defines the tagged URL parameters in the order the spreadsheet sets, each wi
         ['utm_creative_format', TaggedUrlParameter::FROM_STEP, 'creative_format'],
         ['utm_specs', TaggedUrlParameter::FROM_STEP, 'specifications'],
         ['utm_placement', TaggedUrlParameter::FROM_STEP, 'placement'],
+        ['utm_date', TaggedUrlParameter::FROM_REQUEST_FIELD, 'utm_date'],
         ['utm_job', TaggedUrlParameter::FROM_REQUEST_FIELD, 'utm_job'],
         ['utm_vanity', TaggedUrlParameter::FROM_REQUEST_FIELD, 'vanity_url'],
         ['utm_qr', TaggedUrlParameter::FROM_REQUEST_FIELD, 'qr_code'],
@@ -200,11 +201,12 @@ it('defines the tagged URL parameters in the order the spreadsheet sets, each wi
         ->and($global->get('custom_parameters'))->toBeNull();
 })->coversNothing();
 
-it('asks for every cascade step, and for the two fields a requester types', function (): void {
+it('asks for every cascade step, for the three fields a requester types, and for utm_date as a date', function (): void {
     $composer = lookupDataComposer();
 
     expect($composer->stepsInUse())->toBe(TaggedUrlLookup::steps())
-        ->and($composer->requestFields())->toBe(['utm_marketing_tactic', 'utm_job']);
+        ->and($composer->requestFields())->toBe(['utm_marketing_tactic', 'utm_date', 'utm_job'])
+        ->and($composer->dateFields())->toBe(['utm_date' => 'utm_date']);
 })->coversNothing();
 
 it('writes the parameters a request fills in the order the spreadsheet sets and leaves an empty one out', function (): void {
@@ -215,15 +217,15 @@ it('writes the parameters a request fills in the order the spreadsheet sets and 
             lookupDataListId('Organizational Unit') => lookupDataOption('Organizational Unit', 'cancer-institute_myeloma-center')->id,
             lookupDataListId('UAMS Region') => lookupDataOption('UAMS Region', '')->id,
         ],
-        fields: ['utm_job' => 'J-1701'],
+        fields: ['utm_date' => '2026-12-11', 'utm_job' => 'J-1701'],
     );
 
     $url = lookupDataComposer()->compose($request);
     $names = array_map(static fn (string $pair): string => rawurldecode(explode('=', $pair)[0]), explode('&', (string) parse_url($url, PHP_URL_QUERY)));
 
     // The Region list's None option has an empty value, so utm_region is left out
-    expect($names)->toBe(['utm_campaign', 'utm_org_unit', 'utm_job'])
-        ->and($url)->toContain('utm_job=J-1701');
+    expect($names)->toBe(['utm_campaign', 'utm_org_unit', 'utm_date', 'utm_job'])
+        ->and($url)->toContain('utm_date=2026-12-11&utm_job=J-1701');
 })->coversNothing();
 
 it('carries the vanity domain and back-half, and whether the redirect is the QR one', function (bool $qr, string $expected): void {

@@ -179,3 +179,31 @@ it('writes the baseline from the tree, listing only the undeclared files', funct
         ->and($entries)->toBe(['tests/Feature/ATest.php', 'tests/Unit/BTest.php'])
         ->and($checkCode)->toBe(0);
 })->coversNothing();
+
+it('lists only the files that declare a target, with the count on stderr', function () use ($declared, $declaredByMethod, $undeclared): void {
+    $root = coversGuardWriteTree([
+        'tests/Feature/DeclaredTest.php' => $declared,
+        'tests/Unit/ScriptTest.php' => $declaredByMethod,
+        'tests/Feature/OldTest.php' => $undeclared,
+    ], null);
+
+    $process = new Process([PHP_BINARY, dirname(__DIR__, 2).'/scripts/check-test-declares-covers.php', '--root='.$root, '--list-declaring']);
+    $process->run();
+    coversGuardRemoveTree($root);
+
+    expect($process->getExitCode())->toBe(0)
+        ->and($process->getOutput())->toBe("tests/Feature/DeclaredTest.php tests/Unit/ScriptTest.php\n")
+        ->and($process->getErrorOutput())->toContain('Listing 2 of 3 test files');
+})->coversNothing();
+
+it('lists nothing and exits 2 when no file declares, so a command cannot fall back to the whole suite', function () use ($undeclared): void {
+    $root = coversGuardWriteTree(['tests/Feature/OldTest.php' => $undeclared], null);
+
+    $process = new Process([PHP_BINARY, dirname(__DIR__, 2).'/scripts/check-test-declares-covers.php', '--root='.$root, '--list-declaring']);
+    $process->run();
+    coversGuardRemoveTree($root);
+
+    expect($process->getExitCode())->toBe(2)
+        ->and($process->getOutput())->toBe('')
+        ->and($process->getErrorOutput())->toContain('nothing to list');
+})->coversNothing();

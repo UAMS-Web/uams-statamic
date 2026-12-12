@@ -106,7 +106,7 @@ it('renders several entries as consecutive items, in order', function (): void {
             'valid_from' => '2026-08-01',
             'valid_through' => '2026-09-15',
             'rules' => [
-                ['service_mode' => 'in_person', 'status' => 'open'],
+                ['type' => 'daily', 'service_mode' => 'in_person', 'status' => 'open'],
             ],
         ],
     ]);
@@ -169,7 +169,7 @@ it('skips a temporary change with no start date and still renders the entries af
             'valid_from' => null,
             'valid_through' => '2026-09-15',
             'rules' => [
-                ['service_mode' => 'in_person', 'status' => 'closed'],
+                ['type' => 'daily', 'service_mode' => 'in_person', 'status' => 'closed'],
             ],
         ],
         [
@@ -192,7 +192,7 @@ it('skips an elapsed temporary change and still renders the entries after it', f
             'valid_from' => '2026-03-01',
             'valid_through' => '2026-04-30',
             'rules' => [
-                ['service_mode' => 'in_person', 'status' => 'closed'],
+                ['type' => 'daily', 'service_mode' => 'in_person', 'status' => 'closed'],
             ],
         ],
         [
@@ -230,7 +230,7 @@ it('renders an ongoing temporary change as open-ended from its start date', func
             'valid_from' => '2026-07-01',
             'valid_through' => null,
             'rules' => [
-                ['service_mode' => 'in_person', 'status' => 'open'],
+                ['type' => 'daily', 'service_mode' => 'in_person', 'status' => 'open'],
             ],
         ],
     ]);
@@ -248,7 +248,7 @@ it('keeps a temporary change whose end date is still ahead', function (): void {
             'valid_from' => '2026-07-01',
             'valid_through' => '2026-07-20',
             'rules' => [
-                ['service_mode' => 'in_person', 'status' => 'closed'],
+                ['type' => 'daily', 'service_mode' => 'in_person', 'status' => 'closed'],
             ],
         ],
     ]);
@@ -326,7 +326,7 @@ it('renders an ongoing temporary change with an unparseable start as the raw val
             'valid_from' => 'not-a-date',
             'valid_through' => null,
             'rules' => [
-                ['service_mode' => 'in_person', 'status' => 'open'],
+                ['type' => 'daily', 'service_mode' => 'in_person', 'status' => 'open'],
             ],
         ],
     ]);
