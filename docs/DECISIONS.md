@@ -4282,3 +4282,23 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *A subclass of the tag in this site that adds the allowance*: it ships without an add-on release, but keeps embed-specific policy logic in the host, where a later change to the tag can stop matching it unnoticed. *Site-wide entries on every page*: they widen the policy on pages with no form.
 
 **Companion.** #1969 (the decision and the site's part, blocked by the add-on work); `UAMS-Web/aether-page-builder#105` (the iframe-resizer license question). **Residual.** The add-on ticket number is added to #1969 as a native dependency once it is filed.
+
+## 2026-12-11: The save-time publishing workflow moves to `aether-publishing` (#1995)
+
+**Decision.** Decided by Josh on 2026-12-11 on #1995. The save-time publishing workflow moves into a new add-on of its own, `UAMS-Web/aether-publishing`. `SyncEntryPublishedStatus`, `ApplyScheduledPublishing` and `config/scheduled_publishing.php` move with their tests; handles, field names and what the workflow does for each collection are unchanged. `ProtectEntry`, the front-end password and private-entry gate, and the classes that read it do not move in this change; their home is decided on #2002.
+
+**Why.** `ValidateClinicalExpertiseEntry` in `aether-clinical` calls `SyncEntryPublishedStatus::willBePublished(Entry)`, which reads the site's `status_and_visibility` field so the rule holds before the site's `EntrySaving` listener has reconciled `published()`. An add-on cannot reach a class in the site, so the listener stays there until its dependency has a home add-ons can reach (`UAMS-Web/aether-clinical#15`). The gate was left out because it has a different set of readers and does not block that ticket.
+
+**Rejected.** *A one-method contract in `aether-clinical` with a required host binding*: the question would return for the next add-on. *`aether-shared`*: it would become a home for a queue job and permission enforcement. *An existing content add-on*: the job schedules `people` and `pages`, and neither collection's add-on sits above the other.
+
+**Companion.** #1995 (the decision); the build: `UAMS-Web/aether-publishing#13` (inventory of what the classes read from the host), `UAMS-Web/aether-publishing#14` (the move with tests; unblocks `UAMS-Web/aether-clinical#15`), `UAMS-Web/aether-publishing#15` (listener, job and config wiring), `UAMS-Web/aether-publishing#16` (first release) and #2003 (the site switches to the add-on and removes its copies); #2002 (the access gate). **Residual.** Which add-on serves the `status_and_visibility` field, and which serve the `people` and `pages` collections, were not read; the build starts by reading them.
+
+## 2026-12-12: The entry access gate moves to `aether-publishing` after the workflow, and the password verifier to `aether-shared` first (#2002)
+
+**Decision.** Decided by Josh on 2026-12-12 on #2002. The entry access gate ends up in `aether-publishing`, after the publishing workflow has moved (#1995), so one add-on owns what `status_and_visibility` means. The password verifier moves out of `aether-wordpress-importer` into `aether-shared` first: `PasswordVerifier` moves to `aether-shared` (`UAMS-Web/aether-shared#116`), the site then switches to it (#2011), and the importer then removes its copy (`UAMS-Web/aether-wordpress-importer#735`). The gate (`ProtectEntry`, its static-cache middleware and provider, `PrivateEntryAccess` and the `can_view_private_entry` tag) moves in `UAMS-Web/aether-publishing#23`, after the workflow move, with its readers repointed.
+
+**Why.** The gate, the save-time workflow, the type-ahead rule and the sitemap registrar interpret the same field's values in four places, so one owner removes the repetition. The verifier has one caller found (the gate) and no reason to live in a migration tool.
+
+**Rejected.** *The gate staying in the site*: cheaper now, but leaves the meaning of the values split. *A new access add-on*: a second add-on for one field. *The verifier staying in the importer*: the gate would depend on a migration tool.
+
+**Companion.** #2002 (the decision); `UAMS-Web/aether-shared#116`, #2011 and `UAMS-Web/aether-wordpress-importer#735` (the verifier move, in that order); `UAMS-Web/aether-publishing#23` (the gate move); #1995 (the workflow move it follows). **Residual.** The importer's own status mapping also reads these values and was not read; the inventory in `UAMS-Web/aether-publishing#23` starts there.
