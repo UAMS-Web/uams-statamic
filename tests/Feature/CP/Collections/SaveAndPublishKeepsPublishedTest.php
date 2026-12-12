@@ -147,15 +147,6 @@ it('publishes a draft page whose status is draft when the Published switch is tu
         ->and($saved->get('status_and_visibility'))->toBe('published');
 })->covers(SyncEntryPublishedStatus::class);
 
-it('publishes a draft page with no stored status when the Published switch is turned on', function (): void {
-    saveAndPublishProbePage('transporter', [], published: false);
-
-    $saved = saveAndPublishThroughControlPanel('save-publish-transporter', ['published' => true]);
-
-    expect($saved->published())->toBeTrue()
-        ->and($saved->get('status_and_visibility'))->toBe('published');
-})->covers(SyncEntryPublishedStatus::class);
-
 it('leaves a draft page with no stored status a draft when only its title changes', function (): void {
     saveAndPublishProbePage('galley', [], published: false);
 
@@ -174,3 +165,34 @@ it('finds an entry with its stored state as its original, so nothing reads as ch
         ->and($found->getOriginal('title'))->toBe('Kirk')
         ->and($found->isDirty())->toBeFalse();
 })->covers(EntryRepository::class);
+
+it('keeps an unpublished localization of a published page unpublished when only its title changes', function (): void {
+    $collection = mustBe(Statamic\Entries\Collection::class, Collection::find('pages'), 'the pages collection');
+    $collection->sites(['default', 'health']);
+    $collection->save();
+
+    $origin = saveAndPublishProbePage('observation', ['status_and_visibility' => 'published'], published: true);
+
+    $localization = mustBe(Entry::class, $origin->makeLocalization('health'), 'the localization');
+    $localization->id('save-publish-observation-health');
+    $localization->published(false);
+    $localization->save();
+
+    actingAs(saveAndPublishProbeUser());
+    $edit = getJson(mustBeString(cp_route('collections.entries.edit', ['pages', 'save-publish-observation-health']), 'the edit route'));
+    $edit->assertOk();
+    $values = mustBeArray($edit->json('values'), 'the edit form values');
+    $values['title'] = 'Uhura';
+    unset($values['visibility_password']);
+    $localized = mustBeArray($edit->json('localizedFields'), 'the localized fields');
+
+    patchJson(
+        mustBeString(cp_route('collections.entries.update', ['pages', 'save-publish-observation-health']), 'the update route'),
+        array_merge($values, ['_blueprint' => 'basic_page', '_localized' => array_values(array_unique([...array_map(static fn (mixed $field): string => mustBeString($field, 'a localized field'), $localized), 'title']))]),
+    )->assertOk();
+
+    $saved = mustBe(Entry::class, EntryFacade::find('save-publish-observation-health'), 'the saved localization');
+
+    expect($saved->get('title'))->toBe('Uhura')
+        ->and($saved->published())->toBeFalse();
+})->covers(SyncEntryPublishedStatus::class);

@@ -82,9 +82,9 @@ class EntryRepository extends BaseEntryRepository
      *
      * Copies id, locale, data, slug, dated publish instant from
      * `BaseEntry::date()`, `BaseEntry::initialPath()`, origin, and blueprint
-     * from the parent repository row onto a fresh instance. Used by `find()`
-     * and exposed for tests that build synthetic rows without on-disk
-     * fixtures.
+     * from the parent repository row onto a fresh instance, then records the
+     * copied state as the instance's original. Used by `find()` and exposed for
+     * tests that build synthetic rows without on-disk fixtures.
      *
      * @param  ?BaseEntry  $entry  Row from the parent repository, or null if missing
      * @return ?BaseEntry Re-bound instance, or null when the source row was null
