@@ -180,26 +180,31 @@ it('writes the baseline from the tree, listing only the undeclared files', funct
         ->and($checkCode)->toBe(0);
 })->coversNothing();
 
-it('lists only the files that declare a target, with the count on stderr', function () use ($declared, $declaredByMethod, $undeclared): void {
+it('lists only the files that name a target, leaving out coversNothing() alone, with the counts on stderr', function () use ($declared, $declaredByMethod, $undeclared): void {
     $root = coversGuardWriteTree([
         'tests/Feature/DeclaredTest.php' => $declared,
+        'tests/Feature/MixedTest.php' => "<?php\nit('works', fn () => true)->covers(App\\Foo::class);\nit('reads a file', fn () => true)->coversNothing();\n",
         'tests/Unit/ScriptTest.php' => $declaredByMethod,
         'tests/Feature/OldTest.php' => $undeclared,
     ], null);
 
-    $process = new Process([PHP_BINARY, dirname(__DIR__, 2).'/scripts/check-test-declares-covers.php', '--root='.$root, '--list-declaring']);
+    $process = new Process([PHP_BINARY, dirname(__DIR__, 2).'/scripts/check-test-declares-covers.php', '--root='.$root, '--list-covering']);
     $process->run();
     coversGuardRemoveTree($root);
 
     expect($process->getExitCode())->toBe(0)
-        ->and($process->getOutput())->toBe("tests/Feature/DeclaredTest.php tests/Unit/ScriptTest.php\n")
-        ->and($process->getErrorOutput())->toContain('Listing 2 of 3 test files');
+        ->and($process->getOutput())->toBe("tests/Feature/DeclaredTest.php tests/Feature/MixedTest.php\n")
+        ->and($process->getErrorOutput())->toContain('Listing 2 of 4 test files')
+        ->and($process->getErrorOutput())->toContain('1 declare none, 1 declare only coversNothing()');
 })->coversNothing();
 
-it('lists nothing and exits 2 when no file declares, so a command cannot fall back to the whole suite', function () use ($undeclared): void {
-    $root = coversGuardWriteTree(['tests/Feature/OldTest.php' => $undeclared], null);
+it('lists nothing and exits 2 when no file names a target, so a command cannot fall back to the whole suite', function () use ($declaredByMethod, $undeclared): void {
+    $root = coversGuardWriteTree([
+        'tests/Feature/OldTest.php' => $undeclared,
+        'tests/Unit/ScriptTest.php' => $declaredByMethod,
+    ], null);
 
-    $process = new Process([PHP_BINARY, dirname(__DIR__, 2).'/scripts/check-test-declares-covers.php', '--root='.$root, '--list-declaring']);
+    $process = new Process([PHP_BINARY, dirname(__DIR__, 2).'/scripts/check-test-declares-covers.php', '--root='.$root, '--list-covering']);
     $process->run();
     coversGuardRemoveTree($root);
 
