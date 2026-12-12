@@ -71,6 +71,8 @@ use Illuminate\Support\Facades\Validator;
 use Tests\Support\LegacyRuleProbe;
 use Tests\Support\ValidatorAwareRuleProbe;
 use Tests\TestCase;
+use UAMSWeb\Aether\Clinical\Rules\CmsSpecialtyCode as ClinicalCmsSpecialtyCode;
+use UAMSWeb\Aether\Clinical\Rules\HealthCareProviderTaxonomyCode as ClinicalHealthCareProviderTaxonomyCode;
 use UAMSWeb\Aether\Clinical\Rules\SpecialtyTaxonomyTermType;
 use UAMSWeb\Aether\Fieldtypes\Rules\IdentifierRegex;
 use UAMSWeb\Aether\Fieldtypes\Rules\InternationalPhone;
@@ -241,6 +243,13 @@ afterEach(function (): void {
 it('registers every rule with its class, parameter map and baked constructor arguments', function (): void {
     $validator = Validator::make([], []);
 
+    // aether-clinical v0.8.0 registers these two names itself, after this provider, so its
+    // extension is the one the validator runs until the site deletes its own copies (#2027).
+    $servedByClinical = [
+        'cms_specialty_code' => ClinicalCmsSpecialtyCode::class,
+        'health_care_provider_taxonomy_code' => ClinicalHealthCareProviderTaxonomyCode::class,
+    ];
+
     $registered = [];
 
     foreach (array_keys(validationProviderRegistrations()) as $name) {
@@ -250,12 +259,18 @@ it('registers every rule with its class, parameter map and baked constructor arg
         $extension = $validator->extensions[$name];
         $captured = (new ReflectionFunction($extension))->getClosureUsedVariables();
 
+        if (\array_key_exists($name, $servedByClinical)) {
+            expect($captured['ruleClass'])->toBe($servedByClinical[$name]);
+
+            continue;
+        }
+
         $registered[$name] = [$captured['ruleClass'], $captured['parameterMap'], $captured['constructorArguments']];
     }
 
     $expected = array_map(
         fn (array $row): array => [$row[0], $row[2], $row[3]],
-        validationProviderRegistrations()
+        array_diff_key(validationProviderRegistrations(), $servedByClinical)
     );
 
     expect(validationProviderRegistrations())->toHaveCount(73)
