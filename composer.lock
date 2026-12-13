@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e806661665db5681d7f2e670a0d41a8b",
+    "content-hash": "3088d5ca4ec0a26c951d721809222d45",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -13467,16 +13467,16 @@
         },
         {
             "name": "uams-web/aether-schema",
-            "version": "v0.2.0",
+            "version": "v0.2.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-schema.git",
-                "reference": "36ce246b5ad8e4a2b6232cd996c0701d6c45e68d"
+                "reference": "b4e74d0f7dc820ed6edf1341e4ab6849325ecd78"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/36ce246b5ad8e4a2b6232cd996c0701d6c45e68d",
-                "reference": "36ce246b5ad8e4a2b6232cd996c0701d6c45e68d",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/b4e74d0f7dc820ed6edf1341e4ab6849325ecd78",
+                "reference": "b4e74d0f7dc820ed6edf1341e4ab6849325ecd78",
                 "shasum": ""
             },
             "require": {
@@ -13542,8 +13542,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-schema/issues",
                 "source": "https://github.com/UAMS-Web/aether-schema"
             },
-            "time": "2026-12-12T20:06:51+00:00",
-            "published-time": "2026-12-12T20:11:38+00:00"
+            "time": "2026-12-13T01:06:17+00:00",
+            "published-time": "2026-12-13T01:09:37+00:00"
         },
         {
             "name": "uams-web/aether-search",
