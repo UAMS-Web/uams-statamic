@@ -11,8 +11,6 @@ use UAMSWeb\Aether\Enums\SchemaType;
 
 uses(StacheIsolatedTestCase::class);
 
-covers(EntrySchemaTypeIn::class);
-
 beforeEach(function (): void {
     // Create the collection the fixture entries are saved into
     Collection::make('organizations')->save();
@@ -91,7 +89,7 @@ it('accepts an entry of a root type or one of its descendants', function (mixed 
     'one allowed type among several' => ['several'],
     'non-string types beside an allowed one' => ['with-junk'],
     'a list with an empty id' => [['', 'hospital']],
-]);
+])->coversNothing();
 
 it('leaves an empty selection to required', function (mixed $value): void {
     expect(entrySchemaTypeInMessages(new EntrySchemaTypeIn('MedicalOrganization'), $value))->toBe([]);
@@ -100,7 +98,7 @@ it('leaves an empty selection to required', function (mixed $value): void {
     'empty string' => [''],
     'empty list' => [[]],
     'list of empties' => [['', null]],
-]);
+])->coversNothing();
 
 it('fails an id with no entry, naming the id', function (mixed $value, string $id): void {
     expect(entrySchemaTypeInMessages(new EntrySchemaTypeIn('MedicalOrganization'), $value))
@@ -109,7 +107,7 @@ it('fails an id with no entry, naming the id', function (mixed $value, string $i
     'a string id' => ['missing', 'missing'],
     'an integer id' => [[7], '7'],
     'an id that is not a scalar' => [[['x']], ''],
-]);
+])->coversNothing();
 
 it('fails an entry of another type, naming its type and the types allowed', function (mixed $schema, string $type): void {
     entrySchemaTypeInEntry('other', $schema);
@@ -119,15 +117,16 @@ it('fails an entry of another type, naming its type and the types allowed', func
 })->with([
     'a single type' => [['type' => 'Person'], 'Person'],
     'a list of types' => [['type' => ['Person', 'Place']], 'Person, Place'],
-    'a list holding a non-scalar' => [['type' => [['x'], 'Person']], ', Person'],
-    'a list holding a number' => [['type' => ['Person', 3]], 'Person, 3'],
-    'a numeric type' => [['type' => 5], '5'],
+    // The add-on names only the string types (#2041)
+    'a list holding a non-scalar' => [['type' => [['x'], 'Person']], 'Person'],
+    'a list holding a number' => [['type' => ['Person', 3]], 'Person'],
+    'a numeric type' => [['type' => 5], ''],
     'an empty type' => [['type' => ''], ''],
     'an empty list of types' => [['type' => []], ''],
     'a non-scalar type' => [['type' => (object) []], ''],
     'no type key' => [['name' => 'Clinic'], ''],
     'a schema that is not an array' => ['MedicalOrganization', ''],
-]);
+])->coversNothing();
 
 it('stops at the first entry that fails', function (): void {
     entrySchemaTypeInEntry('person', ['type' => 'Person']);
@@ -135,7 +134,7 @@ it('stops at the first entry that fails', function (): void {
 
     expect(entrySchemaTypeInMessages(new EntrySchemaTypeIn('MedicalOrganization'), ['hospital', 'missing', 'person']))
         ->toBe([__('aether-enums::validation.entry_schema_type_in.not_found', ['id' => 'missing'])]);
-});
+})->coversNothing();
 
 it('allows each root once, skipping empty roots, with its descendants after it', function (): void {
     entrySchemaTypeInEntry('person', ['type' => 'Person']);
@@ -148,11 +147,11 @@ it('allows each root once, skipping empty roots, with its descendants after it',
         'Person',
         implode(', ', ['Hospital', 'MedicalOrganization', ...array_values(array_diff(SchemaType::descendantsOf('MedicalOrganization'), ['Hospital']))]),
     )]);
-});
+})->coversNothing();
 
 it('allows nothing when given no roots', function (): void {
     entrySchemaTypeInEntry('hospital', ['type' => 'Hospital']);
 
     expect(entrySchemaTypeInMessages(new EntrySchemaTypeIn, 'hospital'))
         ->toBe([entrySchemaTypeInNotAllowed('Hospital', '')]);
-});
+})->coversNothing();

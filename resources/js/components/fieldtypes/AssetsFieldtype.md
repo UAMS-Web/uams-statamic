@@ -11,7 +11,7 @@ The app uses Statamic’s **core** Assets fieldtype in the CP. No custom Vue com
 
 ## Related code
 
-- **PHP**: `app/Fieldtypes/Assets.php` — config (file type restrictions, attach_to_email in form context), validation (mime_types, mime_categories, min/max file size), preload (query_scopes and query_scope_params for the scope).
+- **PHP**: `app/Fieldtypes/Assets.php` — config (file type restrictions), validation (mime_types, mime_categories, min/max file size), preload (query_scopes and query_scope_params for the scope).
 - **Scope**: `app/Scopes/AssetsByFileType.php` — asset query scope `assets_by_file_type`; filters by `categories`, `mime_types`, or `extensions` when params are provided.
 
 ## Documentation

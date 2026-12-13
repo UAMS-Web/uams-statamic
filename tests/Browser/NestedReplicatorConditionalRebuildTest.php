@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Pest\Browser\Api\ArrayablePendingAwaitablePage;
 use Pest\Browser\Api\PendingAwaitablePage;
 use Statamic\Facades\Blueprint;
@@ -153,6 +155,9 @@ function useNestedReplicatorRebuildBlueprint(array $groupsOverrides = [], array 
  * re-render after a validation error renders them. `UAMSWeb\Aether\Fieldtypes\Fieldtypes\Replicator` renders existing
  * rows from old input or a bound value only; a blueprint `default` renders none.
  *
+ * The fixture form's error bag gets an error too, as after a failed submission: the Replicator
+ * reads old input only for the form that was submitted with errors (UAMS-Web/aether-fieldtypes#227).
+ *
  * @param  array<string, mixed>  $input  The posted form input.
  */
 function flashNestedReplicatorRebuildOldInput(array $input): void
@@ -160,6 +165,7 @@ function flashNestedReplicatorRebuildOldInput(array $input): void
     $session = app('session.store');
     request()->setLaravelSession($session);
     $session->flashInput($input);
+    $session->flash('errors', (new ViewErrorBag)->put('form.'.NESTED_REPLICATOR_REBUILD_HANDLE, new MessageBag(['fixture' => ['A field failed validation.']])));
 }
 
 beforeEach(function () use (&$nrrFormsDir, &$nrrViewsDir): void {
