@@ -185,7 +185,8 @@ it('names only classes under app/ in every covers() call under tests/', function
 
     sort($files);
 
-    // A sweep that read no covers() call would pass on nothing, so the count it read is part of the assertion
-    expect($calls)->toBeGreaterThan(150)
+    // A sweep that read no covers() call would pass on nothing, so the count it read is part of the assertion.
+    // 150 files carried one after #2041 moved the schema type picker tests to aether-enums.
+    expect($calls)->toBeGreaterThan(100)
         ->and($files)->toBe([]);
 });
