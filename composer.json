@@ -82,7 +82,7 @@
         "uams-web/aether-proofreading": ">=0.1.0 <1.0",
         "uams-web/aether-redirects": ">=0.10.0 <1.0",
         "uams-web/aether-reusable-content": ">=0.2.0 <1.0",
-        "uams-web/aether-schema": "^0.2",
+        "uams-web/aether-schema": "^0.3",
         "uams-web/aether-search": ">=0.4.2 <1.0",
         "uams-web/aether-shared": ">=0.13.0 <1.0",
         "uams-web/aether-tables": ">=0.4.2 <1.0",
