@@ -97,7 +97,7 @@ it('keeps a person in the sitemap only when the shared gate and the profile page
 })->with([
     'a public person with a profile page' => [[], null, true],
     'a person opted out of a profile page' => [[], false, false],
-    'a private person' => [['status_and_visibility' => 'private'], null, false],
+    'a private person' => [['editors_only' => true], null, false],
     'a password-protected person' => [['password_protected' => true], null, false],
     'a person the editor left out' => [['include_in_xml_sitemap' => false], null, false],
     // The profile-page toggle is read from the entry's own data, as PersonEntry::route() reads it

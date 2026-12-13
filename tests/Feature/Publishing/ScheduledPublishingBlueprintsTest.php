@@ -48,13 +48,13 @@ it('gives each scheduled blueprint publish_at and unpublish_at, and no date fiel
     'landing page' => ['collections.pages::landing_page'],
 ]);
 
-it('offers no Scheduled status on a people or pages blueprint', function (string $handle): void {
-    $options = mustBe(Field::class, scheduledPublishingBlueprint($handle)->field('status_and_visibility'), "{$handle} status")->get('options');
+it('offers Editors Only, shown only while Published is on, and no status list on a people or pages blueprint (#2037)', function (string $handle): void {
+    $blueprint = scheduledPublishingBlueprint($handle);
+    $editorsOnly = mustBe(Field::class, $blueprint->field('editors_only'), "{$handle} Editors Only");
 
-    // The fieldset's own option list includes `scheduled`, so an override that failed
-    // to apply would show it here.
-    expect(array_column(mustBeArray($options, "{$handle} status options"), 'key'))
-        ->toBe(['draft', 'pending', 'private', 'published']);
+    expect($blueprint->hasField('status_and_visibility'))->toBeFalse()
+        ->and($editorsOnly->type())->toBe('toggle')
+        ->and($editorsOnly->get('if'))->toBe(['published' => 'equals true']);
 })->with([
     'person' => ['collections.people::person'],
     'basic page' => ['collections.pages::basic_page'],

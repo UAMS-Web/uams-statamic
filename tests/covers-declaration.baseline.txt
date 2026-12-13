@@ -305,8 +305,6 @@ tests/Feature/Listeners/RedirectSuppressedDependentsTest.php
 tests/Feature/Listeners/RefreshKnowledgeBaseMountUrisTest.php
 tests/Feature/Listeners/SetAssetMetadataFromUploadTest.php
 tests/Feature/Listeners/StructuredEntryParentResolutionTest.php
-tests/Feature/Listeners/SyncEntryPublishedStatusTest.php
-tests/Feature/Listeners/SyncEntryScheduledDateTest.php
 tests/Feature/Listeners/ValidateClinicalExpertiseEntryTest.php
 tests/Feature/Listeners/ValidateKnowledgeBaseEntryTest.php
 tests/Feature/Listeners/ValidateKnowledgeBaseTreeTest.php

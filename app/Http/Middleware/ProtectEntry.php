@@ -116,14 +116,14 @@ class ProtectEntry
             $entry = $resolved instanceof Page ? $resolved->entry() : $resolved;
         }
 
-        // A `private` entry is live but restricted: hide it (404) from anyone who
+        // An "Editors Only" entry is live but restricted: hide it (404) from anyone who
         // cannot publish its collection, while leaving it reachable for
         // admins/editors. `value()` (not `get()`) so a secondary-site localization
-        // resolves the origin's value — the status field is `localizable: false`,
+        // resolves the origin's value — `editors_only` is `localizable: false`,
         // so a localization has no own copy and `get()` would return null and leak.
         $private = false;
 
-        if ($entry instanceof Entry && $entry->value('status_and_visibility') === 'private') {
+        if ($entry instanceof Entry && $entry->value('editors_only') === true) {
             $private = true;
 
             if (! $this->privateEntryAccess->canView($entry)) {

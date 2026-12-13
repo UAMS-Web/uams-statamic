@@ -9,6 +9,7 @@ use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\DispatchLocationRegionBackfill;
 use App\Listeners\ForgetSiteTree;
+use App\Listeners\GuardEntrySchedule;
 use App\Listeners\HashVisibilityPassword;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
@@ -18,7 +19,6 @@ use App\Listeners\RedirectSuppressedDependents;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
-use App\Listeners\SyncEntryPublishedStatus;
 use App\Listeners\ValidateClinicalExpertiseEntry;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider;
 use Illuminate\Support\Facades\Event;
@@ -153,7 +153,7 @@ it('maps each event to its listeners in the order they run', function (): void {
         EntrySaving::class => [
             SetCurrentEntryForTitleFormat::class,
             ValidateClinicalExpertiseEntry::class,
-            SyncEntryPublishedStatus::class,
+            GuardEntrySchedule::class,
             HashVisibilityPassword::class,
         ],
         CollectionSaving::class => [

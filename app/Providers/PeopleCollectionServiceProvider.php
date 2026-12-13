@@ -89,7 +89,7 @@ final class PeopleCollectionServiceProvider extends ServiceProvider
         $extensions->sitemapInclusionRule(
             $people,
             fn (Entry $entry, mixed $_stored): bool => SitemapInclusionComputedsRegistrar::shouldIncludePerson(
-                $entry->value('status_and_visibility'),
+                $entry->value('editors_only'),
                 $entry->value('password_protected'),
                 $entry->value(SitemapInclusionComputedsRegistrar::EDITOR_TOGGLE_HANDLE),
                 // Read the routability toggle with get() (raw own-data), matching

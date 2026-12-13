@@ -51,10 +51,10 @@ beforeEach(function (): void {
 /**
  * Serve the URL as an entry with the given gate fields, viewed by someone the private gate admits or refuses.
  */
-function protectedCacheEntry(string $id, ?string $status, bool $protected, bool $canViewPrivate): void
+function protectedCacheEntry(string $id, bool $editorsOnly, bool $protected, bool $canViewPrivate): void
 {
     $entry = Mockery::mock(Entry::class);
-    $entry->shouldReceive('value')->with('status_and_visibility')->andReturn($status);
+    $entry->shouldReceive('value')->with('editors_only')->andReturn($editorsOnly);
     $entry->shouldReceive('value')->with('password_protected')->andReturn($protected);
     $entry->shouldReceive('id')->andReturn($id);
 
@@ -154,26 +154,26 @@ it('runs the gate in front of the static cache middleware and the marker inside 
 });
 
 it('does not store an editor\'s view of a private entry', function (): void {
-    protectedCacheEntry('private-entry', 'private', false, true);
+    protectedCacheEntry('private-entry', true, false, true);
 
     expect(protectedCacheStoredCount('http://localhost/private-probe'))->toBe(0);
 });
 
 it('does not store an unlocked password-protected page', function (): void {
-    protectedCacheEntry('locked-entry', null, true, false);
+    protectedCacheEntry('locked-entry', false, true, false);
     Session::put('entry_password_verified_locked-entry', true);
 
     expect(protectedCacheStoredCount('http://localhost/locked-probe'))->toBe(0);
 });
 
 it('still stores a public entry', function (): void {
-    protectedCacheEntry('public-entry', 'published', false, false);
+    protectedCacheEntry('public-entry', false, false, false);
 
     expect(protectedCacheStoredCount('http://localhost/public-probe'))->toBe(1);
 });
 
-it('sets each header only for the gate the entry passed', function (string $id, ?string $status, bool $protected, bool $private, bool $locked): void {
-    protectedCacheEntry($id, $status, $protected, true);
+it('sets each header only for the gate the entry passed', function (string $id, bool $editorsOnly, bool $protected, bool $private, bool $locked): void {
+    protectedCacheEntry($id, $editorsOnly, $protected, true);
     Session::put('entry_password_verified_'.$id, true);
 
     $request = Request::create('http://localhost/marker-probe');
@@ -189,16 +189,16 @@ it('sets each header only for the gate the entry passed', function (string $id, 
     expect($headers?->has('X-Statamic-Private'))->toBe($private)
         ->and($headers?->has('X-Statamic-Protected'))->toBe($locked);
 })->with([
-    'private' => ['marker-private', 'private', false, true, false],
-    'unlocked' => ['marker-locked', null, true, false, true],
-    'public' => ['marker-public', 'published', false, false, false],
+    'private' => ['marker-private', true, false, true, false],
+    'unlocked' => ['marker-locked', false, true, false, true],
+    'public' => ['marker-public', false, false, false, false],
 ]);
 
 it('refuses a guest a private entry under the half strategy even when a copy is stored', function (): void {
     $cacher = new ApplicationCacher(Cache::store(), ['base_url' => 'http://localhost']);
     $url = 'http://localhost/private-stored-probe';
     protectedCacheSeed($cacher, $url, 'STORED PRIVATE COPY');
-    protectedCacheEntry('private-stored', 'private', false, false);
+    protectedCacheEntry('private-stored', true, false, false);
 
     expect($cacher->hasCachedPage(Request::create($url)))->toBeTrue();
 
@@ -217,7 +217,7 @@ it('prompts a guest for a password-protected page under the half strategy even w
     $cacher = new ApplicationCacher(Cache::store(), ['base_url' => 'http://localhost']);
     $url = 'http://localhost/locked-stored-probe';
     protectedCacheSeed($cacher, $url, 'STORED UNLOCKED COPY');
-    protectedCacheEntry('locked-stored', null, true, false);
+    protectedCacheEntry('locked-stored', false, true, false);
 
     expect($cacher->hasCachedPage(Request::create($url)))->toBeTrue();
 

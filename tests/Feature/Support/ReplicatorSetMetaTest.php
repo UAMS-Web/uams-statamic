@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Tests\TestCase;
-use UAMSWeb\Aether\People\Support\ReplicatorSetMeta;
+use UAMSWeb\Aether\Shared\Support\ReplicatorSetMeta;
 
 uses(TestCase::class);
 

@@ -56,15 +56,12 @@ use Statamic\Structures\Tree;
 class ValidateClinicalExpertiseEntry
 {
     /**
-     * Create the listener with the request and the published-state resolver.
+     * Create the listener with the request.
      *
      * @param  Request  $request  The current request, read for a new entry's parent
-     * @param  SyncEntryPublishedStatus  $publishedStatus  Decides whether the save
-     *                                                     leaves the entry published
      */
     public function __construct(
-        protected Request $request,
-        protected SyncEntryPublishedStatus $publishedStatus = new SyncEntryPublishedStatus
+        protected Request $request
     ) {}
 
     /**
@@ -130,9 +127,9 @@ class ValidateClinicalExpertiseEntry
 
             // UAMS-Web/uams-statamic-archive#1066: a published Area of Expertise must anchor to at least one
             // controlled certifying-org term (drafts may be saved incomplete).
-            // Whether it will be published is read from its status, so the rule
-            // holds whether or not SyncEntryPublishedStatus has run yet (UAMS-Web/uams-statamic-archive#3240).
-            if ($this->publishedStatus->willBePublished($entry) && ! $this->hasControlledAnchor($entry)) {
+            // The "Published" switch is the published state, so no other listener
+            // changes it during the save (#2037).
+            if ($entry->published() === true && ! $this->hasControlledAnchor($entry)) {
                 Log::error(
                     'ValidateClinicalExpertiseEntry::handle: Throwing exception: Area of Expertise has no controlled anchor',
                     [

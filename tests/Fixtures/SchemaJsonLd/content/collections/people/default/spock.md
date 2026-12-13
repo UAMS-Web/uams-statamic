@@ -34,7 +34,6 @@ job_title:
 priority: 0
 uams_worker_query: true
 profile_page_query: true
-status_and_visibility: published
 password_protected: false
 email: spock@example.test
 telephone: '+15015550102'

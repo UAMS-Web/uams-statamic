@@ -27,12 +27,12 @@ final class PrivateEntryVisibility implements EntryVisibility
     /**
      * {@inheritDoc}
      *
-     * `value()` rather than `get()`, so a localization reads its origin's status, as
-     * the middleware does.
+     * `value()` rather than `get()`, so a localization reads its origin's "Editors Only"
+     * switch, as the middleware does.
      */
     public function canView(Entry $entry): bool
     {
-        if ($entry->value('status_and_visibility') !== 'private') {
+        if ($entry->value('editors_only') !== true) {
             return true;
         }
 

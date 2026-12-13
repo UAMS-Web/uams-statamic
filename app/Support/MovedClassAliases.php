@@ -158,14 +158,14 @@ use UAMSWeb\Aether\People\Rules\RoleTitlePerConfigurationOptionRule;
 use UAMSWeb\Aether\People\Rules\RoleTitleScopeJoinerRule;
 use UAMSWeb\Aether\People\Rules\RoleTitleScopeUnitRule;
 use UAMSWeb\Aether\People\Support\Isco08FieldtypeStorage;
-use UAMSWeb\Aether\People\Support\ReplicatorSetMeta;
-use UAMSWeb\Aether\People\Support\ReplicatorVueSet;
 use UAMSWeb\Aether\People\Support\RoleTitleDefinition;
 use UAMSWeb\Aether\People\Support\RoleTitleSchemaOutputComputer;
 use UAMSWeb\Aether\People\Support\RoleTitleScopeUnit;
 use UAMSWeb\Aether\People\Support\RoleTitleUnstructuredCpBridge;
 use UAMSWeb\Aether\People\Support\RoleTitleUnstructuredReplicatorSupport;
 use UAMSWeb\Aether\People\Support\RoleTitleValue;
+use UAMSWeb\Aether\Shared\Support\ReplicatorSetMeta;
+use UAMSWeb\Aether\Shared\Support\ReplicatorVueSet;
 
 /**
  * Keeps the class names that moved into `uams-web/aether-enums`,

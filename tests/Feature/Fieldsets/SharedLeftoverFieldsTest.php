@@ -30,7 +30,7 @@ uses(TestCase::class);
 function sharedLeftoverFields(): array
 {
     return [
-        'uamsweb_common_status' => ['status_and_visibility', 'date', 'date_scheduled', 'password_protected', 'visibility_password', 'is_password_hashed'],
+        'uamsweb_common_status' => ['editors_only', 'date', 'password_protected', 'visibility_password', 'is_password_hashed'],
         'uamsweb_common_google' => ['google_business_profile_query', 'google_business_profile_cid', 'google_business_profile_exclude_query', 'google_business_profile_category'],
         'uamsweb_common_fad_hours_rule' => ['service_mode', 'status', 'time_span'],
         'uamsweb_common_identifiers' => ['npi', 'google_business_profile_cid', 'google_business_profile_cid_multiple'],

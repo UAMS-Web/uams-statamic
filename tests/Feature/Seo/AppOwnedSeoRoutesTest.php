@@ -195,9 +195,9 @@ it('excludes private and password-protected pages from the sitemap (security)', 
     // password-protected entry is gated — neither URL may be advertised.
     $handle = SitemapInclusionComputedsRegistrar::INCLUDE_HANDLE;
 
-    $private = makePagesEntry(['status_and_visibility' => 'private']);
-    $protected = makePagesEntry(['status_and_visibility' => 'published', 'password_protected' => true]);
-    $public = makePagesEntry(['status_and_visibility' => 'published']);
+    $private = makePagesEntry(['editors_only' => true]);
+    $protected = makePagesEntry(['password_protected' => true]);
+    $public = makePagesEntry([]);
 
     expect($private->getComputed($handle))->toBeFalse();
     expect($protected->getComputed($handle))->toBeFalse();
@@ -215,9 +215,9 @@ it('honors the per-entry include_in_xml_sitemap editor toggle', function (): voi
     $includeHandle = SitemapInclusionComputedsRegistrar::INCLUDE_HANDLE;
     $toggleHandle = SitemapInclusionComputedsRegistrar::EDITOR_TOGGLE_HANDLE;
 
-    $optedOut = makePagesEntry(['status_and_visibility' => 'published', $toggleHandle => false]);
-    $optedIn = makePagesEntry(['status_and_visibility' => 'published', $toggleHandle => true]);
-    $default = makePagesEntry(['status_and_visibility' => 'published']);
+    $optedOut = makePagesEntry([$toggleHandle => false]);
+    $optedIn = makePagesEntry([$toggleHandle => true]);
+    $default = makePagesEntry([]);
 
     expect($optedOut->getComputed($includeHandle))->toBeFalse();
     expect($optedIn->getComputed($includeHandle))->toBeTrue();
@@ -234,7 +234,7 @@ it('lets the automatic gate win over an editor include=true (a private page opte
     $includeHandle = SitemapInclusionComputedsRegistrar::INCLUDE_HANDLE;
     $toggleHandle = SitemapInclusionComputedsRegistrar::EDITOR_TOGGLE_HANDLE;
 
-    $privateOptedIn = makePagesEntry(['status_and_visibility' => 'private', $toggleHandle => true]);
+    $privateOptedIn = makePagesEntry(['editors_only' => true, $toggleHandle => true]);
 
     expect($privateOptedIn->getComputed($includeHandle))->toBeFalse();
 });
