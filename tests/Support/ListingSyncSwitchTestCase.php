@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use Illuminate\Bus\UniqueLock;
 use Illuminate\Support\Env;
+use Illuminate\Support\Facades\Cache;
 use ReflectionProperty;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
+use UAMSWeb\Aether\People\ListingsManagement\Listings\SyncListingEntry;
 
 /**
  * Boots the application with the listing sync switch as a test names it (#2004).
@@ -109,9 +112,18 @@ class ListingSyncSwitchTestCase extends StacheIsolatedTestCase
 
     /**
      * Save a published entry through Statamic, so `EntrySaved` fires.
+     *
+     * `SyncListingEntry` is unique until it is processed, and its lock lives in
+     * the default cache store for at least 30 minutes. Under `Bus::fake()` the
+     * job never runs, so the lock outlives the test, and in the suite's `file`
+     * store it outlives the process too: a second run within the half hour
+     * dispatches nothing for the same entry id (#2032). The lock is released
+     * first, so each save starts from no lock.
      */
     protected function saveListingEntry(string $collection, string $slug): Entry
     {
+        new UniqueLock(Cache::store())->release(new SyncListingEntry($collection.'-'.$slug));
+
         $entry = new Entry;
         $entry->collection($collection);
         $entry->id($collection.'-'.$slug);
