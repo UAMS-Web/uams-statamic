@@ -50,7 +50,6 @@ tests/Feature/CP/Collections/LocalizeEntryControllerLocalizationTest.php
 tests/Feature/CP/Collections/LocalizeEntryControllerTest.php
 tests/Feature/CP/Forms/FormSettingsAddOnControlPanelTest.php
 tests/Feature/CP/Taxonomies/SpecialtyTermControlPanelSaveTest.php
-tests/Feature/Cache/ScopeAliasCacheTest.php
 tests/Feature/CategoryIndexTest.php
 tests/Feature/CertificationAudienceSchemaOutputTest.php
 tests/Feature/CertificationCertificateSchemaDatesTest.php
@@ -138,7 +137,6 @@ tests/Feature/Console/MigratePagesFeaturedImageCommandTest.php
 tests/Feature/Console/PruneLogoAssetMetadataCommandTest.php
 tests/Feature/Console/SanitizeBardContentCommandTest.php
 tests/Feature/Console/SchemaTemplatesWarmJsonLdCacheCommandTest.php
-tests/Feature/Console/ScopeAliasCacheCommandTest.php
 tests/Feature/Console/SeedTestStacheCommandTest.php
 tests/Feature/Console/SplitPersonNamesCommandTest.php
 tests/Feature/Console/WarmPubMedSummariesCommandTest.php
@@ -463,7 +461,6 @@ tests/Feature/Scopes/CredentialTypeCertificationScopeTest.php
 tests/Feature/Scopes/EntriesByBlueprintDynamicDerivationTest.php
 tests/Feature/Scopes/EntriesByBlueprintRegistrationTest.php
 tests/Feature/Scopes/EntriesByBlueprintScopeTest.php
-tests/Feature/Scopes/EntriesBySchemaTypeAliasCacheTest.php
 tests/Feature/Scopes/EntriesBySchemaTypeUnifiedScopeTest.php
 tests/Feature/Scopes/ExcludeUnsearchableEntriesScopeTest.php
 tests/Feature/Scopes/LogoItemsWithLabelsScopeTest.php
@@ -844,7 +841,6 @@ tests/Unit/Rules/IdentifierRegexMutationTest.php
 tests/Unit/Scopes/AssetsByFileSizeScopeTest.php
 tests/Unit/Scopes/BoardCertificationsTest.php
 tests/Unit/Scopes/EntriesByOrganizationRoleScopeTest.php
-tests/Unit/Scopes/EntriesBySchemaTypeScopeTest.php
 tests/Unit/Scopes/KnowledgeBaseArticleChildrenScopeTest.php
 tests/Unit/Scopes/KnowledgeBaseOnlyScopeTest.php
 tests/Unit/Scopes/KnowledgeBaseSubtreeArticlesScopeTest.php

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Scopes\EntriesBySchemaType;
 use Illuminate\Support\Collection;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Enums\Scopes\EntriesBySchemaType;
 
 /**
  * Real-entry behavior of the unified `EntriesBySchemaType` scope (UAMS-Web/uams-statamic-archive#1408) against
@@ -25,7 +25,10 @@ use Tests\Support\StacheIsolatedTestCase;
  * (`administrativearea`) never matched the snake blueprint handle
  * (`administrative_area`), so that picker showed ALL entries.
  *
- * @covers \App\Scopes\EntriesBySchemaType
+ * The scope ships in `aether-enums` since #2041. This file stays as the site's check
+ * against real entries that the pickers using it still filter.
+ *
+ * @covers \UAMSWeb\Aether\Enums\Scopes\EntriesBySchemaType
  *
  * @command  php artisan test --compact tests/Feature/Scopes/EntriesBySchemaTypeUnifiedScopeTest.php
  */

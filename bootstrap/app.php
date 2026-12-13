@@ -2,14 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Cache\ScopeAliasCache;
 use App\Http\Middleware\ProtectEntry;
 use App\Http\Middleware\RedirectWordPressQueryPermalinks;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustHosts;
 use App\Support\ContentMirror;
 use Illuminate\Foundation\Application;
-use Illuminate\Foundation\Bootstrap\LoadEnvironmentVariables;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\TrustHosts as BaseTrustHosts;
@@ -79,20 +77,6 @@ $app = Application::configure(basePath: dirname(__DIR__))
             return $diagnosis === null ? $exception : new RuntimeException($diagnosis, 0, $exception);
         });
     })->create();
-
-// ---
-// Bind scope alias cache before any bootstrapper runs so it is available
-// when Statamic discovers query scopes (Laravel 12 hook).
-// ---
-$app->beforeBootstrapping(
-    LoadEnvironmentVariables::class,
-    function ($app) {
-        $app->singleton(
-            ScopeAliasCache::class,
-            fn () => new ScopeAliasCache
-        );
-    }
-);
 
 // Return the application
 return $app;

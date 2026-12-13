@@ -2,16 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Cache\SchemaTypeAliasCacheWarmer;
-use App\Cache\ScopeAliasCache;
-use App\Scopes\EntriesBySchemaType;
-use Illuminate\Support\Facades\Cache;
-use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Facades\Addon;
 use Statamic\Fields\Field;
 use Statamic\Fields\Fieldtype;
 use Statamic\Fields\FieldtypeRepository;
 use Tests\TestCase;
+use UAMSWeb\Aether\Enums\Cache\SchemaTypeAliasCacheWarmer;
 use UAMSWeb\Aether\Enums\Generation\Schema\AliasCacheWarmer;
 use UAMSWeb\Aether\Enums\Generation\Schema\SchemaTypeEnumGenerator;
 use UAMSWeb\Aether\Enums\ServiceProvider as EnumsServiceProvider;
@@ -30,12 +26,12 @@ use UAMSWeb\Aether\Fieldtypes\ServiceProvider as FieldtypesServiceProvider;
  * contributes: that both packages are registered and their providers ran, that the
  * foundation's `subsection` fieldtype comes from the add-on, which handles the add-on
  * claims, that no fieldtype handle or Control Panel component name has two owners, that
- * no site fieldtype still claims an add-on handle, and that the enum generator reaches
- * the site's alias cache through the binding the site makes.
+ * no site fieldtype still claims an add-on handle, and that the enum generator gets the
+ * enums add-on's own alias cache warmer now that the site binds none (#2041).
  *
  * @command  php artisan test --compact tests/Feature/Addons/FieldtypeFoundationAddonsTest.php
  */
-uses(TestCase::class, MockeryPHPUnitIntegration::class);
+uses(TestCase::class);
 
 it('registers each foundation add-on and boots its service provider', function (string $package, string $provider): void {
     expect(Addon::get($package))->not->toBeNull()
@@ -138,26 +134,11 @@ it('registers no site fieldtype under a handle an installed add-on owns', functi
     expect($clashes)->toBe([]);
 });
 
-it('hands the schema type enum generator the site\'s alias cache warmer', function (): void {
+it('hands the schema type enum generator the enums add-on\'s alias cache warmer', function (): void {
     expect(get_debug_type(app(AliasCacheWarmer::class)))->toBe(SchemaTypeAliasCacheWarmer::class);
 
     $generator = app(SchemaTypeEnumGenerator::class);
     $warmer = new ReflectionProperty($generator, 'aliasCacheWarmer');
 
     expect($warmer->getValue($generator))->toBeInstanceOf(SchemaTypeAliasCacheWarmer::class);
-});
-
-it('warms the entries-by-schema-type alias list from the generated type names', function (): void {
-    $expected = ['entries_by_schema_type_thing', 'entries_by_schema_type_medical_clinic'];
-
-    // Both stores are mocks: the alias list is shared between test processes
-    $store = Mockery::mock(ScopeAliasCache::class);
-    $store->shouldReceive('put')->once()->with(EntriesBySchemaType::CACHE_KEY_ALIASES, $expected);
-    app()->instance(ScopeAliasCache::class, $store);
-
-    Cache::shouldReceive('put')
-        ->once()
-        ->withArgs(fn (string $key, array $value): bool => $key === EntriesBySchemaType::CACHE_KEY_ALIASES && $value === $expected);
-
-    new SchemaTypeAliasCacheWarmer()->warm(['Thing', 'MedicalClinic']);
 });

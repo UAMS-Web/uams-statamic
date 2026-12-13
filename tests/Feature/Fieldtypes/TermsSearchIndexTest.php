@@ -360,7 +360,7 @@ it('adds a search index setting to the first config section', function (): void 
     /** @var array<int, array<string, mixed>> $items */
     $items = (new ReflectionMethod(TermsSearchIndex::class, 'configFieldItems'))->invoke(new TermsSearchIndex);
 
-    expect(array_column($items, 'display'))->toBe(['Input Behavior', 'Appearance', 'Boundaries & Limits', 'Advanced'])
+    expect(array_column($items, 'display'))->toBe(['Input Behavior', 'Boundaries & Limits', 'Advanced'])
         ->and(array_keys((array) $items[0]['fields']))->toBe(['taxonomies', 'create', 'search_index'])
         ->and(data_get($items, '0.fields.search_index'))->toBe([
             'display' => 'Search Index',

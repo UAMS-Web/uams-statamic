@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
 use Pest\Browser\Api\ArrayablePendingAwaitablePage;
 use Pest\Browser\Api\PendingAwaitablePage;
 use Statamic\Facades\Blueprint;
@@ -148,6 +150,9 @@ function useReplicatorRebuildGapsBlueprint(array $peopleOverrides = []): void
  * Flash old input for the fixture form, so its rows are server-rendered the way a re-render after
  * a validation error renders them.
  *
+ * The fixture form's error bag gets an error too, as after a failed submission: the Replicator
+ * reads old input only for the form that was submitted with errors (UAMS-Web/aether-fieldtypes#227).
+ *
  * @param  array<string, mixed>  $input  The posted form input.
  */
 function flashReplicatorRebuildGapsOldInput(array $input): void
@@ -155,6 +160,7 @@ function flashReplicatorRebuildGapsOldInput(array $input): void
     $session = app('session.store');
     request()->setLaravelSession($session);
     $session->flashInput($input);
+    $session->flash('errors', (new ViewErrorBag)->put('form.'.REPLICATOR_REBUILD_GAPS_HANDLE, new MessageBag(['fixture' => ['A field failed validation.']])));
 }
 
 /**

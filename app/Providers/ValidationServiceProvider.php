@@ -18,7 +18,6 @@ use App\Rules\CredentialTypeCertification;
 use App\Rules\CssSelectorSyntax;
 use App\Rules\DepInDeclaredList;
 use App\Rules\DunsNumber;
-use App\Rules\EntrySchemaTypeIn;
 use App\Rules\EpicDepId;
 use App\Rules\FeedUrl;
 use App\Rules\FirstPartyUrl;
@@ -552,11 +551,6 @@ class ValidationServiceProvider extends ServiceProvider
             'international_phonetic_alphabet',
             InternationalPhoneticAlphabet::class,
             'International Phonetic Alphabet (IPA)'
-        );
-        $this->registerCustomRule(
-            'entry_schema_type_in',
-            EntrySchemaTypeIn::class,
-            'Entry schema type'
         );
         $this->registerCustomRule(
             'asset_validation_satisfied',
