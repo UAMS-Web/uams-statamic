@@ -82,9 +82,9 @@ class EntryRepository extends BaseEntryRepository
      *
      * Copies id, locale, data, slug, dated publish instant from
      * `BaseEntry::date()`, `BaseEntry::initialPath()`, origin, and blueprint
-     * from the parent repository row onto a fresh instance. Used by `find()`
-     * and exposed for tests that build synthetic rows without on-disk
-     * fixtures.
+     * from the parent repository row onto a fresh instance, then records the
+     * copied state as the instance's original. Used by `find()` and exposed for
+     * tests that build synthetic rows without on-disk fixtures.
      *
      * @param  ?BaseEntry  $entry  Row from the parent repository, or null if missing
      * @return ?BaseEntry Re-bound instance, or null when the source row was null
@@ -157,6 +157,15 @@ class EntryRepository extends BaseEntryRepository
             // Preserve the blueprint if the entry has one defined
             $newEntry->blueprint($entryBlueprint->handle());
         }
+
+        // ---
+        // Record the copied state as the entry's original, as the Stache does for
+        // the row parent::find() returned. Without it `getOriginal()` is empty, so
+        // every field reads as changed on the next save, and `SyncEntryPublishedStatus`
+        // cannot tell a Control Panel save that changed nothing about publishing
+        // from one that did (#2036).
+        // ---
+        $newEntry->syncOriginal();
 
         // Return the re-instantiated entry with the correct class type
         return $newEntry;

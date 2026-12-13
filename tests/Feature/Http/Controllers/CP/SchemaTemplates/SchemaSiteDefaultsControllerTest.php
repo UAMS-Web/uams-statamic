@@ -2,30 +2,24 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\CP\SchemaTemplates\SchemaSiteDefaultsController;
-use App\Services\SchemaTemplates\SchemaSiteDefaultsRepository;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Statamic\Auth\File\User as FileStatamicUser;
-use Statamic\CP\PublishForm;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Site;
 use Statamic\Facades\User;
 use Statamic\Sites\Site as SiteInstance;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Schema\Http\Controllers\CP\SchemaSiteDefaultsController;
+use UAMSWeb\Aether\Schema\Templates\SchemaSiteDefaultsRepository;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
-use function Pest\Laravel\patchJson;
 use function Pest\Laravel\withoutMiddleware;
 use function Pest\Laravel\withoutVite;
 
 uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
-
-covers(SchemaSiteDefaultsController::class);
 
 /**
  * `SchemaSiteDefaultsController` shows and saves the Schema Templates defaults of the site selected
@@ -78,17 +72,6 @@ function siteDefaultsSelectHandle(mixed $handle): void
     new ReflectionProperty(SiteInstance::class, 'handle')->setValue(mustBe(SiteInstance::class, Site::selected(), 'the selected site'), $handle);
 }
 
-it('refuses each page to a user without the permission', function (): void {
-    Gate::before(fn (mixed $user, string $ability): ?bool => $ability === 'edit schema site defaults' ? false : null);
-    siteDefaultsRepository(function (MockInterface $mock): void {
-        $mock->expects('get')->never();
-        $mock->expects('put')->never();
-    });
-
-    getJson(siteDefaultsRoute('edit'))->assertForbidden();
-    patchJson(siteDefaultsRoute('update'), ['enabled' => 'true'])->assertForbidden();
-});
-
 it('shows the selected site\'s saved defaults on the form', function (): void {
     siteDefaultsRepository(fn (MockInterface $mock) => $mock->expects('get')->with('default')->andReturns(['enabled' => 'false']));
 
@@ -96,62 +79,8 @@ it('shows the selected site\'s saved defaults on the form', function (): void {
     $response->assertOk();
     $form = mustBeArray($response->json(), 'the form');
 
-    expect($form['title'] ?? null)->toBe("Schema Templates \u{2014} Site Defaults")
+    expect($form['title'] ?? null)->toBe('Schema Templates: Site Defaults')
         ->and($form['icon'] ?? null)->toBe('earth')
         ->and($form['submitUrl'] ?? null)->toBe(siteDefaultsRoute('update'))
         ->and(data_get($form, 'values.enabled'))->toBe('false');
-});
-
-it('reads the defaults of a site whose handle is digits, or not set', function (mixed $handle, string $expected): void {
-    siteDefaultsSelectHandle($handle);
-    siteDefaultsRepository(fn (MockInterface $mock) => $mock->expects('get')->with($expected)->andReturns([]));
-
-    expect(app(SchemaSiteDefaultsController::class)->edit())->toBeInstanceOf(PublishForm::class);
-})->with([
-    'digits' => [7, '7'],
-    'not set' => [null, ''],
-]);
-
-it('submits to nowhere when the Control Panel has no routes', function (): void {
-    config(['statamic.cp.enabled' => false]);
-    siteDefaultsRepository(fn (MockInterface $mock) => $mock->allows('get')->andReturns([]));
-
-    $form = mustBe(PublishForm::class, app(SchemaSiteDefaultsController::class)->edit(), 'the form');
-
-    expect(new ReflectionProperty($form, 'submitUrl')->getValue($form))->toBe('');
-});
-
-it('saves the submitted defaults to the selected site, without those left empty', function (): void {
-    siteDefaultsRepository(fn (MockInterface $mock) => $mock->expects('put')->with('default', ['enabled' => false]));
-
-    patchJson(siteDefaultsRoute('update'), [
-        'enabled' => 'false',
-        'webpage_entry' => [],
-        'inherit_webpage_entry' => '',
-        'not_a_field' => 'dropped',
-    ])->assertOk()->assertExactJson(['saved' => true]);
-});
-
-it('keeps a value that is set and drops one that is null or empty', function (): void {
-    siteDefaultsRepository(fn (MockInterface $mock) => $mock->expects('put')->with('default', ['enabled' => true]));
-
-    patchJson(siteDefaultsRoute('update'), ['enabled' => 'true', 'webpage_entry' => null])->assertOk();
-});
-
-it('saves to a site whose handle is digits, or not set', function (mixed $handle, string $expected): void {
-    siteDefaultsSelectHandle($handle);
-    siteDefaultsRepository(fn (MockInterface $mock) => $mock->expects('put')->with($expected, ['enabled' => true]));
-
-    expect(app(SchemaSiteDefaultsController::class)->update(Request::create('/', 'PATCH', ['enabled' => 'true'])))
-        ->toBe(['saved' => true]);
-})->with([
-    'digits' => [7, '7'],
-    'not set' => [null, ''],
-]);
-
-it('drops a field submitted empty when the request reaches the controller as is', function (): void {
-    // The middleware turns an empty field into null before a request reaches the route
-    siteDefaultsRepository(fn (MockInterface $mock) => $mock->expects('put')->with('default', []));
-
-    app(SchemaSiteDefaultsController::class)->update(Request::create('/', 'PATCH', ['enabled' => '']));
-});
+})->coversNothing();

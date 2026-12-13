@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Illuminate\Http\Request;
 use Statamic\Facades\Entry;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
  * Guards the invariant that made the Antlers parse-template memo undeletable-as-written

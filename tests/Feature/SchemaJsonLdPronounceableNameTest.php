@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Illuminate\Http\Request;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\Assert;
 use Statamic\Facades\Asset;
 use Tests\Support\SchemaFixtureStacheTestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
  * End-to-end proof that a person's name properties reach the composed JSON-LD

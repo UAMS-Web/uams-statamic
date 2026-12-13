@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Models\Asset;
-use App\Services\SchemaTemplates\SchemaTemplateEmitContextRuntimeStack;
 use App\Support\ContentMirror;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -15,6 +14,7 @@ use Statamic\View\Antlers\Language\Runtime\GlobalRuntimeState;
 use Statamic\View\State\StateManager;
 use Tests\Support\BrowserWriteIsolation;
 use Throwable;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplateEmitContextRuntimeStack;
 
 abstract class TestCase extends BaseTestCase
 {

@@ -8,6 +8,7 @@ use Illuminate\Cache\RateLimiter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
+use UAMSWeb\Aether\Schema\Contracts\OccupationOverview;
 
 /**
  * Fetches O*NET OnLine occupation overview (title and description) for a
@@ -15,7 +16,7 @@ use Throwable;
  *
  * @see https://services.onetcenter.org/reference/online/occupation#overview
  */
-class OnetOccupationOverviewService
+class OnetOccupationOverviewService implements OccupationOverview
 {
     /**
      * Prefix for Laravel cache keys storing successful overview payloads.

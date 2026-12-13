@@ -28,7 +28,7 @@ return [
     */
 
     /*
-     * Schema.org Type fieldtype (`App\Fieldtypes\SchemaType`,
+     * Schema.org Type fieldtype (`UAMSWeb\Aether\Schema\Fieldtypes\SchemaType`,
      * `SchemaTypeFieldtype.vue`).
      */
     'schema_type.title' => 'Schema Type',
