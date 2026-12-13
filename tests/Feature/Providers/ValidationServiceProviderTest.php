@@ -17,7 +17,6 @@ use App\Rules\CredentialTypeCertification;
 use App\Rules\CssSelectorSyntax;
 use App\Rules\DepInDeclaredList;
 use App\Rules\DunsNumber;
-use App\Rules\EntrySchemaTypeIn;
 use App\Rules\EpicDepId;
 use App\Rules\FeedUrl;
 use App\Rules\FirstPartyUrl;
@@ -74,6 +73,7 @@ use Tests\TestCase;
 use UAMSWeb\Aether\Clinical\Rules\CmsSpecialtyCode as ClinicalCmsSpecialtyCode;
 use UAMSWeb\Aether\Clinical\Rules\HealthCareProviderTaxonomyCode as ClinicalHealthCareProviderTaxonomyCode;
 use UAMSWeb\Aether\Clinical\Rules\SpecialtyTaxonomyTermType;
+use UAMSWeb\Aether\Enums\ServiceProvider as EnumsServiceProvider;
 use UAMSWeb\Aether\Fieldtypes\Rules\IdentifierRegex;
 use UAMSWeb\Aether\Fieldtypes\Rules\InternationalPhone;
 use UAMSWeb\Aether\Fieldtypes\Rules\Latitude;
@@ -176,7 +176,6 @@ function validationProviderRegistrations(): array
         'xpath_syntax' => [XpathSyntax::class, 'XPath Syntax', [], []],
         'css_selector_syntax' => [CssSelectorSyntax::class, 'CSS Selector Syntax', [], []],
         'international_phonetic_alphabet' => [InternationalPhoneticAlphabet::class, 'International Phonetic Alphabet (IPA)', [], []],
-        'entry_schema_type_in' => [EntrySchemaTypeIn::class, 'Entry schema type', [], []],
         'asset_validation_satisfied' => [AssetValidationSatisfied::class, 'Asset validation satisfied', [], []],
         'board_certification_term' => [BoardCertificationTerm::class, 'Certifications taxonomy term (board certifications scope)', [], []],
         'other_certification_term' => [OtherCertificationTerm::class, 'Certifications taxonomy term (other certifications scope)', [], []],
@@ -273,7 +272,7 @@ it('registers every rule with its class, parameter map and baked constructor arg
         array_diff_key(validationProviderRegistrations(), $servedByClinical)
     );
 
-    expect(validationProviderRegistrations())->toHaveCount(73)
+    expect(validationProviderRegistrations())->toHaveCount(72)
         ->and($registered)->toBe($expected);
 });
 
@@ -299,6 +298,18 @@ it('keeps each date rule\'s statamic::validation line a string', function (strin
     expect(trans('statamic::validation.'.$rule))->toBeString();
 })->with(['after', 'after_or_equal', 'before', 'before_or_equal', 'date_equals']);
 
+it('leaves the entry_schema_type_in rule to the enums add-on (#2041)', function (): void {
+    $extensions = Validator::make([], [])->extensions;
+
+    expect($extensions)->toHaveKey('entry_schema_type_in');
+
+    /** @var Closure $extension */
+    $extension = $extensions['entry_schema_type_in'];
+
+    expect((new ReflectionFunction($extension))->getClosureScopeClass()?->getName())
+        ->toBe(EnumsServiceProvider::class);
+});
+
 it('registers no extension under a Laravel date rule name', function (): void {
     expect(array_keys(Validator::make([], [])->extensions))
         ->not->toContain('after', 'after_or_equal', 'before', 'before_or_equal', 'date_equals');
@@ -315,7 +326,7 @@ it('stores the display names boot() gives, on the provider and statically', func
 
     expect($provider->getCustomDisplayNames())->toBe($expected)
         ->and(ValidationServiceProvider::getStaticCustomDisplayNames())->toBe($expected)
-        ->and($expected)->toHaveCount(66);
+        ->and($expected)->toHaveCount(65);
 });
 
 it('keeps a display name only when the third argument is a string', function (): void {

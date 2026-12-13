@@ -217,7 +217,7 @@ class SeedTestStache extends Command
         // than comparing the two directories' file counts after the fact (UAMS-Web/uams-statamic-archive#1978).
         // The cache dir is shared and un-tokenized, so *any* other test-environment boot
         // in this checkout writes into it — a bare `php artisan inspire` alongside a seed
-        // build adds `entries_by_schema_type/<hash>` — and a live recount then read
+        // build adds the schema type scope's alias list — and a live recount then read
         // that as a short copy and deleted a complete snapshot. Capturing the source
         // list up front is also the stricter test: it names which files are missing
         // instead of trusting two totals to agree.

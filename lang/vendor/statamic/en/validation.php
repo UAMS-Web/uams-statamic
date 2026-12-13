@@ -497,10 +497,6 @@ return [
     ],
     'uei' => 'The value must be a valid Federal/SAM.gov Unique Entity ID (UEI) with exactly 12 alphanumeric characters (e.g., \'J1XYZ12345A1\').',
     'ticker_symbol' => 'The value must be a valid NASDAQ or NYSE ticker symbol with one to five uppercase letters, optionally followed by a period and a suffix that is either a single uppercase letter or a recognized code (\'PK\', \'SC\' or \'NM\') (e.g., \'AAPL\', \'BRK.A\', \'XYZ.PK\').',
-    'entry_schema_type_in' => [
-        'not_found' => 'The selected entry (:id) could not be found.',
-        'not_allowed' => 'The selected entry has schema type ":type". It must be one of: :allowed.',
-    ],
     'schema_type' => [
         'chained_incomplete' => 'Continue the type chain, or choose “Stop here” on the next step when more specific types are available.',
     ],

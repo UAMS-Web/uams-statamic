@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Rules\EntrySchemaTypeIn;
 use Statamic\Entries\Entry as EntryItem;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Enums\Rules\EntrySchemaTypeIn;
 use UAMSWeb\Aether\Enums\SchemaType;
 
 uses(StacheIsolatedTestCase::class);
@@ -23,6 +23,9 @@ beforeEach(function (): void {
  * carry a `schema.type` that is one of the given root types or a descendant of
  * one. The first entry that is missing or carries another type fails, naming the
  * type it found and the types allowed; empty selections are left to `required`.
+ *
+ * The rule ships in `aether-enums` since #2041. This file stays as the site's check
+ * against real entries that the pickers using it still validate.
  *
  * @command  php artisan test --compact tests/Feature/Rules/EntrySchemaTypeInTest.php
  */
@@ -71,7 +74,7 @@ function entrySchemaTypeInMedicalAllowed(): string
  */
 function entrySchemaTypeInNotAllowed(string $type, string $allowed): string
 {
-    return __('statamic::validation.entry_schema_type_in.not_allowed', ['type' => $type, 'allowed' => $allowed]);
+    return __('aether-enums::validation.entry_schema_type_in.not_allowed', ['type' => $type, 'allowed' => $allowed]);
 }
 
 it('accepts an entry of a root type or one of its descendants', function (mixed $value): void {
@@ -101,7 +104,7 @@ it('leaves an empty selection to required', function (mixed $value): void {
 
 it('fails an id with no entry, naming the id', function (mixed $value, string $id): void {
     expect(entrySchemaTypeInMessages(new EntrySchemaTypeIn('MedicalOrganization'), $value))
-        ->toBe([__('statamic::validation.entry_schema_type_in.not_found', ['id' => $id])]);
+        ->toBe([__('aether-enums::validation.entry_schema_type_in.not_found', ['id' => $id])]);
 })->with([
     'a string id' => ['missing', 'missing'],
     'an integer id' => [[7], '7'],
@@ -131,7 +134,7 @@ it('stops at the first entry that fails', function (): void {
     entrySchemaTypeInEntry('hospital', ['type' => 'Hospital']);
 
     expect(entrySchemaTypeInMessages(new EntrySchemaTypeIn('MedicalOrganization'), ['hospital', 'missing', 'person']))
-        ->toBe([__('statamic::validation.entry_schema_type_in.not_found', ['id' => 'missing'])]);
+        ->toBe([__('aether-enums::validation.entry_schema_type_in.not_found', ['id' => 'missing'])]);
 });
 
 it('allows each root once, skipping empty roots, with its descendants after it', function (): void {

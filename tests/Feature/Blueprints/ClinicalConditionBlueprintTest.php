@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Scopes\EntriesBySchemaType;
 use Illuminate\Support\Collection;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Scope;
 use Statamic\Fields\Field;
 use Tests\TestCase;
+use UAMSWeb\Aether\Enums\Scopes\EntriesBySchemaType;
 
 uses(TestCase::class);
 
