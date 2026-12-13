@@ -89,6 +89,17 @@ function registeredAliasLoaders(): array
     return $loaders;
 }
 
+// First in the file, so no case here has called install() yet in this process: only the
+// app boot in tests/CreatesApplication.php can have made the worker loader the alias loader.
+it('has the app boot install the worker loader under a parallel worker', function (): void {
+    if (WorkerFacadeAliasLoader::workerDirectory() === null) {
+        $this->markTestSkipped('A serial run has no TEST_TOKEN, so the boot keeps the shared facade path by design.');
+    }
+
+    expect(AliasLoader::getInstance())->toBeInstanceOf(WorkerFacadeAliasLoader::class)
+        ->and(registeredAliasLoaders())->toHaveCount(1);
+})->coversNothing();
+
 it('writes a worker facade under the worker directory, not the shared cache path', function (): void {
     $probe = 'facade-probe-'.uniqid();
 
