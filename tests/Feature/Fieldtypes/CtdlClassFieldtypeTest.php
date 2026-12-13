@@ -380,3 +380,16 @@ it('lowercases the class name as it came when the snake_case replacement fails',
 
     expect($snake)->toBe('qacredentialorganization');
 });
+
+it('stops the tier walk on a selection that points back to a parent it already walked', function (array $data, array $keys): void {
+    expect(ctdlClassCall('chainKeyOrderForData', [$data]))->toBe($keys);
+})->with([
+    'back to the root' => [
+        ['ceterms_type' => 'Credential', 'ceterms_credential_type' => 'Badge', 'ceterms_badge_type' => 'Credential'],
+        ['ceterms_type', 'ceterms_credential_type', 'ceterms_badge_type'],
+    ],
+    'to itself' => [
+        ['ceterms_type' => 'Credential', 'ceterms_credential_type' => 'Credential'],
+        ['ceterms_type', 'ceterms_credential_type'],
+    ],
+]);
