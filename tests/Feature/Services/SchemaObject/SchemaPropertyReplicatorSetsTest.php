@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Statamic\Facades\Scope;
 use Tests\TestCase;
 use UAMSWeb\Aether\Schema\Templates\SchemaPropertyReplicatorSets;
 
@@ -95,6 +96,17 @@ it('flattens each set\'s fields for the Vue replicator', function (): void {
             ],
         ],
     ]);
+});
+
+it('names a scope the site registers for the entry picker of a multi-word type', function (): void {
+    $sets = data_get((new SchemaPropertyReplicatorSets)->setsForRangeTypes(['MedicalOrganization']), 'main.sets');
+    $picker = collect(\is_array($sets) ? $sets : [])
+        ->map(static fn (mixed $set): mixed => data_get($set, 'fields.0.field'))
+        ->first(static fn (mixed $field): bool => data_get($field, 'type') === 'entries');
+
+    // Statamic drops a scope handle it cannot find, which leaves the picker listing every entry
+    expect(data_get($picker, 'query_scopes'))->toBe(['entries_by_schema_type_medical_organization'])
+        ->and(Scope::find('entries_by_schema_type_medical_organization'))->not->toBeNull();
 });
 
 it('replaces a set\'s own numbered handle entry with the resolved one, and keeps its other entries', function (): void {

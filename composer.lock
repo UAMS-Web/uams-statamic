@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "50fc8f94a76ad080e616378bec06a1e1",
+    "content-hash": "da6a6fdae07ac0b25d8f8686498db41c",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -13541,24 +13541,24 @@
         },
         {
             "name": "uams-web/aether-schema",
-            "version": "v0.2.1",
+            "version": "v0.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-schema.git",
-                "reference": "b4e74d0f7dc820ed6edf1341e4ab6849325ecd78"
+                "reference": "d9d57b099c1d6cff3d50ffc6098d4ff15e60e228"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/b4e74d0f7dc820ed6edf1341e4ab6849325ecd78",
-                "reference": "b4e74d0f7dc820ed6edf1341e4ab6849325ecd78",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/d9d57b099c1d6cff3d50ffc6098d4ff15e60e228",
+                "reference": "d9d57b099c1d6cff3d50ffc6098d4ff15e60e228",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.4",
                 "spatie/schema-org": "^5.0",
                 "statamic/cms": "^6.35",
-                "uams-web/aether-enums": ">=0.2.3 <1.0",
-                "uams-web/aether-fieldtypes": ">=0.5.1 <1.0",
+                "uams-web/aether-enums": ">=0.3.0 <1.0",
+                "uams-web/aether-fieldtypes": ">=0.6.0 <1.0",
                 "uams-web/aether-shared": ">=0.13 <1.0"
             },
             "require-dev": {
@@ -13616,8 +13616,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-schema/issues",
                 "source": "https://github.com/UAMS-Web/aether-schema"
             },
-            "time": "2026-12-13T01:06:17+00:00",
-            "published-time": "2026-12-13T01:09:37+00:00"
+            "time": "2026-12-13T14:21:43+00:00",
+            "published-time": "2026-12-13T14:25:03+00:00"
         },
         {
             "name": "uams-web/aether-search",
