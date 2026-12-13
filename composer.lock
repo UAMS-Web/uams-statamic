@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "862623456821faea138ca5f971eae024",
+    "content-hash": "5e35af3a50dae1038924fa36a61b4f24",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12044,16 +12044,16 @@
         },
         {
             "name": "uams-web/aether-clinical",
-            "version": "dev-174-editors-only",
+            "version": "v0.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-clinical.git",
-                "reference": "3938758aeb193e177a4f3d220810bae6ae5458af"
+                "reference": "27e4f93fd2909a90aa5345b1d9fe18e2326a419f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/3938758aeb193e177a4f3d220810bae6ae5458af",
-                "reference": "3938758aeb193e177a4f3d220810bae6ae5458af",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/27e4f93fd2909a90aa5345b1d9fe18e2326a419f",
+                "reference": "27e4f93fd2909a90aa5345b1d9fe18e2326a419f",
                 "shasum": ""
             },
             "require": {
@@ -12063,10 +12063,10 @@
                 "uams-web/aether-fieldtypes": ">=0.1 <1.0",
                 "uams-web/aether-geography": ">=0.1 <1.0",
                 "uams-web/aether-page-builder": ">=0.1 <1.0",
-                "uams-web/aether-people": ">=0.15 <1.0",
+                "uams-web/aether-people": ">=0.18 <1.0",
                 "uams-web/aether-schema": ">=0.1 <1.0",
                 "uams-web/aether-search": ">=0.1 <1.0",
-                "uams-web/aether-shared": ">=0.11 <1.0"
+                "uams-web/aether-shared": ">=0.14 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -12124,8 +12124,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-clinical/issues",
                 "source": "https://github.com/UAMS-Web/aether-clinical"
             },
-            "time": "2026-12-13T19:34:45+00:00",
-            "published-time": "2026-12-13T19:34:52+00:00"
+            "time": "2026-12-13T23:04:57+00:00",
+            "published-time": "2026-12-13T23:16:20+00:00"
         },
         {
             "name": "uams-web/aether-digital-governance",
@@ -12751,16 +12751,16 @@
         },
         {
             "name": "uams-web/aether-logo-list",
-            "version": "dev-85-editors-only",
+            "version": "v0.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-logo-list.git",
-                "reference": "2389cd6404e3c4e3cb74fa72c1ac36cf90d51bc3"
+                "reference": "ca1acd804e0eea6e9b584957f31ec794f4dda44e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-logo-list/zipball/2389cd6404e3c4e3cb74fa72c1ac36cf90d51bc3",
-                "reference": "2389cd6404e3c4e3cb74fa72c1ac36cf90d51bc3",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-logo-list/zipball/ca1acd804e0eea6e9b584957f31ec794f4dda44e",
+                "reference": "ca1acd804e0eea6e9b584957f31ec794f4dda44e",
                 "shasum": ""
             },
             "require": {
@@ -12768,7 +12768,7 @@
                 "statamic/cms": "^6.35",
                 "uams-web/aether-fieldtypes": ">=0.1 <1.0",
                 "uams-web/aether-page-builder": ">=0.1 <1.0",
-                "uams-web/aether-shared": ">=0.8 <1.0"
+                "uams-web/aether-shared": ">=0.14 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -12826,8 +12826,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-logo-list/issues",
                 "source": "https://github.com/UAMS-Web/aether-logo-list"
             },
-            "time": "2026-12-13T19:10:55+00:00",
-            "published-time": "2026-12-13T19:11:04+00:00"
+            "time": "2026-12-13T21:21:11+00:00",
+            "published-time": "2026-12-13T21:23:15+00:00"
         },
         {
             "name": "uams-web/aether-multisite-forms",
@@ -12985,23 +12985,23 @@
         },
         {
             "name": "uams-web/aether-pages",
-            "version": "dev-94-editors-only-switch",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-pages.git",
-                "reference": "394cfe322f68dd0aa4a3b08a20dc83e7f1a4d0c7"
+                "reference": "0fb5d2535ff262a18f1fd279dda8bc668aa7d0e0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-pages/zipball/394cfe322f68dd0aa4a3b08a20dc83e7f1a4d0c7",
-                "reference": "394cfe322f68dd0aa4a3b08a20dc83e7f1a4d0c7",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-pages/zipball/0fb5d2535ff262a18f1fd279dda8bc668aa7d0e0",
+                "reference": "0fb5d2535ff262a18f1fd279dda8bc668aa7d0e0",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.4",
                 "statamic/cms": "^6.35",
                 "uams-web/aether-page-builder": ">=0.1 <1.0",
-                "uams-web/aether-shared": ">=0.8 <1.0"
+                "uams-web/aether-shared": "^0.14"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -13057,8 +13057,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-pages/issues",
                 "source": "https://github.com/UAMS-Web/aether-pages"
             },
-            "time": "2026-12-13T19:17:40+00:00",
-            "published-time": "2026-12-13T19:17:47+00:00"
+            "time": "2026-12-13T21:21:01+00:00",
+            "published-time": "2026-12-13T21:23:28+00:00"
         },
         {
             "name": "uams-web/aether-passcal",
@@ -13141,16 +13141,16 @@
         },
         {
             "name": "uams-web/aether-people",
-            "version": "dev-329-editors-only",
+            "version": "v0.18.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-people.git",
-                "reference": "b2873414528ee10363cc60b18cf2228a26a1b7ba"
+                "reference": "be543256492cbe06d73f7490995933e5bc1cf052"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/b2873414528ee10363cc60b18cf2228a26a1b7ba",
-                "reference": "b2873414528ee10363cc60b18cf2228a26a1b7ba",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/be543256492cbe06d73f7490995933e5bc1cf052",
+                "reference": "be543256492cbe06d73f7490995933e5bc1cf052",
                 "shasum": ""
             },
             "require": {
@@ -13159,7 +13159,7 @@
                 "uams-web/aether-enums": ">=0.1 <1.0",
                 "uams-web/aether-fieldtypes": ">=0.1 <1.0",
                 "uams-web/aether-page-builder": ">=0.1 <1.0",
-                "uams-web/aether-shared": ">=0.13 <1.0"
+                "uams-web/aether-shared": ">=0.14 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -13218,21 +13218,21 @@
                 "issues": "https://github.com/UAMS-Web/aether-people/issues",
                 "source": "https://github.com/UAMS-Web/aether-people"
             },
-            "time": "2026-12-13T19:19:26+00:00",
-            "published-time": "2026-12-13T19:19:40+00:00"
+            "time": "2026-12-13T21:00:57+00:00",
+            "published-time": "2026-12-13T21:11:20+00:00"
         },
         {
             "name": "uams-web/aether-posts",
-            "version": "dev-169-editors-only-switch",
+            "version": "v0.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-posts.git",
-                "reference": "dcf13ff8cedd72d08281621a0bd551bdbb052faf"
+                "reference": "3876e836de71f0663fd5a31a68281680eb77165f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-posts/zipball/dcf13ff8cedd72d08281621a0bd551bdbb052faf",
-                "reference": "dcf13ff8cedd72d08281621a0bd551bdbb052faf",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-posts/zipball/3876e836de71f0663fd5a31a68281680eb77165f",
+                "reference": "3876e836de71f0663fd5a31a68281680eb77165f",
                 "shasum": ""
             },
             "require": {
@@ -13241,7 +13241,7 @@
                 "spatie/laravel-pdf": "^2.14",
                 "statamic/cms": "^6.35",
                 "uams-web/aether-page-builder": ">=0.2 <1.0",
-                "uams-web/aether-shared": ">=0.8 <1.0"
+                "uams-web/aether-shared": ">=0.14 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -13299,8 +13299,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-posts/issues",
                 "source": "https://github.com/UAMS-Web/aether-posts"
             },
-            "time": "2026-12-13T19:07:33+00:00",
-            "published-time": "2026-12-13T19:07:40+00:00"
+            "time": "2026-12-13T21:28:58+00:00",
+            "published-time": "2026-12-13T21:35:09+00:00"
         },
         {
             "name": "uams-web/aether-proofreading",
@@ -13697,16 +13697,16 @@
         },
         {
             "name": "uams-web/aether-shared",
-            "version": "dev-124-private-switch",
+            "version": "v0.14.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-shared.git",
-                "reference": "0da63a88f794e30c27294882432ccd6ad3cb247e"
+                "reference": "ee06239cf995a68827dc2f979059a31155d643e8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/0da63a88f794e30c27294882432ccd6ad3cb247e",
-                "reference": "0da63a88f794e30c27294882432ccd6ad3cb247e",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/ee06239cf995a68827dc2f979059a31155d643e8",
+                "reference": "ee06239cf995a68827dc2f979059a31155d643e8",
                 "shasum": ""
             },
             "require": {
@@ -13770,8 +13770,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-shared/issues",
                 "source": "https://github.com/UAMS-Web/aether-shared"
             },
-            "time": "2026-12-13T14:47:50+00:00",
-            "published-time": "2026-12-13T14:48:04+00:00"
+            "time": "2026-12-13T20:25:01+00:00",
+            "published-time": "2026-12-13T20:27:05+00:00"
         },
         {
             "name": "uams-web/aether-tables",
@@ -21084,53 +21084,9 @@
             "published-time": "2026-12-04T15:16:24+00:00"
         }
     ],
-    "aliases": [
-        {
-            "package": "uams-web/aether-clinical",
-            "version": "dev-174-editors-only",
-            "alias": "0.10.0",
-            "alias_normalized": "0.10.0.0"
-        },
-        {
-            "package": "uams-web/aether-logo-list",
-            "version": "dev-85-editors-only",
-            "alias": "0.3.0",
-            "alias_normalized": "0.3.0.0"
-        },
-        {
-            "package": "uams-web/aether-pages",
-            "version": "dev-94-editors-only-switch",
-            "alias": "0.2.0",
-            "alias_normalized": "0.2.0.0"
-        },
-        {
-            "package": "uams-web/aether-people",
-            "version": "dev-329-editors-only",
-            "alias": "0.18.0",
-            "alias_normalized": "0.18.0.0"
-        },
-        {
-            "package": "uams-web/aether-posts",
-            "version": "dev-169-editors-only-switch",
-            "alias": "0.4.0",
-            "alias_normalized": "0.4.0.0"
-        },
-        {
-            "package": "uams-web/aether-shared",
-            "version": "dev-124-private-switch",
-            "alias": "0.14.0",
-            "alias_normalized": "0.14.0.0"
-        }
-    ],
+    "aliases": [],
     "minimum-stability": "dev",
-    "stability-flags": {
-        "uams-web/aether-clinical": 20,
-        "uams-web/aether-logo-list": 20,
-        "uams-web/aether-pages": 20,
-        "uams-web/aether-people": 20,
-        "uams-web/aether-posts": 20,
-        "uams-web/aether-shared": 20
-    },
+    "stability-flags": {},
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
