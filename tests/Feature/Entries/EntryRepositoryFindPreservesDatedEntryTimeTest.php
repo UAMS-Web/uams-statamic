@@ -208,7 +208,7 @@ it('reinstantiate returns null when the parent row is null', function (): void {
     expect(entryRepoPreserveDatedTimeRepository()->reinstantiateForTest(null))->toBeNull();
 });
 
-it('copies identity, locale, data, slug, published, path, origin, and blueprint', function (): void {
+it('copies identity, locale, data, slug, published, path, origin, and blueprint, then syncs the original', function (): void {
     // Stub origin and blueprint collaborators for the source row
     $origin = Mockery::mock(StatamicEntry::class);
     $blueprint = Mockery::mock(Blueprint::class);
@@ -240,6 +240,7 @@ it('copies identity, locale, data, slug, published, path, origin, and blueprint'
     $newEntry->shouldReceive('initialPath')->once()->with('/fake/posts/copied-slug.md')->andReturnSelf();
     $newEntry->shouldReceive('origin')->once()->with($origin)->andReturnSelf();
     $newEntry->shouldReceive('blueprint')->once()->with('post')->andReturnSelf();
+    $newEntry->shouldReceive('syncOriginal')->once()->andReturnSelf();
 
     // Bind Entry so re-wrap resolves the replacement instance
     app()->bind(
