@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Tags\SchemaMedicalCodes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -20,6 +21,8 @@ use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
  * @command php artisan test --compact tests/Feature/SchemaJsonLdClinicalMedicalCodeTest.php
  */
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
+
+covers(SchemaMedicalCodes::class);
 
 beforeEach(function (): void {
     useProductionJsonLdFragmentCacheRegime();

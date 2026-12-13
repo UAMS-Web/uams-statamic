@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaMedicalCodes::class);
+
 /**
  * Unit tests for the `schema_medical_codes` Antlers tag (#2062).
  *
