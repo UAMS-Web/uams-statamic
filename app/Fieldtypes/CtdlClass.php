@@ -418,12 +418,30 @@ class CtdlClass extends Fieldtype
         // Walk parent shorthand URIs using successive selections
         $parentShorthand = 'ceterms:'.$data['ceterms_type'];
 
-        while (true) {
+        // Parents already walked, so a selection pointing back up the chain stops it
+        $walked = [];
+
+        // One pass per parent with subclasses, plus the pass that stops: no chain is
+        // longer, and a fixed count ends the walk whatever its body does (#2024)
+        // The count is far above any real chain's depth, so one pass more or less gives the same keys
+        // @pest-mutate-ignore: IncrementInteger, DecrementInteger
+        foreach (range(0, \count($childrenBy)) as $pass) {
+            // Stop on a parent this walk already passed through
+            if (isset($walked[$parentShorthand])) {
+                // Every later pass starts on the same walked parent and adds nothing, so carrying on gives the same keys
+                // @pest-mutate-ignore: BreakToContinue
+                break;
+            }
+
+            $walked[$parentShorthand] = $pass;
+
             // Read direct subclasses for this parent
             $kids = $childrenBy[$parentShorthand] ?? [];
 
             // Stop when the class has no further subclasses in the registry
             if ($kids === []) {
+                // The next pass starts on this parent, now walked, and stops there
+                // @pest-mutate-ignore: BreakToContinue
                 break;
             }
 
@@ -439,6 +457,8 @@ class CtdlClass extends Fieldtype
             // Stop on explicit "none" (false) or not yet chosen (null). An empty slug
             // names a parent with no subclasses, so the next pass stops on it.
             if (! \is_string($selected)) {
+                // The parent stays the same, so the next pass starts on a walked parent and stops there
+                // @pest-mutate-ignore: BreakToContinue
                 break;
             }
 

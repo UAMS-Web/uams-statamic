@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Services\Podcasts\HealthTalk\HealthTalkEntryFields;
 use App\Services\Podcasts\HealthTalk\HealthTalkFeedParser;
 use App\Services\Podcasts\HealthTalk\HealthTalkItemPageParser;
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Assert;
@@ -15,6 +14,7 @@ use Statamic\Facades\Entry;
 use Statamic\View\View;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 uses(TestCase::class);
 

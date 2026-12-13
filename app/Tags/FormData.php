@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Support\Statamic\Tags\TagParam;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Statamic\Facades\YAML;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\Shared\Tags\TagParam;
 
 /**
  * Provides Statamic tags for accessing form data from YAML files.

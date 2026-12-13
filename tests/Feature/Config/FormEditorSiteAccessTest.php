@@ -37,6 +37,7 @@ function siteGrantGuardedRoles(): array
         'contributor' => ['default'],
         'editor' => ['default'],
         'list_manager' => ['default'],
+        'listings_manager' => ['default'],
         'marketeer' => ['default'],
         'people_editor' => ['default'],
         'user_management' => ['default'],

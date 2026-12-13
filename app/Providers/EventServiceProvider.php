@@ -12,7 +12,6 @@ use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\DispatchLocationRegionBackfill;
 use App\Listeners\ForgetSiteTree;
 use App\Listeners\HashVisibilityPassword;
-use App\Listeners\InvalidateSchemaJsonLdCache;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
@@ -40,7 +39,6 @@ use Statamic\Events\GlobalVariablesSaved;
 use Statamic\Events\ResponseCreated;
 use Statamic\Events\StacheCleared;
 use Statamic\Events\StacheWarmed;
-use Statamic\Events\TermSaved;
 use Statamic\Events\TermSaving;
 
 /**
@@ -129,7 +127,6 @@ class EventServiceProvider extends BaseServiceProvider
             // `schema_templates.json_ld_cache.ttl_seconds` instead.
             // ---
 
-            // Invalidate schema JSON-LD cache when entry is saved;
             // disambiguate duplicate entry titles (append (2), (3), ...);
             // clear current entry used by {{ disambiguate_title }} tag;
             // queue a location's Arkansas region derivation off the save path (UAMS-Web/uams-statamic-archive#1112)
@@ -137,7 +134,6 @@ class EventServiceProvider extends BaseServiceProvider
                 ScanLinksOnPublish::class,
                 DisambiguateEntryTitle::class,
                 SetCurrentEntryForTitleFormat::class,
-                InvalidateSchemaJsonLdCache::class,
                 DispatchLocationRegionBackfill::class,
             ],
 
@@ -158,10 +154,8 @@ class EventServiceProvider extends BaseServiceProvider
             // restrictions gate and submission data listeners. A second registration
             // here ran the choice limits twice on every submission (#1972).
 
-            // Invalidate schema JSON-LD cache when global set is saved, and forget the multisite tree
-            // search reads (#480) whenever the global sets, their variables or the Stache change
+            // Forget the multisite tree used by search when a global set, its variables, or the Stache changes (#480).
             GlobalSetSaved::class => [
-                InvalidateSchemaJsonLdCache::class,
                 ForgetSiteTree::class,
             ],
             GlobalSetDeleted::class => [
@@ -178,11 +172,6 @@ class EventServiceProvider extends BaseServiceProvider
             ],
             StacheWarmed::class => [
                 ForgetSiteTree::class,
-            ],
-
-            // Invalidate schema JSON-LD cache when term is saved
-            TermSaved::class => [
-                InvalidateSchemaJsonLdCache::class,
             ],
 
             // Keep a Google Business Profile category's `gcid` once it is set (UAMS-Web/uams-statamic-archive#2613)

@@ -45,25 +45,28 @@ function googleBusinessProfileEnvExampleMap(): array
     return $map;
 }
 
-it('lists the three Google Business Profile credential names with empty values', function (): void {
+it('lists the Google Business Profile credential names with empty values', function (): void {
     $map = googleBusinessProfileEnvExampleMap();
 
     expect($map)
         ->toHaveKey('GOOGLE_BUSINESS_PROFILE_CLIENT_ID')
         ->toHaveKey('GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET')
-        ->toHaveKey('GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN');
+        ->toHaveKey('GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN')
+        ->toHaveKey('GOOGLE_BUSINESS_PROFILE_PUBSUB_REFRESH_TOKEN');
 
     expect($map['GOOGLE_BUSINESS_PROFILE_CLIENT_ID'])->toBe('');
     expect($map['GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET'])->toBe('');
     expect($map['GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN'])->toBe('');
+    expect($map['GOOGLE_BUSINESS_PROFILE_PUBSUB_REFRESH_TOKEN'])->toBe('');
 });
 
-it('documents the Business Information API purpose above the three names', function (): void {
+it('documents the Business Information API purpose above the names', function (): void {
     $contents = file_get_contents(base_path('.env.example'));
     expect($contents)->not->toBeFalse();
 
     expect($contents)
         ->toContain('categories.list')
         ->toContain('business.manage')
+        ->toContain('pubsub')
         ->toContain('never committed');
 });

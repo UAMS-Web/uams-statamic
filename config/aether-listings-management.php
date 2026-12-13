@@ -33,4 +33,49 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Silos
+    |--------------------------------------------------------------------------
+    |
+    | One silo per brand whose listings the site manages, each with the Google
+    | account group for its provider listings and the one for its location
+    | listings (#423). The three brands are the ones the WordPress sync served:
+    | UAMS (a location whose brand toggle is off), Arkansas Children's and
+    | Baptist Health, keyed by the slug of the brand organization a location
+    | chooses. The account groups (`accounts/<id>`) come from the environment
+    | and are never committed. A silo whose group is unset is reported by the
+    | sync rather than skipped.
+    |
+    | No mode is set here, so every silo is off until one is chosen on the
+    | add-on's settings page in the Control Panel. A mode chosen there takes
+    | effect on the next run, and a silo set to live runs as a dry run on any
+    | host but `BUSINESS_PROFILE_PRODUCTION_HOST`.
+    |
+    */
+
+    'silos' => [
+        'uams' => [
+            'brand' => null,
+            'accounts' => [
+                'provider' => env('BUSINESS_PROFILE_UAMS_PROVIDER_ACCOUNT', ''),
+                'location' => env('BUSINESS_PROFILE_UAMS_LOCATION_ACCOUNT', ''),
+            ],
+        ],
+        'arkansas-childrens' => [
+            'brand' => 'arkansas-childrens',
+            'accounts' => [
+                'provider' => env('BUSINESS_PROFILE_ARKANSAS_CHILDRENS_PROVIDER_ACCOUNT', ''),
+                'location' => env('BUSINESS_PROFILE_ARKANSAS_CHILDRENS_LOCATION_ACCOUNT', ''),
+            ],
+        ],
+        'baptist-health' => [
+            'brand' => 'baptist-health',
+            'accounts' => [
+                'provider' => env('BUSINESS_PROFILE_BAPTIST_HEALTH_PROVIDER_ACCOUNT', ''),
+                'location' => env('BUSINESS_PROFILE_BAPTIST_HEALTH_LOCATION_ACCOUNT', ''),
+            ],
+        ],
+    ],
+
 ];

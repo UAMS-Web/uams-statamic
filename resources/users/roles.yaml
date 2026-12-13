@@ -350,3 +350,9 @@ list_manager:
     - 'delete other authors lookup_options entries'
     - 'edit tagged_url_parameters globals'
     - 'access default site'
+listings_manager:
+  title: 'Listings manager'
+  permissions:
+    - 'access cp'
+    - 'manage listing sync'
+    - 'access default site'
