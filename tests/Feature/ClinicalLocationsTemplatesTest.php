@@ -334,7 +334,9 @@ it('renders the map, website, and related entities in the location show', functi
         // clinical-provider-eligible, searchable people once, then reused (UAMS-Web/uams-statamic-archive#919).
         ->toContain('eligible_providers = physician_locations | clinical_provider_eligible')
         ->toContain(':entries="eligible_providers"')
-        ->toContain(':entries="expertise"')
+        // Areas of Expertise leave out Editors Only entries before listing (#2037).
+        ->toContain('$listed_areas = expertise | without_editors_only')
+        ->toContain(':entries="$listed_areas"')
         // The full profile is deferred to Group HH — recorded in the template.
         ->toContain('Group HH');
 });

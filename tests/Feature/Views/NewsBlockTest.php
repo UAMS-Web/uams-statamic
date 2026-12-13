@@ -123,7 +123,8 @@ it('delegates to the uams_news tag with the block field bindings', function (): 
         ->and($src)->toContain(':format="format"')
         ->and($src)->toContain(':source_sites="source_sites"')
         ->and($src)->toContain(':category="category"')
-        ->and($src)->toContain(':article_id="article_id"')
+        // The single-article id comes from the block's own context, not a bound field.
+        ->and($src)->toContain('article_from_context="true"')
         ->and($src)->toContain('as="news_item"');
 });
 
