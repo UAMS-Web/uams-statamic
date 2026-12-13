@@ -79,8 +79,10 @@ function registeredAliasLoaders(): array
     $loaders = [];
 
     foreach (spl_autoload_functions() as $function) {
-        if (is_array($function) && $function[0] instanceof AliasLoader) {
-            $loaders[] = $function[0];
+        $boundTo = $function instanceof Closure ? (new ReflectionFunction($function))->getClosureThis() : (is_array($function) ? $function[0] : null);
+
+        if ($boundTo instanceof AliasLoader) {
+            $loaders[] = $boundTo;
         }
     }
 

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use Closure;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\AliasLoader;
 use ReflectionClass;
+use ReflectionFunction;
 use ReflectionProperty;
 
 /**
@@ -62,11 +64,42 @@ class WorkerFacadeAliasLoader extends AliasLoader
         // An earlier boot's loader stays on the autoloader stack, where it would keep
         // answering `Facades\` aliases from the shared path; take it off first.
         if ($current instanceof AliasLoader && $current->isRegistered()) {
-            spl_autoload_unregister([$current, 'load']);
+            foreach (self::stackEntriesOf($current) as $autoloader) {
+                spl_autoload_unregister($autoloader);
+            }
+
             $loader->register();
         }
 
         AliasLoader::setInstance($loader);
+    }
+
+    /**
+     * The autoloader stack entries that call a loader's `load()`.
+     *
+     * Laravel registers `$this->load(...)`, a closure bound to the loader, so an entry is
+     * matched by the object it is bound to, and the `[$loader, 'load']` form is matched too.
+     *
+     * @param  AliasLoader  $loader  The loader to look for.
+     * @return list<callable>
+     */
+    public static function stackEntriesOf(AliasLoader $loader): array
+    {
+        $matches = [];
+
+        foreach (spl_autoload_functions() as $autoloader) {
+            $boundTo = match (true) {
+                $autoloader instanceof Closure => (new ReflectionFunction($autoloader))->getClosureThis(),
+                \is_array($autoloader) => $autoloader[0],
+                default => null,
+            };
+
+            if ($boundTo === $loader) {
+                $matches[] = $autoloader;
+            }
+        }
+
+        return $matches;
     }
 
     /**
