@@ -7,10 +7,10 @@
 <footer id="site-footer" class="site-footer">
 	{{# Fetch the footer background image #}}
 	{{ uams_multisite_settings:global_footer_background_image }}
-		{{# Set the footer background image URL #}}
+		{{# Keep the saved footer image ID for Glide #}}
 		{{ $footer_bg = id }}
 	{{ /uams_multisite_settings:global_footer_background_image }}
-	{{# If the footer background image URL is set, define the CSS property for the footer background image #}}
+	{{# Render the responsive background styles when an image is set #}}
 	{{ if $footer_bg }}
 		<style nonce="{{ csp_nonce }}">
 			.site-footer:before {
