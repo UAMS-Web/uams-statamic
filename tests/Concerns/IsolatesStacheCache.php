@@ -98,7 +98,7 @@ trait IsolatesStacheCache
      * fresh clone on every read. Without serialization an entry and the "stored
      * original" a save compares it against are one object, so every dirty-state
      * check reads clean, and a listener comparing a field against its stored
-     * original (`GuardEntrySchedule`) stops seeing the change. Serializing restores the file
+     * original (`RevertPublisherOnlyChanges`) stops seeing the change. Serializing restores the file
      * store's value semantics, which is the whole contract being stood in for.
      */
     protected function isolateStacheCache(): void

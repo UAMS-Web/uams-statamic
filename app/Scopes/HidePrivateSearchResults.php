@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Scopes;
 
-use App\Http\Middleware\ProtectEntry;
 use App\Search\PrivateEntryVisibility;
-use App\Support\Entries\PrivateEntryAccess;
 use Statamic\Entries\Entry;
 use Statamic\Entries\EntryCollection;
 use Statamic\Facades\Entry as EntryFacade;
@@ -14,6 +12,8 @@ use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionDocument;
+use UAMSWeb\Aether\Publishing\Http\Middleware\ProtectEntry;
+use UAMSWeb\Aether\Publishing\Support\Entries\PrivateEntryAccess;
 
 /**
  * Keeps `private` entries the reader may not open out of the `/search` results page

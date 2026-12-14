@@ -267,9 +267,6 @@ tests/Feature/GoogleBusinessProfile/CheckGoogleBusinessProfileCategoriesTest.php
 tests/Feature/Http/Controllers/CP/Gps/NominatimSearchControllerTest.php
 tests/Feature/Http/KnowledgeBase/ArticleReactionControllerTest.php
 tests/Feature/Http/KnowledgeBase/ArticleViewControllerTest.php
-tests/Feature/Http/Middleware/ProtectEntryLocalizationTest.php
-tests/Feature/Http/Middleware/ProtectEntryStaticCacheHeadersTest.php
-tests/Feature/Http/Middleware/ProtectEntryTest.php
 tests/Feature/Http/Middleware/RedirectGuestToLoginTest.php
 tests/Feature/Http/Middleware/RedirectWordPressQueryPermalinksTest.php
 tests/Feature/Http/PeopleLensRouteTest.php
@@ -380,7 +377,6 @@ tests/Feature/Providers/ComputedPropertiesProviderTest.php
 tests/Feature/Providers/SecurityDefaultsServiceProviderTest.php
 tests/Feature/Providers/ValidationServiceProviderFailMessageTest.php
 tests/Feature/Providers/ValidationServiceProviderTest.php
-tests/Feature/Publishing/ApplyScheduledPublishingTest.php
 tests/Feature/Publishing/ScheduledPublishingBlueprintsTest.php
 tests/Feature/RecognitionListFilterTest.php
 tests/Feature/RecognitionListsCollectionTest.php

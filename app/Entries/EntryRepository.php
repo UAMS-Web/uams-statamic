@@ -161,7 +161,7 @@ class EntryRepository extends BaseEntryRepository
         // ---
         // Record the copied state as the entry's original, as the Stache does for
         // the row parent::find() returned. Without it `getOriginal()` is empty, so
-        // every field reads as changed on the next save, and `GuardEntrySchedule`
+        // every field reads as changed on the next save, and `RevertPublisherOnlyChanges`
         // cannot tell a Control Panel save that changed nothing about the schedule
         // from one that did (#2036).
         // ---

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Middleware\ProtectEntry;
 use App\Http\Middleware\RedirectWordPressQueryPermalinks;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustHosts;
@@ -46,16 +45,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // middleware — notably `ProtectEntry` — can act on the page it landed on.
         $middleware->appendToGroup('statamic.web', RedirectWordPressQueryPermalinks::class);
 
-        // Enforce entry password protection on Statamic's frontend routes. The
-        // importer addon ships the `ProtectEntry` middleware but never actually
-        // attaches it to a live route group, so protected entries render to
-        // anyone at their canonical permalink. Append it to `statamic.web` (the
-        // group FrontendController runs under) so it gates every frontend
-        // request, after Statamic's session middleware so the unlock flag works.
-        // It lands in front of Statamic's static cache middleware, which Statamic
-        // pushes later; ProtectEntryStaticCacheServiceProvider adds the part that
-        // must run inside that cache (#1929).
-        $middleware->appendToGroup('statamic.web', ProtectEntry::class);
+        // The entry access gate is not registered here: `uams-web/aether-publishing` puts its
+        // `ProtectEntry` ahead of Statamic's own middleware in `statamic.web`, after the redirect
+        // above, and its marker inside the static cache (#2056).
 
         // Exempt the knowledge base engagement beacons (UAMS-Web/uams-statamic-archive#286 ratings, UAMS-Web/uams-statamic-archive#287 views)
         // from CSRF. They are posted from JavaScript on article pages that may be

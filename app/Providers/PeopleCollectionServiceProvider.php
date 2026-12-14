@@ -17,6 +17,7 @@ use UAMSWeb\Aether\People\Contracts\PublicationCitations;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
 use UAMSWeb\Aether\People\Merge\RedirectsGlobalWriter;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
+use UAMSWeb\Aether\Publishing\ScheduledPublishingCollections;
 
 // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
 // @pest-mutate-ignore: CoalesceEqualToEqual, ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall
@@ -26,7 +27,8 @@ use UAMSWeb\Aether\People\Support\PeopleCollection;
  * The add-on carries the `people` collection and its provider layer, and declares a
  * contract for each thing it reads from the site. This provider binds those contracts,
  * and registers the `people` behavior that lives in site core through
- * {@see CollectionExtensions} (UAMS-Web/uams-statamic-archive#3180).
+ * {@see CollectionExtensions} (UAMS-Web/uams-statamic-archive#3180) and its scheduled publishing on
+ * `aether-publishing`'s {@see ScheduledPublishingCollections} (#2003).
  *
  * Contracts bound:
  *
@@ -111,6 +113,6 @@ final class PeopleCollectionServiceProvider extends ServiceProvider
         );
 
         // Hold back a scheduled `people` entry until its date
-        $extensions->scheduledPublishing($people);
+        $this->app->make(ScheduledPublishingCollections::class)->register($people);
     }
 }

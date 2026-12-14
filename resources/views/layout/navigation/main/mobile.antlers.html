@@ -44,7 +44,7 @@
 				`primary_navigation` nav ignores tag conditions — UAMS-Web/uams-statamic-archive#1151). `editors_only` is
 				guarded only in the template — not at the query — so a super user, or a
 				user who can publish the collection, still sees it (UAMS-Web/uams-statamic-archive#1152), matching
-				App\Http\Middleware\ProtectEntry. #}}
+				UAMSWeb\Aether\Publishing\Http\Middleware\ProtectEntry. #}}
 			{{ nav :handle="$navigation_main_handle" :from="$navigation_main_from" hide_from_menu:isnt="true" password_protected:isnt="true" }}
 				{{# Re-apply the exclusion on any nav source; an "Editors Only" entry is still
 					shown to a user who may view it. #}}

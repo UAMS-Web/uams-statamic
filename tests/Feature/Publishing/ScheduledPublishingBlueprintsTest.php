@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Jobs\ApplyScheduledPublishing;
 use Statamic\Facades\Blueprint;
 use Statamic\Fields\Blueprint as BlueprintInstance;
 use Statamic\Fields\Field;
 use Tests\TestCase;
+use UAMSWeb\Aether\Publishing\Jobs\ApplyScheduledPublishing;
 
 uses(TestCase::class);
 
@@ -64,5 +64,5 @@ it('offers Editors Only, shown only while Published is on, and no status list on
 ]);
 
 it('schedules exactly the collections these blueprints belong to', function (): void {
-    expect(ApplyScheduledPublishing::collections())->toBe(['people', 'pages']);
+    expect(ApplyScheduledPublishing::collections())->toEqualCanonicalizing(['people', 'pages']);
 });

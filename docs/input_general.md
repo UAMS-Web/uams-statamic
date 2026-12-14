@@ -1,5 +1,4 @@
 .env.example
-app\Http\Middleware\ProtectEntry.php
 app\Providers\AppServiceProvider.php
 app\Providers\ComputedPropertiesProvider.php
 app\Providers\EventServiceProvider.php

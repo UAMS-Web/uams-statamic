@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Middleware\ProtectEntry;
 use App\Listeners\HashVisibilityPassword;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +17,7 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\User as UserFacade;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Publishing\Http\Middleware\ProtectEntry;
 
 /**
  * End-to-end coverage that {@see ProtectEntry}'s private/password gate holds for a
@@ -25,13 +25,13 @@ use Tests\Support\StacheIsolatedTestCase;
  *
  * `editors_only` / `password_protected` are `localizable: false`, so a
  * localization carries no own copy — the value lives only on the origin and is
- * reachable via `value()` (origin fallback), not `get()`. The mock-based
- * ProtectEntryTest cannot catch a `get()` vs `value()` regression because it stubs
+ * reachable via `value()` (origin fallback), not `get()`. The add-on's
+ * mock-based ProtectEntryTest cannot catch a `get()` vs `value()` regression because it stubs
  * the accessor directly; this drives a REAL multi-site origin + localization so
  * the origin fallback is actually exercised — the gate must not fail open on the
  * secondary-site copy.
  *
- * @covers \App\Http\Middleware\ProtectEntry
+ * The gate comes from `uams-web/aether-publishing` (#2056); this shows it in the site.
  *
  * @command  php artisan test --compact tests/Feature/Http/Middleware/ProtectEntryLocalizationTest.php
  */
@@ -139,7 +139,7 @@ it('resolves the localizable:false Editors Only switch from the origin via value
     // but value() falls back to the origin's. get() (the old code) does not.
     expect($localization->get('editors_only'))->toBeNull()
         ->and($localization->value('editors_only'))->toBeTrue();
-});
+})->coversNothing();
 
 it('404s a guest on a secondary-site localization of a private origin entry', function (): void {
     $localization = protectLocalizationPrivateLocalization();
@@ -150,7 +150,7 @@ it('404s a guest on a secondary-site localization of a private origin entry', fu
 
     expect(fn () => app(ProtectEntry::class)->handle($request, fn () => response('PRIVATE BODY')))
         ->toThrow(NotFoundHttpException::class);
-});
+})->coversNothing();
 
 it('password-gates a guest on a localization of a password-protected origin entry', function (): void {
     /** @var Entry $origin */
@@ -181,7 +181,7 @@ it('password-gates a guest on a localization of a password-protected origin entr
     expect($bodyString)
         ->toContain('Password Required')
         ->and($bodyString)->not->toContain('LOCKED BODY');
-});
+})->coversNothing();
 
 /*
  * UAMS-Web/uams-statamic-archive#1884 — the prompt appears on a localization (handle() gates on `value()`), but
@@ -199,7 +199,7 @@ it('holds no own copy of either password field on a localization', function (): 
         ->and($localization->get('is_password_hashed'))->toBeNull()
         ->and($localization->value('is_password_hashed'))->toBeTrue()
         ->and($localization->value('visibility_password'))->toBeString();
-});
+})->coversNothing();
 
 it('unlocks a secondary-site localization with the correct password', function (): void {
     $localization = protectLocalizationPasswordProtectedLocalization('picard-four-seven-alpha');
@@ -213,7 +213,7 @@ it('unlocks a secondary-site localization with the correct password', function (
 
     expect($redirect->getTargetUrl())->toBe('http://localhost/health/vault')
         ->and(Session::get($sessionKey))->toBeTrue();
-});
+})->coversNothing();
 
 it('still rejects an incorrect password on a secondary-site localization', function (): void {
     $localization = protectLocalizationPasswordProtectedLocalization('picard-four-seven-alpha');
@@ -225,7 +225,7 @@ it('still rejects an incorrect password on a secondary-site localization', funct
     $sessionKey = 'entry_password_verified_'.mustBeString($localization->id(), 'the localization id');
 
     expect(Session::get($sessionKey))->toBeNull();
-});
+})->coversNothing();
 
 it('leaves the origin-site unlock path unchanged', function (): void {
     $localization = protectLocalizationPasswordProtectedLocalization('picard-four-seven-alpha');
@@ -240,4 +240,4 @@ it('leaves the origin-site unlock path unchanged', function (): void {
 
     expect($response)->toBeInstanceOf(RedirectResponse::class)
         ->and(Session::get($sessionKey))->toBeTrue();
-});
+})->coversNothing();

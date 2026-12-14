@@ -28,7 +28,7 @@ covers(PeopleCollectionServiceProvider::class);
  * declares to the site's implementations, and registers the `people` sitemap rule
  * and document title through {@see CollectionExtensions} (UAMS-Web/uams-statamic#872).
  *
- * The scheduled publishing it also registers is pinned in `CollectionExtensionsTest`. The
+ * The scheduled publishing it also registers is pinned in `PublishingAddonWiringTest`. The
  * `people` entry class is the add-on's own registration (#1767), pinned in
  * `EntryClassRegistryBindingTest`.
  *
