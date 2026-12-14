@@ -26,3 +26,7 @@ docs/DECISIONS.md merge=union
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# The seeded spell-check files stay out of the package archive.
+/cspell.json export-ignore
+/project-words.txt export-ignore
