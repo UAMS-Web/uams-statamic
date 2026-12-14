@@ -8,7 +8,7 @@ use Symfony\Component\Process\Process;
  * `scripts/check-one-class-per-file.php`, the gate's one-class-per-file check (#555).
  *
  * Each case writes PHP files under a per-run `sys_get_temp_dir()` path and runs the
- * script on them as a subprocess, the way the `composer-validate` job and the local
+ * script on them as a subprocess, the way the `class-file-guard` job and the local
  * runner's `validate` job run it on the tree. A pure subprocess check with no
  * framework boot, so it is parallel-safe by the isolation guard's own rules.
  *

@@ -98,12 +98,12 @@ defaults:
 #   build          -> "Build site assets" + "Build CP assets"
 #   js             -> "Run JS unit tests"
 #   spell          -> "Run cspell"
-#   no-emoji-guard -> "Run no-emoji guard"
 #   content-pointer-guard -> "Run content pointer guard"
 #   encoding-guard -> "Run encoding guard"
 #   test-isolation-guard -> "Run test isolation guard" + "Run global test symbol check"
-#   composer-validate -> "Run composer validate" + "Run PSR-4 class check" +
-#                     "Run one-class-per-file check"
+#   class-file-guard -> "Run PSR-4 class check" + "Run one-class-per-file check"; the
+#                     local `validate` job also runs `composer validate`, which the
+#                     called chain runs here (#2070)
 #   browser        -> "Run CP browser smokes + accessibility gate" (mirrored as
 #                     `--jobs browser`, and part of local-ci's default `all` set
 #                     since UAMS-Web/uams-statamic-archive#1727 — the `browser-tests` label gate was removed in
@@ -123,8 +123,8 @@ defaults:
 # `fail-fast: false` so one leg's failure does not cancel the others, and `ci` needs
 # every job below whatever its legs. The other jobs run on fewer platforms (#1171),
 # because macOS runners queue longest and these jobs read nothing macOS can change:
-# - Linux only: `composer-validate`, `no-emoji-guard` and `content-pointer-guard`
-#   read JSON, tracked bytes and git objects, and `browser` and `browser-report`
+# - Linux only: `class-file-guard` and `content-pointer-guard` read PHP tokens,
+#   class names and git objects, and `browser` and `browser-report`
 #   check the same assets in Chromium everywhere (#521).
 # - Linux and Windows: `spell` (the `.cmd` spawn arm of `spawn-helpers.mjs`),
 #   `encoding-guard` (`PHP_EOL` and CRLF), `test-isolation-guard` (drive letters and
@@ -1684,31 +1684,19 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  composer-validate:
-    name: Composer validate (composer.lock freshness)
+  class-file-guard:
+    name: Class file guard (PSR-4 path, one class per file)
     runs-on: ubuntu-latest
-    # Linux only (#1171): `composer validate` and the PSR-4 check read composer.json,
-    # composer.lock and class names against path strings, and the one-class scan reads
-    # the PHP tokens of the files git lists, none of which an operating system changes.
-    # Local-chain position: second. `composer validate` measured ~1.5s against the
-    # isolation guard's ~0.8s. The PSR-4 class check added in #322 scans `vendor/`
-    # on a local run and took 23s on a loaded Windows machine, so the job is no
-    # longer second by cost, and it stays second as recorded in docs/DECISIONS.md.
-    # Here every job runs in parallel and nothing is gated.
+    # Linux only (#1171): the PSR-4 check compares class names with path strings, and
+    # the one-class scan reads the PHP tokens of the files git lists, neither of which an
+    # operating system changes.
+    # `composer validate` is not repeated here: the called chain's composer-validate job
+    # runs it (#2070). The local `validate` job runs all three.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     if: vars.RUN_REMOTE_CI != 'false'
-    # Fails the build when `composer.lock` no longer matches `composer.json` —
-    # the content-hash drift a `composer.json` edit leaves behind when the lock
-    # is not refreshed (UAMS-Web/uams-statamic-archive#1726 renamed the root package, UAMS-Web/uams-statamic-archive#1728 added an
-    # `extra.patches` entry; both shipped a lock keyed to the pre-change file).
-    # Nothing breaks outright, but every `composer install` on every machine then
-    # warns "The lock file is not up to date with the latest changes in
-    # composer.json" forever, and warning noise is how real warnings get ignored.
-    # The second step fails on a class whose file does not match its PSR-4 path,
-    # and the third on a file that declares more than one type.
-    # Dependency-free: composer reads the two files and scans the source trees
-    # directly, so this needs no `composer install`, no content submodule, and no
-    # framework boot.
+    # Fails on a class whose file does not match its PSR-4 path, and on a file that
+    # declares more than one type. Composer and PHP scan the source trees directly, so
+    # this needs no `composer install`, no content submodule, and no framework boot.
     steps:
       - uses: actions/checkout@v7
 
@@ -1718,25 +1706,6 @@ jobs:
           php-version: '8.4'
           coverage: none
           tools: composer:v2
-
-      # `--no-check-publish --no-check-all` scopes this to the checks that apply
-      # to an application rather than a published package. They do NOT change
-      # pass/fail: bare `composer validate` also exits 0 here and 2 on a stale
-      # lock, because warnings only fail under `--strict`. What they change is the
-      # OUTPUT — `--no-check-all` drops the "exact version constraints should be
-      # avoided" advice against the `statamic/cms`, `statamic/eloquent-driver`,
-      # and `studio1902/statamic-peak-tools` pins the dependency-update chore sets
-      # deliberately, and `--no-check-publish` declares this a project rather than
-      # a package so publish-readiness can never start failing it. Warning noise
-      # against deliberate choices is what trains people to ignore gate output,
-      # which is the failure this job exists to prevent.
-      # Deliberately NOT `--strict`: it exits 1 on a clean checkout even with both
-      # flags, because "No license specified" is a general warning that
-      # `--no-check-publish` does not suppress. Exit codes verified here: 0 on a
-      # clean checkout, 2 once the lock hash goes stale.
-      # PARITY: mirrored by the validate job in local-ci.json
-      - name: Run composer validate
-        run: composer validate --no-check-publish --no-check-all
 
       # PARITY: mirrored by the validate job in local-ci.json
       # Fails on a file under a PSR-4 root that declares a class but none matching
@@ -1759,40 +1728,6 @@ jobs:
       # fixture is not reported, so a blind scan cannot pass.
       - name: Run one-class-per-file check
         run: php scripts/check-one-class-per-file.php
-
-  no-emoji-guard:
-    name: No-emoji guard (durable records)
-    runs-on: ubuntu-latest
-    # Linux only (#1171): it decodes the UTF-8 of tracked files with Node, and the
-    # bytes and code points are the same on every operating system.
-    # Local-chain cost rank: after the composer.lock validation and BEFORE the
-    # encoding guard, which is the first job that costs real time (it runs
-    # `composer install`). This one is a pure file scan needing only Node, so
-    # locally a glyph fails the build without ever billing an install.
-    # Budget kill-switch (see RUN_REMOTE_CI note in the header).
-    if: vars.RUN_REMOTE_CI != 'false'
-    # Fails the build when a durable record carries an emoji code point, per
-    # .claude/rules/no-emoji-in-durable-records.md (UAMS-Web/uams-statamic-archive#2234). The rule was
-    # documented and unenforced: no job looked for a glyph, so the corpus could
-    # drift with nothing reporting it. Scope is the paths the rule names --
-    # .claude/, docs/ and README.md -- and deliberately not app/, tests/ or
-    # resources/, which the rule does not reach in this repository.
-    #
-    # The scanner is Node rather than a shell one-liner on purpose: a `perl -ne`
-    # range scan matches NOTHING without `-CSD` -- no error, exit 0, an accurate
-    # file count -- which is how the local-CI glyph probe read zero on every pull
-    # request for a night. Node decodes UTF-8 natively, so that class cannot arise.
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up Node 22
-        uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-
-      # PARITY: mirrored by the no-emoji job in local-ci.json
-      - name: Run no-emoji guard
-        run: node scripts/check-no-emoji.mjs
 
   content-pointer-guard:
     name: Submodule pointer guard (each on its main)
@@ -2071,9 +2006,8 @@ jobs:
   # off: the `encoding-guard`, `js`, `build` and `mutate` jobs above run this
   # repository's own commands for them.
   #
-  # The jobs the chain also runs keep their own copies above where those check more:
-  # `composer-validate` adds the PSR-4 and one-class-per-file checks, and
-  # `no-emoji-guard` runs this repository's sweep with its fixture exclusions.
+  # No job above repeats one the chain runs (#2070). `class-file-guard` holds the PSR-4
+  # and one-class-per-file checks, which the chain does not have.
   #
   # `changed-tests` (#1237) runs a pull request's changed test files against the
   # base branch's source and reports per file; it never gates. It is limited to
@@ -2118,7 +2052,7 @@ jobs:
   # a skip counts as success on a required check.
   ci:
     name: CI
-    needs: [checks, encoding-guard, test-isolation-guard, no-emoji-guard, content-pointer-guard, composer-validate, spell, js, build, mutate, pest, pest-report, pest-serial, browser-report, browser]
+    needs: [checks, encoding-guard, test-isolation-guard, content-pointer-guard, class-file-guard, spell, js, build, mutate, pest, pest-report, pest-serial, browser-report, browser]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

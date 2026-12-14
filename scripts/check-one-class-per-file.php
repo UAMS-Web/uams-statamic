@@ -20,7 +20,7 @@ declare(strict_types=1);
  *     Composer dropped is the one it cannot see.
  *
  * A token scan reads the file itself, needs no `composer install`, and runs in a few
- * seconds, so it sits beside the PSR-4 check in the `composer-validate` job.
+ * seconds, so it sits beside the PSR-4 check in the `class-file-guard` job.
  *
  * Detection runs over PHP tokens ({@see token_get_all}), so a declaration keyword
  * inside a comment, docblock or string is ignored. A keyword counts only when a

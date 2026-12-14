@@ -351,8 +351,7 @@ const git = (args) => execFileSync('git', args, { encoding: 'utf8' });
 
 /**
  * Read the staged state and report. Returns an exit code rather than calling
- * `process.exit`, so a test can import this without ending its own run — the
- * same shape `scripts/check-no-emoji.mjs` uses.
+ * `process.exit`, so a test can import this without ending its own run.
  *
  * EXIT CODES ARE A CONTRACT WITH THE HOOK, and the reason is a defect this
  * change shipped once. `0` is parity satisfied; `VIOLATION` is a real
