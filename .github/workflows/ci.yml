@@ -118,10 +118,11 @@ defaults:
 #                     jobs mirror. The local pint job checks the changed files only,
 #                     where the called one checks every tracked file: `test:pint`
 #                     names the dot-directories Pint's own finder skips (#580).
-# THREE LEGS (#348): the Pest jobs (`pest`, `pest-serial`, the `pest-report` matrix)
-# and `mutate` run on ubuntu-latest, windows-latest and macos-latest, with
-# `fail-fast: false` so one leg's failure does not cancel the others, and `ci` needs
-# every job below whatever its legs. The other jobs run on fewer platforms (#1171),
+# THREE LEGS (#348): `pest`, `pest-serial` and `mutate` run on ubuntu-latest,
+# windows-latest and macos-latest, with `fail-fast: false` so one leg's failure does not
+# cancel the others, and `ci` needs every job below whatever its legs. `pest-report` keeps
+# one leg per operating system's shards and runs each on ubuntu-latest (#1148): its
+# `matrix.os` only names the reports a leg reads. The other jobs run on fewer platforms (#1171),
 # because macOS runners queue longest and these jobs read nothing macOS can change:
 # - Linux only: `class-file-guard` and `content-pointer-guard` read PHP tokens,
 #   class names and git objects, and `browser` and `browser-report`
@@ -292,7 +293,7 @@ jobs:
       matrix:
         # 1 to SHARD_TOTAL below on each leg. Each `include` entry changes a value
         # of every combination above, so it adds a combination of its own:
-        # shards 5 and 6 on Windows only. scripts/local-ci.chain.test.mjs holds
+        # shards 5 and 6 on Windows only. scripts/ci-local.chain.test.mjs holds
         # the matrix and the totals together, and `pest-report` passes the same
         # total to the merge.
         shard: [1, 2, 3, 4]
@@ -735,7 +736,7 @@ jobs:
     # The serial group, beside the parallel band's shards rather than after them
     # (#387): the two share nothing at run time, since each job has its own
     # checkout, seed and route cache. Its setup is the shards' setup, step for
-    # step; scripts/local-ci.chain.test.mjs holds the two together.
+    # step; scripts/ci-local.chain.test.mjs holds the two together.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     if: vars.RUN_REMOTE_CI != 'false'
     steps:
@@ -1981,9 +1982,8 @@ jobs:
   # Windows (#1171), so setting `mutate-ignore: true` would only run it twice.
   #
   # The chain's own classification decides the legs: pint, rector, phpstan,
-  # composer-validate, synced-files, no-emoji and aggregate-needs run on Linux only
-  # (UAMS-Web/uams-claude-skills#454). Nothing here
-  # overrides it, so `linux-only`, `all-platform-jobs` and `windows-jobs` are left
+  # composer-validate, synced-files, no-emoji, aggregate-needs and changed-tests run on
+  # Linux only (UAMS-Web/uams-claude-skills#454). Nothing here overrides it, so `linux-only`, `all-platform-jobs` and `windows-jobs` are left
   # at their defaults.
   #
   # Switched off, each for a reason the chain cannot meet here:
