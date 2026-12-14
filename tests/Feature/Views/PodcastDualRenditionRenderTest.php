@@ -66,7 +66,9 @@ function renderPodcastView(string $view, array $data): string
 {
     return (string) Antlers::parse(
         (string) file_get_contents(servedResourcePath("views/{$view}.antlers.html")),
-        $data,
+        // A post's blueprint always carries `related_posts`, so a real render receives
+        // a list even when nothing is picked; an absent key would arrive as a string.
+        $data + ['related_posts' => []],
         true,
     );
 }

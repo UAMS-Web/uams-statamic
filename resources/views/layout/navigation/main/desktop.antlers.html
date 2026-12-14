@@ -44,21 +44,21 @@
 					{{ $navigation_main_from = uri }}
 				{{ /if }}
 			{{ /subsection }}
-			{{# Exclude non-public entries from the primary nav. `private` and
-				`password_protected` entries stay `published`, so they need an explicit
-				filter (draft/pending/not-yet-live scheduled fall out via the published
-				mapping — UAMS-Web/uams-statamic-archive#223). The `hide_from_menu` / `password_protected` `:isnt`
+			{{# Exclude non-public entries from the primary nav. "Editors Only"
+				(`editors_only`) and `password_protected` entries stay `published`, so they
+				need an explicit filter (unpublished entries fall out on their own,
+				UAMS-Web/uams-statamic-archive#223, #2037). The `hide_from_menu` / `password_protected` `:isnt`
 				params filter the default `collection::pages` path at the query, but
 				Statamic's queryForNav ignores tag conditions on a manual
 				`primary_navigation` nav, so the `{{ unless }}` guard below re-applies
-				the exclusion on EVERY nav source (UAMS-Web/uams-statamic-archive#1151). `private` is guarded only in
+				the exclusion on EVERY nav source (UAMS-Web/uams-statamic-archive#1151). `editors_only` is guarded only in
 				the template — not at the query — so a super user, or a user who can
 				publish the collection, still sees it (UAMS-Web/uams-statamic-archive#1152), matching
 				App\Http\Middleware\ProtectEntry's front-end access rule. #}}
 			{{ nav :handle="$navigation_main_handle" :from="$navigation_main_from" hide_from_menu:isnt="true" password_protected:isnt="true" }}
 				{{# Re-apply the exclusion on any nav source (the query params are inert
-					on a manual nav). `private` is still shown to a user who may view it. #}}
-				{{ unless hide_from_menu || password_protected || ( status_and_visibility == "private" && !{can_view_private_entry :id="entry_id"} ) }}
+					on a manual nav). An "Editors Only" entry is still shown to a user who may view it. #}}
+				{{ unless hide_from_menu || password_protected || ( editors_only && !{can_view_private_entry :id="entry_id"} ) }}
 				{{# A child_site_link item links to its selected child site (UAMS-Web/uams-statamic-archive#219); a
 					posts_category_link item links to its selected post category's archive
 					(UAMS-Web/uams-statamic-archive#220); every other item uses its own URL. #}}

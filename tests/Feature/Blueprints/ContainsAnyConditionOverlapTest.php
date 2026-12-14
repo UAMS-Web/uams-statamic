@@ -215,17 +215,17 @@ it('reports a planted overlap on each kind of target', function (array $target, 
 ]);
 
 it('reads a referenced field rule against the options the consuming blueprint sets', function (): void {
-    // `aether-shared::uamsweb_common_status.password_protected` reads its sibling `status_and_visibility`; a
+    // `aether-knowledge-base::uamsweb_block_kb_topics.hide_children_query` reads its sibling `topic_source`; a
     // blueprint that overrides that sibling's options changes what the rule can over-match.
     $audit = containsAnyOverlapAudit()->auditContents(containsAnyBlueprint([
-        ['handle' => 'status_and_visibility', 'field' => 'aether-shared::uamsweb_common_status.status_and_visibility', 'config' => [
-            'options' => ['draft' => 'Draft', 'published' => 'Published', 'unpublished' => 'Unpublished'],
+        ['handle' => 'topic_source', 'field' => 'aether-knowledge-base::uamsweb_block_kb_topics.topic_source', 'config' => [
+            'options' => ['all' => 'All Topics', 'list' => 'Specific Topics', 'dynamic' => 'Dynamic Topics', 'dynamic_feed' => 'Dynamic Feed'],
         ]],
-        ['handle' => 'password_protected', 'field' => 'aether-shared::uamsweb_common_status.password_protected'],
+        ['handle' => 'hide_children_query', 'field' => 'aether-knowledge-base::uamsweb_block_kb_topics.hide_children_query'],
     ]), 'planted');
 
     expect($audit->overlaps())->toHaveCount(1);
-    expect($audit->overlaps()[0]['overlaps'])->toBe(['published -> unpublished']);
+    expect($audit->overlaps()[0]['overlaps'])->toBe(['dynamic -> dynamic_feed']);
 });
 
 it('reads a site override of an add-on fieldset ahead of the add-on copy', function (): void {

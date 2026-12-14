@@ -42,8 +42,8 @@ function hidePrivateStubLookup(array $privateEntries): void
     $lookup->shouldReceive('where')
         ->once()
         ->with(
-            'status_and_visibility',
-            'private',
+            'editors_only',
+            true,
         )
         ->andReturnSelf();
     $lookup->shouldReceive('get')->once()->andReturn(collect($privateEntries));

@@ -82,10 +82,10 @@ final class HidePrivateSearchResults extends Scope
      */
     private function hiddenEntryIds(): array
     {
-        // Read every private entry; `value()` resolves a localization's inherited status
+        // Read every "Editors Only" entry; `value()` resolves a localization's inherited switch
         /** @var EntryQueryBuilder $lookup */
         $lookup = EntryFacade::query();
-        $lookup->where('status_and_visibility', 'private');
+        $lookup->where('editors_only', true);
 
         /** @var EntryCollection<int, Entry> $privateEntries */
         $privateEntries = $lookup->get();

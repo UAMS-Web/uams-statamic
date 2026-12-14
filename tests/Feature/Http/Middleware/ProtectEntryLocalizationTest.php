@@ -23,7 +23,7 @@ use Tests\Support\StacheIsolatedTestCase;
  * End-to-end coverage that {@see ProtectEntry}'s private/password gate holds for a
  * secondary-site localization (UAMS-Web/uams-statamic-archive#223).
  *
- * `status_and_visibility` / `password_protected` are `localizable: false`, so a
+ * `editors_only` / `password_protected` are `localizable: false`, so a
  * localization carries no own copy — the value lives only on the origin and is
  * reachable via `value()` (origin fallback), not `get()`. The mock-based
  * ProtectEntryTest cannot catch a `get()` vs `value()` regression because it stubs
@@ -78,7 +78,7 @@ function protectLocalizationPrivateLocalization(): Entry
     $origin->locale('default');
     $origin->slug('secret');
     $origin->published(true);
-    $origin->data(['title' => 'Secret', 'status_and_visibility' => 'private']);
+    $origin->data(['title' => 'Secret', 'editors_only' => true]);
     $origin->save();
 
     /** @var Entry $localization */
@@ -105,7 +105,6 @@ function protectLocalizationPasswordProtectedLocalization(string $password): Ent
     $origin->published(true);
     $origin->data([
         'title' => 'Vault',
-        'status_and_visibility' => 'published',
         'password_protected' => true,
         'visibility_password' => $password,
     ]);
@@ -133,13 +132,13 @@ function protectLocalizationPasswordPost(Entry $entry, string $password): Reques
     return $request;
 }
 
-it('resolves the localizable:false status from the origin via value(), not get()', function (): void {
+it('resolves the localizable:false Editors Only switch from the origin via value(), not get()', function (): void {
     $localization = protectLocalizationPrivateLocalization();
 
-    // The mechanism the fix depends on: the localization has no own status value,
-    // but value() falls back to the origin's 'private'. get() (the old code) does not.
-    expect($localization->get('status_and_visibility'))->toBeNull()
-        ->and($localization->value('status_and_visibility'))->toBe('private');
+    // The mechanism the fix depends on: the localization has no own switch value,
+    // but value() falls back to the origin's. get() (the old code) does not.
+    expect($localization->get('editors_only'))->toBeNull()
+        ->and($localization->value('editors_only'))->toBeTrue();
 });
 
 it('404s a guest on a secondary-site localization of a private origin entry', function (): void {
@@ -160,7 +159,7 @@ it('password-gates a guest on a localization of a password-protected origin entr
     $origin->locale('default');
     $origin->slug('locked');
     $origin->published(true);
-    $origin->data(['title' => 'Locked', 'status_and_visibility' => 'published', 'password_protected' => true]);
+    $origin->data(['title' => 'Locked', 'password_protected' => true]);
     $origin->save();
 
     /** @var Entry $localization */

@@ -18,7 +18,7 @@ use Statamic\Events\ResponseCreated;
  * suppressed dependent, the successful page response is rewritten to a 302 toward
  * the collection mount root, else the site root.
  *
- * The dependent's own stored `published` / `status_and_visibility` is never
+ * The dependent's own stored `published` / `editors_only` is never
  * touched — the suppression is entirely render-time — so re-publishing a source
  * restores the page automatically on the next request. Control Panel live-preview
  * renders are skipped so an editor can still preview a dependent whose sources are

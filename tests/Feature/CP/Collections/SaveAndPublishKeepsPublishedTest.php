@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Entries\EntryRepository;
-use App\Listeners\SyncEntryPublishedStatus;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Storage;
 use Statamic\Auth\File\User as FileStatamicUser;
@@ -26,14 +25,12 @@ uses(StacheIsolatedTestCase::class);
  *
  * Drives the Control Panel the way the edit form does: it reads the form's
  * values from the edit endpoint, changes one word, and sends them back to the
- * update endpoint with the Published switch as the form holds it. The page
- * stores no `status_and_visibility`, like the home page in the content
- * repository, so the form fills that field from its `draft` default.
+ * update endpoint with the Published switch as the form holds it. The switch is
+ * the published state (#2037), and "Editors Only" rides along unchanged.
  *
  * The Control Panel loads the entry with `Entry::find()`, which the site's
  * `EntryRepository` overrides. Before #2036 that copy carried no original state,
- * so every field read as changed and the listener let the filled-in `draft`
- * decide. The last test checks `find()` directly.
+ * so every field read as changed on the save. One test checks `find()` directly.
  *
  * The acting user is never saved, so nothing is written to the `users` submodule.
  *
@@ -119,42 +116,39 @@ function saveAndPublishThroughControlPanel(string $id, array $changes): Entry
     return mustBe(Entry::class, EntryFacade::find($id), 'the saved page');
 }
 
-it('keeps a published page with no stored status published when only its title changes', function (): void {
+it('keeps a published page published when only its title changes', function (): void {
     saveAndPublishProbePage('bridge', [], published: true);
 
     $saved = saveAndPublishThroughControlPanel('save-publish-bridge', ['title' => 'Spock']);
 
     expect($saved->get('title'))->toBe('Spock')
-        ->and($saved->published())->toBeTrue()
-        ->and($saved->get('status_and_visibility'))->toBe('published');
-})->covers(SyncEntryPublishedStatus::class);
+        ->and($saved->published())->toBeTrue();
+})->covers(EntryRepository::class);
 
-it('keeps a published page whose status is published published when only its title changes', function (): void {
-    saveAndPublishProbePage('sickbay', ['status_and_visibility' => 'published'], published: true);
+it('keeps a published Editors Only page published and editors only when only its title changes', function (): void {
+    saveAndPublishProbePage('sickbay', ['editors_only' => true], published: true);
 
     $saved = saveAndPublishThroughControlPanel('save-publish-sickbay', ['title' => 'McCoy']);
 
     expect($saved->published())->toBeTrue()
-        ->and($saved->get('status_and_visibility'))->toBe('published');
-})->covers(SyncEntryPublishedStatus::class);
+        ->and($saved->get('editors_only'))->toBeTrue();
+})->covers(EntryRepository::class);
 
-it('publishes a draft page whose status is draft when the Published switch is turned on', function (): void {
-    saveAndPublishProbePage('engineering', ['status_and_visibility' => 'draft'], published: false);
+it('publishes a draft page when the Published switch is turned on', function (): void {
+    saveAndPublishProbePage('engineering', [], published: false);
 
     $saved = saveAndPublishThroughControlPanel('save-publish-engineering', ['published' => true]);
 
-    expect($saved->published())->toBeTrue()
-        ->and($saved->get('status_and_visibility'))->toBe('published');
-})->covers(SyncEntryPublishedStatus::class);
+    expect($saved->published())->toBeTrue();
+})->covers(EntryRepository::class);
 
-it('leaves a draft page with no stored status a draft when only its title changes', function (): void {
+it('leaves a draft page a draft when only its title changes', function (): void {
     saveAndPublishProbePage('galley', [], published: false);
 
     $saved = saveAndPublishThroughControlPanel('save-publish-galley', ['title' => 'Sulu']);
 
-    expect($saved->published())->toBeFalse()
-        ->and($saved->get('status_and_visibility'))->toBe('draft');
-})->covers(SyncEntryPublishedStatus::class);
+    expect($saved->published())->toBeFalse();
+})->covers(EntryRepository::class);
 
 it('finds an entry with its stored state as its original, so nothing reads as changed', function (): void {
     saveAndPublishProbePage('ready-room', [], published: true);
@@ -171,7 +165,7 @@ it('keeps an unpublished localization of a published page unpublished when only 
     $collection->sites(['default', 'health']);
     $collection->save();
 
-    $origin = saveAndPublishProbePage('observation', ['status_and_visibility' => 'published'], published: true);
+    $origin = saveAndPublishProbePage('observation', [], published: true);
 
     $localization = mustBe(Entry::class, $origin->makeLocalization('health'), 'the localization');
     $localization->id('save-publish-observation-health');
@@ -195,4 +189,4 @@ it('keeps an unpublished localization of a published page unpublished when only 
 
     expect($saved->get('title'))->toBe('Uhura')
         ->and($saved->published())->toBeFalse();
-})->covers(SyncEntryPublishedStatus::class);
+})->covers(EntryRepository::class);

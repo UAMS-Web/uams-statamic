@@ -62,7 +62,7 @@ it('reads the people routability toggle with get(), not value(), so a localizati
     // the gate must INCLUDE it. Stubbing get() and value() to diverge is exactly the
     // production state a get()->value() regression would mishandle.
     $localization = Mockery::mock(Entry::class);
-    $localization->shouldReceive('value')->with('status_and_visibility')->andReturn('published');
+    $localization->shouldReceive('value')->with('editors_only')->andReturn(false);
     $localization->shouldReceive('value')->with('password_protected')->andReturn(false);
     $localization->shouldReceive('value')->with(SitemapInclusionComputedsRegistrar::EDITOR_TOGGLE_HANDLE)->andReturn(null);
     $localization->shouldReceive('get')->with(PersonEntry::PROFILE_PAGE_FIELD)->andReturnNull();
@@ -87,7 +87,7 @@ it('excludes a person whose own profile_page_query is false via the people closu
     // the own false, PersonEntry::route() returns null, so the profile is non-routable
     // and must be excluded even though it is published.
     $origin = Mockery::mock(Entry::class);
-    $origin->shouldReceive('value')->with('status_and_visibility')->andReturn('published');
+    $origin->shouldReceive('value')->with('editors_only')->andReturn(false);
     $origin->shouldReceive('value')->with('password_protected')->andReturn(false);
     $origin->shouldReceive('value')->with(SitemapInclusionComputedsRegistrar::EDITOR_TOGGLE_HANDLE)->andReturn(null);
     $origin->shouldReceive('get')->with(PersonEntry::PROFILE_PAGE_FIELD)->andReturn(false);

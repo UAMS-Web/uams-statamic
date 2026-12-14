@@ -43,17 +43,19 @@ uses(StacheIsolatedTestCase::class);
  * Persist a person fixture.
  *
  * @param  string  $slug  The person's slug.
- * @param  string  $status  The stored `status_and_visibility`.
+ * @param  bool  $published  The "Published" switch.
  * @param  array<string, mixed>  $schedule  `publish_at` / `unpublish_at`, as stored strings.
+ * @param  array<string, mixed>  $data  Other stored values, such as `editors_only`.
  */
-function scheduledPerson(string $slug, string $status, array $schedule = []): Statamic\Entries\Entry
+function scheduledPerson(string $slug, bool $published, array $schedule = [], array $data = []): Statamic\Entries\Entry
 {
     /** @var Statamic\Entries\Entry $entry */
     $entry = Entry::make();
     $entry->collection('people');
     $entry->blueprint('person');
     $entry->slug($slug);
-    $entry->data(array_merge(['title' => 'Person '.$slug, 'status_and_visibility' => $status], $schedule));
+    $entry->published($published);
+    $entry->data(array_merge(['title' => 'Person '.$slug], $data, $schedule));
     $entry->save();
 
     return $entry;
@@ -84,7 +86,7 @@ beforeEach(function (): void {
     /** @var Statamic\Fields\Blueprint $blueprint */
     $blueprint = Blueprint::makeFromFields([
         'title' => ['type' => 'text'],
-        'status_and_visibility' => ['type' => 'select', 'localizable' => false],
+        'editors_only' => ['type' => 'toggle', 'localizable' => false],
         'publish_at' => ['type' => 'date', 'time_enabled' => true, 'localizable' => false],
         'unpublish_at' => ['type' => 'date', 'time_enabled' => true, 'localizable' => false],
     ]);
@@ -98,7 +100,7 @@ beforeEach(function (): void {
     /** @var Statamic\Fields\Blueprint $pageBlueprint */
     $pageBlueprint = Blueprint::makeFromFields([
         'title' => ['type' => 'text'],
-        'status_and_visibility' => ['type' => 'select', 'localizable' => false],
+        'editors_only' => ['type' => 'toggle', 'localizable' => false],
         'publish_at' => ['type' => 'date', 'time_enabled' => true, 'localizable' => false],
         'unpublish_at' => ['type' => 'date', 'time_enabled' => true, 'localizable' => false],
     ]);
@@ -111,18 +113,18 @@ beforeEach(function (): void {
  * Persist a page fixture in the undated `pages` collection.
  *
  * @param  string  $slug  The page's slug.
- * @param  string  $status  The stored `status_and_visibility`.
+ * @param  bool  $published  The "Published" switch.
  * @param  array<string, mixed>  $schedule  `publish_at` / `unpublish_at`, as stored strings.
  */
-function scheduledPage(string $slug, string $status, array $schedule = []): Statamic\Entries\Entry
+function scheduledPage(string $slug, bool $published, array $schedule = []): Statamic\Entries\Entry
 {
     /** @var Statamic\Entries\Entry $entry */
     $entry = Entry::make();
     $entry->collection('pages');
     $entry->blueprint('basic_page');
     $entry->slug($slug);
-    $entry->published($status === 'published');
-    $entry->data(array_merge(['title' => 'Page '.$slug, 'status_and_visibility' => $status], $schedule));
+    $entry->published($published);
+    $entry->data(array_merge(['title' => 'Page '.$slug], $schedule));
     $entry->save();
 
     return $entry;
@@ -133,7 +135,7 @@ afterEach(function (): void {
 });
 
 it('keeps a person with a future publish_at unpublished until the time passes, then publishes it', function (): void {
-    $person = scheduledPerson('future', 'draft', [
+    $person = scheduledPerson('future', false, [
         'publish_at' => '2026-06-15 18:00',
     ]);
 
@@ -148,23 +150,22 @@ it('keeps a person with a future publish_at unpublished until the time passes, t
     $found = reloadScheduledEntry($person);
 
     expect($found->published())->toBeTrue()
-        ->and($found->get('status_and_visibility'))->toBe('published')
         ->and($found->get('publish_at'))->toBeNull();
 });
 
-it('publishes a pending person whose publish_at has passed', function (): void {
-    $person = scheduledPerson('pending', 'pending', [
+it('publishes an Editors Only person whose publish_at has passed, to editors only', function (): void {
+    $person = scheduledPerson('editors-only', false, [
         'publish_at' => '2026-06-15 16:59',
-    ]);
+    ], ['editors_only' => true]);
 
     (new ApplyScheduledPublishing)->handle();
 
     expect(reloadScheduledEntry($person)->published())->toBeTrue()
-        ->and(reloadScheduledEntry($person)->get('status_and_visibility'))->toBe('published');
+        ->and(reloadScheduledEntry($person)->get('editors_only'))->toBeTrue();
 });
 
-it('unpublishes a person whose unpublish_at has passed, back to draft', function (): void {
-    $person = scheduledPerson('expiring', 'published', [
+it('unpublishes a person whose unpublish_at has passed', function (): void {
+    $person = scheduledPerson('expiring', true, [
         'unpublish_at' => '2026-06-15 16:00',
     ]);
 
@@ -175,12 +176,11 @@ it('unpublishes a person whose unpublish_at has passed, back to draft', function
     $found = reloadScheduledEntry($person);
 
     expect($found->published())->toBeFalse()
-        ->and($found->get('status_and_visibility'))->toBe('draft')
         ->and($found->get('unpublish_at'))->toBeNull();
 });
 
 it('leaves a published person with a future unpublish_at live', function (): void {
-    $person = scheduledPerson('staying', 'published', [
+    $person = scheduledPerson('staying', true, [
         'unpublish_at' => '2026-06-16 09:00',
     ]);
 
@@ -191,7 +191,7 @@ it('leaves a published person with a future unpublish_at live', function (): voi
 });
 
 it('ends in the state of the later schedule when both have passed', function (string $publishAt, string $unpublishAt, bool $expected): void {
-    $person = scheduledPerson('both-'.($expected ? 'live' : 'down'), 'draft', [
+    $person = scheduledPerson('both-'.($expected ? 'live' : 'down'), false, [
         'publish_at' => $publishAt,
         'unpublish_at' => $unpublishAt,
     ]);
@@ -209,28 +209,28 @@ it('ends in the state of the later schedule when both have passed', function (st
 ]);
 
 it('clears a due publish_at on a person that is already live, without a transition', function (): void {
-    $person = scheduledPerson('private', 'private', [
+    $person = scheduledPerson('editors-only-live', true, [
         'publish_at' => '2026-06-15 12:00',
-    ]);
+    ], ['editors_only' => true]);
 
     (new ApplyScheduledPublishing)->handle();
 
     $found = reloadScheduledEntry($person);
 
-    expect($found->get('status_and_visibility'))->toBe('private')
+    expect($found->get('editors_only'))->toBeTrue()
         ->and($found->published())->toBeTrue()
         ->and($found->get('publish_at'))->toBeNull();
 });
 
 it('does not republish a person unpublished by hand after its publish_at was applied', function (): void {
-    $person = scheduledPerson('once', 'draft', [
+    $person = scheduledPerson('once', false, [
         'publish_at' => '2026-06-15 16:00',
     ]);
 
     (new ApplyScheduledPublishing)->handle();
 
     $found = reloadScheduledEntry($person);
-    $found->set('status_and_visibility', 'draft');
+    $found->published(false);
     $found->save();
 
     (new ApplyScheduledPublishing)->handle();
@@ -245,10 +245,10 @@ it('logs each transition and a summary of the run', function (): void {
         $logged[] = ['message' => $event->message, 'context' => $event->context];
     });
 
-    scheduledPerson('logged-up', 'draft', ['publish_at' => '2026-06-15 16:00']);
-    scheduledPerson('logged-down', 'published', ['unpublish_at' => '2026-06-15 16:00']);
-    scheduledPerson('logged-later', 'draft', ['publish_at' => '2026-06-20 16:00']);
-    scheduledPerson('unscheduled', 'draft');
+    scheduledPerson('logged-up', false, ['publish_at' => '2026-06-15 16:00']);
+    scheduledPerson('logged-down', true, ['unpublish_at' => '2026-06-15 16:00']);
+    scheduledPerson('logged-later', false, ['publish_at' => '2026-06-20 16:00']);
+    scheduledPerson('unscheduled', false);
 
     (new ApplyScheduledPublishing)->handle();
 
@@ -264,7 +264,7 @@ it('logs each transition and a summary of the run', function (): void {
 });
 
 it('unpublishes when publish_at and unpublish_at fall at the same instant', function (): void {
-    $person = scheduledPerson('tie', 'draft', [
+    $person = scheduledPerson('tie', false, [
         'publish_at' => '2026-06-15 16:00',
         'unpublish_at' => '2026-06-15 16:00',
     ]);
@@ -274,14 +274,16 @@ it('unpublishes when publish_at and unpublish_at fall at the same instant', func
     expect(reloadScheduledEntry($person)->published())->toBeFalse();
 });
 
-it('publishes a person with no stored status only when it is not already live', function (bool $publishedBefore): void {
+it('publishes a person only when it is not already live', function (bool $publishedBefore): void {
+    $lines = scheduledLogLines();
+
     /** @var Statamic\Entries\Entry $entry */
     $entry = Entry::make();
     $entry->collection('people');
     $entry->blueprint('person');
-    $entry->slug('no-status-'.($publishedBefore ? 'live' : 'down'));
+    $entry->slug('switch-'.($publishedBefore ? 'live' : 'down'));
     $entry->published($publishedBefore);
-    $entry->data(['title' => 'No Status', 'publish_at' => '2026-06-15 16:00']);
+    $entry->data(['title' => 'Switch', 'publish_at' => '2026-06-15 16:00']);
     $entry->saveQuietly();
 
     (new ApplyScheduledPublishing)->handle();
@@ -290,11 +292,11 @@ it('publishes a person with no stored status only when it is not already live', 
 
     expect($found->published())->toBeTrue()
         ->and($found->get('publish_at'))->toBeNull()
-        ->and($found->get('status_and_visibility'))->toBe($publishedBefore ? null : 'published');
+        ->and(scheduledLogLinesFor($lines, 'Applied a scheduled publish.'))->toHaveCount($publishedBefore ? 0 : 1);
 })->with(['already live' => [true], 'not live' => [false]]);
 
 it('reads a schedule stored as a Carbon by a programmatic save', function (): void {
-    $person = scheduledPerson('carbon', 'draft', [
+    $person = scheduledPerson('carbon', false, [
         'publish_at' => Carbon::parse('2026-06-15 16:30:00', 'UTC'),
     ]);
 
@@ -310,8 +312,8 @@ it('keeps applying the other schedules when one person cannot be saved', functio
         $logged[] = ['message' => $event->message, 'context' => $event->context];
     });
 
-    $broken = scheduledPerson('a-broken', 'draft', ['publish_at' => '2026-06-15 16:00']);
-    $fine = scheduledPerson('b-fine', 'draft', ['publish_at' => '2026-06-15 16:00']);
+    $broken = scheduledPerson('a-broken', false, ['publish_at' => '2026-06-15 16:00']);
+    $fine = scheduledPerson('b-fine', false, ['publish_at' => '2026-06-15 16:00']);
 
     Event::listen(EntrySaving::class, function (EntrySaving $event) use ($broken): void {
         $saving = $event->entry;
@@ -345,9 +347,9 @@ it('registers the job on the schedule at the configured cadence, in the display 
 });
 
 it('publishes a page whose publish_at has passed and unpublishes one whose unpublish_at has', function (): void {
-    $upcoming = scheduledPage('open-enrollment', 'draft', ['publish_at' => '2026-06-15 16:00']);
-    $expiring = scheduledPage('spring-event', 'published', ['unpublish_at' => '2026-06-15 16:00']);
-    $later = scheduledPage('fall-event', 'draft', ['publish_at' => '2026-06-20 16:00']);
+    $upcoming = scheduledPage('open-enrollment', false, ['publish_at' => '2026-06-15 16:00']);
+    $expiring = scheduledPage('spring-event', true, ['unpublish_at' => '2026-06-15 16:00']);
+    $later = scheduledPage('fall-event', false, ['publish_at' => '2026-06-20 16:00']);
 
     (new ApplyScheduledPublishing)->handle();
 
@@ -355,10 +357,8 @@ it('publishes a page whose publish_at has passed and unpublishes one whose unpub
     $closed = reloadScheduledEntry($expiring);
 
     expect($opened->published())->toBeTrue()
-        ->and($opened->get('status_and_visibility'))->toBe('published')
         ->and($opened->get('publish_at'))->toBeNull()
         ->and($closed->published())->toBeFalse()
-        ->and($closed->get('status_and_visibility'))->toBe('draft')
         ->and($closed->get('unpublish_at'))->toBeNull()
         // Not yet due, so untouched
         ->and(reloadScheduledEntry($later)->published())->toBeFalse()
@@ -399,7 +399,7 @@ it('leaves a due schedule alone in a collection it does not schedule', function 
  * Give a scheduled origin a `health` localization with its own `published` flag.
  *
  * The origin's collection is opened to `health` first. The schedule and
- * `status_and_visibility` are `localizable: false`, so the localization stores neither.
+ * `editors_only` are `localizable: false`, so the localization stores neither.
  *
  * @param  Statamic\Entries\Entry  $origin  The scheduled origin.
  * @param  bool  $published  The localization's own `published` flag.
@@ -420,7 +420,7 @@ function scheduledLocalization(Statamic\Entries\Entry $origin, bool $published):
 }
 
 it('unpublishes each live localization when its origin\'s unpublish_at passes', function (): void {
-    $origin = scheduledPage('localized-down', 'published', ['unpublish_at' => '2026-06-15 16:00']);
+    $origin = scheduledPage('localized-down', true, ['unpublish_at' => '2026-06-15 16:00']);
     $localization = scheduledLocalization($origin, true);
 
     (new ApplyScheduledPublishing)->handle();
@@ -429,9 +429,9 @@ it('unpublishes each live localization when its origin\'s unpublish_at passes', 
         ->and(reloadScheduledEntry($localization)->published())->toBeFalse();
 });
 
-// Carried by the origin's save re-saving its localizations, not by the job itself; this pins the outcome
+// The job sets each localization's own switch, as it does for an unpublish
 it('publishes each localization that is not yet live when its origin\'s publish_at passes', function (): void {
-    $origin = scheduledPage('localized-up', 'draft', ['publish_at' => '2026-06-15 16:00']);
+    $origin = scheduledPage('localized-up', false, ['publish_at' => '2026-06-15 16:00']);
     $localization = scheduledLocalization($origin, false);
 
     (new ApplyScheduledPublishing)->handle();
@@ -448,9 +448,9 @@ it('counts only the localizations a schedule moved', function (): void {
     });
 
     // One live localization is taken down with its origin; one an editor had already drafted is not moved
-    $origin = scheduledPage('localized-counted', 'published', ['unpublish_at' => '2026-06-15 16:00']);
+    $origin = scheduledPage('localized-counted', true, ['unpublish_at' => '2026-06-15 16:00']);
     scheduledLocalization($origin, true);
-    $drafted = scheduledPage('localized-drafted', 'published', ['unpublish_at' => '2026-06-15 16:00']);
+    $drafted = scheduledPage('localized-drafted', true, ['unpublish_at' => '2026-06-15 16:00']);
     scheduledLocalization($drafted, false);
 
     (new ApplyScheduledPublishing)->handle();
@@ -523,25 +523,23 @@ function scheduledLogLinesFor(ArrayObject $lines, string $message): array
     return array_values(array_filter($lines->getArrayCopy(), fn (array $line): bool => $line['message'] === $message));
 }
 
-it('writes both the status and the published flag itself, without the status listener', function (): void {
-    $up = scheduledPerson('self-up', 'draft', ['publish_at' => '2026-06-15 16:00']);
-    $down = scheduledPerson('self-down', 'published', ['unpublish_at' => '2026-06-15 16:00']);
+it('writes the published flag itself, with no saving listener to help', function (): void {
+    $up = scheduledPerson('self-up', false, ['publish_at' => '2026-06-15 16:00']);
+    $down = scheduledPerson('self-down', true, ['unpublish_at' => '2026-06-15 16:00']);
 
-    // With SyncEntryPublishedStatus silenced, each of the two writes is the only one
+    // With every EntrySaving listener silenced, the job's own write is the only one
     Event::fake([EntrySaving::class]);
 
     (new ApplyScheduledPublishing)->handle();
 
     expect(reloadScheduledEntry($up)->published())->toBeTrue()
-        ->and(reloadScheduledEntry($up)->get('status_and_visibility'))->toBe('published')
-        ->and(reloadScheduledEntry($down)->published())->toBeFalse()
-        ->and(reloadScheduledEntry($down)->get('status_and_visibility'))->toBe('draft');
+        ->and(reloadScheduledEntry($down)->published())->toBeFalse();
 });
 
 it('logs each transition and the run with their whole context', function (): void {
     $lines = scheduledLogLines();
-    $person = scheduledPerson('logged-context', 'draft', ['publish_at' => '2026-06-15 16:00', 'unpublish_at' => '2026-06-15 15:00']);
-    $untouched = scheduledPerson('logged-not-yet', 'draft', ['publish_at' => '2026-06-20 16:00']);
+    $person = scheduledPerson('logged-context', false, ['publish_at' => '2026-06-15 16:00', 'unpublish_at' => '2026-06-15 15:00']);
+    $untouched = scheduledPerson('logged-not-yet', false, ['publish_at' => '2026-06-20 16:00']);
 
     (new ApplyScheduledPublishing)->handle();
 
@@ -572,7 +570,7 @@ it('logs each transition and the run with their whole context', function (): voi
 
 it('logs a failed entry with its id, collection and the exception', function (): void {
     $lines = scheduledLogLines();
-    $broken = scheduledPerson('failing-context', 'draft', ['publish_at' => '2026-06-15 16:00']);
+    $broken = scheduledPerson('failing-context', false, ['publish_at' => '2026-06-15 16:00']);
 
     Event::listen(EntrySaving::class, function (EntrySaving $event) use ($broken): void {
         if ($event->entry instanceof Statamic\Entries\Entry && $event->entry->id() === $broken->id()) {
@@ -590,7 +588,7 @@ it('logs a failed entry with its id, collection and the exception', function ():
 });
 
 it('takes down a live localization after one that was not live', function (string $live): void {
-    $origin = scheduledPage('localized-order-'.$live, 'published', ['unpublish_at' => '2026-06-15 16:00']);
+    $origin = scheduledPage('localized-order-'.$live, true, ['unpublish_at' => '2026-06-15 16:00']);
 
     /** @var Statamic\Entries\Collection $collection */
     $collection = $origin->collection();
@@ -615,26 +613,25 @@ it('takes down a live localization after one that was not live', function (strin
     'the first one live' => ['health'],
 ]);
 
-it('publishes only from a status that is exactly draft or pending', function (): void {
+it('publishes from the switch alone, whatever a retired status field still holds (#2037)', function (): void {
     $lines = scheduledLogLines();
-    $person = scheduledPerson('status-not-a-string', 'draft', ['publish_at' => '2026-06-15 16:00']);
-    // A stored status that only compares loosely to one of them
-    $person->set('status_and_visibility', true);
-    $person->saveQuietly();
+    // A value left by the retired "Status and Visibility" field, which no reader consults
+    $person = scheduledPerson('retired-status', false, ['publish_at' => '2026-06-15 16:00'], ['status_and_visibility' => 'private']);
 
     (new ApplyScheduledPublishing)->handle();
 
-    expect(scheduledLogLinesFor($lines, 'Applied a scheduled publish.'))->toBe([])
-        ->and(reloadScheduledEntry($person)->get('publish_at'))->toBeNull();
+    expect(scheduledLogLinesFor($lines, 'Applied a scheduled publish.'))->toHaveCount(1)
+        ->and(reloadScheduledEntry($person)->published())->toBeTrue()
+        ->and(reloadScheduledEntry($person)->get('editors_only'))->toBeNull();
 });
 
 it('leaves an entry that is not live alone when its unpublish_at passes', function (): void {
     $lines = scheduledLogLines();
-    $person = scheduledPerson('already-down', 'pending', ['unpublish_at' => '2026-06-15 16:00']);
+    $person = scheduledPerson('already-down', false, ['unpublish_at' => '2026-06-15 16:00']);
 
     (new ApplyScheduledPublishing)->handle();
 
-    expect(reloadScheduledEntry($person)->get('status_and_visibility'))->toBe('pending')
+    expect(reloadScheduledEntry($person)->published())->toBeFalse()
         ->and(scheduledLogLinesFor($lines, 'Applied a scheduled unpublish.'))->toBe([])
         ->and(scheduledLogLinesFor($lines, 'Applied scheduled publishing.')[0]['context']['unpublished'] ?? null)->toBe(0);
 });
@@ -645,7 +642,7 @@ it('reads only the schedule fields that hold a value, so a blueprint without one
     /** @var Statamic\Fields\Blueprint $publishOnly */
     $publishOnly = Blueprint::makeFromFields([
         'title' => ['type' => 'text'],
-        'status_and_visibility' => ['type' => 'select', 'localizable' => false],
+        'editors_only' => ['type' => 'toggle', 'localizable' => false],
         'publish_at' => ['type' => 'date', 'time_enabled' => true, 'localizable' => false],
     ]);
     $publishOnly->setHandle('publish_only_page');
@@ -658,7 +655,7 @@ it('reads only the schedule fields that hold a value, so a blueprint without one
     $page->blueprint('publish_only_page');
     $page->slug('publish-only');
     $page->published(false);
-    $page->data(array_merge(['title' => 'Publish only', 'status_and_visibility' => 'draft', 'publish_at' => '2026-06-15 16:00'], $schedule));
+    $page->data(array_merge(['title' => 'Publish only', 'publish_at' => '2026-06-15 16:00'], $schedule));
     $page->saveQuietly();
 
     (new ApplyScheduledPublishing)->handle();
@@ -704,7 +701,7 @@ it('ignores a schedule field that does not hold a date', function (): void {
     /** @var Statamic\Fields\Blueprint $textSchedule */
     $textSchedule = Blueprint::makeFromFields([
         'title' => ['type' => 'text'],
-        'status_and_visibility' => ['type' => 'select', 'localizable' => false],
+        'editors_only' => ['type' => 'toggle', 'localizable' => false],
         'publish_at' => ['type' => 'text', 'localizable' => false],
     ]);
     $textSchedule->setHandle('text_schedule_page');
@@ -717,7 +714,7 @@ it('ignores a schedule field that does not hold a date', function (): void {
     $page->blueprint('text_schedule_page');
     $page->slug('text-schedule');
     $page->published(false);
-    $page->data(['title' => 'Text schedule', 'status_and_visibility' => 'draft', 'publish_at' => '2026-06-15 16:00']);
+    $page->data(['title' => 'Text schedule', 'publish_at' => '2026-06-15 16:00']);
     $page->saveQuietly();
 
     (new ApplyScheduledPublishing)->handle();

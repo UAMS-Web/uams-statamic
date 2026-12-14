@@ -22,8 +22,8 @@
 {{ $has_mounted_knowledge_bases = null }}
 {{ mounted_knowledge_bases :under="page:id" }}
 	{{# Treat a mounted knowledge base as visible when it is not hidden from the menu
-		and not a non-public (private / password-protected) entry (UAMS-Web/uams-statamic-archive#223) #}}
-	{{ unless hide_from_menu || status_and_visibility == "private" || password_protected }}
+		and not a non-public ("Editors Only" / password-protected) entry (UAMS-Web/uams-statamic-archive#223) #}}
+	{{ unless hide_from_menu || editors_only || password_protected }}
 		{{# Mark that at least one mounted knowledge base is visible in the menu #}}
 		{{ $has_mounted_knowledge_bases = true }}
 	{{ /unless }}
@@ -40,7 +40,7 @@
 	{{# Loop over all children to count those visible in the menu #}}
 	{{ children }}
 		{{# Treat child as visible when it is not hidden from the menu #}}
-		{{ unless hide_from_menu || status_and_visibility == "private" || password_protected }}
+		{{ unless hide_from_menu || editors_only || password_protected }}
 			{{# Mark that at least one child is visible in the menu #}}
 			{{ $has_visible_children = true }}
 		{{ /unless }}
@@ -60,7 +60,7 @@
 				extra_class="subpages-navigation"
 			}}
 				{{ children }}
-					{{ unless hide_from_menu || status_and_visibility == "private" || password_protected }}
+					{{ unless hide_from_menu || editors_only || password_protected }}
 
 						{{# Define the Variables #}}
 
@@ -81,7 +81,7 @@
 
 				{{# Append any knowledge bases mounted directly under this page #}}
 				{{ mounted_knowledge_bases :under="page:id" }}
-					{{ unless hide_from_menu || status_and_visibility == "private" || password_protected }}
+					{{ unless hide_from_menu || editors_only || password_protected }}
 
 						{{# Define the Variables #}}
 

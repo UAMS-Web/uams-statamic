@@ -29,10 +29,10 @@ uses(StacheIsolatedTestCase::class);
 /**
  * Save a published entry on a site.
  *
- * @param  string|null  $visibility  A `status_and_visibility` value, such as `private`.
+ * @param  bool  $editorsOnly  The entry's "Editors Only" switch.
  * @param  StatamicEntry|null  $origin  The entry this one localizes, which it inherits from.
  */
-function scopedSearchEntry(string $site, string $slug, ?string $title, ?string $visibility = null, ?StatamicEntry $origin = null): StatamicEntry
+function scopedSearchEntry(string $site, string $slug, ?string $title, bool $editorsOnly = false, ?StatamicEntry $origin = null): StatamicEntry
 {
     /** @var StatamicEntry $entry */
     $entry = Entry::make();
@@ -40,7 +40,7 @@ function scopedSearchEntry(string $site, string $slug, ?string $title, ?string $
     $entry->locale($site);
     $entry->slug($slug);
     $entry->published(true);
-    $entry->data(array_filter(['title' => $title, 'status_and_visibility' => $visibility]));
+    $entry->data(array_filter(['title' => $title, 'editors_only' => $editorsOnly]));
 
     if ($origin instanceof StatamicEntry) {
         $entry->origin($origin);
@@ -158,12 +158,12 @@ it('returns every site at the wide scope, each hit linking to its own site', fun
 });
 
 it('hides a private entry at the wide scope, and a localization that inherits it', function (): void {
-    $private = scopedSearchEntry('default', 'janice-rand', 'Janice Rand', 'private');
+    $private = scopedSearchEntry('default', 'janice-rand', 'Janice Rand', true);
 
     stubScopedSearchIndex([
         $private,
-        scopedSearchEntry('second', 'janice-rand', null, null, $private),
-        scopedSearchEntry('second', 'leonard-mccoy', 'Leonard McCoy', 'published'),
+        scopedSearchEntry('second', 'janice-rand', null, false, $private),
+        scopedSearchEntry('second', 'leonard-mccoy', 'Leonard McCoy', false),
     ]);
 
     expect(renderScopedResults('*'))

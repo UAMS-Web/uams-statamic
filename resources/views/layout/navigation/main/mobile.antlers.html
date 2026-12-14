@@ -41,14 +41,14 @@
 				UAMS-Web/uams-statamic-archive#1151, UAMS-Web/uams-statamic-archive#1152). The `hide_from_menu` / `password_protected` `:isnt` params
 				filter the default `collection::pages` path at the query; the `{{ unless }}`
 				guard re-applies the exclusion on EVERY nav source (a manual
-				`primary_navigation` nav ignores tag conditions — UAMS-Web/uams-statamic-archive#1151). `private` is
+				`primary_navigation` nav ignores tag conditions — UAMS-Web/uams-statamic-archive#1151). `editors_only` is
 				guarded only in the template — not at the query — so a super user, or a
 				user who can publish the collection, still sees it (UAMS-Web/uams-statamic-archive#1152), matching
 				App\Http\Middleware\ProtectEntry. #}}
 			{{ nav :handle="$navigation_main_handle" :from="$navigation_main_from" hide_from_menu:isnt="true" password_protected:isnt="true" }}
-				{{# Re-apply the exclusion on any nav source; `private` is still shown to
-					a user who may view it. #}}
-				{{ unless hide_from_menu || password_protected || ( status_and_visibility == "private" && !{can_view_private_entry :id="entry_id"} ) }}
+				{{# Re-apply the exclusion on any nav source; an "Editors Only" entry is still
+					shown to a user who may view it. #}}
+				{{ unless hide_from_menu || password_protected || ( editors_only && !{can_view_private_entry :id="entry_id"} ) }}
 				{{# A child_site_link item links to its selected child site (UAMS-Web/uams-statamic-archive#219); a
 					posts_category_link item links to its selected post category's archive
 					(UAMS-Web/uams-statamic-archive#220); every other item uses its own URL. #}}
