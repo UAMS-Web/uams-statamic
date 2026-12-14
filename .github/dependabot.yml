@@ -62,8 +62,12 @@ updates:
           - minor
           - patch
 
+  # `/` covers .github/workflows only. The composite action the called CI chain installs
+  # through is a directory of its own, so it is listed beside it (#2073).
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/setup
     target-branch: main
     schedule:
       interval: weekly
