@@ -591,6 +591,18 @@ describe('the aggregate `CI` job in ci.yml (#337)', () => {
         expect(compare(replaced, allow)).toEqual(['.github/workflows/ci.yml: job `browser` is not in the `needs:` list of the `CI` job, so nothing requires it'])
     })
 
+    it('gives every job with steps a time limit (#2071)', () => {
+        // Without `timeout-minutes` a hung job holds its runner for GitHub's default of 360 minutes.
+        const unlimited = (yaml) => [...parseWorkflowJobs(yaml).keys()]
+            .filter((id) => /^ {4}steps:$/m.test(jobText(yaml, id)))
+            .filter((id) => !/^ {4}timeout-minutes: [1-9]\d*$/m.test(jobText(yaml, id)))
+        expect(unlimited(workflow)).toEqual([])
+
+        // Control: without any limit, the same search names every job but `checks`, which calls a workflow.
+        const planted = workflow.replace(/^ {4}timeout-minutes: .*\r?\n/gm, '')
+        expect(unlimited(planted)).toEqual([...parseWorkflowJobs(workflow).keys()].filter((id) => id !== 'checks'))
+    })
+
     it('reads every other job on all three operating systems (#348)', () => {
         const legs = ['ubuntu-latest', 'windows-latest', 'macos-latest']
         // `checks` runs no job of its own here: its legs are the called chain's (#580).

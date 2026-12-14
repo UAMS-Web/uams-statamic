@@ -136,6 +136,10 @@ defaults:
 #   lightningcss, Tailwind's oxide and others): a lock missing them now fails on a
 #   Mac rather than here, and the Windows leg still proves the lock carries a
 #   non-Linux platform's optional binaries.
+# TIME LIMITS (#2071): every job sets `timeout-minutes`, at least twice the longest run of
+# that job in the 40 successful runs from 2026-12-12 to 2026-12-14 and never under 10
+# minutes (5 for `ci`). Without one a hung job holds its runner for GitHub's default of
+# 360 minutes. Raise a limit when a job outgrows it; it stops a hang, not a slow run.
 # `submodule-access` runs on Linux only, and the `checks` call's legs are the
 # chain's own classification; see its comment. Windows differs in
 # two places, each marked where it stands: each `pest` shard runs from a list of
@@ -222,6 +226,7 @@ jobs:
   submodule-access:
     name: Submodule access (manual runs only)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Proves that `secrets.COMPOSER_AUTH_TOKEN` can still clone every private
     # submodule the gates read, without switching remote CI back on (UAMS-Web/uams-statamic-archive#2497).
     # Every other job is gated on RUN_REMOTE_CI, so while that is `false` a manual
@@ -258,6 +263,7 @@ jobs:
   pest:
     name: Pest (parallel band, shard ${{ matrix.shard }} of ${{ matrix.os == 'windows-latest' && 6 || 4 }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     # The parallel band runs as four shards, one runner each (#387), and six on
     # Windows (#516). Run whole on
     # one runner it was the longest job in this file by far: about 22 minutes of
@@ -729,6 +735,7 @@ jobs:
   pest-serial:
     name: Pest (serial group)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -1043,6 +1050,7 @@ jobs:
     # artifact and cache key, and keeps the check name `... (<os>)` the required
     # aggregate reads.
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -1165,6 +1173,7 @@ jobs:
   mutate:
     name: Mutation tooling smoke
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -1267,6 +1276,7 @@ jobs:
   build:
     name: Vite build
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -1337,6 +1347,7 @@ jobs:
   js:
     name: JS unit tests (Vitest)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -1409,6 +1420,7 @@ jobs:
   spell:
     name: Spell check (cspell)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -1455,6 +1467,7 @@ jobs:
   browser:
     name: CP browser smoke (Pest + Playwright, shard ${{ matrix.shard }} of 4)
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     # Linux only, in four shards (#521). The suite checks the same built assets in
     # Chromium on every platform and no test in tests/Browser branches on the
     # operating system, so the Windows and macOS legs were dropped (decided
@@ -1639,6 +1652,7 @@ jobs:
   browser-report:
     name: CP browser smoke (report)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Merges the browser shards' reports and refuses a suite the shards did not run
     # exactly once (#521): a class no shard ran, a class two shards ran, a case
     # count that differs from the listing, or shards that read different timings.
@@ -1688,6 +1702,7 @@ jobs:
   class-file-guard:
     name: Class file guard (PSR-4 path, one class per file)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Linux only (#1171): the PSR-4 check compares class names with path strings, and
     # the one-class scan reads the PHP tokens of the files git lists, neither of which an
     # operating system changes.
@@ -1733,6 +1748,7 @@ jobs:
   content-pointer-guard:
     name: Submodule pointer guard (each on its main)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Linux only (#1171): it compares gitlinks with git and asks `gh` about commits,
     # so it reads the repository's object graph, which no operating system changes.
     # Local-chain cost rank: after the no-emoji guard and BEFORE the encoding
@@ -1792,6 +1808,7 @@ jobs:
   encoding-guard:
     name: Encoding guard (Windows-1252 double-encoding)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -1920,6 +1937,7 @@ jobs:
   test-isolation-guard:
     name: Test isolation guard (parallel-safety)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
