@@ -11,7 +11,6 @@ use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\DispatchLocationRegionBackfill;
 use App\Listeners\ForgetSiteTree;
-use App\Listeners\GuardEntrySchedule;
 use App\Listeners\HashVisibilityPassword;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
@@ -75,11 +74,11 @@ class EventServiceProvider extends BaseServiceProvider
             // `uams-web/aether-knowledge-base` (#1619). The clinical locations entry and tree
             // validation, the special-interest scope, the provider spotlight listeners and the
             // Area of Expertise section index sync are registered by `uams-web/aether-clinical`
-            // (#1612).
+            // (#1612). The guard that puts back a schedule change, or Editors Only turned off,
+            // by a user who cannot publish is registered by `uams-web/aether-publishing` (#2003).
             EntrySaving::class => [
                 SetCurrentEntryForTitleFormat::class,
                 ValidateClinicalExpertiseEntry::class,
-                GuardEntrySchedule::class,
                 HashVisibilityPassword::class,
             ],
 

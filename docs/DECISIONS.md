@@ -4319,6 +4319,16 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 
 **Companion.** #2037; `UAMS-Web/aether-shared#125` (the fieldset), the add-on drafts that filter their listings (`UAMS-Web/aether-pages#96`, `UAMS-Web/aether-people#331`, `UAMS-Web/aether-posts#171`, `UAMS-Web/aether-clinical#175`, `UAMS-Web/aether-logo-list#86`, `UAMS-Web/aether-publishing#30`), `UAMS-Web/aether-wordpress-importer#744` (the importer writes the new switch). **Residual.** The move of the publishing workflow and the access gate to `aether-publishing` (#1995, #2002, #2003) carries `GuardEntrySchedule` and the gate in their new form.
 
+## 2026-12-14: The site takes the access gate and the publishing workflow from `aether-publishing` `^0.4` in one change (#2056, #2003)
+
+**Decision.** Decided by Josh on 2026-12-14 on #2056. The site requires `uams-web/aether-publishing` at `^0.4` and removes its own gate (`ProtectEntry`, `MarkProtectedEntryUncacheable`, the static-cache provider, `PrivateEntryAccess` and the `can_view_private_entry` tag) and its own workflow (`GuardEntrySchedule`, `ApplyScheduledPublishing` and `config/scheduled_publishing.php`) in the same pull request. The site keeps its `password_prompt` view, and registers `people` and `pages` on the add-on's `ScheduledPublishingCollections`.
+
+**Why.** #2056 first named `^0.3`. The gate in `0.3` reads only the retired `status_and_visibility` field, so with it every Editors Only entry would have been public; the gate in `0.4` reads `editors_only` (#2037). The add-on's one provider registers the gate, the schedule guard and the job together, so requiring it while the site kept its own workflow would have run each twice.
+
+**Rejected.** *`^0.3`*: for the reason above. *The gate alone, with #2003 later*: the workflow would run twice in between.
+
+**Companion.** #2056, #2003; #1995, #2002 and #2037 (the decisions this carries out). **Residual.** None.
+
 ## 2026-12-14: `CI` cancels a superseded `main` run, and only the Pest jobs and the mutation smoke run on macOS (#1153, #1148, #1171, #2072)
 
 **Decision.** Recorded after the fact: three changes to [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) made on 2026-11-19 and 2026-11-20, and the one made with this entry.

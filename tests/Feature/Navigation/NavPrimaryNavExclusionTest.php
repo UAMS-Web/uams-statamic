@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Support\Entries\PrivateEntryAccess;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Contracts\Auth\User;
 use Statamic\Facades\Antlers;
@@ -12,6 +11,7 @@ use Statamic\Facades\Nav;
 use Statamic\Facades\User as UserFacade;
 use Statamic\Structures\NavTree;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Publishing\Support\Entries\PrivateEntryAccess;
 
 /**
  * Render-level coverage that the primary nav excludes non-public entries on

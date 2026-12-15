@@ -9,7 +9,6 @@ use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\DispatchLocationRegionBackfill;
 use App\Listeners\ForgetSiteTree;
-use App\Listeners\GuardEntrySchedule;
 use App\Listeners\HashVisibilityPassword;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
@@ -153,7 +152,6 @@ it('maps each event to its listeners in the order they run', function (): void {
         EntrySaving::class => [
             SetCurrentEntryForTitleFormat::class,
             ValidateClinicalExpertiseEntry::class,
-            GuardEntrySchedule::class,
             HashVisibilityPassword::class,
         ],
         CollectionSaving::class => [

@@ -134,6 +134,9 @@ yarn-error.log
 # uams-web/aether-proofreading published assets (#2052)
 /public/vendor/aether-proofreading
 
+# uams-web/aether-publishing published assets (#2056)
+/public/vendor/aether-publishing
+
 # Where those add-ons published before their rename (#435); an existing checkout still has them
 /public/vendor/statamic-alpine-csp-forms
 /public/vendor/statamic-multisite-forms

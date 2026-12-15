@@ -2,13 +2,11 @@
 
 declare(strict_types=1);
 
-use App\Jobs\ApplyScheduledPublishing;
 use App\Jobs\ScanLinkHealth;
 use App\Jobs\SyncHealthTalkEpisodes;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
-use Statamic\Statamic;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -39,14 +37,8 @@ if (config('link_health.schedule.enabled')) {
     Schedule::job(new ScanLinkHealth)->cron((string) config('link_health.schedule.cron'));
 }
 
-// Publish and unpublish people (UAMS-Web/uams-statamic-archive#2552) and pages (UAMS-Web/uams-statamic-archive#2564) on their `publish_at` /
-// `unpublish_at` times, on the same `Schedule::job()` pattern. Both collections are undated,
-// so this job, not a `date_behavior`, is what holds a scheduled entry back.
-if (config('scheduled_publishing.schedule.enabled')) {
-    Schedule::job(new ApplyScheduledPublishing)
-        ->cron((string) config('scheduled_publishing.schedule.cron'))
-        ->timezone(Statamic::displayTimezone());
-}
+// Publishing and unpublishing on `publish_at` / `unpublish_at` is scheduled by
+// `uams-web/aether-publishing`, for `people` and `pages` (#2003).
 
 // Reconcile the UAMS Health Talk episodes with the DoctorPodcasting feed (UAMS-Web/uams-statamic-archive#1803): new
 // episodes are created, changed ones updated, withdrawn ones unpublished and returned ones
