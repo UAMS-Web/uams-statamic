@@ -118,6 +118,12 @@ defaults:
 #                     jobs mirror. The local pint job checks the changed files only,
 #                     where the called one checks every tracked file: `test:pint`
 #                     names the dot-directories Pint's own finder skips (#580).
+#                     The called chain's `guard` job (#2074) has no local job: the
+#                     shared runner's `guard.deny` has no way to exempt a path, so
+#                     it would fail on the two fixtures `guard-exclude` names below.
+#                     tests/Feature/Config/TrackedFileGuardTest.php, which the local
+#                     pest job runs, reads the tracked files against the same
+#                     patterns and holds the exemption list to exactly what matches.
 # THREE LEGS (#348): `pest`, `pest-serial` and `mutate` run on ubuntu-latest,
 # windows-latest and macos-latest, with `fail-fast: false` so one leg's failure does not
 # cancel the others, and `ci` needs every job below whatever its legs. `pest-report` keeps
@@ -2009,7 +2015,9 @@ jobs:
   # phpstan install through `.github/actions/setup`, which this repository carries,
   # and the others set up PHP or Node themselves.
   #
-  # At v0.29.1 (#2076) the job set and the runner legs are the same as at v0.23.3.
+  # At v0.29.2 (#2074) the job set and the runner legs are the same as at v0.23.3, plus
+  # the `guard` job this caller turns on below. v0.29.2 also adds a mutate-ignore breadth
+  # job, which runs only when `mutate` does, so it stays off here.
   # synced-files also checks that every patch a locked uams-web/patches-* package
   # declares is registered; the synced-files job in local-ci.json runs the same
   # script. `php-checks` stays at its default, true, and `changed-tests` and
@@ -2060,7 +2068,7 @@ jobs:
   checks:
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     if: vars.RUN_REMOTE_CI != 'false'
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.29.1
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.29.2
     # PARITY: mirrored by the changed-tests job in local-ci.json, with the same
     # directory, so a local run reports what this job reports. The region opens
     # below the `uses:` pin, so a pin move alone stays outside it (#1682).
@@ -2071,6 +2079,16 @@ jobs:
       changed-tests: true
       changed-tests-paths: tests/Unit
       # PARITY-END
+      # The tracked-file guard (#2074), outside the PARITY region because no local job mirrors
+      # it (the header says why). It fails when a tracked path looks like a dump, a spreadsheet,
+      # a key or an `.env` file, in any letter case. This repository is public, and secret
+      # scanning covers credentials but not a file of personal data. `guard-exclude` names
+      # the two test fixtures the built-in patterns match, each by exact path: a file added
+      # beside either still fails, and a named path that stops being tracked fails the job.
+      guard: true
+      guard-exclude: >-
+        tests/Fixtures/GoogleBusinessProfile/categories.tsv
+        tests/Fixtures/Imports/spreadsheet-import.csv
       # The full pass's shared coverage report (#1942), outside the PARITY region because no
       # local job mirrors it. It is built from only the test files that name a coverage target
       # with covers(), listed by the coverage declaration guard, so a mutant runs only the tests
