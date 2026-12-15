@@ -1992,6 +1992,13 @@ jobs:
   # phpstan install through `.github/actions/setup`, which this repository carries,
   # and the others set up PHP or Node themselves.
   #
+  # At v0.29.1 (#2076) the job set and the runner legs are the same as at v0.23.3.
+  # synced-files also checks that every patch a locked uams-web/patches-* package
+  # declares is registered; the synced-files job in local-ci.json runs the same
+  # script. `php-checks` stays at its default, true, and `changed-tests` and
+  # `changed-tests-paths` are set below, so the v0.28.0 default change does not
+  # reach this caller.
+  #
   # The chain's mutate-ignore job runs only when `mutate` or `mutate-ignore` is true
   # (#749). This caller passes `mutate: false` and leaves `mutate-ignore` at its
   # default, false, so `checks / Mutation annotations (none inert)` reports skipped.
@@ -2036,7 +2043,7 @@ jobs:
   checks:
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     if: vars.RUN_REMOTE_CI != 'false'
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.23.3
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.29.1
     # PARITY: mirrored by the changed-tests job in local-ci.json, with the same
     # directory, so a local run reports what this job reports. The region opens
     # below the `uses:` pin, so a pin move alone stays outside it (#1682).

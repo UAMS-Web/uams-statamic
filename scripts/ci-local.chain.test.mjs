@@ -443,6 +443,17 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         expect(config.jobs.find((job) => job.name === 'no-emoji').run).toBe('node .claude/skills/writing-comments/scripts/check-no-emoji.mjs')
     })
 
+    it('runs the registered-patches check the chain runs in synced-files from v0.25.0 (#2076)', () => {
+        const script = 'node .claude/skills/upstream-patch-lifecycle/scripts/check-registered-patches.mjs'
+        const runs = (job) => job.run.split(/\s*&&\s*/).includes(script)
+        const [minor] = jobText(workflow, 'checks').match(/ci\.yml@v0\.(\d+)\.\d+$/m).slice(1).map(Number)
+        expect(minor).toBeGreaterThanOrEqual(25)
+        expect(runs(config.jobs.find((job) => job.name === 'synced-files'))).toBe(true)
+
+        // Control: the same search misses the job without the script.
+        expect(runs({ run: 'node .claude/skills/synced-files/scripts/check-synced-files.mjs' })).toBe(false)
+    })
+
     it('runs the PSR-4 class check with --dev in both places', () => {
         // Without `--dev`, a tree with no `vendor/` is treated as a non-dev install,
         // `autoload-dev` is skipped, and the check passes with `tests/` unread (#322).
