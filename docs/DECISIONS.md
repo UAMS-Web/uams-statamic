@@ -4328,6 +4328,7 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *`^0.3`*: for the reason above. *The gate alone, with #2003 later*: the workflow would run twice in between.
 
 **Companion.** #2056, #2003; #1995, #2002 and #2037 (the decisions this carries out). **Residual.** None.
+
 ## 2026-12-14: `CI` cancels a superseded `main` run, and only the Pest jobs and the mutation smoke run on macOS (#1153, #1148, #1171, #2072)
 
 **Decision.** Recorded after the fact: three changes to [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) made on 2026-11-19 and 2026-11-20, and the one made with this entry.
