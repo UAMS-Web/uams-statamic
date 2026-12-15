@@ -140,23 +140,6 @@ parameters:
         -
             identifier: classConstant.internalClass
             message: '#Access to constant on internal class PHPUnit\\Framework\\(AssertionFailedError|SkippedWithMessageException)\.#'
-        # The per-attempt timeout patch on `pestphp/pest-plugin-browser` is guarded
-        # by a BEHAVIORAL test rather than a source-string match: it drives the
-        # patched classes directly, which is the only way to prove a bound
-        # actually fires rather than that a line of code is present. Every class
-        # involved (Client, Playwright, Execution) is annotated @internal by the
-        # plugin, and pest-plugin-phpstan's PestInternalClassAccessIgnoreExtension
-        # whitelists only Pest's OWN internals at their intended call sites, not
-        # the browser plugin's — the same gap already pinned for
-        # `Playwright::setTimeout()` in tests/Pest.php above.
-        #
-        # Pinned by path to the guard file, so internal-class misuse anywhere else
-        # still fails. The file is deleted when its patch retires; see the
-        # per-attempt timeout section in patches/README.md, whose removal list
-        # names this entry.
-        -
-            identifier: staticMethod.internalClass
-            path: tests/Unit/PestBrowserRetryPatchTest.php
         # Larastan 3.13 types the view name of `View::make()` as `view-string`
         # and resolves it against the views the application registers at boot.
         # These form tests render a fixture view from a namespace they register
