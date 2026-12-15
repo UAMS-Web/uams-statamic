@@ -32,3 +32,38 @@ it('builds the full pass coverage report from the test files that name a target 
         .'$files --coverage-php="$MUTATE_COVERAGE_OUT"'
     );
 })->coversNothing();
+
+/**
+ * UAMS-Web/uams-statamic#2081: the coverage report runs Feature tests that read collections and
+ * asset containers from the private submodules. A dispatch that turned `mutate` on without
+ * `mutate-submodules` built the report on a tree with no `content/`, and 26 tests in 7 files
+ * failed before any shard ran (run 49466485577). This holds the chain inputs to the submodules
+ * the `pest` job checks out, and the token that fetches them.
+ */
+it('checks out the submodules the pest job uses for the mutation coverage report', function (): void {
+    $workflow = Yaml::parseFile(dirname(__DIR__, 3).'/.github/workflows/ci.yml');
+    $jobs = is_array($workflow) ? ($workflow['jobs'] ?? null) : null;
+    $checks = is_array($jobs) && is_array($jobs['checks'] ?? null) ? $jobs['checks'] : [];
+    $with = is_array($checks['with'] ?? null) ? $checks['with'] : [];
+    $secrets = is_array($checks['secrets'] ?? null) ? $checks['secrets'] : [];
+    $pest = is_array($jobs) && is_array($jobs['pest'] ?? null) ? $jobs['pest'] : [];
+    $steps = is_array($pest['steps'] ?? null) ? $pest['steps'] : [];
+
+    // Read the paths the pest job's submodule step passes after `--depth 1`
+    $pestPaths = [];
+    foreach ($steps as $step) {
+        if (is_array($step) && ($step['name'] ?? null) === 'Check out the content, users and forms submodules') {
+            $run = $step['run'] ?? null;
+            preg_match('/--depth 1 ([^\n]+)/', is_string($run) ? $run : '', $match);
+            $pestPaths = preg_split('/\s+/', trim($match[1] ?? ''), -1, PREG_SPLIT_NO_EMPTY);
+        }
+    }
+
+    $submodules = $with['mutate-submodules'] ?? null;
+    $mutatePaths = preg_split('/\s+/', trim(is_string($submodules) ? $submodules : ''), -1, PREG_SPLIT_NO_EMPTY);
+
+    // The pest job's list is the control: it must name the submodules, or the comparison is empty
+    expect($pestPaths)->toBe(['content', 'users', 'resources/forms'])
+        ->and($mutatePaths)->toBe($pestPaths)
+        ->and($secrets['mutate-submodules-token'] ?? null)->toBe('${{ secrets.COMPOSER_AUTH_TOKEN }}');
+})->coversNothing();
