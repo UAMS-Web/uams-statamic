@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\Deployment\RunningVersion;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -130,4 +131,15 @@ it('keeps the gender-override widget\'s entry titles inside a v-pre root', funct
         ->toContain('/cp/people/workday-gender/a/confirm')
         ->toContain('/cp/people/workday-gender/a/take')
         ->toContain('name="_token"');
+});
+
+it('keeps the running-version widget\'s tag name inside a v-pre root', function (): void {
+    $html = view('widgets.running_version', [
+        'title' => 'Running version',
+        'version' => new RunningVersion('abc1234', WIDGET_TEMPLATE_PAYLOAD, 0),
+    ])->render();
+
+    expect(widgetRootIsVuePre($html))->toBeTrue()
+        ->and($html)->toContain(WIDGET_TEMPLATE_PAYLOAD)
+        ->toContain('data-running-version-state="on-release"');
 });
