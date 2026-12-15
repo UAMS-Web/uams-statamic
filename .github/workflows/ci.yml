@@ -2045,6 +2045,13 @@ jobs:
   #   tests, so it needs those submodules too. The `mutate` job above keeps the
   #   tooling smoke, which runs one Unit test and needs none of them.
   #
+  # `mutate-submodules` names those three submodules and `mutate-submodules-token`
+  # passes `secrets.COMPOSER_AUTH_TOKEN` to fetch them (UAMS-Web/uams-ci-workflows#68).
+  # The chain reads both only in its mutate jobs, so they do nothing while `mutate` is
+  # false, and a dispatch that turns `mutate` on gets the tree its tests need. A dispatch
+  # without them ran the coverage report with no `content/`, and 26 tests in 7 files
+  # failed on missing collections and asset containers (#2081).
+  #
   # `mutate-shared-coverage: true` (#1662) is on, but has no effect while `mutate` is
   # false. Once the mutation job is turned on, a scheduled or dispatched full pass
   # runs the suite under coverage once, in the chain's `mutate-coverage` job, and
@@ -2079,6 +2086,8 @@ jobs:
       changed-tests: true
       changed-tests-paths: tests/Unit
       # PARITY-END
+      # Outside the PARITY region because no local job mirrors a mutation run (#2081).
+      mutate-submodules: 'content users resources/forms'
       # The tracked-file guard (#2074), outside the PARITY region because no local job mirrors
       # it (the header says why). It fails when a tracked path looks like a dump, a spreadsheet,
       # a key or an `.env` file, in any letter case. This repository is public, and secret
@@ -2103,6 +2112,8 @@ jobs:
       # Read only by the scheduled or dispatched full pass: pull-request and push mutation runs
       # never run this command. No effect while `mutate` is false.
       mutate-coverage-command: files=$(php scripts/check-test-declares-covers.php --list-covering) && vendor/bin/pest --exclude-group=serial --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings $files --coverage-php="$MUTATE_COVERAGE_OUT"
+    secrets:
+      mutate-submodules-token: ${{ secrets.COMPOSER_AUTH_TOKEN }}
 
   # The merge gate (#337). The ruleset on `main` requires this job's name and none of
   # the names above, so renaming a job never touches the ruleset, and the job set
