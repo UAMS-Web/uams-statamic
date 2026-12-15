@@ -37,18 +37,20 @@ beforeEach(function (): void {
     // Record (don't serialize) queued EntrySaved listeners.
     Queue::fake();
 
-    Collection::make('people')->save();
+    foreach (['people' => 'person', 'pages' => 'page'] as $collection => $handle) {
+        Collection::make($collection)->save();
 
-    /** @var BlueprintModel $blueprint */
-    $blueprint = Blueprint::makeFromFields([
-        'title' => ['type' => 'text'],
-        'editors_only' => ['type' => 'toggle', 'localizable' => false],
-        'publish_at' => ['type' => 'date', 'time_enabled' => true, 'localizable' => false],
-        'unpublish_at' => ['type' => 'date', 'time_enabled' => true, 'localizable' => false],
-    ]);
-    $blueprint->setHandle('person');
-    $blueprint->setNamespace('collections.people');
-    $blueprint->save();
+        /** @var BlueprintModel $blueprint */
+        $blueprint = Blueprint::makeFromFields([
+            'title' => ['type' => 'text'],
+            'editors_only' => ['type' => 'toggle', 'localizable' => false],
+            'publish_at' => ['type' => 'date', 'time_enabled' => true, 'localizable' => false],
+            'unpublish_at' => ['type' => 'date', 'time_enabled' => true, 'localizable' => false],
+        ]);
+        $blueprint->setHandle($handle);
+        $blueprint->setNamespace('collections.'.$collection);
+        $blueprint->save();
+    }
 });
 
 afterEach(function (): void {
@@ -56,16 +58,17 @@ afterEach(function (): void {
 });
 
 /**
- * Build a person with the given switch and stored values, unsaved.
+ * Build a person, or with `$collection` set to `pages` a page, with the given switch and
+ * stored values, unsaved.
  *
  * @param  array<string, mixed>  $data
  */
-function publishingAddonPerson(string $slug, bool $published, array $data): Entry
+function publishingAddonPerson(string $slug, bool $published, array $data, string $collection = 'people'): Entry
 {
     /** @var Entry $entry */
     $entry = EntryFacade::make();
-    $entry->collection('people');
-    $entry->blueprint('person');
+    $entry->collection($collection);
+    $entry->blueprint($collection === 'pages' ? 'page' : 'person');
     $entry->slug($slug);
     $entry->published($published);
     $entry->data(['title' => 'Person '.$slug] + $data);
@@ -118,9 +121,11 @@ it('applies a due schedule to an Editors Only person and keeps it to editors onl
         ->and($found->get('editors_only'))->toBeTrue();
 })->coversNothing();
 
-it('puts back a schedule, and Editors Only turned off, by a user who cannot publish', function (): void {
-    $person = publishingAddonPerson('guarded', true, ['editors_only' => true]);
-    $person->save();
+// A page, not a person: saving a person also runs the `aether-people` editing scope, which this
+// mocked user is not built for, and `pages` is the site's other registered collection.
+it('puts back a schedule, and Editors Only turned off, on a page by a user who cannot publish', function (): void {
+    $page = publishingAddonPerson('guarded', true, ['editors_only' => true], 'pages');
+    $page->save();
 
     $user = Mockery::mock(User::class);
     $user->shouldReceive('isSuper')->andReturn(false);
@@ -128,7 +133,7 @@ it('puts back a schedule, and Editors Only turned off, by a user who cannot publ
     $user->shouldReceive('id')->andReturn('non-publisher');
     UserFacade::shouldReceive('current')->andReturn($user);
 
-    $stored = mustBe(Entry::class, EntryFacade::find($person->id()), 'the stored person');
+    $stored = mustBe(Entry::class, EntryFacade::find($page->id()), 'the stored page');
     $stored->set('publish_at', '2030-01-01 09:00');
     $stored->set('editors_only', false);
     $stored->save();
