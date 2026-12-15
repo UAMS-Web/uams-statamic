@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
 use Statamic\Contracts\Auth\User;
 use Statamic\Entries\Entry;
+use Statamic\Facades\Antlers;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry as EntryFacade;
@@ -134,4 +135,22 @@ it('puts back a schedule, and Editors Only turned off, by a user who cannot publ
 
     expect($stored->get('publish_at'))->toBeNull()
         ->and($stored->get('editors_only'))->toBeTrue();
+})->coversNothing();
+
+it('keeps the tag usable in content an editor enters', function (): void {
+    $person = publishingAddonPerson('content-tag', true, ['editors_only' => true]);
+    $person->save();
+
+    $user = Mockery::mock(User::class);
+    $user->shouldReceive('isSuper')->andReturn(true);
+    $user->shouldReceive('id')->andReturn('super');
+    UserFacade::shouldReceive('current')->andReturn($user);
+
+    // Untrusted, as a field with Antlers enabled is parsed; `@default` covers only tags under `App\`
+    $out = (string) Antlers::parse(
+        '{{ if {can_view_private_entry :id="person_id"} }}yes{{ else }}no{{ /if }}',
+        ['person_id' => $person->id()],
+    );
+
+    expect($out)->toBe('yes');
 })->coversNothing();

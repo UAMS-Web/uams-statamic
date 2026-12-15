@@ -105,6 +105,9 @@ return [
         'location_modified_hours_notice:*',
         'location_regular_hours',
         'location_regular_hours:*',
+        // Served by uams-web/aether-publishing since #2056
+        'can_view_private_entry',
+        'can_view_private_entry:*',
     ],
 
     /*
