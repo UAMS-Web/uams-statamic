@@ -192,12 +192,7 @@ it('evaluates conditions in a set added after page load', function () use (&$rcV
     // scope and condition have to survive that rewrite.
     $page->script('(() => { const b = document.querySelector(\'[data-replicator-add-type="participant"]\'); if (b) { b.click(); } return "clicked"; })()');
 
-    $diag = mustBeString($page->script(
-        '(() => JSON.stringify({ live: document.querySelectorAll("[data-replicator-sets] > [data-replicator-set]").length,'
-        .' errs: ((window.__pestBrowser && window.__pestBrowser.jsErrors) || []).map(e => String((e && e.message) || e)).slice(0,3) }))()'
-    ), 'the add-set diagnostic');
-
-    expect($diag)->toContain('"errs":[]');
+    expect(browserJavaScriptErrorMessages($page))->toBe([]);
 
     // Count only live sets — `[data-replicator-sets]` holds them; the blank <template> ones
     // live outside it and are not in the document tree at all.

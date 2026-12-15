@@ -212,15 +212,12 @@ it('is what makes the difference — the stock driver renders no fields at all',
 
     // ---
     // And the reason is on the console, in the CSP build's own words. Read from
-    // `window.__pestBrowser.jsErrors` — the buffer the plugin's own
-    // assertNoJavaScriptErrors() reads — because Alpine's error handler
+    // the errors the browser plugin collected (the list its own
+    // assertNoJavaScriptErrors() reads), because Alpine's error handler
     // re-throws from a setTimeout, which lands there rather than in a return
     // value the test could observe directly.
     // ---
-    $messages = mustBeString($page->script(
-        '(() => JSON.stringify(((window.__pestBrowser && window.__pestBrowser.jsErrors) || [])'
-        .'.map((e) => String((e && e.message) || e))))()'
-    ), 'the browser JS error buffer');
+    $messages = implode("\n", browserJavaScriptErrorMessages($page));
 
     expect($messages)->toContain('Undefined variable: Statamic');
 });

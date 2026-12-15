@@ -26,6 +26,7 @@ use Pest\Browser\Api\ArrayablePendingAwaitablePage;
 use Pest\Browser\Api\AwaitableWebpage;
 use Pest\Browser\Api\PendingAwaitablePage;
 use Pest\Browser\Api\Webpage;
+use Pest\Browser\Playwright\Page;
 use Pest\Browser\Playwright\Playwright;
 use Statamic\Facades\Stache;
 use Statamic\Facades\User;
@@ -250,25 +251,54 @@ function waitToSee($page, string $text, float $timeoutSeconds = 10.0): void
 }
 
 /**
- * Assert the page logged no JavaScript console errors, ignoring known-benign
- * browser noise (see benignConsolePatterns). Works by filtering the plugin's
- * in-page error buffer before delegating to its assertion, so any *real*
- * error still fails the test.
+ * The messages of every JavaScript error the browser plugin collected for the
+ * page, in the order they were reported.
+ *
+ * Since `pestphp/pest-plugin-browser` 5.3.0 the errors are collected on the PHP
+ * side (`BrowserLogCollector`, keyed by frame) rather than in an in-page
+ * `window.__pestBrowser.jsErrors` buffer, so a script that reads or filters
+ * that buffer sees an empty list and passes whatever the page logged. This
+ * reads the same list the plugin's own assertNoJavaScriptErrors() reads.
+ *
+ * @param  AwaitableWebpage|Webpage|PendingAwaitablePage|ArrayablePendingAwaitablePage  $page  The page returned from visit()/navigate().
+ * @return list<string>
+ */
+function browserJavaScriptErrorMessages($page): array
+{
+    // A Webpage keeps its page private; the awaitable wrappers expose page().
+    $playwrightPage = $page instanceof Webpage
+        ? (fn (): Page => $this->page)->call($page)
+        : $page->page();
+
+    return array_values(array_map(
+        static fn (array $error): string => $error['message'],
+        $playwrightPage->javaScriptErrors(),
+    ));
+}
+
+/**
+ * Assert the page logged no JavaScript errors, ignoring known-benign browser
+ * noise (see benignConsolePatterns). Any other error still fails the test,
+ * and the failure lists every message that was not ignored.
  *
  * @param  AwaitableWebpage|Webpage|PendingAwaitablePage|ArrayablePendingAwaitablePage  $page  The page returned from visit()/navigate().
  */
 function assertNoAppJavaScriptErrors($page): void
 {
-    $patterns = json_encode(benignConsolePatterns());
+    $patterns = benignConsolePatterns();
 
-    // Drop benign entries from window.__pestBrowser.jsErrors (the buffer the
-    // plugin's assertNoJavaScriptErrors() reads).
-    $page->script(
-        '(() => { const patterns = '.$patterns.';'
-        .' if (window.__pestBrowser && Array.isArray(window.__pestBrowser.jsErrors)) {'
-        .' window.__pestBrowser.jsErrors = window.__pestBrowser.jsErrors.filter('
-        .' (e) => !patterns.some((s) => String((e && e.message) || e).includes(s))); } })()'
-    );
+    $errors = array_values(array_filter(
+        browserJavaScriptErrorMessages($page),
+        static fn (string $message): bool => ! array_any(
+            $patterns,
+            static fn (string $pattern): bool => str_contains($message, $pattern),
+        ),
+    ));
 
-    $page->assertNoJavaScriptErrors();
+    // A message passed to toBeEmpty() is the failure text, not a needle.
+    expect($errors)->toBeEmpty(sprintf(
+        'Expected no JavaScript errors other than the benign ones, but found %d: %s',
+        count($errors),
+        implode(', ', $errors),
+    ));
 }

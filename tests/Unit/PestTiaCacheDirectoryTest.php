@@ -60,10 +60,19 @@ beforeEach(function (): void {
     $this->fixtureParent = $parent;
     $this->fixtureRoots = [$parent.DIRECTORY_SEPARATOR.'uams-statamic-a', $parent.DIRECTORY_SEPARATOR.'uams_statamic_a'];
 
+    // Since Pest 5.4.0 the origin is read by running `git config` in the root rather
+    // than by parsing `.git/config`, so the fixture has to be a directory git accepts
+    // as a repository: `HEAD`, `objects/` and `refs/` beside the config. A bare config
+    // file reads as no repository, the origin comes back null, and each root is keyed
+    // by its own path, so the collapse assertion below fails for that reason instead.
     foreach ($this->fixtureRoots as $root) {
-        mkdir($root.DIRECTORY_SEPARATOR.'.git', 0o777, true);
+        $gitDir = $root.DIRECTORY_SEPARATOR.'.git';
+
+        mkdir($gitDir.DIRECTORY_SEPARATOR.'objects', 0o777, true);
+        mkdir($gitDir.DIRECTORY_SEPARATOR.'refs', 0o777, true);
+        file_put_contents($gitDir.DIRECTORY_SEPARATOR.'HEAD', "ref: refs/heads/main\n");
         file_put_contents(
-            $root.DIRECTORY_SEPARATOR.'.git'.DIRECTORY_SEPARATOR.'config',
+            $gitDir.DIRECTORY_SEPARATOR.'config',
             "[remote \"origin\"]\n\turl = https://github.com/UAMS-Web/uams-statamic.git\n"
         );
     }
@@ -76,8 +85,13 @@ afterEach(function (): void {
     $fixtureRoots = $this->fixtureRoots;
 
     foreach ($fixtureRoots as $root) {
-        @unlink($root.DIRECTORY_SEPARATOR.'.git'.DIRECTORY_SEPARATOR.'config');
-        @rmdir($root.DIRECTORY_SEPARATOR.'.git');
+        $gitDir = $root.DIRECTORY_SEPARATOR.'.git';
+
+        @unlink($gitDir.DIRECTORY_SEPARATOR.'config');
+        @unlink($gitDir.DIRECTORY_SEPARATOR.'HEAD');
+        @rmdir($gitDir.DIRECTORY_SEPARATOR.'objects');
+        @rmdir($gitDir.DIRECTORY_SEPARATOR.'refs');
+        @rmdir($gitDir);
         @rmdir($root);
     }
 

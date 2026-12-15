@@ -140,6 +140,16 @@ parameters:
         -
             identifier: classConstant.internalClass
             message: '#Access to constant on internal class PHPUnit\\Framework\\(AssertionFailedError|SkippedWithMessageException)\.#'
+        # Since pest-plugin-browser 5.3.0 the JavaScript errors a page logged are
+        # held on the PHP side, readable only through the @internal
+        # `Pest\Browser\Playwright\Page::javaScriptErrors()`. The CP smoke helper
+        # filters known-benign browser notices out of that list, so it has to name
+        # the class. Pinned by identifier, class and path, so internal-class use
+        # anywhere else still fails.
+        -
+            identifier: return.internalClass
+            message: '#internal class Pest\\Browser\\Playwright\\Page\.#'
+            path: tests/Support/CpSmoke.php
         # Larastan 3.13 types the view name of `View::make()` as `view-string`
         # and resolves it against the views the application registers at boot.
         # These form tests render a fixture view from a namespace they register
