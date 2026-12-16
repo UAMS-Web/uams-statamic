@@ -328,7 +328,6 @@
         "Tests\\Feature\\PeopleShowcaseProfileSuppressionPartialTest": 42.5159,
         "Tests\\Feature\\PeopleShowcaseSortOrderTest": 59.017,
         "Tests\\Feature\\People\\NameDisplayFormatRuleTest": 3.2605,
-        "Tests\\Feature\\PestBrowserServerPatchTest": 0.9405,
         "Tests\\Feature\\PestShardConfigTest": 1.4817,
         "Tests\\Feature\\PhpstanTmpDirTest": 9.7411,
         "Tests\\Feature\\PodcastEpisodeBlueprintTest": 6.4775,

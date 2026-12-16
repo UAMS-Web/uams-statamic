@@ -1,38 +1,6 @@
 {
-    "_hash": "74c447a1a908d2794ee31f969b92963156fada98312bd57da5e441b36f00bbb0",
+    "_hash": "57eaafdb05ab7dbc48817a13d621fca2b952dd7c78192867137190adeeaa10f1",
     "patches": {
-        "pestphp/pest-plugin-browser": [
-            {
-                "package": "pestphp/pest-plugin-browser",
-                "description": "Give each retry attempt the configured Playwright timeout instead of a hardcoded 1000ms (temporary; see #1816)",
-                "url": "vendor/uams-web/patches-pest-plugin-browser/patches/pest-plugin-browser-per-attempt-timeout.patch",
-                "sha256": "3e30fc33bb2d7dc7d679171ed08fba9075563c7161c5f4440dd7549a7e5bf224",
-                "depth": 1,
-                "extra": {
-                    "provenance": "root"
-                }
-            },
-            {
-                "package": "pestphp/pest-plugin-browser",
-                "description": "Start the Playwright server without a shell so Linux cannot orphan it (temporary; see #1818)",
-                "url": "vendor/uams-web/patches-pest-plugin-browser/patches/pest-plugin-browser-server-no-shell.patch",
-                "sha256": "2be97e8163df9ff3f65febd5829943eb9c150325e487467b5e738cbdfa100a56",
-                "depth": 1,
-                "extra": {
-                    "provenance": "root"
-                }
-            },
-            {
-                "package": "pestphp/pest-plugin-browser",
-                "description": "Retry a navigation the Windows runner refuses with net::ERR_NO_BUFFER_SPACE (temporary; see #585)",
-                "url": "vendor/uams-web/patches-pest-plugin-browser/patches/pest-plugin-browser-navigation-no-buffer-space-retry.patch",
-                "sha256": "9e915751dd4e9527699772eef6161f16368e7827b237877492f558167a71a36c",
-                "depth": 1,
-                "extra": {
-                    "provenance": "root"
-                }
-            }
-        ],
         "pestphp/pest-plugin-mutate": [
             {
                 "package": "pestphp/pest-plugin-mutate",
