@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Providers\ListingsManagementServiceProvider;
 use App\Support\ListingsManagement\OrganizationEntryScope;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
@@ -251,6 +252,13 @@ beforeEach(function (): void {
         throw new RuntimeException('statamic.cp.route is not a string');
     }
 
+    // Mount them into an empty collection of their own. Under a route cache (CI runs
+    // `route:cache`) the router holds a compiled collection that never refreshes its names,
+    // so a route added to it later is not found by name.
+    $router = app('router');
+    $existing = $router->getRoutes();
+    $router->setRoutes(new RouteCollection);
+
     Route::middleware('statamic.cp')->name('statamic.cp.')->prefix($prefix)->group(static function () use ($added): void {
         Route::middleware('statamic.cp.authenticated')->group(static function () use ($added): void {
             foreach ($added as $mount) {
@@ -262,8 +270,14 @@ beforeEach(function (): void {
             }
         });
     });
-    app('router')->getRoutes()->refreshNameLookups();
-    app('router')->getRoutes()->refreshActionLookups();
+
+    // Then put them before every route the application already had, so no catch-all answers first
+    $combined = new RouteCollection;
+    foreach ([...$router->getRoutes()->getRoutes(), ...$existing->getRoutes()] as $route) {
+        $combined->add($route);
+    }
+
+    $router->setRoutes($combined);
 
     $migrations = \dirname((string) (new ReflectionClass(ServiceProvider::class))->getFileName(), 2).'/database/migrations';
     Artisan::call('migrate', ['--path' => [$migrations.'/shared', $migrations.'/reviews'], '--realpath' => true, '--force' => true]);
