@@ -73,7 +73,7 @@
         "uams-web/aether-page-builder": ">=0.7.1 <0.8",
         "uams-web/aether-pages": ">=0.2.0 <1.0",
         "uams-web/aether-passcal": ">=0.1.0 <1.0",
-        "uams-web/aether-people": ">=0.18.0 <1.0",
+        "uams-web/aether-people": ">=0.20.0 <1.0",
         "uams-web/aether-posts": ">=0.4.0 <1.0",
         "uams-web/aether-proofreading": ">=0.1.0 <1.0",
         "uams-web/aether-publishing": "^0.4",
