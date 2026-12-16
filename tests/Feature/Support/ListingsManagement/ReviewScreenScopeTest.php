@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Providers\ListingsManagementServiceProvider;
 use App\Support\ListingsManagement\OrganizationEntryScope;
+use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Artisan;
@@ -188,6 +189,11 @@ function reviewScreenUrl(string $name): string
  */
 function reviewScreenPluck(mixed $items, string $key): array
 {
+    // The page's props reach the assertion as collections
+    if ($items instanceof Arrayable) {
+        $items = $items->toArray();
+    }
+
     if (! is_array($items)) {
         throw new RuntimeException('Expected a list, got '.get_debug_type($items));
     }
@@ -282,12 +288,13 @@ beforeEach(function (): void {
     $migrations = \dirname((string) (new ReflectionClass(ServiceProvider::class))->getFileName(), 2).'/database/migrations';
     Artisan::call('migrate', ['--path' => [$migrations.'/shared', $migrations.'/reviews'], '--realpath' => true, '--force' => true]);
 
-    foreach (['organizations', 'people', 'clinical_locations'] as $handle) {
+    // `pages` is what the navigation in the site's error view reads when a request is refused
+    foreach (['organizations', 'people', 'clinical_locations', 'pages'] as $handle) {
         $collection = CollectionFacade::make($handle);
         $collection->title($handle);
         $collection->sites(['default']);
 
-        if ($handle === 'organizations') {
+        if ($handle === 'organizations' || $handle === 'pages') {
             $collection->structureContents(['root' => false]);
         }
 
@@ -344,7 +351,8 @@ it('lists and counts only the reviews of the clinic in scope', function (): void
     get(reviewScreenUrl('reviews'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('listings-management::Reviews')
+            // The add-on's page is not a file the site's page finder knows
+            ->component('listings-management::Reviews', false)
             ->where('unconfigured', false)
             ->where('list.total', 2)
             ->where('list.rows', fn (mixed $rows): bool => reviewScreenSorted(reviewScreenPluck($rows, 'reviewId')) === ['heart-one', 'heart-two'])
