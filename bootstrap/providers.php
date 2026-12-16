@@ -14,6 +14,7 @@ use App\Providers\KnowledgeBaseServiceProvider;
 use App\Providers\ListingsManagementServiceProvider;
 use App\Providers\MapsServiceProvider;
 use App\Providers\PeopleCollectionServiceProvider;
+use App\Providers\RequestAwareSitesServiceProvider;
 use App\Providers\SchemaServiceProvider;
 use App\Providers\SearchServiceProvider;
 use App\Providers\SecurityDefaultsServiceProvider;
@@ -22,6 +23,7 @@ use App\Providers\StillatRelationshipsServiceProvider;
 use App\Providers\ValidationServiceProvider;
 
 return [
+    RequestAwareSitesServiceProvider::class,
     AppServiceProvider::class,
     PeopleCollectionServiceProvider::class,
     KnowledgeBaseServiceProvider::class,
