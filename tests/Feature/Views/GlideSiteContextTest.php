@@ -9,27 +9,12 @@ use Statamic\Assets\Asset;
 use Statamic\Assets\AssetContainer;
 use Statamic\Facades\Site;
 use Statamic\Imaging\GlideUrlBuilder;
-use Statamic\Sites\Site as SiteModel;
+use Tests\Support\GlideContextCountingSites;
 use Tests\TestCase;
 
 uses(TestCase::class);
 
 covers(RequestAwareSites::class);
-
-class GlideContextCountingSites extends RequestAwareSites
-{
-    public int $matches = 0;
-
-    #[Override]
-    public function findByUrl(mixed $url): ?SiteModel
-    {
-        $this->matches++;
-
-        $site = parent::findByUrl($url);
-
-        return $site === null ? null : mustBe(SiteModel::class, $site, 'the matched site');
-    }
-}
 
 /**
  * @return array<string, array{name: string, url: string, locale: string}>
