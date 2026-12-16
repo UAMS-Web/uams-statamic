@@ -37,8 +37,9 @@ class RunningVersionResolver
 
     /**
      * @param  string|null  $path  The checkout's root; defaults to the application's base path.
+     * @param  int  $timeoutSeconds  Seconds a single git call may take; a test running git under load passes more.
      */
-    public function __construct(?string $path = null)
+    public function __construct(?string $path = null, private readonly int $timeoutSeconds = self::TIMEOUT_SECONDS)
     {
         $this->path = $path ?? base_path();
     }
@@ -80,7 +81,7 @@ class RunningVersionResolver
         try {
             $result = Process::path($this->path)
                 ->env(['GIT_CEILING_DIRECTORIES' => dirname($this->path)])
-                ->timeout(self::TIMEOUT_SECONDS)
+                ->timeout($this->timeoutSeconds)
                 ->run(['git', '-c', 'safe.directory='.$this->path, ...$arguments]);
         } catch (ProcessRuntimeException $processRuntimeException) {
             // Git missing or too slow: the version is unknown, and the log says why

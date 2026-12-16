@@ -62,12 +62,22 @@ function runningVersionCommits(string $repo, int $count, bool $init = true): voi
     }
 }
 
+/**
+ * A resolver for a real repository, with a time limit a loaded runner cannot reach. Measured on
+ * Windows 11 with eight of these repositories at once, `git describe` took up to 5.7 seconds, past
+ * the five seconds a deployment allows it (#2100).
+ */
+function runningVersionResolver(string $repo): RunningVersionResolver
+{
+    return new RunningVersionResolver($repo, timeoutSeconds: 60);
+}
+
 it('reports the tag and commit, with no commits ahead, on a release tag', function (): void {
     runningVersionCommits($this->runningVersionRepo, 2);
     runningVersionGit($this->runningVersionRepo, ['tag', 'v0.52.0']);
     $head = runningVersionGit($this->runningVersionRepo, ['rev-parse', 'HEAD']);
 
-    $version = (new RunningVersionResolver($this->runningVersionRepo))->resolve();
+    $version = runningVersionResolver($this->runningVersionRepo)->resolve();
 
     expect($version)->toEqual(new RunningVersion(substr($head, 0, 7), 'v0.52.0', 0))
         ->and($version?->isOnRelease())->toBeTrue();
@@ -79,7 +89,7 @@ it('reports the commit, the commits ahead and the tag past a release', function 
     runningVersionCommits($this->runningVersionRepo, 3, init: false);
     $head = runningVersionGit($this->runningVersionRepo, ['rev-parse', 'HEAD']);
 
-    $version = (new RunningVersionResolver($this->runningVersionRepo))->resolve();
+    $version = runningVersionResolver($this->runningVersionRepo)->resolve();
 
     expect($version)->toEqual(new RunningVersion(substr($head, 0, 7), 'v0.52.0', 3))
         ->and($version?->isOnRelease())->toBeFalse();
@@ -93,7 +103,7 @@ it('reports the newest reachable tag, a pre-release with hyphens included', func
     runningVersionCommits($this->runningVersionRepo, 1, init: false);
     $head = runningVersionGit($this->runningVersionRepo, ['rev-parse', 'HEAD']);
 
-    expect((new RunningVersionResolver($this->runningVersionRepo))->resolve())
+    expect(runningVersionResolver($this->runningVersionRepo)->resolve())
         ->toEqual(new RunningVersion(substr($head, 0, 7), 'v0.53.0-rc.2', 1));
 });
 
@@ -105,7 +115,7 @@ it('reports a detached HEAD left by checking out a tag', function (): void {
     runningVersionGit($this->runningVersionRepo, ['checkout', '--quiet', 'v0.51.0']);
 
     expect(runningVersionGit($this->runningVersionRepo, ['rev-parse', '--abbrev-ref', 'HEAD']))->toBe('HEAD')
-        ->and((new RunningVersionResolver($this->runningVersionRepo))->resolve())
+        ->and(runningVersionResolver($this->runningVersionRepo)->resolve())
         ->toEqual(new RunningVersion(substr($tagged, 0, 7), 'v0.51.0', 0));
 });
 
@@ -116,7 +126,7 @@ it('ignores a tag that is not a release tag', function (): void {
     runningVersionGit($this->runningVersionRepo, ['tag', 'deployed-staging']);
     $head = runningVersionGit($this->runningVersionRepo, ['rev-parse', 'HEAD']);
 
-    expect((new RunningVersionResolver($this->runningVersionRepo))->resolve())
+    expect(runningVersionResolver($this->runningVersionRepo)->resolve())
         ->toEqual(new RunningVersion(substr($head, 0, 7), 'v0.50.0', 1));
 });
 
@@ -124,7 +134,7 @@ it('reports the commit alone when no release tag is reachable', function (): voi
     runningVersionCommits($this->runningVersionRepo, 2);
     $head = runningVersionGit($this->runningVersionRepo, ['rev-parse', 'HEAD']);
 
-    $version = (new RunningVersionResolver($this->runningVersionRepo))->resolve();
+    $version = runningVersionResolver($this->runningVersionRepo)->resolve();
 
     expect($version)->toEqual(new RunningVersion(substr($head, 0, 7)))
         ->and($version?->isOnRelease())->toBeFalse();
@@ -133,7 +143,7 @@ it('reports the commit alone when no release tag is reachable', function (): voi
 it('follows the checkout as it moves, with nothing cached', function (): void {
     runningVersionCommits($this->runningVersionRepo, 1);
     runningVersionGit($this->runningVersionRepo, ['tag', 'v0.52.0']);
-    $resolver = new RunningVersionResolver($this->runningVersionRepo);
+    $resolver = runningVersionResolver($this->runningVersionRepo);
     $first = $resolver->resolve();
 
     runningVersionCommits($this->runningVersionRepo, 1, init: false);
@@ -148,7 +158,7 @@ it('returns null for a directory with no repository, even inside one', function 
     runningVersionCommits($this->runningVersionRoot, 1);
     runningVersionGit($this->runningVersionRoot, ['tag', 'v9.9.9']);
 
-    expect((new RunningVersionResolver($this->runningVersionRepo))->resolve())->toBeNull();
+    expect(runningVersionResolver($this->runningVersionRepo)->resolve())->toBeNull();
 });
 
 it('returns null and logs when git times out', function (): void {
@@ -177,6 +187,15 @@ it('runs git in the checkout with a ceiling above it and a five second limit', f
         && $process->timeout === RunningVersionResolver::TIMEOUT_SECONDS
         && $process->environment === ['GIT_CEILING_DIRECTORIES' => $this->runningVersionRoot]
         && $process->command === ['git', '-c', 'safe.directory='.$this->runningVersionRepo, 'describe', '--tags', '--long', '--abbrev=7', '--match', 'v[0-9]*', 'HEAD']);
+});
+
+it('runs git with the time limit it was given', function (): void {
+    Process::fake(['*' => Process::result('v0.52.0-0-g1701170')]);
+
+    (new RunningVersionResolver($this->runningVersionRepo, timeoutSeconds: 60))->resolve();
+
+    Process::assertRan(fn (PendingProcess $process): bool => $process->timeout === 60);
+    Process::assertNotRan(fn (PendingProcess $process): bool => $process->timeout !== 60);
 });
 
 it('falls back to the commit when describe prints something unexpected, and to null when rev-parse does', function (): void {
