@@ -347,7 +347,6 @@ tests/Feature/PeopleProvidersMountTest.php
 tests/Feature/PeopleShowcaseJobTitlePartialTest.php
 tests/Feature/PeopleShowcaseProfileSuppressionPartialTest.php
 tests/Feature/PeopleShowcaseSortOrderTest.php
-tests/Feature/PestBrowserServerPatchTest.php
 tests/Feature/PestShardConfigTest.php
 tests/Feature/PhpstanTmpDirTest.php
 tests/Feature/PintDeclareStrictTypesEnforcementTest.php
@@ -828,7 +827,6 @@ tests/Unit/Modifiers/StripTagsArrayTest.php
 tests/Unit/Modifiers/UniqueTermsTest.php
 tests/Unit/Modifiers/UniqueValuesTest.php
 tests/Unit/Modifiers/WordCountUamsTest.php
-tests/Unit/PestBrowserNavigationRetryPatchTest.php
 tests/Unit/PestBrowserRetryPatchTest.php
 tests/Unit/PestTiaCacheDirectoryTest.php
 tests/Unit/Rules/IdentifierRegexMutationTest.php

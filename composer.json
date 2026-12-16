@@ -18,12 +18,6 @@
             "no-api": true
         },
         {
-            "name": "patches-pest-plugin-browser",
-            "type": "vcs",
-            "url": "https://github.com/UAMS-Web/patches-pest-plugin-browser.git",
-            "no-api": true
-        },
-        {
             "type": "vcs",
             "url": "https://github.com/UAMS-Web/aether-wordpress-importer.git"
         },
@@ -105,7 +99,7 @@
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
         "pestphp/pest": "^5.3.7",
-        "pestphp/pest-plugin-browser": "^5.0",
+        "pestphp/pest-plugin-browser": "^5.3",
         "pestphp/pest-plugin-laravel": "*",
         "pestphp/pest-plugin-phpstan": "^5.0",
         "phpstan/phpstan": "<2.4",
@@ -113,7 +107,6 @@
         "phpunit/phpunit": "^13.4.7",
         "rector/rector": "^2.5",
         "spatie/laravel-ignition": "^2.9.1",
-        "uams-web/patches-pest-plugin-browser": "^1.0.1",
         "uams-web/patches-pest-plugin-mutate": "^1.6.4"
     },
     "autoload": {
@@ -201,11 +194,6 @@
     "extra": {
         "composer-exit-on-patch-failure": true,
         "patches": {
-            "pestphp/pest-plugin-browser": {
-                "Give each retry attempt the configured Playwright timeout instead of a hardcoded 1000ms (temporary; see #1816)": "vendor/uams-web/patches-pest-plugin-browser/patches/pest-plugin-browser-per-attempt-timeout.patch",
-                "Start the Playwright server without a shell so Linux cannot orphan it (temporary; see #1818)": "vendor/uams-web/patches-pest-plugin-browser/patches/pest-plugin-browser-server-no-shell.patch",
-                "Retry a navigation the Windows runner refuses with net::ERR_NO_BUFFER_SPACE (temporary; see #585)": "vendor/uams-web/patches-pest-plugin-browser/patches/pest-plugin-browser-navigation-no-buffer-space-retry.patch"
-            },
             "pestphp/pest-plugin-mutate": {
                 "Launch each mutant child process so a run cannot score every mutant killed without executing one (temporary; see #2322)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-mutant-process-launch.patch",
                 "Stop three silent @pest-mutate-ignore parsing defects suppressing nothing or the wrong set (temporary; see #2327)": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-annotation-parsing.patch",

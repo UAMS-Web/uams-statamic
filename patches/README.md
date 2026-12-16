@@ -9,12 +9,9 @@ The lifecycle those patches move through (write it, report it upstream, offer th
 | Upstream package | Patch package | Required in | Registered by |
 | --- | --- | --- | --- |
 | `statamic/cms` | [`uams-web/patches-statamic-cms`](https://github.com/UAMS-Web/patches-statamic-cms) | `require` | the package's own `extra.patches` |
-| `pestphp/pest-plugin-browser` | [`uams-web/patches-pest-plugin-browser`](https://github.com/UAMS-Web/patches-pest-plugin-browser) | `require-dev` | root `extra.patches`, by `vendor/uams-web/patches-pest-plugin-browser/patches/` paths |
 | `pestphp/pest-plugin-mutate` | [`uams-web/patches-pest-plugin-mutate`](https://github.com/UAMS-Web/patches-pest-plugin-mutate) | `require` | the package's own `extra.patches` |
 
-`cweagans/composer-patches` reads a package's own `extra.patches` only from the production `packages` section of `composer.lock`. The browser package is a test dependency, so it is required in `require-dev` and its patches are listed in the root `composer.json` instead; requiring it in `require` would have moved `pestphp/pest`, `phpunit/phpunit` and 46 other test packages into every production install (#642).
-
-**Run `composer patches-relock` and `composer patches-repatch` on a dev install.** On a tree installed with `--no-dev` the browser package is absent, so a relock cannot read its three patch paths: it exits 100 and deletes `patches.lock.json` (restore it with `git checkout -- patches.lock.json`). An install from the committed lock, which is what a deploy runs, applies the `statamic/cms` and `pest-plugin-mutate` patches with or without `--no-dev`.
+**Run `composer patches-relock` and `composer patches-repatch` on a dev install.** An install from the committed lock, which is what a deploy runs, applies the `statamic/cms` and `pest-plugin-mutate` patches with or without `--no-dev`.
 
 Each package's `README.md` lists its patches in application order and names the ticket that tracks each upstream fix.
 
@@ -24,9 +21,6 @@ The guard tests stay in this repository and read the vendored source, so each go
 
 | Patch | Tracked by | Guard test |
 | --- | --- | --- |
-| `pest-plugin-browser-per-attempt-timeout.patch` | `UAMS-Web/uams-statamic-archive#1816`, `pestphp/pest#1852` | `tests/Unit/PestBrowserRetryPatchTest.php` |
-| `pest-plugin-browser-server-no-shell.patch` | `UAMS-Web/uams-statamic-archive#1818`, `pestphp/pest#1754` | `tests/Feature/PestBrowserServerPatchTest.php` |
-| `pest-plugin-browser-navigation-no-buffer-space-retry.patch` | #585 | `tests/Unit/PestBrowserNavigationRetryPatchTest.php` |
 | `pest-plugin-mutate-mutant-process-launch.patch` | `UAMS-Web/uams-statamic-archive#2322` | `tests/Feature/Config/MutantProcessLaunchPatchTest.php` |
 | `pest-plugin-mutate-annotation-parsing.patch` | `UAMS-Web/uams-statamic-archive#2327` | `tests/Feature/Config/MutateIgnorePatchTest.php` |
 | `pest-plugin-mutate-windows-mutant-child.patch` | `UAMS-Web/uams-statamic-archive#2524` | `tests/Feature/Config/MutantWindowsChildPatchTest.php` |
