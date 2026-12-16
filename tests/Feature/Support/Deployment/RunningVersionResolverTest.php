@@ -163,18 +163,22 @@ it('returns null for a directory with no repository, even inside one', function 
 
 it('returns null and logs when git times out', function (): void {
     $log = Log::spy();
-    Process::fake(function (): never {
-        throw new ProcessTimedOutException(
-            new SymfonyTimedOutException(new SymfonyProcess(['git']), SymfonyTimedOutException::TYPE_GENERAL),
-            new FakeProcessResult,
-        );
+    $timedOut = new SymfonyTimedOutException(new SymfonyProcess(['git']), SymfonyTimedOutException::TYPE_GENERAL);
+    Process::fake(function () use ($timedOut): never {
+        throw new ProcessTimedOutException($timedOut, new FakeProcessResult);
     });
 
     expect((new RunningVersionResolver($this->runningVersionRepo))->resolve())->toBeNull();
 
-    $log->shouldHaveReceived('warning')->twice()
-        ->withArgs(fn (string $message, array $context): bool => $message === 'Could not run git to read the running version.'
-            && $context['path'] === $this->runningVersionRepo);
+    // Each warning names the git command that ran out of time and why
+    foreach (['describe', 'rev-parse'] as $command) {
+        $log->shouldHaveReceived('warning')
+            ->withArgs(fn (string $message, array $context): bool => $message === 'Could not run git to read the running version.'
+                && $context['path'] === $this->runningVersionRepo
+                && \is_array($context['arguments'] ?? null) && ($context['arguments'][0] ?? null) === $command
+                && ($context['error'] ?? null) === $timedOut->getMessage())
+            ->once();
+    }
 });
 
 it('runs git in the checkout with a ceiling above it and a five second limit', function (): void {
@@ -184,10 +188,31 @@ it('runs git in the checkout with a ceiling above it and a five second limit', f
         ->toEqual(new RunningVersion('1701170', 'v0.52.0', 0));
 
     Process::assertRan(fn (PendingProcess $process): bool => $process->path === $this->runningVersionRepo
-        && $process->timeout === RunningVersionResolver::TIMEOUT_SECONDS
+        && $process->timeout === 5
         && $process->environment === ['GIT_CEILING_DIRECTORIES' => $this->runningVersionRoot]
         && $process->command === ['git', '-c', 'safe.directory='.$this->runningVersionRepo, 'describe', '--tags', '--long', '--abbrev=7', '--match', 'v[0-9]*', 'HEAD']);
 });
+
+it('shortens a longer hash git prints to seven characters', function (): void {
+    // git lengthens an abbreviated hash past --abbrev when seven characters are ambiguous
+    Process::fake(['*' => Process::result('v0.52.0-3-g1701170abc')]);
+
+    expect((new RunningVersionResolver($this->runningVersionRepo))->resolve())
+        ->toEqual(new RunningVersion('1701170', 'v0.52.0', 3));
+});
+
+it('reads git output with a line ending, a Windows one included', function (string $ending): void {
+    Process::fake([
+        '*describe*' => Process::result("v0.52.0-0-g1701170{$ending}"),
+        '*rev-parse*' => Process::result("1701170{$ending}"),
+    ]);
+
+    expect((new RunningVersionResolver($this->runningVersionRepo))->resolve())
+        ->toEqual(new RunningVersion('1701170', 'v0.52.0', 0));
+})->with([
+    'a line feed' => ["\n"],
+    'a carriage return and line feed' => ["\r\n"],
+]);
 
 it('runs git with the time limit it was given', function (): void {
     Process::fake(['*' => Process::result('v0.52.0-0-g1701170')]);
@@ -205,6 +230,8 @@ it('falls back to the commit when describe prints something unexpected, and to n
     ]);
 
     expect((new RunningVersionResolver($this->runningVersionRepo))->resolve())->toEqual(new RunningVersion('abcdef0'));
+
+    Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['git', '-c', 'safe.directory='.$this->runningVersionRepo, 'rev-parse', '--short=7', 'HEAD']);
 
     Process::fake([
         '*describe*' => Process::result('', exitCode: 128),
