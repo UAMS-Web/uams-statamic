@@ -5,22 +5,20 @@ declare(strict_types=1);
 namespace App\Support\Statamic;
 
 use Illuminate\Http\Request;
-use Statamic\Sites\Site;
 use Statamic\Sites\Sites;
-use UnexpectedValueException;
 
 class RequestAwareSites extends Sites
 {
     private ?Request $lookupRequest = null;
 
-    /** @var array<string, Site|null> */
+    /** @var array<string, mixed> */
     private array $siteMatches = [];
 
     #[\Override]
-    public function current(): ?Site
+    public function current(): mixed
     {
         if ($this->current !== null || ! app()->bound('request')) {
-            return $this->asSite(parent::current());
+            return parent::current();
         }
 
         $request = request();
@@ -34,23 +32,14 @@ class RequestAwareSites extends Sites
         $url = $this->currentUrlCallback instanceof \Closure ? ($this->currentUrlCallback)() : $request->getUri();
 
         if (! \is_string($url)) {
-            return $this->asSite($this->findByUrl($url) ?? $this->default());
+            return $this->findByUrl($url) ?? $this->default();
         }
 
         if (! \array_key_exists($url, $this->siteMatches)) {
-            $this->siteMatches[$url] = $this->asSite($this->findByUrl($url));
+            $this->siteMatches[$url] = $this->findByUrl($url);
         }
 
-        return $this->siteMatches[$url] ?? $this->asSite($this->default());
-    }
-
-    private function asSite(mixed $site): ?Site
-    {
-        if ($site !== null && ! $site instanceof Site) {
-            throw new UnexpectedValueException('Expected a Statamic site.');
-        }
-
-        return $site;
+        return $this->siteMatches[$url] ?? $this->default();
     }
 
     #[\Override]
