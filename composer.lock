@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "11e38570c567756abdf45a5a5e0cb0e1",
+    "content-hash": "ff6176c2781b312fb7ea52a96a58e25f",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12658,21 +12658,21 @@
         },
         {
             "name": "uams-web/aether-listings-management",
-            "version": "v0.12.0",
+            "version": "v0.18.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-listings-management.git",
-                "reference": "9be96368babe39ddb0b9700b10c913c10ec141e1"
+                "reference": "14d7fc2f8f6d3b25e555f95cc3753947251eb954"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-listings-management/zipball/9be96368babe39ddb0b9700b10c913c10ec141e1",
-                "reference": "9be96368babe39ddb0b9700b10c913c10ec141e1",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-listings-management/zipball/14d7fc2f8f6d3b25e555f95cc3753947251eb954",
+                "reference": "14d7fc2f8f6d3b25e555f95cc3753947251eb954",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.4",
-                "statamic/cms": "^6.35"
+                "statamic/cms": "^6.43.2"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -12733,7 +12733,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-listings-management/issues",
                 "source": "https://github.com/UAMS-Web/aether-listings-management"
             },
-            "time": "2026-12-12T07:36:18+00:00"
+            "time": "2026-12-15T22:35:40+00:00",
+            "published-time": "2026-12-15T22:39:57+00:00"
         },
         {
             "name": "uams-web/aether-logo-list",
