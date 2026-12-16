@@ -9,6 +9,7 @@ use App\Services\LinkHealth\LinkClassifier;
 use App\Support\Forms\MultisiteSubmissionSite;
 use App\Support\Imaging\BrandLogoRasterizer;
 use App\Support\Imaging\SvgRasterizer;
+use App\Support\Statamic\RequestAwareSites;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable; // Added by studio1902/statamic-peak
 use Illuminate\Contracts\View\Factory; // Added by studio1902/statamic-peak
@@ -25,6 +26,7 @@ use Statamic\Facades\Permission;
 use Statamic\Facades\Site as SiteFacade;
 use Statamic\Policies\UserPolicy;
 use Statamic\Sites\Site;
+use Statamic\Sites\Sites;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Statamic;
 use UAMSWeb\Aether\Forms\Settings\Contracts\SubmissionSite;
@@ -61,6 +63,8 @@ class AppServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        $this->app->singleton(Sites::class, RequestAwareSites::class);
+
         // Added by studio1902/statamic-peak: Bind custom user policy
         $this->app->bind(
             UserPolicy::class,
