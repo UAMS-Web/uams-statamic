@@ -2081,7 +2081,8 @@ jobs:
     # below the `uses:` pin, so a pin move alone stays outside it (#1682).
     with:
       pest: false
-      mutate: false
+      mutate: true
+      mutate-paths: app/Support/Deployment/RunningVersionResolver.php
       mutate-shared-coverage: true
       changed-tests: true
       changed-tests-paths: tests/Unit
