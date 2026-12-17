@@ -12055,16 +12055,16 @@
         },
         {
             "name": "uams-web/aether-clinical",
-            "version": "v0.12.0",
+            "version": "v0.13.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-clinical.git",
-                "reference": "a5e929d96efdecc7df11fa1caab8db88bb58c22a"
+                "reference": "864a067eb66937870d7632a9a8e2be46138c51f8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/a5e929d96efdecc7df11fa1caab8db88bb58c22a",
-                "reference": "a5e929d96efdecc7df11fa1caab8db88bb58c22a",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/864a067eb66937870d7632a9a8e2be46138c51f8",
+                "reference": "864a067eb66937870d7632a9a8e2be46138c51f8",
                 "shasum": ""
             },
             "require": {
@@ -12135,8 +12135,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-clinical/issues",
                 "source": "https://github.com/UAMS-Web/aether-clinical"
             },
-            "time": "2026-12-15T17:13:57+00:00",
-            "published-time": "2026-12-15T17:17:54+00:00"
+            "time": "2026-12-17T19:13:27+00:00",
+            "published-time": "2026-12-17T19:16:54+00:00"
         },
         {
             "name": "uams-web/aether-digital-governance",

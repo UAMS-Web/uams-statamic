@@ -325,7 +325,8 @@ it('renders the map, website, and related entities in the location show', functi
     expect($show)
         // Interactive map from the resolved coordinate, via the shared viewer: a child that
         // does not own its map group shows its parent's pin (UAMS-Web/uams-statamic-archive#2608).
-        ->toContain('{{ if resolved_map }}')
+        // A mobile unit shows no pin, though the pin stays stored (UAMS-Web/aether-clinical#231).
+        ->toContain('{{ if resolved_map && ! is_mobile_unit }}')
         ->toContain('partial:map :coordinate="resolved_map"')
         ->not->toContain(':coordinate="map"')
         ->toContain('short_desc')
