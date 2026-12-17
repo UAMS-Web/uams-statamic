@@ -15,6 +15,9 @@ use UAMSWeb\Aether\Schema\Templates\PodcastEpisodeAtTypeResolver;
 use UAMSWeb\Aether\Schema\Templates\SchemaClassificationsIdentifiersMerger;
 use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdAtIdDeduplication;
 use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdSchemaObjectEmissionCoordinator;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutput\EffectiveSchemaResolver;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutput\PropertyValueResolver;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutput\SchemaOutputCollaborators;
 use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 use UAMSWeb\Aether\Schema\Templates\SchemaTemplateInstanceWatermarkBag;
 use UAMSWeb\Aether\Schema\Templates\SchemaTemplateNodeBuildStack;
@@ -29,7 +32,10 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * terms-like field, overlay slug and memo helpers, and in
  * `schemaObjectEntryToNode()` and `buildStandaloneSchemaObjectNodeSharingEmittedNodeIds()`.
  * Collaborators are stubbed on a partial mock and `Entry::find()` by a partial
- * facade mock, so each guard is asserted on its own.
+ * facade mock, so each guard is asserted on its own. Since `uams-web/aether-schema`
+ * v0.4.0 the service delegates to collaborator classes, so a stub on a method that
+ * moved goes on a partial mock of its collaborator, wired in by
+ * {@see sosGuardStubCollaborators()} (#2113).
  *
  * @command  php artisan test --compact tests/Feature/Services/SchemaTemplates/SchemaOutputServiceGuardsTest.php
  */
@@ -60,7 +66,55 @@ function sosGuardService(): SchemaOutputService&MockInterface
  */
 function sosGuardCall(SchemaOutputService $service, string $method, mixed ...$args): mixed
 {
-    return (new ReflectionMethod(SchemaOutputService::class, $method))->invoke($service, ...$args);
+    return schemaMethodCall($service, $method, ...$args);
+}
+
+/**
+ * Replace the named collaborators of the service with partial mocks of themselves.
+ *
+ * Builds the service's collaborator bag through {@see SchemaOutputCollaborators::make()},
+ * whose `$decorate` hook swaps each named class for a partial mock built on the same
+ * constructor arguments, so every collaborator that holds one holds the mock. The
+ * node closures come from the service object, so a stub on the service's own
+ * `entryIdToNodeId()` still applies.
+ *
+ * @template T of object
+ *
+ * @param  list<class-string<T>>  $classes  The collaborator classes to mock.
+ * @return array<class-string<T>, T&MockInterface>
+ */
+function sosGuardStubCollaborators(SchemaOutputService $service, array $classes): array
+{
+    $mocks = [];
+    $read = fn (string $property): mixed => (new ReflectionProperty(SchemaOutputService::class, $property))->getValue($service);
+
+    $parts = SchemaOutputCollaborators::make(
+        mustBe(SchemaJsonLdAtIdDeduplication::class, $read('jsonLdAtIdDeduplication'), 'the deduplication service'),
+        mustBe(SchemaJsonLdSchemaObjectEmissionCoordinator::class, $read('schemaObjectEmissionCoordinator'), 'the emission coordinator'),
+        mustBe(JsonLdCompositionProfiler::class, $read('jsonLdCompositionProfiler'), 'the composition profiler'),
+        (new ReflectionMethod($service, 'schemaObjectEntryToNode'))->getClosure($service),
+        (new ReflectionMethod($service, 'entryIdToNodeId'))->getClosure($service),
+        function (object $collaborator) use ($classes, &$mocks): object {
+            if (! in_array($collaborator::class, $classes, true)) {
+                return $collaborator;
+            }
+
+            $arguments = [];
+            foreach ((new ReflectionClass($collaborator))->getConstructor()?->getParameters() ?? [] as $parameter) {
+                $arguments[] = (new ReflectionProperty($collaborator, $parameter->getName()))->getValue($collaborator);
+            }
+
+            $mock = Mockery::mock($collaborator::class, $arguments)->makePartial()->shouldAllowMockingProtectedMethods();
+            $mocks[$collaborator::class] = $mock;
+
+            return $mock;
+        },
+    );
+
+    (new ReflectionProperty(SchemaOutputService::class, 'collaborators'))->setValue($service, $parts);
+
+    /** @var array<class-string<T>, T&MockInterface> $mocks */
+    return $mocks;
 }
 
 /**
@@ -72,7 +126,9 @@ function sosGuardResolveProperty(SchemaOutputService $service, mixed $value): mi
     $emittedNodeIds = [];
     $materialized = [];
 
-    return (new ReflectionMethod(SchemaOutputService::class, 'resolvePropertyValue'))->invokeArgs($service, [
+    $owner = schemaMethodOwner($service, 'resolvePropertyValue');
+
+    return (new ReflectionMethod($owner, 'resolvePropertyValue'))->invokeArgs($owner, [
         $value,
         null,
         [],
@@ -150,7 +206,8 @@ it('decides whether a group\'s custom rows are set', function (mixed $value, boo
 function sosGuardRowsService(): SchemaOutputService&MockInterface
 {
     $service = sosGuardService();
-    $service->shouldReceive('resolveSingleReplicatorRowToValue')->andReturnUsing(fn (array $row): mixed => $row['out'] ?? null);
+    sosGuardStubCollaborators($service, [PropertyValueResolver::class])[PropertyValueResolver::class]
+        ->shouldReceive('resolveSingleReplicatorRowToValue')->andReturnUsing(fn (array $row): mixed => $row['out'] ?? null);
 
     return $service;
 }
@@ -170,13 +227,14 @@ function sosGuardNodeService(mixed $type, array $properties, array &$resolutions
     $entry->shouldReceive('id')->andReturn('tpl-1');
     EntryFacade::partialMock()->shouldReceive('find')->andReturn($entry);
     $service = sosGuardService();
-    $service->shouldReceive('getEffectiveSchema')->andReturn(['type' => $type, 'properties' => $properties]);
     $service->shouldReceive('entryIdToNodeId')->andReturnUsing(function (string $id, mixed $entity, array $graph, array $visited) use (&$nodeIdVisits): string {
         $nodeIdVisits[] = $visited;
 
         return 'https://example.test/#'.$id;
     });
-    $service->shouldReceive('resolvePropertyValue')->andReturnUsing(
+    $collaborators = sosGuardStubCollaborators($service, [EffectiveSchemaResolver::class, PropertyValueResolver::class]);
+    $collaborators[EffectiveSchemaResolver::class]->shouldReceive('getEffectiveSchema')->andReturn(['type' => $type, 'properties' => $properties]);
+    $collaborators[PropertyValueResolver::class]->shouldReceive('resolvePropertyValue')->andReturnUsing(
         function (mixed $value, mixed $entity, array $graph, array $visited, array &$a, array &$b, array &$c, array $context) use (&$resolutions): mixed {
             $resolutions[] = ['value' => $value, 'visited' => $visited, 'context' => $context, 'building' => SchemaTemplateNodeBuildStack::contains('tpl-1')];
 

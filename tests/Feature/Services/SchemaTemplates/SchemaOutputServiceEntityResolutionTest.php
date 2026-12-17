@@ -31,7 +31,7 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  */
 function sosEntityCall(string $method, mixed ...$args): mixed
 {
-    return (new ReflectionMethod(SchemaOutputService::class, $method))->invoke(app(SchemaOutputService::class), ...$args);
+    return schemaMethodCall(app(SchemaOutputService::class), $method, ...$args);
 }
 
 /**

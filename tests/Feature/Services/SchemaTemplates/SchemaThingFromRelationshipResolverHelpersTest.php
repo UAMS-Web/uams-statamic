@@ -64,8 +64,7 @@ function thingHelpersResolver(): SchemaThingFromRelationshipResolver
  */
 function thingHelpersCall(string $method, mixed ...$args): mixed
 {
-    return (new ReflectionMethod(SchemaThingFromRelationshipResolver::class, $method))
-        ->invoke(thingHelpersResolver(), ...$args);
+    return schemaMethodCall(thingHelpersResolver(), $method, ...$args);
 }
 
 /**
@@ -292,7 +291,7 @@ function thingHelpersResolverWith(?SchemaOutputService $output = null, ?SchemaTe
  */
 function thingHelpersCallOn(SchemaThingFromRelationshipResolver $resolver, string $method, mixed ...$args): mixed
 {
-    return (new ReflectionMethod(SchemaThingFromRelationshipResolver::class, $method))->invoke($resolver, ...$args);
+    return schemaMethodCall($resolver, $method, ...$args);
 }
 
 // ---

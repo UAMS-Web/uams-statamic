@@ -78,7 +78,7 @@ function makeSubtypeLocation(?string $subtype, array $extra = []): Statamic\Cont
  */
 function effectiveSchemaFor(string $nodeId): array
 {
-    $service = app(SchemaOutputService::class);
+    $service = schemaMethodOwner(app(SchemaOutputService::class), 'getEffectiveSchema');
     $method = new ReflectionMethod($service, 'getEffectiveSchema');
     $method->setAccessible(true);
 

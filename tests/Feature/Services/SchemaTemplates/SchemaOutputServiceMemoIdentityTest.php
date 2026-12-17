@@ -33,7 +33,7 @@ function schemaMemoKeyFor(string $method, object $subject): string
 {
     $service = app(SchemaOutputService::class);
 
-    $key = (new ReflectionMethod(SchemaOutputService::class, $method))->invoke($service, $subject);
+    $key = schemaMethodCall($service, $method, $subject);
 
     Assert::assertIsString($key);
 

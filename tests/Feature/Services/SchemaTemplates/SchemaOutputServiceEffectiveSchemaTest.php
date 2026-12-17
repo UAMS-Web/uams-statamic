@@ -7,19 +7,13 @@ use Mockery\MockInterface;
 use Statamic\Entries\Entry as EntryModel;
 use Statamic\Facades\Entry as EntryFacade;
 use Tests\TestCase;
-use UAMSWeb\Aether\Schema\Templates\JsonLdCompositionProfiler;
-use UAMSWeb\Aether\Schema\Templates\MedicalOrganizationSubtypeAtTypeResolver;
-use UAMSWeb\Aether\Schema\Templates\PodcastEpisodeAtTypeResolver;
-use UAMSWeb\Aether\Schema\Templates\SchemaClassificationsIdentifiersMerger;
-use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdAtIdDeduplication;
-use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdSchemaObjectEmissionCoordinator;
-use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
-use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutput\EffectiveSchemaResolver;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
 /**
- * Pins the branches of {@see SchemaOutputService::getEffectiveSchema()} that the
+ * Pins the branches of {@see EffectiveSchemaResolver::getEffectiveSchema()}, which
+ * `uams-web/aether-schema` v0.4.0 moved off `SchemaOutputService` (#2113), that the
  * rendering suites do not reach: a properties value that is not an array, a
  * revisited entry with no type, a structure parent that cannot be found or has
  * no effective schema, an entry with no type anywhere, and `inherit_from` ids that
@@ -32,22 +26,14 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  */
 
 /**
- * The service as a partial mock, with each entry's structure parent given by id.
+ * The resolver as a partial mock, with each entry's structure parent given by id.
  *
  * @param  array<array-key, string|null>  $parents  Parent id by entry id (a numeric id is an int key).
  */
-function sosEffService(array $parents = []): SchemaOutputService&MockInterface
+function sosEffService(array $parents = []): EffectiveSchemaResolver&MockInterface
 {
-    /** @var SchemaOutputService&MockInterface $service */
-    $service = Mockery::mock(SchemaOutputService::class, [
-        app(SchemaTemplatesCascadeService::class),
-        app(SchemaClassificationsIdentifiersMerger::class),
-        app(SchemaJsonLdAtIdDeduplication::class),
-        app(SchemaJsonLdSchemaObjectEmissionCoordinator::class),
-        app(JsonLdCompositionProfiler::class),
-        app(MedicalOrganizationSubtypeAtTypeResolver::class),
-        app(PodcastEpisodeAtTypeResolver::class),
-    ])
+    /** @var EffectiveSchemaResolver&MockInterface $service */
+    $service = Mockery::mock(EffectiveSchemaResolver::class)
         ->makePartial()
         ->shouldAllowMockingProtectedMethods();
 
@@ -97,9 +83,9 @@ function sosEffFind(array $entries, array &$lookups = []): void
  *
  * @param  array<int, string>  $visited  Entry ids already visited.
  */
-function sosEffResolve(SchemaOutputService $service, EntryModel $entry, array $visited = []): mixed
+function sosEffResolve(EffectiveSchemaResolver $service, EntryModel $entry, array $visited = []): mixed
 {
-    return (new ReflectionMethod(SchemaOutputService::class, 'getEffectiveSchema'))->invoke($service, $entry, $visited);
+    return $service->getEffectiveSchema($entry, $visited);
 }
 
 it('keeps the entry\'s own schema when its structure parent cannot be found', function (): void {

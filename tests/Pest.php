@@ -161,3 +161,7 @@ require_once __DIR__.'/Support/AetherSearchPage.php';
 
 // Resolves a file that moved into `uams-web/aether-people` to the add-on's copy (#696).
 require_once __DIR__.'/Support/AetherPeoplePaths.php';
+
+// Reaches a schema-service helper on the collaborator that declares it since
+// `uams-web/aether-schema` v0.4.0 split the services (#2113).
+require_once __DIR__.'/Support/SchemaCollaboratorCalls.php';

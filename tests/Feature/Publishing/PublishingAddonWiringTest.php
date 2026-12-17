@@ -132,6 +132,9 @@ it('puts back a schedule, and Editors Only turned off, on a page by a user who c
     $user->shouldReceive('hasPermission')->andReturn(false);
     $user->shouldReceive('id')->andReturn('non-publisher');
     UserFacade::shouldReceive('current')->andReturn($user);
+    // Statamic's publish policy, which `aether-publishing` asks since v0.5.0, resolves the
+    // user through `User::fromUser()` on this same mocked facade (#2113)
+    UserFacade::shouldReceive('fromUser')->andReturnUsing(fn (mixed $given): mixed => $given);
 
     $stored = mustBe(Entry::class, EntryFacade::find($page->id()), 'the stored page');
     $stored->set('publish_at', '2030-01-01 09:00');

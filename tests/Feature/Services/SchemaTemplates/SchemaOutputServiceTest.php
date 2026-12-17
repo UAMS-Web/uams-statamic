@@ -84,9 +84,7 @@ function schemaOutputServiceInvokeGetEffectiveSchema(
     EntryModel $entry,
     array $visitedIds
 ): mixed {
-    $method = (new ReflectionClass($service))->getMethod('getEffectiveSchema');
-
-    return $method->invoke($service, $entry, $visitedIds);
+    return schemaMethodCall($service, 'getEffectiveSchema', $entry, $visitedIds);
 }
 
 /**
@@ -136,11 +134,12 @@ function schemaOutputServiceInvokeResolveSingleReplicatorRowToValue(
     array $antlersContext
 ): mixed {
     // Get the method
-    $method = (new ReflectionClass($service))->getMethod('resolveSingleReplicatorRowToValue');
+    $owner = schemaMethodOwner($service, 'resolveSingleReplicatorRowToValue');
+    $method = new ReflectionMethod($owner, 'resolveSingleReplicatorRowToValue');
 
     // Invoke the method with emitter arrays passed by reference
     return $method->invokeArgs(
-        $service,
+        $owner,
         [
             $row,
             $contextEntity,
@@ -483,10 +482,8 @@ it('hydrates terms-like fields on a real certification fixture', function () {
         Assert::markTestSkipped('Fixture certification term missing from content.');
     }
 
-    $service = app(SchemaOutputService::class);
-    $method = (new ReflectionClass($service))->getMethod(
-        'injectSchemaPrimaryRelatedTaxonomyTermFromAntlersOverlay'
-    );
+    $service = schemaMethodOwner(app(SchemaOutputService::class), 'injectSchemaPrimaryRelatedTaxonomyTermFromAntlersOverlay');
+    $method = new ReflectionMethod($service, 'injectSchemaPrimaryRelatedTaxonomyTermFromAntlersOverlay');
     $method->setAccessible(true);
 
     $context = [

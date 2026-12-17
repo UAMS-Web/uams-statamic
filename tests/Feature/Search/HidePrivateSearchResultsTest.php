@@ -125,7 +125,15 @@ function actAsPublisherOf(string $collection): void
 {
     $role = mustBe(FileRole::class, Role::make('publisher-'.$collection), 'a role');
     $role->title('Publisher');
-    $role->permissions(['access cp', 'access default site', 'publish '.$collection.' entries']);
+    // Since `aether-publishing` v0.5.0 a private entry is shown to whoever Statamic's
+    // publish policy allows, which takes "publish other authors" for another author's
+    // entry, as every publishing role in roles.yaml grants (#2113)
+    $role->permissions([
+        'access cp',
+        'access default site',
+        'publish '.$collection.' entries',
+        'publish other authors '.$collection.' entries',
+    ]);
     $role->save();
 
     $user = mustBe(FileUser::class, User::make(), 'a user');
@@ -173,9 +181,12 @@ it('counts only the listed hits, so the pagination totals match the page', funct
 
 it('shows a private entry to a reader who may publish its collection, and only that collection', function (): void {
     $hits = privateSearchHits();
-    actAsPublisherOf('people');
+    // A `clinical_expertise` publisher: since `aether-publishing` v0.5.0 the publish policy
+    // also applies the `aether-people` editing scope to a `people` entry, so a people
+    // publisher sees a private person only through an organization they share (#2113)
+    actAsPublisherOf('clinical_expertise');
 
-    expect(titlesAfterPrivateScope($hits))->toBe(['Janice Rand', 'Leonard McCoy', 'Cardiology Providers']);
+    expect(titlesAfterPrivateScope($hits))->toBe(['Leonard McCoy', 'Classified Medicine Providers', 'Cardiology Providers']);
 });
 
 it('shows every private hit to a super user', function (): void {
