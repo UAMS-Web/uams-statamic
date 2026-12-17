@@ -8,6 +8,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementRequestResolver;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
@@ -124,7 +125,7 @@ it('reports ratings enabled from the ancestor toggle', function (): void {
         ->with($article, 'article_rating_query', false)
         ->andReturn(true);
 
-    expect((new ArticleEngagementRequestResolver($service))->ratingEnabled($article))->toBeTrue();
+    expect((new ArticleEngagementRequestResolver($service, Mockery::mock(EntryAccess::class)))->ratingEnabled($article))->toBeTrue();
 });
 
 it('reports ratings disabled when the ancestor toggle is not exactly true', function (): void {
@@ -135,5 +136,5 @@ it('reports ratings disabled when the ancestor toggle is not exactly true', func
         ->with($article, 'article_rating_query', false)
         ->andReturn(false);
 
-    expect((new ArticleEngagementRequestResolver($service))->ratingEnabled($article))->toBeFalse();
+    expect((new ArticleEngagementRequestResolver($service, Mockery::mock(EntryAccess::class)))->ratingEnabled($article))->toBeFalse();
 });
