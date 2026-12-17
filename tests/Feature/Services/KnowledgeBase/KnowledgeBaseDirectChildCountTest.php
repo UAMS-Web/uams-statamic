@@ -11,6 +11,7 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Concerns\RequiresContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class, RequiresContentSubmodule::class);
@@ -35,6 +36,12 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class, RequiresContentSubmodule
  */
 beforeEach(function (): void {
     Blink::flush();
+
+    // The publishing access gate admits every entry: these doubles pin the counts and
+    // query shape, and the gate's own refusals are covered in aether-publishing
+    $gate = Mockery::mock(EntryAccess::class);
+    $gate->shouldReceive('canView')->andReturn(true);
+    app()->instance(EntryAccess::class, $gate);
 });
 
 /**

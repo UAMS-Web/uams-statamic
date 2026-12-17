@@ -14,19 +14,15 @@ declare(strict_types=1);
 |
 | The allowed form origins are the add-on's Control Panel setting, saved in
 | `resources/addons/aether-page-builder.yaml`. With `csp_allowances` on, a page
-| that shows an allowed form gets that origin in `frame-src` and `resizer_src`
-| in `script-src`; every other page keeps the policy `config/security-headers.php`
-| builds. The script source is the pinned file, never the bare host:
-| `cdn.jsdelivr.net` serves any npm package.
+| that shows an allowed form gets that origin in `frame-src`; every other page
+| keeps the policy `config/security-headers.php` builds. The frame resizer is
+| published to this site by the add-on, so `script-src` needs nothing added.
 |
 */
 
 return [
 
     'embedded_forms' => [
-
-        'resizer_src' => 'https://cdn.jsdelivr.net/npm/@iframe-resizer/parent@5.5.9/index.umd.js',
-        'resizer_integrity' => 'sha384-V7Ws2OLvmVX9OHhKQE7gpeas2BOreYvhdNBge/zgsKG5JX1jm8dgoJ/l9kd9V/cB',
 
         'csp_allowances' => true,
 

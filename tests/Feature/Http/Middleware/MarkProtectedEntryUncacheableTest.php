@@ -57,6 +57,8 @@ function protectedCacheEntry(string $id, bool $editorsOnly, bool $protected, boo
     $entry->shouldReceive('value')->with('editors_only')->andReturn($editorsOnly);
     $entry->shouldReceive('value')->with('password_protected')->andReturn($protected);
     $entry->shouldReceive('id')->andReturn($id);
+    // An ordinary page, outside the knowledge bases whose restrictions the gate also asks
+    $entry->shouldReceive('collectionHandle')->andReturn('pages');
 
     Data::shouldReceive('findByRequestUrl')->andReturn($entry);
 
