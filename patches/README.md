@@ -1,6 +1,6 @@
 # Composer vendor patches
 
-Shared vendor patches ship in `uams-web/patches-*` packages, read through `vcs` entries in `composer.json`. The patch lock records each path and its `sha256` (#642, #638). Update or retire a shared patch in the package that ships it.
+Shared vendor patches ship in `uams-web/patches-*` packages, required from Packagist with no `repositories` entry in `composer.json` (#2117). The patch lock records each path and its `sha256` (#642, #638). Update or retire a shared patch in the package that ships it.
 
 The lifecycle those patches move through (write it, report it upstream, offer the fix, retire it when a release carries it, and the ticket chain that tracks the wait) lives in the [`upstream-patch-lifecycle`](../.claude/skills/upstream-patch-lifecycle/SKILL.md) skill. Read it before adopting a package release or retiring a patch: the removal order is load-bearing, because updating a package before its patch comes out fails `composer install` for everyone under `composer-exit-on-patch-failure: true`.
 

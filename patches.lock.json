@@ -1,5 +1,5 @@
 {
-    "_hash": "57eaafdb05ab7dbc48817a13d621fca2b952dd7c78192867137190adeeaa10f1",
+    "_hash": "21db56362d147cc3397ddfa685e698e44eb7ef6acf99848ede40dec31a79d21e",
     "patches": {
         "pestphp/pest-plugin-mutate": [
             {
@@ -176,9 +176,9 @@
         "statamic/cms": [
             {
                 "package": "statamic/cms",
-                "description": "Add blueprint-aware collection create labels",
-                "url": "vendor/uams-web/patches-statamic-cms/patches/statamic-collection-create-label-blueprint.patch",
-                "sha256": "795ddc21d85270e1e2b642dd9ec5fa2a483ce5642bdb8623ecbf295f4da63278",
+                "description": "Add blueprint-aware taxonomy create labels",
+                "url": "vendor/uams-web/patches-statamic-cms/patches/statamic-taxonomy-create-label-blueprint.patch",
+                "sha256": "97c8ac5b5de383513981adeb14c0c725beb1f74c22b832a630fddf9e263dd5fe",
                 "depth": 1,
                 "extra": {
                     "provenance": "dependency:statamic/cms"
@@ -186,9 +186,9 @@
             },
             {
                 "package": "statamic/cms",
-                "description": "Add blueprint-aware taxonomy create labels",
-                "url": "vendor/uams-web/patches-statamic-cms/patches/statamic-taxonomy-create-label-blueprint.patch",
-                "sha256": "97c8ac5b5de383513981adeb14c0c725beb1f74c22b832a630fddf9e263dd5fe",
+                "description": "Add blueprint-aware collection create labels",
+                "url": "vendor/uams-web/patches-statamic-cms/patches/statamic-collection-create-label-blueprint.patch",
+                "sha256": "795ddc21d85270e1e2b642dd9ec5fa2a483ce5642bdb8623ecbf295f4da63278",
                 "depth": 1,
                 "extra": {
                     "provenance": "dependency:statamic/cms"

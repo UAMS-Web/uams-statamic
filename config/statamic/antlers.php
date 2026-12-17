@@ -108,6 +108,9 @@ return [
         // Served by uams-web/aether-publishing since #2056
         'can_view_private_entry',
         'can_view_private_entry:*',
+        // Served by uams-web/aether-schema, whose own content-tag list omits it (#2129)
+        'schema_subject_matter_keywords',
+        'schema_subject_matter_keywords:*',
     ],
 
     /*
