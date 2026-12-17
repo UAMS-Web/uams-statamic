@@ -318,7 +318,7 @@ it('excludes exactly the listed non-searchable collections on the contains() pat
         'facilities', 'faq_categories', 'geographic_locations', 'knowledge_base_tags',
         'logo_list_items', 'logos_item_categories', 'logos_item_labels', 'organizations',
         'patient_types', 'people_groups', 'post_categories', 'post_tags', 'redirect_domains',
-        'redirect_hosts', 'reusable_content', 'schema_objects', 'subject_matter', 'tables',
+        'redirect_hosts', 'reusable_content', 'schema_objects', 'subject_matter', 'tables', 'tagged_url_requests',
     ];
 
     // The status guard throws on the positive clause, which sends the scope to the
