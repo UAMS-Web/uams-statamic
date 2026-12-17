@@ -26,6 +26,8 @@ The **List manager** role can manage entries in the Lookup Lists and Lookup Opti
 
 The fields of both collections and of the global come from the `uams-web/aether-redirects` add-on, not from this site's blueprints. A lookup list can list **Excluded values** to leave out of its source lists. The global holds the tagged URL parameters as one ordered **Parameters** list, in the order the source spreadsheet sets; campaign and organizational unit are list parameters, so a campaign choice selects the Term and Content lists. See [the exclusions](https://github.com/UAMS-Web/uams-statamic/pull/1944) and [the ordered parameters](https://github.com/UAMS-Web/uams-statamic/pull/1982).
 
+A request for a tagged URL with no vanity URL is saved as an entry of the Tagged URL Requests collection (`tagged_url_requests`), and the Request a redirect form offers the tagged URL choice only when that collection exists. Its blueprint is this site's copy of the add-on's reference blueprint, because the add-on serves none for it, and its entries stay out of site search. See [the collection](https://github.com/UAMS-Web/uams-statamic/pull/2126).
+
 ## Google Business Profile listings
 
 Saving or publishing a `people` or `clinical_locations` entry, or a scheduled publication of one, queues one listing sync 20 seconds later. Repeated saves share the job. The sync needs a queue connection that stores jobs for a worker: with the `sync` or `null` connection, nothing is queued and a warning is logged.

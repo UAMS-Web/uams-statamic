@@ -144,6 +144,9 @@ it('lists exactly the non-reader-facing collections it excludes from the default
         // controlled vocabulary for tagging, not reader-facing search hits.
         'subject_matter',
         'tables',
+        // `tagged_url_requests` holds requests for a tagged URL (#2122), with the requester's name and
+        // notes: workflow records, not reader-facing search hits.
+        'tagged_url_requests',
     ];
 
     expect(ExcludeNonSearchableCollections::EXCLUDED_COLLECTIONS)->toBe($expected);
