@@ -12,12 +12,6 @@
     ],
     "repositories": [
         {
-            "name": "patches-statamic-cms",
-            "type": "vcs",
-            "url": "https://github.com/UAMS-Web/patches-statamic-cms.git",
-            "no-api": true
-        },
-        {
             "type": "vcs",
             "url": "https://github.com/UAMS-Web/aether-wordpress-importer.git"
         },
