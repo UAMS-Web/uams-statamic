@@ -94,11 +94,16 @@ beforeEach(function (): void {
         }
     });
 
-    // Match routes through a compiled table, as `php artisan route:cache` leaves it
+    // Match routes through a compiled table, as `php artisan route:cache` leaves it. A run
+    // after `route:cache` (the CI chain caches its routes) already holds a compiled table.
     $router = app(Router::class);
     $routes = $router->getRoutes();
-    Assert::assertInstanceOf(RouteCollection::class, $routes);
-    $router->setCompiledRoutes($routes->compile());
+
+    if ($routes instanceof RouteCollection) {
+        $router->setCompiledRoutes($routes->compile());
+    }
+
+    Assert::assertInstanceOf(CompiledRouteCollection::class, $router->getRoutes());
 
     withoutMiddleware(PreventRequestForgery::class);
     actingAs(fieldSettingsSuperUser());
@@ -115,17 +120,17 @@ it('matches routes through a compiled table with the host guard on', function ()
     // The guard refuses a host the site does not serve, so it is on in this test
     $this->postJson('https://untrusted.example.test/cp/fields/edit', fieldSettingsPayload())
         ->assertStatus(400);
-});
+})->coversNothing();
 
 it("opens a field's settings from a collection blueprint page", function (): void {
     $this->withHeaders(['Referer' => FIELD_SETTINGS_REFERER])
         ->postJson(FIELD_SETTINGS_HOST.'/cp/fields/edit', fieldSettingsPayload())
         ->assertOk()
         ->assertJsonPath('fieldtype.handle', 'text');
-});
+})->coversNothing();
 
 it("opens a field's settings with no referer", function (): void {
     $this->postJson(FIELD_SETTINGS_HOST.'/cp/fields/edit', fieldSettingsPayload())
         ->assertOk()
         ->assertJsonPath('fieldtype.handle', 'text');
-});
+})->coversNothing();
