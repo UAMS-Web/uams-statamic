@@ -13,6 +13,8 @@ import {
     puppeteerBrowserNotice,
     puppeteerBrowserStateOf,
     refreshOutcome,
+    migrationReason,
+    pendingMigrations,
     baseState,
     checkVerdictLine,
     driftReasons,
@@ -204,19 +206,23 @@ describe('expectationsFor', () => {
 
         // The runner seeds its own content mirror before every run (UAMS-Web/uams-statamic-archive#2935)
         expect(ci.checkContentMirror).toBe(false)
+
+        // The runner's suite uses an in-memory database, not the tree's copied file (#2137)
+        expect(ci.checkMigrations).toBe(false)
     })
 
     it('holds a slot and the primary to the full bootstrap', () => {
         for (const kind of ['slot', 'primary']) {
             expect(expectationsFor(kind).checkInstall).toBe(true)
             expect(expectationsFor(kind).checkContentMirror).toBe(true)
+            expect(expectationsFor(kind).checkMigrations).toBe(true)
             expect(expectationsFor(kind).submodules).toHaveLength(5)
             expect(expectationsFor(kind).submodules).toContain('public/assets')
         }
     })
 
     it('expects nothing of an ephemeral worktree, which is nobody\'s to keep current', () => {
-        expect(expectationsFor('ephemeral')).toEqual({ checkInstall: false, checkBase: false, checkContentMirror: false, submodules: [] })
+        expect(expectationsFor('ephemeral')).toEqual({ checkInstall: false, checkBase: false, checkContentMirror: false, checkMigrations: false, submodules: [] })
     })
 })
 
@@ -1652,6 +1658,18 @@ describe('refreshOutcome', () => {
         expect(refreshOutcome(behind, null)).toEqual({ reason: behind.reason, notice: null })
     })
 
+    it('joins a migration reason after the base and mirror reasons, and keeps an unmeasurable base\'s notice (#2137)', () => {
+        const pending = migrationReason(['2026_09_06_120000_create_link_health_runs_table'])
+
+        expect(refreshOutcome(current, null, pending)).toEqual({ reason: pending, notice: null })
+        expect(refreshOutcome(behind, mirror, pending)).toEqual({ reason: `${behind.reason}; ${mirror}; ${pending}`, notice: null })
+
+        const outcome = refreshOutcome(unreadable, null, pending)
+        expect(outcome.reason).toContain(pending)
+        expect(outcome.reason).toContain('could not be measured')
+        expect(outcome.notice).toBeNull()
+    })
+
     it('reports nothing for a current base and a current mirror', () => {
         expect(refreshOutcome(current, null)).toEqual({ reason: null, notice: null })
         expect(refreshOutcome({ reason: null, notice: null }, mirror)).toEqual({ reason: mirror, notice: null })
@@ -1892,5 +1910,49 @@ describe('the Puppeteer browser notice (UAMS-Web/uams-statamic#457)', () => {
         it('adds nothing when the browser is installed', () => {
             expect(judgeTree(`${root}-a`, root, { ...probe, puppeteerBrowser: { ...missing, installed: true } }).notices).toEqual([])
         })
+    })
+})
+
+// #2137: a slot's database is copied from the primary once, so `refresh` runs the migrations and
+// reads `migrate:status` afterwards. This is that command's `--no-ansi` output on a slot whose copy
+// predated three migrations, taken from a real tree.
+describe('pendingMigrations and migrationReason', () => {
+    const status = [
+        '',
+        '  Migration name ............................................................ Batch / Status  ',
+        '  0001_01_01_000000_create_users_table ............................................. [1] Ran  ',
+        '  2026_03_18_100000_create_asset_metadata_table .................................... [3] Ran  ',
+        '  2026_07_14_030015_create_article_engagement_counts_table ......................... Pending  ',
+        '  2026_09_06_120000_create_link_health_runs_table .................................. Pending  ',
+        '  2026_09_26_033636_add_reason_to_link_health_occurrences_table .................... Pending  ',
+        '',
+    ].join('\r\n')
+
+    it('lists only the pending rows, by name', () => {
+        expect(pendingMigrations(status)).toEqual([
+            '2026_07_14_030015_create_article_engagement_counts_table',
+            '2026_09_06_120000_create_link_health_runs_table',
+            '2026_09_26_033636_add_reason_to_link_health_occurrences_table',
+        ])
+    })
+
+    it('reads a fully migrated status as nothing pending', () => {
+        const migrated = status.replace(/Pending/g, '[4] Ran')
+
+        expect(pendingMigrations(migrated)).toEqual([])
+        expect(migrationReason(pendingMigrations(migrated))).toBeNull()
+    })
+
+    it('never reads a status that could not be captured as nothing pending', () => {
+        expect(pendingMigrations(null)).toBeNull()
+        expect(migrationReason(null)).toContain('could not be read')
+    })
+
+    it('names each pending migration and the command that runs them', () => {
+        const reason = migrationReason(pendingMigrations(status))
+
+        expect(reason).toContain('3 migration(s) still pending')
+        expect(reason).toContain('2026_09_06_120000_create_link_health_runs_table')
+        expect(reason).toContain('php artisan migrate')
     })
 })
