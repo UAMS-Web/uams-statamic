@@ -21,6 +21,7 @@ use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
  *
  * The schema templates ship in the `content/` submodule. The locations, building and post are
  * in-memory fixtures, so no content is saved.
+ * The subject is a stored template, not a class, so the tests declare `coversNothing()`.
  *
  * @command php artisan test --compact tests/Feature/SchemaJsonLdLocationMobileUnitTest.php
  */
@@ -107,7 +108,7 @@ it('omits the address, coordinates and linked building for a mobile unit', funct
     'no subtype' => [null],
     'MedicalClinic' => ['MedicalClinic'],
     'DiagnosticLab' => ['DiagnosticLab'],
-]);
+])->coversNothing();
 
 it('keeps the address, coordinates and linked building for any other location', function (?string $subtype): void {
     $data = mobileUnitLocationData('clinic');
@@ -125,7 +126,7 @@ it('keeps the address, coordinates and linked building for any other location', 
     'no subtype' => [null],
     'MedicalClinic' => ['MedicalClinic'],
     'DiagnosticLab' => ['DiagnosticLab'],
-]);
+])->coversNothing();
 
 it('omits a mobile unit address and coordinates from an article that links the unit', function (string $locationType, bool $published): void {
     // The location node is nested in the article's `about`, so the flag has to be read from the
@@ -153,4 +154,4 @@ it('omits a mobile unit address and coordinates from an article that links the u
 })->with([
     'mobile unit' => ['mobile-unit', false],
     'any other location' => ['clinic', true],
-]);
+])->coversNothing();
