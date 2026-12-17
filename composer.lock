@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fc8eae78ecda8d7d6c67bc2fcf8fbeb3",
+    "content-hash": "14db4e5e4a6d17d732ffc322dbc94367",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12604,16 +12604,16 @@
         },
         {
             "name": "uams-web/aether-knowledge-base",
-            "version": "v0.4.1",
+            "version": "v0.4.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-knowledge-base.git",
-                "reference": "171fb58f778fbee45961f14548a8a34285119cd2"
+                "reference": "38e27bc98918963682980490d64f21a865804bea"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-knowledge-base/zipball/171fb58f778fbee45961f14548a8a34285119cd2",
-                "reference": "171fb58f778fbee45961f14548a8a34285119cd2",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-knowledge-base/zipball/38e27bc98918963682980490d64f21a865804bea",
+                "reference": "38e27bc98918963682980490d64f21a865804bea",
                 "shasum": ""
             },
             "require": {
@@ -12679,8 +12679,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-knowledge-base/issues",
                 "source": "https://github.com/UAMS-Web/aether-knowledge-base"
             },
-            "time": "2026-12-17T13:45:39+00:00",
-            "published-time": "2026-12-17T13:51:16+00:00"
+            "time": "2026-12-17T18:23:24+00:00",
+            "published-time": "2026-12-17T18:32:15+00:00"
         },
         {
             "name": "uams-web/aether-listings-management",
