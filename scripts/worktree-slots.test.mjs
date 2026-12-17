@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, realpathSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, realpathSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
@@ -15,6 +15,8 @@ import {
     refreshOutcome,
     migrationReason,
     pendingMigrations,
+    siteBuildReason,
+    siteBuildStateOf,
     baseState,
     checkVerdictLine,
     driftReasons,
@@ -209,6 +211,7 @@ describe('expectationsFor', () => {
 
         // The runner's suite uses an in-memory database, not the tree's copied file (#2137)
         expect(ci.checkMigrations).toBe(false)
+        expect(ci.checkSiteBuild).toBe(false)
     })
 
     it('holds a slot and the primary to the full bootstrap', () => {
@@ -216,13 +219,14 @@ describe('expectationsFor', () => {
             expect(expectationsFor(kind).checkInstall).toBe(true)
             expect(expectationsFor(kind).checkContentMirror).toBe(true)
             expect(expectationsFor(kind).checkMigrations).toBe(true)
+            expect(expectationsFor(kind).checkSiteBuild).toBe(true)
             expect(expectationsFor(kind).submodules).toHaveLength(5)
             expect(expectationsFor(kind).submodules).toContain('public/assets')
         }
     })
 
     it('expects nothing of an ephemeral worktree, which is nobody\'s to keep current', () => {
-        expect(expectationsFor('ephemeral')).toEqual({ checkInstall: false, checkBase: false, checkContentMirror: false, checkMigrations: false, submodules: [] })
+        expect(expectationsFor('ephemeral')).toEqual({ checkInstall: false, checkBase: false, checkContentMirror: false, checkMigrations: false, checkSiteBuild: false, submodules: [] })
     })
 })
 
@@ -1954,5 +1958,61 @@ describe('pendingMigrations and migrationReason', () => {
         expect(reason).toContain('3 migration(s) still pending')
         expect(reason).toContain('2026_09_06_120000_create_link_health_runs_table')
         expect(reason).toContain('php artisan migrate')
+    })
+})
+
+// #2137: an import checkout served pages from a manifest built months before a font it lacked was
+// committed. `refresh` does not build, so it compares the build's time with its sources' last commit.
+describe('siteBuildReason', () => {
+    const built = Date.UTC(2026, 8, 9)
+    const fontAdded = Date.UTC(2026, 11, 4)
+
+    it('reports a build older than its sources, with both dates and the command', () => {
+        const reason = siteBuildReason({ builtAt: built, sourcesChangedAt: fontAdded })
+
+        expect(reason).toContain('stale')
+        expect(reason).toContain('built 2026-09-09')
+        expect(reason).toContain('sources changed 2026-12-04')
+        expect(reason).toContain('npm run build')
+    })
+
+    it('reports nothing for a build newer than its sources', () => {
+        expect(siteBuildReason({ builtAt: fontAdded, sourcesChangedAt: built })).toBeNull()
+    })
+
+    it('reports a missing build, and never reads unreadable sources as current', () => {
+        expect(siteBuildReason({ builtAt: null, sourcesChangedAt: built })).toContain('not built')
+        expect(siteBuildReason({ builtAt: built, sourcesChangedAt: null })).toContain('could not read')
+    })
+})
+
+describe('siteBuildStateOf', () => {
+    const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { stdio: 'ignore' })
+
+    it('times the sources by commit, so a build after the commit reads current and one before reads stale', () => {
+        const tree = mkdtempSync(join(tmpdir(), 'site-build-'))
+
+        try {
+            git(tree, 'init', '-q')
+            mkdirSync(join(tree, 'resources', 'fonts'), { recursive: true })
+            writeFileSync(join(tree, 'resources', 'fonts', 'a.woff2'), 'font')
+            git(tree, 'add', '.')
+            execFileSync('git', ['-C', tree, '-c', 'user.name=Hikaru Sulu', '-c', 'user.email=sulu@example.test', 'commit', '-q', '-m', 'font'], {
+                stdio: 'ignore',
+                env: { ...process.env, GIT_COMMITTER_DATE: '2026-12-04T12:00:00Z', GIT_AUTHOR_DATE: '2026-12-04T12:00:00Z' },
+            })
+
+            expect(siteBuildStateOf(tree)).toEqual({ builtAt: null, sourcesChangedAt: Date.UTC(2026, 11, 4, 12) })
+
+            mkdirSync(join(tree, 'public', 'build'), { recursive: true })
+            writeFileSync(join(tree, 'public', 'build', 'manifest.json'), '{}')
+            const fresh = siteBuildStateOf(tree)
+            expect(siteBuildReason(fresh)).toBeNull()
+
+            utimesSync(join(tree, 'public', 'build', 'manifest.json'), new Date('2026-09-09T00:00:00Z'), new Date('2026-09-09T00:00:00Z'))
+            expect(siteBuildReason(siteBuildStateOf(tree))).toContain('stale')
+        } finally {
+            rmSync(tree, { recursive: true, force: true })
+        }
     })
 })
