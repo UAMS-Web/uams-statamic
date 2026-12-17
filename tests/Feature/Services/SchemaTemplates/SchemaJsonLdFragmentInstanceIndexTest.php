@@ -9,9 +9,14 @@ use Mockery\MockInterface;
 use Statamic\Entries\Entry as EntryModel;
 use Statamic\Facades\Data;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\JsonLdCompositionProfiler;
+use UAMSWeb\Aether\Schema\Templates\MedicalOrganizationSubtypeAtTypeResolver;
+use UAMSWeb\Aether\Schema\Templates\PodcastEpisodeAtTypeResolver;
+use UAMSWeb\Aether\Schema\Templates\SchemaClassificationsIdentifiersMerger;
 use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdAtIdDeduplication;
 use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdFragmentCache;
 use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdOutputCache;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdSchemaObjectEmissionCoordinator;
 use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 use UAMSWeb\Aether\Schema\Templates\SchemaTemplateEmitContext;
 use UAMSWeb\Aether\Schema\Templates\SchemaTemplateInstanceWatermarkBag;
@@ -98,10 +103,8 @@ function fragIdxReserve(array $fragment, SchemaTemplateInstanceWatermarkBag $bag
  */
 function fragIdxAllocate(SchemaOutputService $output, string $template, int $requested, SchemaTemplateInstanceWatermarkBag $bag, array $graphEntryIds = ['page-slot']): ?int
 {
-    $allocate = new ReflectionMethod(SchemaOutputService::class, 'resolveEffectiveTemplateInstanceIndexForWatermark');
-
     /** @var int|null $index */
-    $index = $allocate->invoke($output, $template, null, $graphEntryIds, ['schema_template_instance_index' => $requested], $bag, true);
+    $index = schemaMethodCall($output, 'resolveEffectiveTemplateInstanceIndexForWatermark', $template, null, $graphEntryIds, ['schema_template_instance_index' => $requested], $bag, true);
 
     return $index;
 }
@@ -116,9 +119,19 @@ beforeEach(function (): void {
 
 it('gives the page person her own occupations when the graph is composed again from a stopped request\'s fragments', function (): void {
     // A schema output service whose reserve, replay and allocation are real, and
-    // whose one standalone build returns the cached person
+    // whose one standalone build returns the cached person. Constructed, because since
+    // `uams-web/aether-schema` v0.4.0 the allocation runs on collaborators built from
+    // the constructor's services (#2113)
     /** @var SchemaOutputService&MockInterface $output */
-    $output = Mockery::mock(SchemaOutputService::class)->makePartial();
+    $output = Mockery::mock(SchemaOutputService::class, [
+        app(SchemaTemplatesCascadeService::class),
+        app(SchemaClassificationsIdentifiersMerger::class),
+        app(SchemaJsonLdAtIdDeduplication::class),
+        app(SchemaJsonLdSchemaObjectEmissionCoordinator::class),
+        app(JsonLdCompositionProfiler::class),
+        app(MedicalOrganizationSubtypeAtTypeResolver::class),
+        app(PodcastEpisodeAtTypeResolver::class),
+    ])->makePartial();
     $output->shouldReceive('buildFlattenedSchemaAntlersContextFromDataObject')->andReturn([]);
     $output->shouldReceive('buildStandaloneSchemaObjectNodeSharingEmittedNodeIds')->once()->andReturnUsing(
         function (string $template, mixed $entity, array $context, array &$emittedNodeIds, array &$materialized, ?array $graph, SchemaTemplateInstanceWatermarkBag $bag) use ($output): array {

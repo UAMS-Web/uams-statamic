@@ -101,6 +101,9 @@ function navPrimaryActingAs(?bool $super = null, array $permissions = []): void
     $user->shouldReceive('isSuper')->andReturn($super);
     $user->shouldReceive('hasPermission')->andReturnUsing(fn (string $p): bool => in_array($p, $permissions, true));
     UserFacade::shouldReceive('current')->andReturn($user);
+    // Statamic's publish policy, which `aether-publishing` asks since v0.5.0, resolves the
+    // user through `User::fromUser()` on this same mocked facade (#2113)
+    UserFacade::shouldReceive('fromUser')->andReturnUsing(fn (mixed $given): mixed => $given);
 }
 
 /**

@@ -43,7 +43,7 @@ function thingUnitCall(string $method, mixed ...$args): mixed
         new SchemaJsonLdAtIdDeduplication
     );
 
-    return (new ReflectionMethod(SchemaThingFromRelationshipResolver::class, $method))->invoke($resolver, ...$args);
+    return schemaMethodCall($resolver, $method, ...$args);
 }
 
 // ---

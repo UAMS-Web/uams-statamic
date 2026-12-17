@@ -72,9 +72,10 @@ function entriesHydrationRender(string $code): mixed
     $emittedNodeIds = [];
     $materializedFullNodeAtIds = [];
 
-    return (new ReflectionClass(SchemaOutputService::class))
-        ->getMethod('resolveSingleReplicatorRowToValue')
-        ->invokeArgs(app(SchemaOutputService::class), [
+    $owner = schemaMethodOwner(app(SchemaOutputService::class), 'resolveSingleReplicatorRowToValue');
+
+    return (new ReflectionMethod($owner, 'resolveSingleReplicatorRowToValue'))
+        ->invokeArgs($owner, [
             ['type' => 'antlers', 'value' => ['code' => $code, 'mode' => 'html'], 'enabled' => true],
             $kirk,
             [],

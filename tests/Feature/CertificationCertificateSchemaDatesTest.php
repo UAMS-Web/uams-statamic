@@ -50,8 +50,8 @@ function certificateSchemaDatesRender(string $property, array $overlay): string
         EntryFacade::find('721e22af-79f0-4222-a9b6-51858016a855'),
         'the fixture person'
     );
-    $service = app(SchemaOutputService::class);
-    $method = (new ReflectionClass($service))->getMethod('resolveSingleReplicatorRowToValue');
+    $service = schemaMethodOwner(app(SchemaOutputService::class), 'resolveSingleReplicatorRowToValue');
+    $method = new ReflectionMethod($service, 'resolveSingleReplicatorRowToValue');
 
     $emittedEntryIds = [];
     $emittedNodeIds = [];

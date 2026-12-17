@@ -23,8 +23,8 @@ it('resolves dot name with activity term overlay', function (): void {
 
     /** @var EntryContract $person */
     /** @var Term $term */
-    $service = app(SchemaOutputService::class);
-    $method = (new ReflectionClass($service))->getMethod('resolveSingleReplicatorRowToValue');
+    $service = schemaMethodOwner(app(SchemaOutputService::class), 'resolveSingleReplicatorRowToValue');
+    $method = new ReflectionMethod($service, 'resolveSingleReplicatorRowToValue');
     $method->setAccessible(true);
 
     $row = [
@@ -72,8 +72,8 @@ it('resolves audience antlers row with activity term overlay', function (): void
 
     /** @var EntryContract $person */
     /** @var Term $term */
-    $service = app(SchemaOutputService::class);
-    $method = (new ReflectionClass($service))->getMethod('resolveSingleReplicatorRowToValue');
+    $service = schemaMethodOwner(app(SchemaOutputService::class), 'resolveSingleReplicatorRowToValue');
+    $method = new ReflectionMethod($service, 'resolveSingleReplicatorRowToValue');
     $method->setAccessible(true);
 
     $row = [
@@ -121,8 +121,8 @@ it('resolves audience antlers row with activity slug string overlay', function (
     expect($person)->not->toBeNull();
 
     /** @var EntryContract $person */
-    $service = app(SchemaOutputService::class);
-    $method = (new ReflectionClass($service))->getMethod('resolveSingleReplicatorRowToValue');
+    $service = schemaMethodOwner(app(SchemaOutputService::class), 'resolveSingleReplicatorRowToValue');
+    $method = new ReflectionMethod($service, 'resolveSingleReplicatorRowToValue');
     $method->setAccessible(true);
 
     $row = [

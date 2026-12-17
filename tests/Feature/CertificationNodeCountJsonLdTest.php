@@ -210,8 +210,7 @@ function certCountAllocate(
     bool $commit = true,
 ): ?int {
     $context = $rowScope + [SchemaOutputService::ANTLERS_SCHEMA_TEMPLATE_INSTANCE_INDEX => $requested];
-    $result = (new ReflectionMethod(SchemaOutputService::class, 'resolveEffectiveTemplateInstanceIndexForWatermark'))
-        ->invoke(app(SchemaOutputService::class), CERT_COUNT_TEMPLATE_ID, certCountPerson(), [], $context, $bag, $commit);
+    $result = schemaMethodCall(app(SchemaOutputService::class), 'resolveEffectiveTemplateInstanceIndexForWatermark', CERT_COUNT_TEMPLATE_ID, certCountPerson(), [], $context, $bag, $commit);
     Assert::assertTrue($result === null || is_int($result));
 
     return $result;
