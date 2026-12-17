@@ -118,7 +118,8 @@ it('fails an entry of another type, naming its type and the types allowed', func
     'a single type' => [['type' => 'Person'], 'Person'],
     'a list of types' => [['type' => ['Person', 'Place']], 'Person, Place'],
     // The add-on names only the string types (#2041)
-    'a list holding a non-scalar' => [['type' => [['x'], 'Person']], 'Person'],
+    // A nested list is flattened, as the picker scope reads chained selections (UAMS-Web/aether-enums#188)
+    'a list holding a nested list' => [['type' => [['x'], 'Person']], 'x, Person'],
     'a list holding a number' => [['type' => ['Person', 3]], 'Person'],
     'a numeric type' => [['type' => 5], ''],
     'an empty type' => [['type' => ''], ''],

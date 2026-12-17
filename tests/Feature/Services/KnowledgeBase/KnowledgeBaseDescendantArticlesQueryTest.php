@@ -8,6 +8,7 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Entry as EntryFacade;
 use Tests\TestCase;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
@@ -31,6 +32,12 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  */
 beforeEach(function (): void {
     Blink::flush();
+
+    // The publishing access gate admits every entry: these doubles pin the counts and
+    // query shape, and the gate's own refusals are covered in aether-publishing
+    $gate = Mockery::mock(EntryAccess::class);
+    $gate->shouldReceive('canView')->andReturn(true);
+    app()->instance(EntryAccess::class, $gate);
 });
 
 /**
@@ -67,7 +74,7 @@ function kbStubTopicWithDescendants(string $topicId, array $descendantPages): vo
 /**
  * Stub Entry::query() with a builder double that asserts the bulk article query is
  * scoped to the knowledge_bases collection, the exact descendant ids, the article
- * blueprint, and the published status — then returns the given match count. Bounds
+ * blueprint, and the published status, then returns that many article doubles. Bounds
  * query() to one call so the per-descendant recursion cannot be reintroduced.
  *
  * @param  list<string>  $expectedIds  The descendant ids the query must be scoped to
@@ -80,7 +87,7 @@ function kbExpectArticleQuery(array $expectedIds, int $count): void
     $builder->shouldReceive('whereIn')->with('id', $expectedIds)->once()->andReturnSelf();
     $builder->shouldReceive('where')->with('blueprint', 'article')->once()->andReturnSelf();
     $builder->shouldReceive('whereStatus')->with('published')->once()->andReturnSelf();
-    $builder->shouldReceive('count')->andReturn($count);
+    $builder->shouldReceive('get')->andReturn(collect(array_map(fn (): Entry => Mockery::mock(Entry::class), $count > 0 ? range(1, $count) : [])));
 
     // Entry::query() yields the builder exactly once (bounded query count).
     EntryFacade::shouldReceive('query')->once()->andReturn($builder);

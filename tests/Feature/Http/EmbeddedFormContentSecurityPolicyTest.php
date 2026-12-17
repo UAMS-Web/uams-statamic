@@ -15,8 +15,9 @@ use function Pest\Laravel\get;
  * Pin what this site supplies for the Embedded Form content security policy entries (#1969).
  *
  * `uams-web/aether-page-builder` adds the entries on a response that renders an allowed
- * form. This site supplies the data: the option turned on, the pinned iframe-resizer
- * script, and the allowed form origins in the add-on's settings. The requests run through
+ * form. This site supplies the data: the option turned on, and the allowed form origins in
+ * the add-on's settings. Since `aether-page-builder` v0.8.0 the frame resizer is published
+ * to this site, so `script-src` gains nothing and no CDN host is ever allowed. The requests run through
  * the whole kernel, because the add-on widens the policy on `RequestHandled`, after
  * `SecurityHeaders` has written it.
  *
@@ -27,8 +28,8 @@ use function Pest\Laravel\get;
  */
 uses(TestCase::class);
 
-/** The iframe-resizer parent script the policy allows, pinned to one file. */
-const EMBEDDED_FORM_CSP_TEST_RESIZER = 'https://cdn.jsdelivr.net/npm/@iframe-resizer/parent@5.5.9/index.umd.js';
+/** The CDN the frame resizer was loaded from before it was published to this site, which serves any npm package. */
+const EMBEDDED_FORM_CSP_TEST_CDN = 'cdn.jsdelivr.net';
 
 /** The one form origin allowed today, read from the WordPress network setting (#1969). */
 const EMBEDDED_FORM_CSP_TEST_ORIGIN = 'https://forms.appcloud.uams.edu';
@@ -104,29 +105,29 @@ function embeddedFormCspTestSources(string $policy, string $name): array
     return [];
 }
 
-it('turns the policy entries on, with the pinned resizer script and the allowed origin', function (): void {
-    // The data this site supplies to the add-on
+it('turns the policy entries on, with the allowed origin and no resizer script address', function (): void {
+    // The data this site supplies to the add-on; the resizer keys it no longer reads stay gone
     expect(config('aether-page-builder.embedded_forms.csp_allowances'))->toBeTrue()
-        ->and(config('aether-page-builder.embedded_forms.resizer_src'))->toBe(EMBEDDED_FORM_CSP_TEST_RESIZER)
-        ->and(config('aether-page-builder.embedded_forms.resizer_integrity'))->toStartWith('sha384-')
+        ->and(config('aether-page-builder.embedded_forms'))->not->toHaveKey('resizer_src')
+        ->and(config('aether-page-builder.embedded_forms'))->not->toHaveKey('resizer_integrity')
         ->and(Addon::get('uams-web/aether-page-builder')->setting('allowed_origins'))->toBe(['forms.appcloud.uams.edu']);
 })->coversNothing();
 
-it('adds the form origin and the pinned script to a page that shows an allowed form', function (): void {
+it('adds the form origin to a page that shows an allowed form, and no script source', function (): void {
     $path = '/__embedded_form_csp_probe/form?url='.urlencode(EMBEDDED_FORM_CSP_TEST_ORIGIN.'/forms/contact');
 
     // The probe renders the form's frame address, so the tag ran on this page
     get($path)->assertSeeHtml(EMBEDDED_FORM_CSP_TEST_ORIGIN.'/forms/contact?embedded');
 
     $policy = embeddedFormCspTestPolicy($path);
+    $baseline = embeddedFormCspTestPolicy('/__embedded_form_csp_probe/plain');
 
+    // The frame source gains the form origin; the script source is the plain page's, since
+    // the resizer is served from this site
     expect(embeddedFormCspTestSources($policy, 'frame-src'))->toContain(EMBEDDED_FORM_CSP_TEST_ORIGIN)
-        ->and(embeddedFormCspTestSources($policy, 'script-src'))->toContain(EMBEDDED_FORM_CSP_TEST_RESIZER);
-
-    // The script source is the one file, never the bare host, which serves any npm package
-    expect(embeddedFormCspTestSources($policy, 'script-src'))->not->toContain('https://cdn.jsdelivr.net')
-        ->and($policy)->not->toContain('https://cdn.jsdelivr.net;')
-        ->and($policy)->not->toContain('https://cdn.jsdelivr.net ');
+        ->and(embeddedFormCspTestSources($baseline, 'frame-src'))->not->toContain(EMBEDDED_FORM_CSP_TEST_ORIGIN)
+        ->and(embeddedFormCspTestSources($policy, 'script-src'))->toBe(embeddedFormCspTestSources($baseline, 'script-src'))
+        ->and($policy)->not->toContain(EMBEDDED_FORM_CSP_TEST_CDN);
 })->coversNothing();
 
 it('leaves the policy of a page without an allowed form as it was', function (string $path): void {
@@ -138,7 +139,7 @@ it('leaves the policy of a page without an allowed form as it was', function (st
     // A page with no form, or with a form whose address is off the list, gains nothing
     expect($baseline)->not->toBeEmpty()
         ->and($baseline)->not->toContain(EMBEDDED_FORM_CSP_TEST_ORIGIN)
-        ->and($baseline)->not->toContain(EMBEDDED_FORM_CSP_TEST_RESIZER)
+        ->and($baseline)->not->toContain(EMBEDDED_FORM_CSP_TEST_CDN)
         ->and(embeddedFormCspTestPolicy($path))->toBe($baseline);
 })->with([
     'no form' => ['/__embedded_form_csp_probe/plain'],

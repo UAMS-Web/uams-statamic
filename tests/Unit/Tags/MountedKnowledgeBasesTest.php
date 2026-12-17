@@ -11,6 +11,7 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\Stache\Query\EntryQueryBuilder;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 use UAMSWebAetherKnowledgeBase\Tags\MountedKnowledgeBases;
@@ -23,6 +24,12 @@ beforeEach(function (): void {
     Container::setInstance($this->container);
     Facade::setFacadeApplication($this->container);
     Facade::clearResolvedInstances();
+
+    // The publishing access gate admits every entry: these doubles pin the counts and
+    // query shape, and the gate's own refusals are covered in aether-publishing
+    $gate = Mockery::mock(EntryAccess::class);
+    $gate->shouldReceive('canView')->andReturn(true);
+    $this->container->instance(EntryAccess::class, $gate);
 });
 
 afterEach(function (): void {
