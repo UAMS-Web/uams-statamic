@@ -70,6 +70,13 @@ namespace App\Services;
 class BardContentSanitizer
 {
     /**
+     * The start of a line up to a Bard text node's own `text` key: indentation and an
+     * optional list dash. Anchoring here keeps a key that only ends in `text`, such as
+     * `alt_text` or `context`, from matching (#2164). Captured so a replacement keeps it.
+     */
+    private const string TEXT_KEY = '^([ \t]*(?:-[ \t]+)?)text:';
+
+    /**
      * YAML document separators that need to be escaped.
      *
      * These are special YAML tokens that can cause parsing errors when they appear
@@ -275,11 +282,12 @@ class BardContentSanitizer
     ): bool {
         // ---
         // Define regex patterns to match unquoted YAML separators in text fields. These
-        // patterns look for "text: ..." or "text: ---" without quotes.
+        // patterns look for "text: ..." or "text: ---" without quotes, on a line's
+        // own `text` key.
         // ---
         $patterns = [
-            '/text:\s*\.\.\./',  // Matches "text: ..." with optional whitespace
-            '/text:\s*---/',     // Matches "text: ---" with optional whitespace
+            '/'.self::TEXT_KEY.'\s*\.\.\./m',  // Matches "text: ..." with optional whitespace
+            '/'.self::TEXT_KEY.'\s*---/m',     // Matches "text: ---" with optional whitespace
         ];
 
         return array_any($patterns, fn (string $pattern): bool => \preg_match(
@@ -306,7 +314,7 @@ class BardContentSanitizer
         // Unquoted: "text: " followed by value that contains \_
         if (
             \preg_match(
-                '/text:\s+([^\'"][^\n]*\\\\_[^\n]*)/m',
+                '/'.self::TEXT_KEY.'\s+([^\'"][^\n]*\\\\_[^\n]*)/m',
                 $content
             ) === 1
         ) {
@@ -315,7 +323,7 @@ class BardContentSanitizer
 
         // Single-quoted: text: '...\_...' (value may contain '' for one quote)
         return \preg_match(
-            '/text:\s+\'((?:[^\']|\'\')*\\\\_(?:[^\']|\'\')*)\'/m',
+            '/'.self::TEXT_KEY.'\s+\'((?:[^\']|\'\')*\\\\_(?:[^\']|\'\')*)\'/m',
             $content
         ) === 1;
     }
@@ -342,16 +350,16 @@ class BardContentSanitizer
         // Replace "text: ..." with "text: '...'" to quote the separator
         /** @var string $content */
         $content = \preg_replace(
-            '/text:\s*\.\.\./',
-            "text: '...'",
+            '/'.self::TEXT_KEY.'\s*\.\.\./m',
+            "\$1text: '...'",
             $content
         );
 
         // Replace "text: ---" with "text: '---'" to quote the separator
         /** @var string $content */
         $content = \preg_replace(
-            '/text:\s*---/',
-            "text: '---'",
+            '/'.self::TEXT_KEY.'\s*---/m',
+            "\$1text: '---'",
             $content
         );
 
@@ -359,12 +367,12 @@ class BardContentSanitizer
         // (e.g. text: '\_and ' → text: "\_and ") so output is consistent
         /** @var string $content */
         $content = \preg_replace_callback(
-            '/text:\s+\'((?:[^\']|\'\')*\\\\_(?:[^\']|\'\')*)\'/m',
+            '/'.self::TEXT_KEY.'\s+\'((?:[^\']|\'\')*\\\\_(?:[^\']|\'\')*)\'/m',
             function (array $matches): string {
-                $value = \str_replace("''", "'", $matches[1]);
+                $value = \str_replace("''", "'", $matches[2]);
                 $escaped = \str_replace('"', '\\"', $value);
 
-                return 'text: "'.$escaped.'"';
+                return $matches[1].'text: "'.$escaped.'"';
             },
             $content
         );
@@ -373,12 +381,12 @@ class BardContentSanitizer
         // double quotes in the value so output is "\_and\_" not "\\_and\\_"
         /** @var string $content */
         $content = \preg_replace_callback(
-            '/text:\s+([^\'"][^\n]*\\\\_[^\n]*)/m',
+            '/'.self::TEXT_KEY.'\s+([^\'"][^\n]*\\\\_[^\n]*)/m',
             function (array $matches): string {
-                $value = \trim($matches[1]);
+                $value = \trim($matches[2]);
                 $escaped = \str_replace('"', '\\"', $value);
 
-                return 'text: "'.$escaped.'"';
+                return $matches[1].'text: "'.$escaped.'"';
             },
             $content
         );
