@@ -1,3 +1,5 @@
+<!-- cspell:ignore Excimer cachegrind KCachegrind QCacheGrind -->
+
 What a page request costs when the static page cache does not answer it, where that time goes, and what was checked and ruled out. Every figure here was measured; the conditions follow each one, because the numbers change with the machine and the content.
 
 ## Where a homepage miss spends its time
@@ -35,7 +37,39 @@ Statamic's Antlers tracer (`RuntimeTracerContract`, registered through `statamic
 | `ConditionNode` | 259 | 91 |
 | `RecursiveNode` | 10 | 68 |
 
-Summing self time on exit therefore drops time, and pairing enters with exits by node instead counts some time twice (4,450 ms of a 1,991 ms render). Per-template and per-tag figures from the tracer are not reliable; measure by removing parts of the templates, or with a sampling profiler ([#2150](https://github.com/UAMS-Web/uams-statamic/issues/2150)).
+Summing self time on exit therefore drops time, and pairing enters with exits by node instead counts some time twice (4,450 ms of a 1,991 ms render). Per-template and per-tag figures from the tracer are not reliable; measure by removing parts of the templates, or as described in [Profiling a request](#profiling-a-request).
+
+## Time per page-builder block and region
+
+Measured on the homepage by replacing the `partial` and `schema_ld_json` tags with subclasses that time each call, with no profiler loaded, median of 7 requests ([#2150](https://github.com/UAMS-Web/uams-statamic/issues/2150)). Times include nested partials. The machine was busier than for the table above (about 4.6 s per request), so compare these rows with each other.
+
+| Region | Median | What fills it |
+| --- | ---: | --- |
+| `uamsweb_block_action_bar` | 154 ms | parsing the first page-builder templates, Select preset options |
+| first `uamsweb_block_image_side_by_side` | 285 ms | the once-per-request config field lists for Assets and Entries, which build 3,593 query scopes ([#2152](https://github.com/UAMS-Web/uams-statamic/issues/2152)) |
+| second and third `uamsweb_block_image_side_by_side` | 59 and 70 ms | Radio preset options |
+| `uamsweb_block_news` | 314 ms | about 40% is a query that reads the selected category's id ([aether-posts#198](https://github.com/UAMS-Web/aether-posts/issues/198)) |
+| `uamsweb_block_link_list` | 98 ms | |
+| `layout/navigation/subpages/subpages` | 78 ms | |
+| `layout/footer/footer` | 318 ms | template parsing, and referenced fields that rebuild their whole fieldset ([patches-statamic-cms#78](https://github.com/UAMS-Web/patches-statamic-cms/issues/78)) |
+| `{{ schema_ld_json }}` from its saved copy | 13 ms | |
+
+Two costs span every region. Radio and Select fields rebuild every preset option list, including 250 countries, each time they read their options: about 85 ms per request ([aether-fieldtypes#332](https://github.com/UAMS-Web/aether-fieldtypes/issues/332)). Referenced fields (`field: fieldset.handle`) build their whole fieldset on each lookup: 986 lookups take 120 to 162 ms per request ([patches-statamic-cms#78](https://github.com/UAMS-Web/patches-statamic-cms/issues/78)).
+
+## Profiling a request
+
+SPX and Excimer, the usual sampling profilers for PHP, do not run on Windows: SPX ships Linux and macOS builds only, and Excimer has no Windows build files. On Windows, use the Xdebug build that Herd ships. Load it for one command only, so nothing is installed and `php.ini` is not changed:
+
+```bash
+php -d zend_extension="$HOME/.config/herd/bin/xdebug/xdebug-8.4.dll" \
+    -d xdebug.mode=profile -d xdebug.start_with_request=yes \
+    -d xdebug.output_dir=<scratch directory> \
+    <script that boots the app and handles one request>
+```
+
+That writes one cachegrind file per process (about 660 MB for the homepage), readable with QCacheGrind or KCachegrind. To look at one region only, use `-d xdebug.mode=trace -d xdebug.trace_format=1` and call `xdebug_start_trace()` and `xdebug_stop_trace()` around it. There is nothing to remove afterwards except the output files.
+
+**Xdebug records every call rather than sampling, and it changes the numbers.** The homepage took 25 to 31 s under it against about 4.1 s without it, and code made of many small calls looks far more expensive than it is: the referenced-field lookups were about 16% of the request under Xdebug and about 3% when timed without it. Use Xdebug to find which functions fill a region, and take every time from a run without it.
 
 ## Related
 
