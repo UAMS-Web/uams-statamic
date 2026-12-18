@@ -85,6 +85,35 @@ it('emits areaServed as an AdministrativeArea from the regions taxonomy', functi
     ]);
 });
 
+it('emits areaServed from the service areas, in order, instead of the region (#2119)', function (): void {
+    /** @var array<string, mixed> $node */
+    $node = buildLocationNode([
+        'title' => 'UAMS Mobile Health Unit',
+        'regions' => ['central-arkansas'],
+        'service_areas' => ['Pine Bluff', 'Jefferson County', 'Pine Bluff', '71601'],
+    ]);
+
+    expect($node['areaServed'])->toBe([
+        ['@type' => 'https://schema.org/AdministrativeArea', 'name' => 'Pine Bluff'],
+        ['@type' => 'https://schema.org/AdministrativeArea', 'name' => 'Jefferson County'],
+        ['@type' => 'https://schema.org/AdministrativeArea', 'name' => '71601'],
+    ]);
+});
+
+it('emits the region as areaServed when the service-area list is empty (#2119)', function (): void {
+    /** @var array<string, mixed> $node */
+    $node = buildLocationNode([
+        'title' => 'UAMS Family Medical Center',
+        'regions' => ['central-arkansas'],
+        'service_areas' => [],
+    ]);
+
+    expect($node['areaServed'])->toBe([
+        '@type' => 'https://schema.org/AdministrativeArea',
+        'name' => 'Central Arkansas',
+    ]);
+});
+
 it('omits areaServed when no region is selected', function (): void {
     $node = buildLocationNode([
         'title' => 'UAMS Family Medical Center',
