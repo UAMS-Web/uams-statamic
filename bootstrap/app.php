@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\RedirectWordPressQueryPermalinks;
+use App\Http\Middleware\ReportPageCacheMode;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustHosts;
 use App\Support\ContentMirror;
@@ -44,6 +45,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // group so a moved WordPress URL redirects before any other frontend
         // middleware — notably `ProtectEntry` — can act on the page it landed on.
         $middleware->appendToGroup('statamic.web', RedirectWordPressQueryPermalinks::class);
+
+        // Report the page cache mode in an `X-Page-Cache` header (#2142). Prepended so it
+        // wraps Statamic's cache middleware, which `statamic.web` gains when Statamic boots.
+        $middleware->prependToGroup('statamic.web', ReportPageCacheMode::class);
 
         // The entry access gate is not registered here: `uams-web/aether-publishing` puts its
         // `ProtectEntry` ahead of Statamic's own middleware in `statamic.web`, after the redirect

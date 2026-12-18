@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Middleware\ReportPageCacheMode;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
+use Statamic\StaticCaching\Cacher;
+use Statamic\StaticCaching\Cachers\ApplicationCacher;
+use Statamic\StaticCaching\Middleware\Cache as StaticCacheMiddleware;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Tests\TestCase;
+
+// cspell:ignore Cachers (Statamic's cache implementation namespace).
+
+uses(TestCase::class);
+
+covers(ReportPageCacheMode::class);
+
+beforeEach(function (): void {
+    config([
+        'cache.default' => 'array',
+        'statamic.static_caching.strategy' => 'half',
+    ]);
+
+    $this->app->instance(Cacher::class, new ApplicationCacher(
+        Cache::store(),
+        ['base_url' => 'http://localhost'],
+    ));
+});
+
+/**
+ * Send a request through the reporter and Statamic's cache middleware, as `statamic.web` does.
+ *
+ * @param  array<string, string>  $headers  Headers the rendered page sets.
+ */
+function pageCacheModeRequest(string $path = '/bridge', string $method = 'GET', array $headers = []): SymfonyResponse
+{
+    $request = Request::create('http://localhost'.$path, $method);
+    app()->instance('request', $request);
+
+    return app(ReportPageCacheMode::class)->handle(
+        $request,
+        fn (Request $inner): SymfonyResponse => app(StaticCacheMiddleware::class)->handle(
+            $inner,
+            fn (): Response => new Response('<p>Captain Kirk on the bridge</p>', 200, $headers),
+        ),
+    );
+}
+
+it('reports off when no page cache strategy is configured', function (): void {
+    config(['statamic.static_caching.strategy' => null]);
+
+    expect(pageCacheModeRequest()->headers->get(ReportPageCacheMode::HEADER))->toBe('off');
+});
+
+it('reports on for the request that stores the page and for the one served from it', function (): void {
+    $stored = pageCacheModeRequest();
+    $served = pageCacheModeRequest();
+    assert($served instanceof Response);
+
+    expect($stored->headers->get(ReportPageCacheMode::HEADER))->toBe('on')
+        ->and($served->wasStaticallyCached())->toBeTrue()
+        ->and($served->headers->get(ReportPageCacheMode::HEADER))->toBe('on');
+});
+
+it('reports bypassed for a page marked uncacheable, even when a cached copy exists', function (): void {
+    pageCacheModeRequest('/sickbay');
+
+    // A signed-in visitor's page carries this marker and skips the cached copy
+    $response = app(ReportPageCacheMode::class)->handle(
+        Request::create('http://localhost/sickbay'),
+        fn (): Response => new Response('<p>Dr. McCoy</p>', 200, ['X-Statamic-Uncacheable' => 'true']),
+    );
+
+    expect(app(Cacher::class)->hasCachedPage(Request::create('http://localhost/sickbay')))->toBeTrue()
+        ->and($response->headers->get(ReportPageCacheMode::HEADER))->toBe('bypassed');
+});
+
+it('reports bypassed for each uncacheable marker Statamic reads', function (string $marker): void {
+    expect(pageCacheModeRequest('/engineering', headers: [$marker => 'true'])->headers->get(ReportPageCacheMode::HEADER))
+        ->toBe('bypassed');
+})->with(['X-Statamic-Draft', 'X-Statamic-Private', 'X-Statamic-Protected', 'X-Statamic-Uncacheable']);
+
+it('reports bypassed for a request Statamic does not store', function (string $method): void {
+    expect(pageCacheModeRequest('/transporter-room', $method)->headers->get(ReportPageCacheMode::HEADER))
+        ->toBe('bypassed');
+})->with(['POST', 'HEAD']);
+
+it('reports bypassed for a GET that is not stored, such as an error page', function (): void {
+    $request = Request::create('http://localhost/brig');
+
+    $response = app(ReportPageCacheMode::class)->handle(
+        $request,
+        fn (Request $inner): SymfonyResponse => app(StaticCacheMiddleware::class)->handle(
+            $inner,
+            fn (): Response => new Response('<p>Lieutenant Sulu</p>', 500),
+        ),
+    );
+
+    expect($response->headers->get(ReportPageCacheMode::HEADER))->toBe('bypassed');
+});
+
+it('wraps the page cache middleware in the front-end group', function (): void {
+    $group = app('router')->getMiddlewareGroups()['statamic.web'] ?? null;
+    assert(\is_array($group));
+
+    $reporter = array_search(ReportPageCacheMode::class, array_values($group), true);
+    $cache = array_search(StaticCacheMiddleware::class, array_values($group), true);
+    assert(\is_int($reporter) && \is_int($cache));
+
+    expect($reporter)->toBeLessThan($cache);
+});
