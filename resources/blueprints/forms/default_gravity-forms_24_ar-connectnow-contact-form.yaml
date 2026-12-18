@@ -1,0 +1,26 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: what_kind_of_information_are_you_looking_for_1
+            field:
+              type: text
+              display: 'What kind of information are you looking for?'
+              validate:
+                - required
+                - sometimes
+          -
+            handle: would_you_like_to_be_contacted_by_the_ar_connectnow_team_2
+            field:
+              type: text
+              display: 'Would you like to be contacted by the AR ConnectNow team?'
+              validate:
+                - required
+                - sometimes
+          -
+            handle: what_is_your_email_address_3
+            field:
+              type: text
+              display: 'What is your email address?'

@@ -1,0 +1,36 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: name_1
+            field:
+              type: text
+              display: Name
+              validate:
+                - required
+                - sometimes
+          -
+            handle: phone_number_2
+            field:
+              type: text
+              display: 'Phone Number'
+              validate:
+                - required
+                - sometimes
+              input_mask: true
+              input_mask_mask_MaskedPattern: '(000) 000-0000[ x00000]'
+          -
+            handle: email_address_3
+            field:
+              type: text
+              display: 'Email Address'
+              validate:
+                - required
+                - sometimes
+          -
+            handle: job_title_4
+            field:
+              type: text
+              display: 'Job Title'

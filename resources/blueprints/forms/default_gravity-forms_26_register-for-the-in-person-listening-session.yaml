@@ -1,0 +1,44 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: name_9
+            field:
+              type: name
+              display: Name
+              validate:
+                - required
+                - sometimes
+          -
+            handle: unit_or_department_4
+            field:
+              type: text
+              display: 'Unit or Department'
+              validate:
+                - required
+                - sometimes
+          -
+            handle: email_11
+            field:
+              type: email
+              display: Email
+              validate:
+                - required
+                - sometimes
+              width: 50
+          -
+            handle: phone_10
+            field:
+              type: phone
+              display: Phone
+              width: 50
+          -
+            handle: any_dietary_restrictions_12
+            field:
+              type: textarea
+              display: 'Any dietary restrictions?'
+              validate:
+                - required
+                - sometimes

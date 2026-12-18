@@ -1,0 +1,201 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: feeling_nervous_anxious_or_on_edge_9
+            field:
+              type: quiz
+              display: 'Feeling nervous, anxious, or on edge?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz962a4f595
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz99f33c426
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz903583f00
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz9d79b238d
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: not_being_able_to_stop_or_control_worrying_10
+            field:
+              type: quiz
+              display: 'Not being able to stop or control worrying?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz962a4f595
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz99f33c426
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz903583f00
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz9d79b238d
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: worrying_too_much_about_different_things_11
+            field:
+              type: quiz
+              display: 'Worrying too much about different things?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz962a4f595
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz99f33c426
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz903583f00
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz9d79b238d
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: trouble_relaxing_12
+            field:
+              type: quiz
+              display: 'Trouble relaxing?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz962a4f595
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz99f33c426
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz903583f00
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz9d79b238d
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: being_so_restless_that_it_is_hard_to_sit_still_13
+            field:
+              type: quiz
+              display: 'Being so restless that it is hard to sit still?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz962a4f595
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz99f33c426
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz903583f00
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz9d79b238d
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: becoming_easily_annoyed_or_irritable_14
+            field:
+              type: quiz
+              display: 'Becoming easily annoyed or irritable?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz962a4f595
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz99f33c426
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz903583f00
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz9d79b238d
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: feeling_afraid_as_if_something_awful_might_happen_15
+            field:
+              type: quiz
+              display: 'Feeling afraid, as if something awful might happen?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz962a4f595
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz99f33c426
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz903583f00
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz9d79b238d
+                  is_correct: false
+                  weighted_score: '3'

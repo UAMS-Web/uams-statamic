@@ -1,0 +1,62 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: general_uams_zoom_class_options_2
+            field:
+              type: checkboxes
+              display: 'General UAMS Zoom Class Options'
+              validate:
+                - required
+                - sometimes
+              options:
+                -
+                  value: null
+                  key: 'UAMS Mindfulness Meditation — Mon-Fri, 12:00 pm. Wed. instructor is Dr. Denise Compton.'
+              instructions: |-
+                Please designate which fitness classes you would like to attend. Once you submit your form, we will send you a class schedule that includes Zoom meeting links and passwords.
+
+                For full class descriptions, please see the bottom of this page.
+          -
+            handle: parkinsons_disease_community_zoom_class_options_4
+            field:
+              type: checkboxes
+              display: "Parkinson's Disease Community Zoom Class Options"
+              validate:
+                - required
+                - sometimes
+              options:
+                -
+                  value: null
+                  key: 'UAMS Mindfulness Meditation (Denise Compton teaches the Wed class) — Monday - Friday at 12:00 p.m.'
+          -
+            handle: name_5
+            field:
+              type: name
+              display: Name
+              validate:
+                - required
+                - sometimes
+          -
+            handle: email_3
+            field:
+              type: email
+              display: Email
+              validate:
+                - required
+                - sometimes
+          -
+            handle: city_and_state_6
+            field:
+              type: address
+              display: 'City and State'
+              validate:
+                - required
+                - sometimes
+              preset: international
+              street_address_include: false
+              address_line_2_include: false
+              postal_code_include: false
+              country_include: false

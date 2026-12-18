@@ -1,0 +1,77 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: have_you_ever_felt_that_you_ought_to_cut_down_on_your_drinking_or_drug_use_3
+            field:
+              type: quiz
+              display: 'Have you ever felt that you ought to cut down on your drinking or drug use?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Yes'
+                  id: gquiz370811091
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'No'
+                  id: gquiz3ea312938
+                  is_correct: false
+                  weighted_score: '0'
+          -
+            handle: have_people_annoyed_you_by_criticizing_your_drinking_or_drug_use_4
+            field:
+              type: quiz
+              display: 'Have people annoyed you by criticizing your drinking or drug use?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Yes'
+                  id: gquiz370811091
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'No'
+                  id: gquiz3ea312938
+                  is_correct: false
+                  weighted_score: '0'
+          -
+            handle: have_you_ever_felt_bad_or_guilty_about_your_drinking_or_drug_use_5
+            field:
+              type: quiz
+              display: 'Have you ever felt bad or guilty about your drinking or drug use?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Yes'
+                  id: gquiz370811091
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'No'
+                  id: gquiz3ea312938
+                  is_correct: false
+                  weighted_score: '0'
+          -
+            handle: have_you_ever_had_a_drink_or_used_drugs_first_thing_in_the_morning_to_steady_your_nerves_or_to_get_rid_of_a_hangover_6
+            field:
+              type: quiz
+              display: 'Have you ever had a drink or used drugs first thing in the morning to steady your nerves or to get rid of a hangover?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Yes'
+                  id: gquiz370811091
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'No'
+                  id: gquiz3ea312938
+                  is_correct: false
+                  weighted_score: '0'

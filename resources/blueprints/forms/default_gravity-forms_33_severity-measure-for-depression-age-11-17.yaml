@@ -1,0 +1,265 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: feeling_down_depressed_irritable_or_hopeless_12
+            field:
+              type: quiz
+              display: 'Feeling down, depressed, irritable, or hopeless?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz123c58abf6
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz122981f571
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz12da35c7fe
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz12a5c8173f
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: little_interest_or_pleasure_in_doing_things_13
+            field:
+              type: quiz
+              display: 'Little interest or pleasure in doing things?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz123c58abf6
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz122981f571
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz12da35c7fe
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz12a5c8173f
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: trouble_falling_asleep_staying_asleep_or_sleeping_too_much_14
+            field:
+              type: quiz
+              display: 'Trouble falling asleep, staying asleep, or sleeping too much?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz123c58abf6
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz122981f571
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz12da35c7fe
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz12a5c8173f
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: poor_appetite_weight_loss_or_overeating_15
+            field:
+              type: quiz
+              display: 'Poor appetite, weight loss, or overeating?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz123c58abf6
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz122981f571
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz12da35c7fe
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz12a5c8173f
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: feeling_tired_or_having_little_energy_16
+            field:
+              type: quiz
+              display: 'Feeling tired, or having little energy?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz123c58abf6
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz122981f571
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz12da35c7fe
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz12a5c8173f
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: feeling_bad_about_yourself_or_feeling_that_you_are_a_failure_or_that_you_have_let_yourself_or_your_family_down_17
+            field:
+              type: quiz
+              display: 'Feeling bad about yourself-or feeling that you are a failure, or that you have let yourself or your family down?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz123c58abf6
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz122981f571
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz12da35c7fe
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz12a5c8173f
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: trouble_concentrating_on_things_like_school_work_reading_or_watching_tv_18
+            field:
+              type: quiz
+              display: 'Trouble concentrating on things like school work, reading, or watching TV?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz123c58abf6
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz122981f571
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz12da35c7fe
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz12a5c8173f
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: moving_or_speaking_so_slowly_that_other_people_could_have_noticed_or_the_opposite_being_so_fidgety_or_restless_that_you_were_moving_around_a_lot_more_than_usual_19
+            field:
+              type: quiz
+              display: 'Moving or speaking so slowly that other people could have noticed? Or the opposite —being so fidgety or restless that you were moving around a lot more than usual?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz123c58abf6
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz122981f571
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz12da35c7fe
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz12a5c8173f
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: thoughts_that_you_would_be_better_off_dead_or_of_hurting_yourself_in_some_way_21
+            field:
+              type: quiz
+              display: 'Thoughts that you would be better off dead, or of hurting yourself in some way?'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: 'Not at all.'
+                  id: gquiz123c58abf6
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Several days.'
+                  id: gquiz122981f571
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'More than half the days.'
+                  id: gquiz12da35c7fe
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Nearly every day.'
+                  id: gquiz12a5c8173f
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: html_block_22
+            field:
+              type: html
+              display: 'HTML Block'
+              html: 'If you or someone you love are considering harming themselves, please contact emergency services by calling 911 or going to your nearest emergency room. You can also reach the Suicide and Crisis Lifeline by calling or texting 988.'
+              if_any:
+                thoughts_that_you_would_be_better_off_dead_or_of_hurting_yourself_in_some_way_21: 'equals gquiz12a5c8173f'

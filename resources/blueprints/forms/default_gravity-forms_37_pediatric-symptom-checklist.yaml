@@ -1,0 +1,419 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: fidgety_unable_to_sit_still_1
+            field:
+              type: quiz
+              display: 'Fidgety, unable to sit still.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: daydreams_too_much_6
+            field:
+              type: quiz
+              display: 'Daydreams too much.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: has_trouble_concentrating_5
+            field:
+              type: quiz
+              display: 'Has trouble concentrating.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: acts_as_if_driven_by_a_motor_4
+            field:
+              type: quiz
+              display: 'Acts as if driven by a motor.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: distracted_easily_3
+            field:
+              type: quiz
+              display: 'Distracted easily.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: feels_sad_unhappy_7
+            field:
+              type: quiz
+              display: 'Feels sad, unhappy.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: feels_hopeless_12
+            field:
+              type: quiz
+              display: 'Feels hopeless.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: is_down_on_him_or_herself_11
+            field:
+              type: quiz
+              display: 'Is down on him or herself.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: seems_to_be_having_less_fun_10
+            field:
+              type: quiz
+              display: 'Seems to be having less fun.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: worries_a_lot_9
+            field:
+              type: quiz
+              display: 'Worries a lot.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: feels_sad_unhappy_8
+            field:
+              type: quiz
+              display: 'Feels sad, unhappy.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: refuses_to_share_13
+            field:
+              type: quiz
+              display: 'Refuses to share.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: does_not_understand_other_peoples_feelings_14
+            field:
+              type: quiz
+              display: 'Does not understand other people’s feelings.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: fights_with_other_children_15
+            field:
+              type: quiz
+              display: 'Fights with other children.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: blames_others_for_his_or_her_trouble_16
+            field:
+              type: quiz
+              display: 'Blames others for his or her trouble.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: does_not_listen_to_rules_17
+            field:
+              type: quiz
+              display: 'Does not listen to rules.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: teases_others_18
+            field:
+              type: quiz
+              display: 'Teases others.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'
+          -
+            handle: takes_things_that_do_not_belong_to_him_or_her_19
+            field:
+              type: quiz
+              display: 'Takes things that do not belong to him or her.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never
+                  id: gquiz180768f31
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: Sometimes
+                  id: gquiz1baeacbd0
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: Often
+                  id: gquiz1931d687a
+                  is_correct: false
+                  weighted_score: '2'

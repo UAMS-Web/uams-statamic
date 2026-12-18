@@ -1,0 +1,261 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: novel_coronavirus_covid_19_screening_6
+            field:
+              type: subsection
+              display: 'Novel Coronavirus (COVID-19) Screening'
+              instructions: '<p>This screening is intended for use by patients (currently located in Arkansas) who consider themselves to be symptomatic of the Novel Coronavirus. Depending on the screening questions answered, an interactive video consult may be conducted, and/or the appropriate authorities/response teams may be notified.</p>'
+          -
+            handle: email_address_1
+            field:
+              type: email
+              display: 'Email Address'
+              validate:
+                - required
+                - sometimes
+          -
+            handle: patients_name_2
+            field:
+              type: name
+              display: "Patient's Name"
+              validate:
+                - required
+                - sometimes
+          -
+            handle: patients_phone_number_3
+            field:
+              type: phone
+              display: "Patient's Phone Number"
+              validate:
+                - required
+                - sometimes
+          -
+            handle: novel_coronavirus_covid_19_factor_1_7
+            field:
+              type: subsection
+              display: 'Novel Coronavirus (COVID-19) Factor 1'
+          -
+            handle: 2_has_the_patient_been_in_contact_with_someone_suspected_of_or_diagnosed_with_covid_19_8
+            field:
+              type: radio
+              display: '2 Has the patient been in contact with someone suspected of, or diagnosed with, COVID 19?'
+              options:
+                -
+                  value: null
+                  key: 'Yes'
+                -
+                  value: null
+                  key: 'No'
+                -
+                  value: null
+                  key: Maybe
+          -
+            handle: novel_coronavirus_covid_19_f1_screening_9
+            field:
+              type: subsection
+              display: 'Novel Coronavirus (COVID-19) F1 Screening'
+              if:
+                2_has_the_patient_been_in_contact_with_someone_suspected_of_or_diagnosed_with_covid_19_8: 'equals Maybe'
+          -
+            handle: 3_does_the_patient_have_a_fever_do_they_have_a_cough_shortness_of_breath_10
+            field:
+              type: radio
+              display: '3 Does the patient have a fever? Do they have a cough? Shortness of breath?'
+              options:
+                -
+                  value: null
+                  key: 'Yes'
+                -
+                  value: null
+                  key: 'No'
+              if:
+                2_has_the_patient_been_in_contact_with_someone_suspected_of_or_diagnosed_with_covid_19_8: 'equals Maybe'
+          -
+            handle: novel_coronavirus_covid_19_factor_2_31
+            field:
+              type: subsection
+              display: 'Novel Coronavirus (COVID-19) Factor 2'
+              if:
+                2_has_the_patient_been_in_contact_with_someone_suspected_of_or_diagnosed_with_covid_19_8: 'equals No'
+          -
+            handle: 4_has_the_patient_traveled_outside_of_the_country_in_the_past_30_days_32
+            field:
+              type: radio
+              display: '4 Has the patient traveled outside of the country in the past 30 days?'
+              options:
+                -
+                  value: null
+                  key: 'Yes'
+                -
+                  value: null
+                  key: 'No'
+              if:
+                2_has_the_patient_been_in_contact_with_someone_suspected_of_or_diagnosed_with_covid_19_8: 'equals No'
+          -
+            handle: novel_coronavirus_covid_19_f2_screening_11
+            field:
+              type: subsection
+              display: 'Novel Coronavirus (COVID-19) F2 Screening'
+              if:
+                4_has_the_patient_traveled_outside_of_the_country_in_the_past_30_days_32: 'equals Yes'
+          -
+            handle: 5_was_this_travel_to_a_country_known_to_have_covid_19_china_iran_s_korea_japan_italy_12
+            field:
+              type: radio
+              display: '5 Was this travel to a country known to have COVID-19 (China, Iran, S. Korea, Japan, Italy)?'
+              options:
+                -
+                  value: null
+                  key: 'Yes'
+                -
+                  value: null
+                  key: 'No'
+              if:
+                4_has_the_patient_traveled_outside_of_the_country_in_the_past_30_days_32: 'equals Yes'
+          -
+            handle: 6_covid_19_informational_links_13
+            field:
+              type: subsection
+              display: '6 COVID-19 Informational links'
+              instructions: '<p>Based on your responses, you do not require a live COVID-19 screening. More information can be found about Novel Coronavirus via the links below. If your circumstances or symptoms change, please feel free to take this online screening again at <a href="https://uamshealth.com/healthnow/">uamshealth.com/healthnow</a></p>'
+          -
+            handle: 7_covid_19_video_visit_14
+            field:
+              type: subsection
+              display: '7 COVID-19 Video Visit'
+              instructions: 'Place patient on intake steps for HealthNow (capture Credit Card, etc.) then place in waiting room'
+          -
+            handle: 8_healthnow_video_visit_33
+            field:
+              type: subsection
+              display: '8 HealthNow Video Visit'
+              instructions: 'Place patient on intake steps for HealthNow (capture Credit Card, etc.) then place in waiting room'
+          -
+            handle: 9_healthnow_screening_15
+            field:
+              type: subsection
+              display: '9 HealthNow Screening'
+              instructions: 'Based on your responses, you do not require a live COVID-19 screening. However, if you choose, you can see a UAMS provider now billed at a rate of $55 per visit. '
+          -
+            handle: covid_19_screening_16
+            field:
+              type: subsection
+              display: 'COVID-19 Screening'
+          -
+            handle: 10_are_you_the_patient_or_is_the_patient_currently_located_with_you_17
+            field:
+              type: radio
+              display: '10 Are you the patient? Or, is the patient currently located  with you?'
+              options:
+                -
+                  value: null
+                  key: 'Yes'
+                -
+                  value: null
+                  key: 'No'
+              if:
+                3_does_the_patient_have_a_fever_do_they_have_a_cough_shortness_of_breath_10: 'equals Yes'
+          -
+            handle: 11_someone_will_follow_up_with_you_shortly_at_the_information_you_provided_18
+            field:
+              type: subsection
+              display: '11 Someone will follow up with you shortly at the information you provided.'
+          -
+            handle: symptoms_covid_19_19
+            field:
+              type: subsection
+              display: 'Symptoms COVID-19'
+          -
+            handle: 12_does_the_patient_have_a_fever_do_they_have_a_cough_shortness_of_breath_20
+            field:
+              type: radio
+              display: '12 Does the patient have a fever? Do they have a cough? Shortness of breath?'
+              options:
+                -
+                  value: null
+                  key: 'Yes'
+                -
+                  value: null
+                  key: 'No'
+          -
+            handle: symptoms_healthnow_21
+            field:
+              type: subsection
+              display: 'Symptoms HealthNow'
+          -
+            handle: 13_does_the_patient_have_a_fever_do_they_have_a_cough_shortness_of_breath_22
+            field:
+              type: radio
+              display: '13 Does the patient have a fever? Do they have a cough? Shortness of breath?'
+              options:
+                -
+                  value: null
+                  key: 'Yes'
+                -
+                  value: null
+                  key: 'No'
+              if:
+                4_has_the_patient_traveled_outside_of_the_country_in_the_past_30_days_32: 'equals No'
+          -
+            handle: healthnow_hardware_23
+            field:
+              type: subsection
+              display: 'HealthNow Hardware'
+          -
+            handle: 14_does_the_device_you_are_using_now_to_take_this_screening_have_a_camera_microphone_and_speakers_24
+            field:
+              type: radio
+              display: '14 Does the device you are using now, to take this screening, have a camera, microphone, and speakers?'
+              options:
+                -
+                  value: null
+                  key: 'Yes'
+                -
+                  value: null
+                  key: 'No'
+          -
+            handle: 15_healthnow_redirect_25
+            field:
+              type: subsection
+              display: '15 HealthNow Redirect'
+              instructions: '<p>Please visit <a href="https://uamshealth.com/healthnow/">uamshealth.com/healthnow</a> with a compatible device. This will require the device to have a microphone, camera, and speaker for use in the video consult, as well as a compatible web browser (chrome, safari, firefox)</p>'
+          -
+            handle: covid_19_hardware_27
+            field:
+              type: subsection
+              display: 'COVID-19 Hardware'
+          -
+            handle: 16_does_the_device_you_are_using_now_to_take_this_screening_have_a_camera_microphone_and_speakers_28
+            field:
+              type: radio
+              display: '16 Does the device you are using now, to take this screening, have a camera, microphone, and speakers?'
+              options:
+                -
+                  value: null
+                  key: 'Yes'
+                -
+                  value: null
+                  key: 'No'
+          -
+            handle: novel_coronavirus_covid_19_factor_1_and_2_29
+            field:
+              type: subsection
+              display: 'Novel Coronavirus (COVID-19) Factor 1 and 2'
+          -
+            handle: 17_has_the_patient_traveled_to_any_of_the_following_countries_in_the_past_30_days_china_iran_s_korea_japan_italy_30
+            field:
+              type: radio
+              display: '17 Has the patient traveled to any of the following countries in the past 30 days (China, Iran, S. Korea, Japan, Italy)?'
+              options:
+                -
+                  value: null
+                  key: 'Yes'
+                -
+                  value: null
+                  key: 'No'
+              if:
+                3_does_the_patient_have_a_fever_do_they_have_a_cough_shortness_of_breath_10: 'equals No'

@@ -1,0 +1,41 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: name_1
+            field:
+              type: name
+              display: Name
+              validate:
+                - required
+                - sometimes
+              autocomplete_query: 'on'
+          -
+            handle: phone_5
+            field:
+              type: phone
+              display: Phone
+              validate:
+                - required
+                - sometimes
+          -
+            handle: email_2
+            field:
+              type: email
+              display: Email
+              validate:
+                - required
+                - sometimes
+              autocomplete_query: 'on'
+          -
+            handle: address_4
+            field:
+              type: address
+              display: Address
+              validate:
+                - required
+                - sometimes
+              preset: international
+              country_include: false

@@ -1,0 +1,63 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: providers_full_name_1
+            field:
+              type: text
+              display: "Provider's Full Name"
+              validate:
+                - required
+                - sometimes
+              placeholder: 'Example: Leonard Horatio McCoy'
+          -
+            handle: providers_preferred_display_name_8
+            field:
+              type: text
+              display: "Provider's Preferred Display Name"
+              instructions: 'This name should mirror what their patients will see on any bills, appointment reminders, etc. Nicknames can be added in addition to first and middle names/initials.'
+              placeholder: 'Example: Leonard H. "Bones" McCoy'
+          -
+            handle: providers_national_provider_identifier_npi_9
+            field:
+              type: float
+              display: "Provider's National Provider Identifier (NPI)"
+          -
+            handle: primary_conditions_treated_2
+            field:
+              type: textarea
+              display: 'Primary Conditions Treated'
+              validate:
+                - required
+                - sometimes
+              instructions: 'Please list the most common 5-10 conditions that drive patients to your clinic.'
+              placeholder: 'Examples: heart attack, torn ACL, pregnancy, broken arm, diabetes, breast cancer, stroke, nerve pain'
+          -
+            handle: primary_treatments_procedures_3
+            field:
+              type: textarea
+              display: 'Primary Treatments & Procedures'
+              validate:
+                - required
+                - sometimes
+              instructions: 'Please list the 5-10 most common treatments or procedures you prescribe to or perform on your patients.'
+              placeholder: 'Examples: aortoiliac endarterectomy, physical therapy/rehabilitation, vaginal delivery, bone scan/X-ray, dietary/lifestyle change, chemotherapy, acute stroke intervention, caudal injections/sacroiliac joint injections'
+          -
+            handle: clinical_focus_7
+            field:
+              type: textarea
+              display: 'Clinical Focus'
+              instructions: 'In three sentences or more, please describe your clinical focus as a provider.'
+          -
+            handle: cv_upload_5
+            field:
+              type: assets
+              display: 'CV Upload'
+              instructions: 'Please upload your most recent CV.'
+              max_files: 1
+              container: form_entry_uploads
+              folder: default
+              dynamic: id
+              restrict: true

@@ -1,0 +1,565 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: upsetting_thoughts_or_images_about_a_stressful_event_or_re_enacting_a_stressful_event_in_play_22
+            field:
+              type: quiz
+              display: 'Upsetting thoughts or images about a stressful event. Or re-enacting a stressful event in play.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: bad_dreams_related_to_a_stressful_event_23
+            field:
+              type: quiz
+              display: 'Bad dreams related to a stressful event.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: acting_playing_or_feeling_as_if_a_stressful_event_is_happening_right_now_24
+            field:
+              type: quiz
+              display: 'Acting, playing or feeling as if a stressful event is happening right now.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: feeling_very_emotionally_upset_when_reminded_of_a_stressful_event_25
+            field:
+              type: quiz
+              display: 'Feeling very emotionally upset when reminded of a stressful event.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: strong_physical_reactions_when_reminded_of_a_stressful_event_sweating_heart_beating_fast_26
+            field:
+              type: quiz
+              display: 'Strong physical reactions when reminded of a stressful event (sweating, heart beating fast).'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: trying_not_to_remember_talk_about_or_have_feelings_about_a_stressful_event_27
+            field:
+              type: quiz
+              display: 'Trying not to remember, talk about or have feelings about a stressful event.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: avoiding_activities_people_places_or_things_that_are_reminders_of_a_stressful_event_28
+            field:
+              type: quiz
+              display: 'Avoiding activities, people, places or things that are reminders of a stressful event.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: not_being_able_to_remember_an_important_part_of_a_stressful_event_29
+            field:
+              type: quiz
+              display: 'Not being able to remember an important part of a stressful event.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: negative_changes_in_how_she_thinks_about_self_others_or_the_world_after_a_stressful_event_30
+            field:
+              type: quiz
+              display: 'Negative changes in how s/he thinks about self, others or the world after a stressful event.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: thinking_a_stressful_event_happened_because_she_or_someone_else_did_something_wrong_or_did_not_do_enough_to_stop_it_31
+            field:
+              type: quiz
+              display: 'Thinking a stressful event happened because s/he or someone else did something wrong or did not do enough to stop it.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: having_very_negative_emotional_states_afraid_angry_guilty_ashamed_32
+            field:
+              type: quiz
+              display: 'Having very negative emotional states (afraid, angry, guilty, ashamed).'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: losing_interest_in_activities_she_enjoyed_before_a_stressful_event_including_not_playing_as_much_33
+            field:
+              type: quiz
+              display: 'Losing interest in activities s/he enjoyed before a stressful event. Including not playing as much.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: feeling_distant_or_cut_off_from_people_around_herhim_34
+            field:
+              type: quiz
+              display: 'Feeling distant or cut off from people around her/him.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: not_showing_or_reduced_positive_feelings_being_happy_having_loving_feelings_35
+            field:
+              type: quiz
+              display: 'Not showing or reduced positive feelings (being happy, having loving feelings).'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: being_irritable_or_having_angry_outbursts_without_a_good_reason_and_taking_it_out_on_other_people_or_things_36
+            field:
+              type: quiz
+              display: 'Being irritable. Or having angry outbursts without a good reason and taking it out on other people or things.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: risky_behavior_or_behavior_that_could_be_harmful_37
+            field:
+              type: quiz
+              display: 'Risky behavior or behavior that could be harmful.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: being_overly_alert_or_on_guard_38
+            field:
+              type: quiz
+              display: 'Being overly alert or on guard.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: being_jumpy_or_easily_startled_39
+            field:
+              type: quiz
+              display: 'Being jumpy or easily startled.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: problems_with_concentration_40
+            field:
+              type: quiz
+              display: 'Problems with concentration.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'
+          -
+            handle: trouble_falling_or_staying_asleep_41
+            field:
+              type: quiz
+              display: 'Trouble falling or staying asleep.'
+              question_fieldtype: radio
+              weighted_score_query: true
+              options:
+                -
+                  label: Never.
+                  id: gquiz224eff3cc9
+                  is_correct: false
+                  weighted_score: '0'
+                -
+                  label: 'Once in a while.'
+                  id: gquiz22bf89a3be
+                  is_correct: false
+                  weighted_score: '1'
+                -
+                  label: 'Half the time.'
+                  id: gquiz229ed2c479
+                  is_correct: false
+                  weighted_score: '2'
+                -
+                  label: 'Almost always.'
+                  id: gquiz22a3900ddd
+                  is_correct: false
+                  weighted_score: '3'

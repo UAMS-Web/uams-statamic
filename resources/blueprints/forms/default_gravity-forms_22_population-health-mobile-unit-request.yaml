@@ -1,0 +1,121 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: contact_person_1
+            field:
+              type: name
+              display: 'Contact Person'
+              validate:
+                - required
+                - sometimes
+          -
+            handle: contact_phone_number_2
+            field:
+              type: phone
+              display: 'Contact Phone Number'
+              validate:
+                - required
+                - sometimes
+          -
+            handle: contact_email_3
+            field:
+              type: email
+              display: 'Contact Email'
+              validate:
+                - required
+                - sometimes
+          -
+            handle: requesting_organization_4
+            field:
+              type: text
+              display: 'Requesting Organization'
+              validate:
+                - required
+                - sometimes
+          -
+            handle: event_name_and_purpose_5
+            field:
+              type: textarea
+              display: 'Event Name and Purpose'
+              validate:
+                - required
+                - sometimes
+          -
+            handle: event_date_requested_6
+            field:
+              type: date
+              display: 'Event Date Requested'
+              validate:
+                - required
+                - sometimes
+              instructions: 'Events need to be scheduled 14 days or more in advance.'
+          -
+            handle: event_location_11
+            field:
+              type: address
+              display: 'Event Location'
+              validate:
+                - required
+                - sometimes
+              state_province_region_american_default: AR
+          -
+            handle: vaccine_preference_16
+            field:
+              type: radio
+              display: 'Vaccine Preference'
+              options:
+                -
+                  value: null
+                  key: Pfizer
+                -
+                  value: null
+                  key: Moderna
+                -
+                  value: null
+                  key: 'Johnson & Johnson'
+              instructions: 'UAMS will provide Pfizer vaccine for COVID-19 vaccination events unless otherwise specified.'
+          -
+            handle: who_is_expected_to_be_vaccinated_at_this_event_15
+            field:
+              type: textarea
+              display: 'Who is expected to be vaccinated at this event?'
+              validate:
+                - required
+                - sometimes
+              placeholder: 'Example — Adults, ages 45+ who live in Garland County.'
+          -
+            handle: please_indicate_the_expected_number_of_people_in_attendance_who_will_receive_the_vaccine_12
+            field:
+              type: float
+              display: 'Please indicate the expected number of people in attendance who will receive the vaccine.'
+              validate:
+                - required
+                - sometimes
+              instructions: 'A minimum of 30 registered attendees is required to avoid the cancellation of the event.'
+              placeholder: 'Example — 100-200'
+          -
+            handle: will_there_be_other_organizations_providing_screenings_at_this_event_17
+            field:
+              type: radio
+              display: 'Will there be other organizations providing screenings at this event?'
+              validate:
+                - required
+                - sometimes
+              options:
+                -
+                  value: null
+                  key: 'Yes'
+                -
+                  value: null
+                  key: 'No'
+          -
+            handle: please_list_the_organizations_name_and_contact_information_18
+            field:
+              type: textarea
+              display: "Please list the organization's name and contact information."
+              placeholder: "Example —\_American Red Cross, Greater Arkansas Chapter - Lori Arnold, Executive Director. 501-748-1005"
+              if:
+                will_there_be_other_organizations_providing_screenings_at_this_event_17: 'equals Yes'
