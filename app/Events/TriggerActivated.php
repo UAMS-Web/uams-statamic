@@ -14,6 +14,11 @@ use Statamic\Contracts\Entries\Entry;
  * This event carries data for processing trigger actions, such as importing table
  * data from an asset. It supports both new and existing entries, with form values
  * provided for new entries where no entry ID exists.
+ *
+ * It holds no code a mutator changes (three property assignments), so a mutation shard
+ * of it creates no mutants. The shared chain fails a zero-mutant shard unless the file
+ * carries the `@pest-mutate-ignore` text, and this mention is that explanation
+ * (UAMS-Web/uams-statamic#2161).
  */
 class TriggerActivated
 {
