@@ -239,3 +239,46 @@ it('emits the same @type URI the fragment builder normalizes AdministrativeArea 
     expect((new ReflectionClassConstant(SchemaAdministrativeAreas::class, 'AREA_TYPE'))->getValue())
         ->toBe(SchemaObjectFragmentBuilder::normalizedType('AdministrativeArea'));
 });
+
+/**
+ * Render the tag as the location template calls it: the `service_areas` list
+ * first, the `regions` term as the fallback (#2119).
+ */
+function renderServedAreas(mixed $serviceAreas, mixed $regions): string
+{
+    return trim((string) Antlers::parse(
+        '{{ schema_administrative_areas :areas="service_areas" :fallback="regions" }}',
+        ['service_areas' => $serviceAreas, 'regions' => $regions],
+        true
+    ));
+}
+
+it('emits one node per service area, in order, and none for the region', function (): void {
+    expect(json_decode(renderServedAreas(['Pine Bluff', 'Jefferson County', '71601'], areaTerm('Southeast Arkansas')), true))
+        ->toBe(areaNodes(['Pine Bluff', 'Jefferson County', '71601']));
+});
+
+it('emits the region when the service-area list has no entries', function (mixed $serviceAreas): void {
+    expect(json_decode(renderServedAreas($serviceAreas, areaTerm('Central Arkansas')), true))
+        ->toBe(areaNodes(['Central Arkansas']));
+})->with([
+    'no list' => [null],
+    'empty list' => [[]],
+    'only blank entries' => [['', '   ']],
+]);
+
+it('emits nothing with neither service areas nor a region', function (): void {
+    expect(renderServedAreas([], null))->toBe('');
+});
+
+it('removes repeated service areas in first-seen order', function (): void {
+    expect(json_decode(renderServedAreas(['Pine Bluff', 'Stuttgart', 'Pine Bluff'], null), true))
+        ->toBe(areaNodes(['Pine Bluff', 'Stuttgart']));
+});
+
+it('reads the fallback only when the primary source resolves no name', function (): void {
+    expect(areasFromParams(['areas' => [42], 'fallback' => ['Central Arkansas']]))
+        ->toBe('[{"@type":"https://schema.org/AdministrativeArea","name":"Central Arkansas"}]')
+        ->and(areasFromParams(['areas' => ['Pine Bluff'], 'fallback' => ['Central Arkansas']]))
+        ->toBe('[{"@type":"https://schema.org/AdministrativeArea","name":"Pine Bluff"}]');
+});
