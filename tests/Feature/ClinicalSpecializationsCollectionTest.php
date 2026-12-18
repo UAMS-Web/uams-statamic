@@ -123,9 +123,10 @@ it('holds the four former terms as entries, in their NUCC chain, with #2823\'s e
     // the 192 left of the 193 created for the specialty terms (UAMS-Web/uams-statamic-archive#3057, UAMS-Web/uams-statamic-archive#3058, UAMS-Web/uams-statamic-archive#3060, UAMS-Web/uams-statamic-archive#3061)
     // once UAMS-Web/uams-statamic-archive#3179 removed the shoulder and elbow extension: the 187 they resolve to and
     // five uncoded classifications placed above them; and the 31 UAMS-Web/uams-statamic-archive#3062 created for the
-    // fields of study, 28 the terms name and three classifications placed above them
+    // fields of study, 28 the terms name and three classifications placed above them; then
+    // the 453 coded entries and 11 extensions UAMS-Web/aether-submodule-content#118 and #121 added
     expect(array_intersect(CLINICAL_SPECIALIZATION_CHAIN, array_keys($entries)))->toBe(CLINICAL_SPECIALIZATION_CHAIN)
-        ->and($entries)->toHaveCount(273)
+        ->and($entries)->toHaveCount(737)
         ->and($entries['208g00000x']->get('title'))->toBe('Thoracic Surgeon')
         ->and($entries['208g00000x']->get('code'))->toBe('208G00000X');
 
@@ -152,7 +153,7 @@ it('holds the four former terms as entries, in their NUCC chain, with #2823\'s e
 
     expect($roots)->toHaveCount(1)
         ->and(array_count_values($placed))->each->toBe(1)
-        ->and($placed)->toHaveCount(273)
+        ->and($placed)->toHaveCount(737)
         // The former chain is unchanged: each former term under the one before it
         ->and($parentOf[$idOf('allopathic-osteopathic-physicians')])->toBe($idOf('individual-or-groups-of-individuals'))
         ->and($parentOf[$idOf('208g00000x')])->toBe($idOf('allopathic-osteopathic-physicians'))
@@ -353,15 +354,17 @@ it('gives every coded entry a well-formed, unique NUCC code, and a grouping or e
     }
 
     // 208G00000X, the 11 UAMS-Web/uams-statamic-archive#2823 created, the 174 the specialty terms resolve to and the 31
-    // UAMS-Web/uams-statamic-archive#3062 created for the fields of study; the slug of each is its code in lower case
-    expect($coded)->toHaveCount(217)
+    // UAMS-Web/uams-statamic-archive#3062 created for the fields of study, and the 453
+    // UAMS-Web/aether-submodule-content#118 added; the slug of each is its code in lower case
+    expect($coded)->toHaveCount(670)
         ->and(array_values(array_unique($coded)))->toBe(array_values($coded))
         ->and(array_filter($coded, fn (string $code): bool => preg_match('/^\d{3}[0-9A-Z]{2}\d{4}X$/D', $code) !== 1))->toBe([])
         ->and(array_filter($coded, fn (string $code, string $slug): bool => strtolower($code) !== $slug, ARRAY_FILTER_USE_BOTH))->toBe([])
         // A NUCC grouping, a classification NUCC gives no code, and a UAMS extension carry none
         ->and(array_filter($uncoded, fn (mixed $code): bool => $code !== null))->toBe([])
-        // 38 before, plus five classifications NUCC gives no code and thirteen extensions
-        ->and($uncoded)->toHaveCount(56);
+        // 38 before, plus five classifications NUCC gives no code and thirteen extensions,
+        // and the 11 extensions UAMS-Web/aether-submodule-content#121 added
+        ->and($uncoded)->toHaveCount(67);
 });
 
 it('refuses an extension with no accreditor or examination, and accepts one with both (#3169)', function (bool $answer, array $errors): void {
