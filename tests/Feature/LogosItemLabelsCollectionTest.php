@@ -105,7 +105,9 @@ it('carries every term over as a default-site entry with its slug and plain titl
     $titles = [];
     // Only `default` holds the converted terms; another site's own labels (the health
     // site's, #2166) were authored after the conversion.
-    $results = mustBe(Builder::class, $collection->queryEntries()->where('site', 'default'), 'the logos_item_labels entries query')->get();
+    $query = mustBe(Builder::class, $collection->queryEntries(), 'the logos_item_labels entries query');
+    $query->where('site', 'default');
+    $results = $query->get();
 
     foreach (is_iterable($results) ? $results : [] as $entry) {
         expect($entry)->toBeInstanceOf(StatamicEntry::class);
