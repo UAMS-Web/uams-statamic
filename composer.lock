@@ -12374,16 +12374,16 @@
         },
         {
             "name": "uams-web/aether-form-settings",
-            "version": "v0.7.0",
+            "version": "v0.7.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-form-settings.git",
-                "reference": "98fbbd2624b8fcdd7e4824c3e2955fa353864c33"
+                "reference": "2d992c77aa1fecbf30724469b839dabcea869cfe"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-form-settings/zipball/98fbbd2624b8fcdd7e4824c3e2955fa353864c33",
-                "reference": "98fbbd2624b8fcdd7e4824c3e2955fa353864c33",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-form-settings/zipball/2d992c77aa1fecbf30724469b839dabcea869cfe",
+                "reference": "2d992c77aa1fecbf30724469b839dabcea869cfe",
                 "shasum": ""
             },
             "require": {
@@ -12445,8 +12445,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-form-settings/issues",
                 "source": "https://github.com/UAMS-Web/aether-form-settings"
             },
-            "time": "2026-12-15T13:48:00+00:00",
-            "published-time": "2026-12-15T13:51:13+00:00"
+            "time": "2026-12-17T21:27:18+00:00",
+            "published-time": "2026-12-17T21:33:14+00:00"
         },
         {
             "name": "uams-web/aether-geography",
