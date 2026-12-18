@@ -384,7 +384,7 @@ it('hands a validator-aware rule the validator running it, and passes', function
 
 it('reports a ValidationRule failure with the message the rule passes to $fail', function (): void {
     expect(Validator::make(['field' => '1234'], ['field' => 'zip_code'])->errors()->first('field'))
-        ->toBe(trans('statamic::validation.zip_code'));
+        ->toBe(trans('aether-fieldtypes::validation.zip_code'));
 });
 
 // `aether-clinical` ships the specialty rule's messages and reads them as

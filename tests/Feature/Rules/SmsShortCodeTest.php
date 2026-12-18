@@ -43,7 +43,7 @@ it('accepts a five or six digit short code that does not start with 1', function
 ]);
 
 it('rejects a value that is not a U.S. short code', function (mixed $value): void {
-    expect(smsShortCodeMessages($value))->toBe([__('statamic::validation.sms_short_code')]);
+    expect(smsShortCodeMessages($value))->toBe([__('aether-fieldtypes::validation.sms_short_code')]);
 })->with([
     'starts with 1, five digits' => ['12345'],
     'starts with 1, six digits' => ['123456'],
@@ -67,5 +67,5 @@ it('leaves empty input to other rules', function (mixed $value): void {
 // Since aether-fieldtypes v0.4.0 (UAMS-Web/aether-fieldtypes#74) only null, false, an empty string
 // and an empty array count as empty; "0" is a value and is validated.
 it('rejects the string zero as a value rather than skipping it as empty', function (): void {
-    expect(smsShortCodeMessages('0'))->toBe([__('statamic::validation.sms_short_code')]);
+    expect(smsShortCodeMessages('0'))->toBe([__('aether-fieldtypes::validation.sms_short_code')]);
 });
