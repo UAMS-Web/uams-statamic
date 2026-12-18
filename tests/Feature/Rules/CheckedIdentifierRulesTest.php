@@ -217,10 +217,10 @@ it('reports each coordinate out of range or not a number, latitude first', funct
 
     expect(checkedIdentifierMessages(new LatLng, $value))->toBe($expected);
 })->with([
-    'latitude out of range' => ['91,0', ['statamic::validation.latitude']],
-    'longitude out of range' => ['0,181', ['statamic::validation.longitude']],
-    'both out of range' => ['91,181', ['statamic::validation.latitude', 'statamic::validation.longitude']],
-    'latitude not a number' => ['north,0', ['statamic::validation.decimal_valid']],
+    'latitude out of range' => ['91,0', ['aether-fieldtypes::validation.latitude']],
+    'longitude out of range' => ['0,181', ['aether-fieldtypes::validation.longitude']],
+    'both out of range' => ['91,181', ['aether-fieldtypes::validation.latitude', 'aether-fieldtypes::validation.longitude']],
+    'latitude not a number' => ['north,0', ['aether-fieldtypes::validation.decimal_valid']],
 ]);
 
 it('accepts a name of letters, accented letters, spaces, hyphens and apostrophes', function (string $value): void {
