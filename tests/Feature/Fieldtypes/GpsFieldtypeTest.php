@@ -180,27 +180,27 @@ it('exposes the GPS config section exactly', function (): void {
 
     expect($items)->toBe([
         [
-            'display' => __('statamic::fieldtypes.gps.config.section_heading'),
+            'display' => __('aether-fieldtypes::fieldtypes.gps.config.section_heading'),
             'fields' => [
                 'default_latitude' => [
-                    'display' => __('statamic::fieldtypes.gps.config.default_latitude_display'),
+                    'display' => __('aether-fieldtypes::fieldtypes.gps.config.default_latitude_display'),
                     'type' => 'text',
-                    'instructions' => __('statamic::fieldtypes.gps.config.default_latitude_instructions'),
+                    'instructions' => __('aether-fieldtypes::fieldtypes.gps.config.default_latitude_instructions'),
                 ],
                 'default_longitude' => [
-                    'display' => __('statamic::fieldtypes.gps.config.default_longitude_display'),
+                    'display' => __('aether-fieldtypes::fieldtypes.gps.config.default_longitude_display'),
                     'type' => 'text',
-                    'instructions' => __('statamic::fieldtypes.gps.config.default_longitude_instructions'),
+                    'instructions' => __('aether-fieldtypes::fieldtypes.gps.config.default_longitude_instructions'),
                 ],
                 'default_zoom' => [
-                    'display' => __('statamic::fieldtypes.gps.config.default_zoom_display'),
+                    'display' => __('aether-fieldtypes::fieldtypes.gps.config.default_zoom_display'),
                     'type' => 'integer',
-                    'instructions' => __('statamic::fieldtypes.gps.config.default_zoom_instructions'),
+                    'instructions' => __('aether-fieldtypes::fieldtypes.gps.config.default_zoom_instructions'),
                 ],
                 'enable_address_search' => [
-                    'display' => __('statamic::fieldtypes.gps.config.enable_address_search_display'),
+                    'display' => __('aether-fieldtypes::fieldtypes.gps.config.enable_address_search_display'),
                     'type' => 'toggle',
-                    'instructions' => __('statamic::fieldtypes.gps.config.enable_address_search_instructions'),
+                    'instructions' => __('aether-fieldtypes::fieldtypes.gps.config.enable_address_search_instructions'),
                     'default' => false,
                 ],
             ],
