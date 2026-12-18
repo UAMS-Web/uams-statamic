@@ -15,22 +15,28 @@ use Statamic\Tags\Tags;
  * Antlers tag: emit taxonomy terms as JSON-LD `AdministrativeArea` nodes for
  * `areaServed`.
  *
- * Backs the location's `regions` field (an Arkansas-region `terms` taxonomy
- * field). The field augments to a single `Term` (when `max_items: 1`) or a list
- * of terms; each term's title becomes an `AdministrativeArea` `name`. (UAMS-Web/uams-statamic-archive#962 will
- * later derive the served area from coordinates; this is the manual-taxonomy
- * interim.)
+ * Backs the location's `service_areas` list (the places a mobile unit serves,
+ * as plain strings) with its `regions` field (an Arkansas-region `terms`
+ * taxonomy field) as the fallback (#2119, deciding UAMS-Web/aether-clinical#230).
+ * A terms field augments to a single `Term` (when `max_items: 1`) or a list of
+ * terms; each term's title, or each list entry, becomes an `AdministrativeArea`
+ * `name`. (UAMS-Web/uams-statamic-archive#962 will later derive the served area
+ * from coordinates; this is the manual interim.)
  *
  * Parameters:
- *   - areas: bound value of the terms field (a single term, a list of terms, or
- *     the augmented `{title,...}` / `LabeledValue` / string shapes).
+ *   - areas: bound value of the primary field (a list of strings, a single
+ *     term, a list of terms, or the augmented `{title,...}` / `LabeledValue` /
+ *     string shapes).
+ *   - fallback: optional bound value of the same shapes, read only when `areas`
+ *     resolves no name, so the two are never emitted together.
  *
  * Names are passed through `strip_tags` for defense in depth. Output is empty
- * when no term resolves; a single term still emits a one-element array so the
- * property type stays stable. Duplicate names are removed in first-seen order.
+ * when neither source resolves a name; a single term still emits a one-element
+ * array so the property type stays stable. Duplicate names are removed in
+ * first-seen order.
  *
  * Example:
- *   {{ schema_administrative_areas :areas="regions" }}
+ *   {{ schema_administrative_areas :areas="service_areas" :fallback="regions" }}
  *
  * @property Parameters $params
  */
@@ -57,8 +63,35 @@ class SchemaAdministrativeAreas extends Tags
      */
     public function index(): string
     {
-        // Read the bound source value
-        $raw = $this->params->get('areas');
+        // Build nodes from the primary source
+        $nodes = $this->nodesFor($this->params->get('areas'));
+
+        // Fall back to the secondary source only when the primary resolved no name
+        if ($nodes === []) {
+            // Build nodes from the fallback source
+            $nodes = $this->nodesFor($this->params->get('fallback'));
+        }
+
+        // Emit nothing when no name resolved
+        if ($nodes === []) {
+            // Return an empty string to omit the property
+            return '';
+        }
+
+        // Serialize the area array for JSON-LD embedding
+        $json = json_encode($nodes, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        // Return the JSON array, or an empty string when encoding fails
+        return $json === false ? '' : $json;
+    }
+
+    /**
+     * Build the de-duplicated AdministrativeArea nodes for one bound value.
+     *
+     * @return list<array{'@type': string, name: string}> The nodes, empty when no name resolves
+     */
+    private function nodesFor(mixed $raw): array
+    {
 
         // Unwrap a Statamic field value
         if ($raw instanceof Value) {
@@ -69,12 +102,12 @@ class SchemaAdministrativeAreas extends Tags
         // Normalize to a list: a single term becomes a one-element list
         $elements = $this->toList($raw);
 
-        // Nothing to emit when the list is empty. Equivalent without the return: an empty
-        // list builds no nodes, which returns the same '' below.
+        // Nothing to build when the list is empty. Equivalent without the return: an empty
+        // list builds no nodes, which returns the same [] below.
         // @pest-mutate-ignore: RemoveEarlyReturn
         if ($elements === []) {
-            // Return an empty string
-            return '';
+            // Return no nodes
+            return [];
         }
 
         // Accumulate one node per resolved name, de-duplicated, in first-seen order
@@ -108,17 +141,8 @@ class SchemaAdministrativeAreas extends Tags
             ];
         }
 
-        // Emit nothing when no name resolved
-        if ($nodes === []) {
-            // Return an empty string to omit the property
-            return '';
-        }
-
-        // Serialize the area array for JSON-LD embedding
-        $json = json_encode($nodes, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-
-        // Return the JSON array, or an empty string when encoding fails
-        return $json === false ? '' : $json;
+        // Return the nodes built from this source
+        return $nodes;
     }
 
     /**
