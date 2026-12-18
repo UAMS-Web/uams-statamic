@@ -9,7 +9,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
 use Statamic\StaticCaching\Cacher;
+use Statamic\StaticCaching\Cachers\AbstractCacher;
+use Statamic\StaticCaching\Cachers\ApplicationCacher;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+
+// cspell:ignore Cachers (Statamic's cache implementation namespace).
 
 /**
  * Reports the page cache mode that applied to a front-end request in an
@@ -20,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * host, path, version or other server detail:
  *
  * - `off`: no static caching strategy is configured.
- * - `on`: the response came from the page cache, or was stored in it.
+ * - `on`: the response came from the page cache, or Statamic stores it.
  * - `bypassed`: a strategy is configured, but this response was neither served
  *   from the page cache nor stored in it (a signed-in visitor, a draft, a
  *   non-GET request, an excluded URL).
@@ -47,6 +51,11 @@ final class ReportPageCacheMode
         'X-Statamic-Protected',
         'X-Statamic-Uncacheable',
     ];
+
+    /**
+     * @param  Cacher  $cacher  The page cache Statamic's cache middleware uses.
+     */
+    public function __construct(private readonly Cacher $cacher) {}
 
     /**
      * Add the page cache mode to the response.
@@ -90,7 +99,38 @@ final class ReportPageCacheMode
             }
         }
 
-        // Anything else counts as cached only if Statamic stored it
-        return app(Cacher::class)->hasCachedPage($request) ? 'on' : 'bypassed';
+        return $this->isStorable($request, $response) ? 'on' : 'bypassed';
+    }
+
+    /**
+     * Whether Statamic's cache middleware stores this response.
+     *
+     * Mirrors the rest of `Cache::shouldBeCached()`, which is private. Asking the
+     * cacher afterwards does not work: the application cacher writes the page
+     * on `ResponsePrepared`, which the router fires only after every route
+     * middleware has returned.
+     */
+    private function isStorable(Request $request, SymfonyResponse $response): bool
+    {
+        $cacher = $this->cacher;
+
+        // The application cacher also keeps 404s; the file cacher only 200s
+        $statuses = $cacher instanceof ApplicationCacher ? [200, 404] : [200];
+        if (! \in_array($response->getStatusCode(), $statuses, true) || \in_array($response->getContent(), ['', false], true)) {
+            return false;
+        }
+
+        // A preview token renders unpublished changes, which are never stored
+        if ($request->statamicToken() !== null) {
+            return false;
+        }
+
+        if (! $cacher instanceof AbstractCacher) {
+            return true;
+        }
+
+        $url = $cacher->getUrl($request);
+
+        return ! \is_string($url) || ! $cacher->isExcluded($url);
     }
 }

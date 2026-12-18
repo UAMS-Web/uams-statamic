@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\ReportPageCacheMode;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Routing\Events\ResponsePrepared;
 use Illuminate\Support\Facades\Cache;
 use Statamic\StaticCaching\Cacher;
 use Statamic\StaticCaching\Cachers\ApplicationCacher;
@@ -40,13 +41,18 @@ function pageCacheModeRequest(string $path = '/bridge', string $method = 'GET', 
     $request = Request::create('http://localhost'.$path, $method);
     app()->instance('request', $request);
 
-    return app(ReportPageCacheMode::class)->handle(
+    $response = app(ReportPageCacheMode::class)->handle(
         $request,
         fn (Request $inner): SymfonyResponse => app(StaticCacheMiddleware::class)->handle(
             $inner,
             fn (): Response => new Response('<p>Captain Kirk on the bridge</p>', 200, $headers),
         ),
     );
+
+    // The router fires this after every route middleware returns; the application cacher stores the page on it
+    event(new ResponsePrepared($request, $response));
+
+    return $response;
 }
 
 it('reports off when no page cache strategy is configured', function (): void {
@@ -57,6 +63,10 @@ it('reports off when no page cache strategy is configured', function (): void {
 
 it('reports on for the request that stores the page and for the one served from it', function (): void {
     $stored = pageCacheModeRequest();
+
+    // The header is set before the store completes, so it cannot ask the cacher
+    expect(app(Cacher::class)->hasCachedPage(Request::create('http://localhost/bridge')))->toBeTrue();
+
     $served = mustBe(Response::class, pageCacheModeRequest(), 'the response served from the page cache');
 
     expect($stored->headers->get(ReportPageCacheMode::HEADER))->toBe('on')
@@ -111,4 +121,25 @@ it('wraps the page cache middleware in the front-end group', function (): void {
     }
 
     expect($reporter)->toBeLessThan($cache);
+});
+
+it('reports on for a 404 the application cacher keeps', function (): void {
+    $request = Request::create('http://localhost/romulan-neutral-zone');
+
+    $response = app(ReportPageCacheMode::class)->handle(
+        $request,
+        fn (Request $inner): SymfonyResponse => app(StaticCacheMiddleware::class)->handle(
+            $inner,
+            fn (): Response => new Response('<p>Not found, Mr. Spock</p>', 404),
+        ),
+    );
+
+    expect($response->headers->get(ReportPageCacheMode::HEADER))->toBe('on');
+});
+
+it('reports bypassed for an excluded URL', function (): void {
+    config(['statamic.static_caching.exclude.urls' => ['/engine-room']]);
+
+    expect(pageCacheModeRequest('/engine-room')->headers->get(ReportPageCacheMode::HEADER))->toBe('bypassed')
+        ->and(app(Cacher::class)->hasCachedPage(Request::create('http://localhost/engine-room')))->toBeFalse();
 });
