@@ -57,8 +57,7 @@ it('reports off when no page cache strategy is configured', function (): void {
 
 it('reports on for the request that stores the page and for the one served from it', function (): void {
     $stored = pageCacheModeRequest();
-    $served = pageCacheModeRequest();
-    assert($served instanceof Response);
+    $served = mustBe(Response::class, pageCacheModeRequest(), 'the response served from the page cache');
 
     expect($stored->headers->get(ReportPageCacheMode::HEADER))->toBe('on')
         ->and($served->wasStaticallyCached())->toBeTrue()
@@ -103,12 +102,13 @@ it('reports bypassed for a GET that is not stored, such as an error page', funct
 });
 
 it('wraps the page cache middleware in the front-end group', function (): void {
-    $group = app('router')->getMiddlewareGroups()['statamic.web'] ?? null;
-    assert(\is_array($group));
+    $group = array_values(mustBeArray(app('router')->getMiddlewareGroups()['statamic.web'] ?? null, 'the statamic.web middleware group'));
 
-    $reporter = array_search(ReportPageCacheMode::class, array_values($group), true);
-    $cache = array_search(StaticCacheMiddleware::class, array_values($group), true);
-    assert(\is_int($reporter) && \is_int($cache));
+    $reporter = array_search(ReportPageCacheMode::class, $group, true);
+    $cache = array_search(StaticCacheMiddleware::class, $group, true);
+    if (! \is_int($reporter) || ! \is_int($cache)) {
+        throw new RuntimeException('statamic.web must hold both the page cache mode reporter and the page cache middleware.');
+    }
 
     expect($reporter)->toBeLessThan($cache);
 });
