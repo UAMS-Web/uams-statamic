@@ -4345,3 +4345,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Accepted cost.** A commit on `main` whose run was cancelled has no result of its own, so a release tag goes only on a commit whose `CI` run succeeded. A lock file missing a macOS binary now fails on a Mac rather than in CI.
 
 **Companion.** #1153, #1148, #1171, #2070 and #2072. This supersedes in part the entries for #348 and #530 and amends the entry for #580. `tests/Feature/Config/CiConcurrencyGroupTest.php` and `scripts/ci-local.chain.test.mjs` pin the groups and the legs.
+
+## 2026-12-17: Fieldtypes build their query-scope option lists only in the Control Panel, through a `statamic/cms` patch (#2152)
+
+**Decision.** Decided by Josh on 2026-12-17 on #2152. A patch in `UAMS-Web/patches-statamic-cms` makes the Assets, Entries, Terms, Users and Form fieldtypes build their `query_scopes` config option list from `Scope::all()` only on a Control Panel request, and return an empty list otherwise. The scope registry (2,577 `AssetsByFileType` and 916 `EntriesBySchemaType` aliases among 3,593 scopes) is unchanged, and the fix is offered to `statamic/cms`.
+
+**Why.** `Fieldtype::config()` builds the whole config field list even to read a default, so the first Assets and Entries fields of every uncached request instantiated every scope for a list only the Control Panel shows. Measured on `statamic/cms` v6.43.2, Windows 11, Herd PHP 8.4.27 with OPcache, a fresh process, 3 runs: with the aliases removed the cold Assets list falls from 82 to 87 ms to 15 to 17 ms and the Entries list from 36 to 44 ms to 2 ms, about 100 ms per request (#2150).
+
+**Rejected.** *Registering only the aliases in use*: blueprints name scope handles directly and Statamic passes them no parameters, so a type nobody registered fails silently the first time a blueprint uses it. *Reusing `Scope::all()` within a request*: it saves one of the two builds, about 35 ms.
+
+**Companion.** #2150 (the measurements); `UAMS-Web/patches-statamic-cms#83` (the patch), `#84` (upstream report), `#85` (upstream pull request), `#86` (retirement). **Residual.** The first image block still runs about 220 ms over the later ones, and the aliases explain about 100 ms of it; the rest is unmeasured. `AssetsByFileType` exists both in `app/Scopes` and in `aether-fieldtypes`, where the site's copy registers first and keeps the handle.
