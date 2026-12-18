@@ -124,6 +124,11 @@ it('finds an unquoted separator in a raw file', function (string $content, bool 
     'dashes' => ["        text: ---\n", true],
     'quoted dots' => ["        text: '...'\n", false],
     'no separator' => ["        text: hello\n", false],
+    'dots on a list item' => ["      - text: ...\n", true],
+    // A key that only ends in `text` is not a Bard text node's own key (#2164)
+    'dots on alt_text' => ["        alt_text: ...\n", false],
+    'dots on context' => ["        context: ...more\n", false],
+    'dashes on subtext' => ["        subtext: ---\n", false],
 ]);
 
 it('finds a text value holding a non-breaking space escape', function (string $content, bool $expected): void {
@@ -133,6 +138,8 @@ it('finds a text value holding a non-breaking space escape', function (string $c
     'single-quoted' => ["        text: '\\_and '\n", true],
     'double-quoted' => ["        text: \"\\_and\"\n", false],
     'no escape' => ["        text: and\n", false],
+    'unquoted on alt_text' => ["        alt_text: \\_and\n", false],
+    'single-quoted on context' => ["        context: '\\_and '\n", false],
 ]);
 
 it('quotes separators and escaped text in a raw file', function (string $content, string $expected): void {
@@ -145,4 +152,13 @@ it('quotes separators and escaped text in a raw file', function (string $content
     'unquoted with trailing spaces' => ["        text: \\_and\\_   \n", "        text: \"\\_and\\_\"\n"],
     'unquoted with a double quote' => ["        text: say \"hi\" \\_x\n", "        text: \"say \\\"hi\\\" \\_x\"\n"],
     'nothing to change' => ["        text: hello\n", "        text: hello\n"],
+    'dots on a list item' => ["      - text: ...\n", "      - text: '...'\n"],
+    'unquoted on a list item' => ["      - text: a\\_b\n", "      - text: \"a\\_b\"\n"],
+    // A key that only ends in `text` is left byte-identical, one per pattern (#2164)
+    'dots on alt_text' => ["        alt_text: ...\n", "        alt_text: ...\n"],
+    'dots on context' => ["        context: ...more\n", "        context: ...more\n"],
+    'dashes on subtext' => ["        subtext: ---\n", "        subtext: ---\n"],
+    'single-quoted escape on context' => ["        context: 'it''s \\_x'\n", "        context: 'it''s \\_x'\n"],
+    'unquoted escape on alt_text' => ["        alt_text: \\_and\\_\n", "        alt_text: \\_and\\_\n"],
+    'a text node beside a neighbor' => ["        alt_text: ...\n        text: ...\n", "        alt_text: ...\n        text: '...'\n"],
 ]);
