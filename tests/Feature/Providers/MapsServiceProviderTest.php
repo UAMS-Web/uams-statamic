@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Providers\MapsServiceProvider;
-use App\Services\Locations\CountyRegionMap;
 use App\Support\Http\OutboundUrlEgressGuard;
 use Tests\TestCase;
 use UAMSWeb\Aether\Fieldtypes\Contracts\EgressGuard;
@@ -14,19 +13,11 @@ uses(TestCase::class);
 covers(MapsServiceProvider::class);
 
 /**
- * `MapsServiceProvider` memoizes the county-to-region map for the process and binds the
- * egress guard the shared fieldtype add-on's GPS address search fetches through
- * (UAMS-Web/uams-statamic#871, UAMS-Web/uams-statamic#1256, UAMS-Web/uams-statamic-archive#962).
+ * `MapsServiceProvider` binds the egress guard the shared fieldtype add-on's GPS address search fetches through
+ * (UAMS-Web/uams-statamic#871, UAMS-Web/uams-statamic#1256).
  *
  * @command  php artisan test --compact tests/Feature/Providers/MapsServiceProviderTest.php
  */
-it('shares one county-to-region map across every resolution', function (): void {
-    $first = $this->app->make(CountyRegionMap::class);
-
-    expect($this->app->isShared(CountyRegionMap::class))->toBeTrue()
-        ->and($this->app->make(CountyRegionMap::class))->toBe($first);
-});
-
 it('binds the add-on egress guard to the site guard adapter', function (): void {
     expect($this->app->make(EgressGuard::class)::class)->toBe(OutboundUrlEgressGuard::class);
 });
