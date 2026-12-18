@@ -8,6 +8,7 @@ Each deploy pulls the site repository, brings the submodules to the commits it r
 4. **Pin npm, then install and build the front end.** `.npmrc` sets `engine-strict` against `engines.npm >= 11.10.0`, and Node 22 bundles npm 10.9.x, so `npm ci` fails with `EBADENGINE` unless npm is raised first ([UAMS-Web/uams-statamic-archive#1826](https://github.com/UAMS-Web/uams-statamic-archive/issues/1826)).
 5. **Reload PHP-FPM.**
 6. **Refresh the caches:** the application, configuration and route caches, the Stache, the queue workers, the search indexes and the static cache.
+7. **Rebuild the structured data before visitors ask for it.** `cache:clear` also removes every saved copy of each page's JSON-LD. Without one, the first request to a page builds it while the visitor waits: measured locally on the homepage, 35.3 s against 5.5 s for the next request ([#2128](https://github.com/UAMS-Web/uams-statamic/issues/2128)). `schema-templates:warm-json-ld-cache` requests the homepage and the other URLs each site's globals name, so those copies exist again. It runs after `statamic:static:clear`, because a request the old static cache answers would not rebuild anything, and before `statamic:static:warm`, so the pages that warm stores carry the rebuilt JSON-LD.
 
 **Note:** pending changes to `people` entries live under `storage/`. Both scripts deploy into the same directory, so they keep them. A deploy that builds each release in a fresh directory has to share that folder across releases; see [Working copies of people entries](Working-copies-of-people-entries.md).
 
@@ -40,6 +41,7 @@ npm run build
 {SITE_PHP} artisan queue:restart
 {SITE_PHP} artisan statamic:search:update --all
 {SITE_PHP} artisan statamic:static:clear
+{SITE_PHP} artisan schema-templates:warm-json-ld-cache
 {SITE_PHP} artisan statamic:static:warm --queue
 
 echo "Application deployed!"
@@ -76,6 +78,7 @@ $FORGE_PHP artisan statamic:stache:warm
 $FORGE_PHP artisan queue:restart
 $FORGE_PHP artisan statamic:search:update --all
 $FORGE_PHP artisan statamic:static:clear
+$FORGE_PHP artisan schema-templates:warm-json-ld-cache
 $FORGE_PHP artisan statamic:static:warm --queue
 ```
 
