@@ -129,7 +129,6 @@ tests/Feature/Config/WatchUpstreamWorkflowTest.php
 tests/Feature/Config/WorkerCachePathTest.php
 tests/Feature/Console/AssetsSyncFromYamlCommandTest.php
 tests/Feature/Console/AuditDuplicateIdentifiersTest.php
-tests/Feature/Console/BackfillLocationRegionsCommandTest.php
 tests/Feature/Console/GenerateMarkdownDocsCommandTest.php
 tests/Feature/Console/GenerateMigrationRedirectsCommandTest.php
 tests/Feature/Console/LinkHealthScanTest.php
@@ -291,7 +290,6 @@ tests/Feature/Listeners/AppendPublishDependencyBannerTest.php
 tests/Feature/Listeners/AssetSavedDoesNotBustSchemaJsonLdCacheTest.php
 tests/Feature/Listeners/DeleteYamlAssetMetadataTest.php
 tests/Feature/Listeners/DisambiguateEntryTitleTest.php
-tests/Feature/Listeners/DispatchLocationRegionBackfillTest.php
 tests/Feature/Listeners/EnforceChoiceSubmissionLimitsTest.php
 tests/Feature/Listeners/HashVisibilityPasswordTest.php
 tests/Feature/Listeners/PreserveGoogleBusinessProfileCategoryGcidTest.php
@@ -520,8 +518,6 @@ tests/Feature/Services/LinkHealth/LinkExtractorStoredShapesTest.php
 tests/Feature/Services/LinkHealth/LinkExtractorTest.php
 tests/Feature/Services/LinkHealth/RunStoreTest.php
 tests/Feature/Services/LinkHealth/TableCellLinkHealthTest.php
-tests/Feature/Services/Locations/CensusCountyGeocoderTest.php
-tests/Feature/Services/Locations/CountyRegionMapTest.php
 tests/Feature/Services/NewsRelease/NewsReleasePdfFieldValueTest.php
 tests/Feature/Services/NewsRelease/NewsReleasePdfGeneratorTest.php
 tests/Feature/Services/NewsRelease/NewsReleasePdfLifecycleTest.php
@@ -843,7 +839,6 @@ tests/Unit/Scripts/SearchUpdateProxyGeneratorTest.php
 tests/Unit/Seo/SitemapInclusionTest.php
 tests/Unit/Services/BardContentSanitizerTest.php
 tests/Unit/Services/KnowledgeBase/CrawlerDetectorTest.php
-tests/Unit/Services/Locations/LocationRegionBackfillerTest.php
 tests/Unit/Services/People/MergeValueObjectsTest.php
 tests/Unit/Services/Podcasts/HealthTalkClientTest.php
 tests/Unit/Services/Podcasts/HealthTalkParsersTest.php

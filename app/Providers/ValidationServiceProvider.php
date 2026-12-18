@@ -13,7 +13,6 @@ use App\Rules\BoxSharedStaticAudioUrl;
 use App\Rules\BoxSharedStaticUrl;
 use App\Rules\BoxSharedStaticVideoUrl;
 use App\Rules\CageCode;
-use App\Rules\CmsSpecialtyCode;
 use App\Rules\CredentialTypeCertification;
 use App\Rules\CssSelectorSyntax;
 use App\Rules\DepInDeclaredList;
@@ -26,7 +25,6 @@ use App\Rules\GoogleCid;
 use App\Rules\GoogleScholarAuthorId;
 use App\Rules\GoogleTagManagerContainerId;
 use App\Rules\Gs1Modulo10;
-use App\Rules\HealthCareProviderTaxonomyCode;
 use App\Rules\InternationalPhoneticAlphabet;
 use App\Rules\IpedsId;
 use App\Rules\Isco08Code;
@@ -219,11 +217,6 @@ class ValidationServiceProvider extends ServiceProvider
             'Commercial and Government Entity (CAGE) Code'
         );
         $this->registerCustomRule(
-            'cms_specialty_code',
-            CmsSpecialtyCode::class,
-            'Centers for Medicare & Medicaid Services (CMS) Specialty Code'
-        );
-        $this->registerCustomRule(
             'duns_number',
             DunsNumber::class,
             'Dun & Bradstreet Data Universal Numbering System (D-U-N-S) Number'
@@ -257,10 +250,6 @@ class ValidationServiceProvider extends ServiceProvider
             'gs1_modulo_10',
             Gs1Modulo10::class,
             'GS1 Modulo 10'
-        );
-        $this->registerCustomRule(
-            'health_care_provider_taxonomy_code',
-            HealthCareProviderTaxonomyCode::class
         );
         $this->registerCustomRule(
             'isco_08_code',

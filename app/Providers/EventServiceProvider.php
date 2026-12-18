@@ -9,7 +9,6 @@ use App\Listeners\AppendPublishDependencyBanner;
 use App\Listeners\CaptureRedirectOnEntryDelete;
 use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
-use App\Listeners\DispatchLocationRegionBackfill;
 use App\Listeners\ForgetSiteTree;
 use App\Listeners\HashVisibilityPassword;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
@@ -128,12 +127,11 @@ class EventServiceProvider extends BaseServiceProvider
 
             // disambiguate duplicate entry titles (append (2), (3), ...);
             // clear current entry used by {{ disambiguate_title }} tag;
-            // queue a location's Arkansas region derivation off the save path (UAMS-Web/uams-statamic-archive#1112)
+            // `aether-clinical` queues a location's Arkansas region derivation off the save path (#2027)
             EntrySaved::class => [
                 ScanLinksOnPublish::class,
                 DisambiguateEntryTitle::class,
                 SetCurrentEntryForTitleFormat::class,
-                DispatchLocationRegionBackfill::class,
             ],
 
             // Capture a redirect for a deleted entry; `aether-posts` removes a deleted news

@@ -179,9 +179,10 @@ return [
     | reverse-geocoding the point to its containing county via the free, keyless
     | US Census Geocoder, then mapping county -> region (the `regions` taxonomy
     | terms carry their constituent counties in `counties_covered`). See
-    | App\Services\Locations\CensusCountyGeocoder and the assisted-model backfiller
-    | App\Services\Locations\LocationRegionBackfiller, which runs off the save path
-    | via the queued App\Jobs\BackfillLocationRegion job (UAMS-Web/uams-statamic-archive#962, UAMS-Web/uams-statamic-archive#1112).
+    | UAMSWeb\Aether\Clinical\Locations\CensusCountyGeocoder and the assisted-model
+    | backfiller UAMSWeb\Aether\Clinical\Locations\LocationRegionBackfiller, which runs
+    | off the save path via the add-on's queued BackfillLocationRegion job
+    | (UAMS-Web/uams-statamic-archive#962, UAMS-Web/uams-statamic-archive#1112, #2027).
     |
     | The lookup is server-side (so the request carries an identifying
     | `User-Agent`) and routed through UAMSWeb\Aether\Shared\Http\OutboundUrlGuard (egress
