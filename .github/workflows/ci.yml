@@ -2045,9 +2045,14 @@ jobs:
   #   limit before one mutant was made (#1241), so `mutate-changed-coverage-command`
   #   runs only the tests that the latest full pass on `main` shows reaching those
   #   files, plus the tests the pull request touches. GitHub drops that pass's report
-  #   when no run reads it for seven days. Without it, or for a class that no test's
-  #   `covers()` names, the job falls back to the whole suite and runs out of time
-  #   (UAMS-Web/uams-ci-workflows#196).
+  #   when no run reads it for seven days.
+  # - `mutate-changed-report-uncovered: true` (#2191) keeps that job from falling back to
+  #   the whole suite, which used its whole time limit. A changed file with no test to run,
+  #   such as a class that no test's `covers()` names, is not mutated: the job lists it in
+  #   its summary and in a warning, with the reason, and passes. With no report to read, or
+  #   when the chosen tests fail or time out, that is every changed file of the shard, so a
+  #   passing `mutate` check can mean that nothing was mutated. The `pest` jobs above are
+  #   what report a failing test (UAMS-Web/uams-ci-workflows#196).
   # - A manual run mutates all of `app`, split across `mutate-shards` jobs, and keeps
   #   the report. Only a run on `main` keeps one that every pull request can read.
   # - A push to `main` mutates nothing: the pull request already measured the change.
@@ -2084,7 +2089,7 @@ jobs:
   checks:
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     if: vars.RUN_REMOTE_CI != 'false'
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.30.1
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.32.0
     # PARITY: mirrored by the changed-tests job in local-ci.json, with the same
     # directory, so a local run reports what this job reports. The region opens
     # below the `uses:` pin, so a pin move alone stays outside it (#1682).
@@ -2109,6 +2114,7 @@ jobs:
       # parallel run, and `mutate-coverage-command` below is not one.
       mutate-coverage-suite-seconds: 750
       mutate-changed-coverage-command: vendor/bin/pest --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings --coverage-php="$MUTATE_COVERAGE_OUT"
+      mutate-changed-report-uncovered: true
       mutate-submodules: 'content users resources/forms'
       # The tracked-file guard (#2074), outside the PARITY region because no local job mirrors
       # it (the header says why). It fails when a tracked path looks like a dump, a spreadsheet,

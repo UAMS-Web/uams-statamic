@@ -244,10 +244,17 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         expect(problems(checks)).toEqual([])
         expect(picksTests(checks)).toBe(true)
 
+        // Without this input a changed class no test names still runs the whole suite (#2191).
+        // The chain declares it from v0.32.0, and a call naming an unknown input does not start.
+        const reportsUncovered = (text) => /^ {6}mutate-changed-report-uncovered: true$/m.test(text)
+        expect(reportsUncovered(checks)).toBe(true)
+        expect(Number(checks.match(/ci\.yml@v0\.(\d+)\.\d+$/m)[1])).toBeGreaterThanOrEqual(32)
+
         // Control: dropping the lines is reported.
         const planted = checks.split('\n').filter((line) => ! /^ {6}mutate/.test(line)).join('\n')
         expect(problems(planted)).toHaveLength(3)
         expect(picksTests(planted)).toBe(false)
+        expect(reportsUncovered(planted)).toBe(false)
     })
 
     it('keeps caller jobs independent except for reporting dependencies (#373, #387)', () => {
