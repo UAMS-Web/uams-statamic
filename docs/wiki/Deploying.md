@@ -89,14 +89,14 @@ The [Deploy to the test server](https://github.com/UAMS-Web/uams-statamic/action
 ### Start and approve a deploy
 
 1. **Start it.** Publishing a release starts a run for that release, pre-releases included. To deploy a release again, open the workflow, choose **Run workflow** on `main` and enter its tag, such as `v0.54.0`.
-2. **Approve it.** The run waits on the `test-server` environment. A reviewer of that environment opens the run, chooses **Review deployments** and approves or rejects it. Runs go one at a time, so a run left waiting holds back the next one: reject a run nobody wants.
+2. **Approve it.** The run waits on the `test-server` environment. A reviewer of that environment opens the run, chooses **Review deployments** and approves or rejects it. Runs go one at a time, so a run left waiting holds back the next one: reject a run nobody wants. Only one run can be held back: a newer one cancels it, so check that a rollback started while another run waits was not cancelled by a new release.
 3. **Read the result.** The log ends with the commit, the Laravel version, the status of the home page and the Control Panel sign-in page, and `Deployed <tag>`. A failed step fails the run.
 
 ### What a deploy does
 
 [`scripts/deploy-release.sh`](https://github.com/UAMS-Web/uams-statamic/blob/main/scripts/deploy-release.sh) runs on the server. It checks first, and changes nothing unless every check passes:
 
-- The checkout has no uncommitted edit, no unexpected untracked file, and no commit that is not on `main`. Edits in the `content` and `users` submodules are the exception, because the Control Panel saves there: the deploy backs them up and keeps them.
+- The checkout has no uncommitted edit, no unexpected untracked file, and no commit that is not on `main`, and no other deploy is still running. Edits in the `content` and `users` submodules are the exception, because the Control Panel saves there: the deploy backs them up and keeps them.
 - The database is SQLite, and the account may reload PHP-FPM.
 - The tag exists and is on `main`.
 
@@ -111,7 +111,7 @@ The log is public, so it names only the steps, commits and tags. What each comma
 
 Two cases need a person on the server:
 
-- **A migration that ran is not undone.** Where the older release cannot use the migrated database, restore `database.sqlite` from the failed deploy's backup folder.
+- **A migration that ran is not undone.** Where the older release cannot use the migrated database, restore `database.sqlite` from the folder under `~/deploy-backups` that the failed run's log names after `Backup folder:`. When several runs failed in a row, use the first one's, because the later copies can be migrated already.
 - **The commit has no release tag.** The log says `no release tag, so by hand`, because the workflow deploys tags only.
 
 ### Settings

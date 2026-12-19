@@ -171,6 +171,24 @@ update_submodules() {
     fi
 }
 
+# The paths of the submodules a commit records.
+submodule_paths() {
+    git ls-tree -r --full-tree "$1" | sed -n 's/^160000 commit [0-9a-f]*\t//p' | LC_ALL=C sort
+}
+
+# A checkout leaves the folder of a submodule the target does not record, and the next deploy
+# would stop on it as an untracked file. `deinit` refuses a folder that holds uncommitted work.
+remove_dropped_submodules() {
+    local path dropped
+    dropped=$(comm -23 <(submodule_paths HEAD) <(submodule_paths "$1"))
+
+    while IFS= read -r path; do
+        if [ -n "$path" ]; then
+            git submodule deinit -- "$path"
+        fi
+    done <<< "$dropped"
+}
+
 # The names only, and only in the log: which settings a server has is not for a public page.
 missing_env_keys() {
     comm -23 \
@@ -187,7 +205,8 @@ check_page() {
 
 main() {
     local tag=${1:-} app=${2:-}
-    local database fpm target backup missing previous_content target_content url
+    local database fpm target backup missing strategy version previous_content target_content url
+    local unfinished=false
 
     trap finish EXIT
 
@@ -198,9 +217,15 @@ main() {
     [ -n "$app" ] && cd -- "$app" 2> /dev/null || stop 'the application directory cannot be opened.'
     [ -e .git ] && [ -f artisan ] && [ -f .env ] || stop 'the application directory does not hold an installed copy of the site.'
 
+    # GitHub runs one deploy at a time, but a run that is cancelled or loses its connection can
+    # leave its step running here. Every step inherits the lock, so it is free once they all end.
+    exec 9> "$(git rev-parse --git-path deploy-lock)"
+    flock -n 9 || stop 'another deploy is still running on the server. Try again when it has ended.'
+
     MARKER=$(git rev-parse --git-path deploy-unfinished)
     ROLLBACK=$(git rev-parse HEAD)
     if [ -f "$MARKER" ]; then
+        unfinished=true
         ROLLBACK=$(head -n 1 "$MARKER")
         say "The last deploy did not finish. It started from $ROLLBACK."
     fi
@@ -210,7 +235,7 @@ main() {
 
     STEP='Check what the deploy needs'
     database=''
-    if [ -f "$MARKER" ] && ! app_config database.default > /dev/null 2>&1; then
+    if [ "$unfinished" = true ] && ! app_config database.default > /dev/null 2>&1; then
         # The unfinished deploy broke the application before it could migrate, so the database is
         # still the one that deploy backed up. Stopping here would block the rollback.
         say 'The application does not start, so the database is not backed up again.'
@@ -224,7 +249,7 @@ main() {
 
     # Updates the remote-tracking refs and tags only
     STEP='Fetch the release'
-    git fetch --quiet --tags --no-recurse-submodules origin '+refs/heads/main:refs/remotes/origin/main' 2> /dev/null || stop 'git fetch failed.'
+    git fetch --quiet --tags --no-recurse-submodules origin '+refs/heads/main:refs/remotes/origin/main' 2> /dev/null || stop 'git fetch failed. Either GitHub did not answer, or a release tag was moved after the server fetched it.'
     target=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}") || stop "$tag does not exist."
     git merge-base --is-ancestor "$target" origin/main || stop "$tag is not on main."
 
@@ -241,6 +266,7 @@ main() {
     # Private, because the copies in it hold account records
     (umask 077 && mkdir -p "$HOME/deploy-backups" && mkdir "$backup")
     LOG="$backup/deploy.log"
+    say "Backup folder: ${backup##*/}"
     printf '%s\n' "$ROLLBACK" > "$backup/rollback-commit"
 
     if [ -n "$database" ]; then
@@ -253,6 +279,7 @@ main() {
     printf '%s\n' "$target" >> "$MARKER"
     STARTED=true
 
+    run 'Remove the submodules the release does not have' remove_dropped_submodules "$target"
     run 'Check out the release' git checkout --detach "$target"
     run 'Update the submodules' update_submodules
     run 'Install the PHP packages' composer install --no-interaction --prefer-dist --optimize-autoloader
@@ -269,12 +296,12 @@ main() {
     run 'Build the Control Panel files' npm run cp:build
     run 'Migrate the database' php artisan migrate --force
 
-    # Compared with the commit to roll back to, so a deploy that is tried again still syncs. When
-    # git cannot compare the two, sync: it is only slower.
+    # After an unfinished deploy the stored metadata can be any release's, so sync. When git cannot
+    # compare the two commits, sync as well: it is only slower.
     STEP='Compare the asset metadata'
     previous_content=$(git rev-parse "$ROLLBACK:content")
     target_content=$(git rev-parse "$target:content")
-    if [ "$previous_content" = "$target_content" ] || git -C content diff --quiet "$previous_content" "$target_content" -- models/assets 2> /dev/null; then
+    if [ "$unfinished" = false ] && git -C content diff --quiet "$previous_content" "$target_content" -- models/assets 2> /dev/null; then
         say 'The asset metadata did not change.'
     else
         run 'Sync the asset metadata' php artisan assets:sync-from-yaml
@@ -287,12 +314,19 @@ main() {
     run 'Clear the Stache' php artisan statamic:stache:clear
     run 'Warm the Stache' php artisan statamic:stache:warm
     # Before the JSON-LD: a page the old static cache answers would not rebuild anything
-    run 'Clear the static cache' php artisan statamic:static:clear
+    # The command fails when static caching is off
+    STEP='Read the static cache setting'
+    strategy=$(app_config statamic.static_caching.strategy 2> /dev/null)
+    if [ -n "$strategy" ]; then
+        run 'Clear the static cache' php artisan statamic:static:clear
+    fi
     run 'Warm the JSON-LD' php artisan schema-templates:warm-json-ld-cache
 
     STEP='Read the result back'
-    say "Commit: $(git rev-parse HEAD) ($(git describe --tags --exact-match --match "$tag"))"
-    say "$(php artisan --version 2> /dev/null)"
+    version=$(php artisan --version 2> /dev/null)
+    [ "$(git rev-parse HEAD)" = "$target" ]
+    say "Commit: $target ($tag)"
+    say "$version"
     url=$(app_config app.url 2> /dev/null)
     check_page 'Home page' "${url%/}/"
     check_page 'Control Panel sign-in' "${url%/}/cp/auth/login"

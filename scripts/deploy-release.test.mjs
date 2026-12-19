@@ -74,13 +74,16 @@ const stubPrograms = (directory) => {
     const log = (name) => `echo "${name} $*" >> "$HOME/calls.log"
 if [ -f "$HOME/fail" ] && [[ "${name} $*" == *"$(cat "$HOME/fail")"* ]]; then echo "a detail of the server"; exit 255; fi
 `
-    for (const name of ['composer', 'npm']) {
-        stub(directory, name, log(name))
-    }
+    // An application that does not start does so again once its packages are installed
+    stub(directory, 'composer', `${log('composer')}rm -f "$HOME/app-broken"\n`)
+    stub(directory, 'npm', log('npm'))
     stub(directory, 'sudo', `${log('sudo')}case "$*" in *' -l '*) [ ! -f "$HOME/no-sudo" ] ;; esac\n`)
+    // Git for Windows has no flock. The stub answers for the lock; the kernel's own is not tested.
+    stub(directory, 'flock', '[ ! -f "$HOME/locked" ]\n')
     stub(directory, 'curl', `${log('curl')}printf '%s' "$(cat "$HOME/http-status" 2> /dev/null || echo 200)"\n`)
     stub(directory, 'php', `if [ "$1" = artisan ]; then
 ${log('php')}
+if [ "$2" = statamic:static:clear ] && [ -f "$HOME/no-static-cache" ]; then exit 1; fi
 if [ "$2" = --version ]; then echo 'Laravel Framework 13.0.0'; fi
 exit 0
 fi
@@ -91,6 +94,7 @@ case "$2" in
     case "$4" in
       database.default) printf 'sqlite' ;;
       database.connections.sqlite.database) printf '%s' "$HOME/site/database.sqlite" ;;
+      statamic.static_caching.strategy) [ -f "$HOME/no-static-cache" ] || printf 'half' ;;
       app.url) printf 'https://site.test' ;;
     esac ;;
 esac
@@ -188,6 +192,14 @@ describe.skipIf(!hasBash)('the deploy scripts (#2171)', () => {
         stubPrograms(join(home, '.local', 'bin'))
     }
 
+    /** Publish v1.3.0, which adds a submodule the Control Panel does not write to. */
+    const addFormsRelease = () => {
+        const origin = join(root, 'origin')
+        git(origin, 'submodule', '--quiet', 'add', '../users', 'forms')
+        commit(origin, 'Fourth')
+        git(origin, 'tag', 'v1.3.0')
+    }
+
     describe('a deploy that goes through', { timeout: SLOW }, () => {
         beforeEach(standUpServer)
 
@@ -247,10 +259,31 @@ describe.skipIf(!hasBash)('the deploy scripts (#2171)', () => {
             expect(calls().indexOf('php artisan assets:sync-from-yaml')).toBeLessThan(calls().indexOf('php artisan statamic:stache:clear'))
         })
 
-        it('rolls back to an older release', () => {
-            expect(deploy('v1.1.0').status).toBe(0)
+        it('rolls back to an older release, its submodules and its asset metadata', () => {
+            expect(deploy('v1.2.0-rc.1').status).toBe(0)
+            rmSync(join(home, 'calls.log'))
             expect(deploy('v1.0.0').status).toBe(0)
             expect(head()).toBe(at('v1.0.0'))
+            expect(readFileSync(join(server, 'content/models/assets/one.yml'), 'utf8')).toBe('alt: one\n')
+            expect(calls()).toContain('php artisan assets:sync-from-yaml')
+        })
+
+        it('leaves nothing behind that stops the next deploy when a rollback drops a submodule', () => {
+            addFormsRelease()
+            expect(deploy('v1.3.0').status).toBe(0)
+            expect(existsSync(join(server, 'forms/page.md'))).toBe(true)
+            expect(deploy('v1.0.0').status).toBe(0)
+            expect(existsSync(join(server, 'forms/page.md'))).toBe(false)
+            expect(deploy('v1.3.0').status).toBe(0)
+            expect(existsSync(join(server, 'forms/page.md'))).toBe(true)
+        })
+
+        it('does not clear the static cache when static caching is off, which the command refuses', () => {
+            writeFileSync(join(home, 'no-static-cache'), '')
+            const { status } = deploy('v1.1.0')
+
+            expect(status).toBe(0)
+            expect(calls()).not.toContain('php artisan statamic:static:clear')
         })
 
         it('counts the settings missing from .env and names them only in the log on the server', () => {
@@ -272,6 +305,8 @@ describe.skipIf(!hasBash)('the deploy scripts (#2171)', () => {
             ['an untracked file', () => writeFileSync(join(server, 'stray.txt'), ''), '1 untracked file(s) are not expected.'],
             ['a commit made in a submodule', () => { writeFileSync(join(server, 'users/page.md'), 'edited\n'); commit(join(server, 'users'), 'On the server') }, 'the users submodule is not at the commit the site records.'],
             ['a commit that is not on main', () => { writeFileSync(join(server, 'app.txt'), 'edited\n'); commit(server, 'On the server') }, 'the checkout is at a commit that is not on main.'],
+            ['a deploy that is still running', () => writeFileSync(join(home, 'locked'), ''), 'another deploy is still running on the server.'],
+            ['a release tag that was moved', () => git(join(root, 'origin'), 'tag', '-f', 'v1.0.0', 'v1.1.0'), 'git fetch failed.'],
             ['no right to reload PHP-FPM', () => writeFileSync(join(home, 'no-sudo'), ''), 'this account may not run: sudo systemctl reload php8.4-fpm'],
             ['an application that does not start', () => writeFileSync(join(home, 'app-broken'), ''), 'the database is not SQLite'],
         ])('stops on %s and changes nothing', (_, arrange, message) => {
@@ -285,10 +320,7 @@ describe.skipIf(!hasBash)('the deploy scripts (#2171)', () => {
         })
 
         it('stops on an edit in a submodule the Control Panel does not write to', () => {
-            const origin = join(root, 'origin')
-            git(origin, 'submodule', '--quiet', 'add', '../users', 'forms')
-            commit(origin, 'Fourth')
-            git(origin, 'tag', 'v1.3.0')
+            addFormsRelease()
             git(server, 'fetch', '-q', '--tags', 'origin')
             git(server, 'checkout', '-q', 'v1.3.0')
             git(server, 'submodule', '--quiet', 'update', '--init')
@@ -349,6 +381,25 @@ describe.skipIf(!hasBash)('the deploy scripts (#2171)', () => {
             expect(status).toBe(1)
         })
 
+        it('fails when the application does not start after the deploy', () => {
+            writeFileSync(join(home, 'fail'), 'artisan --version')
+            const { status, output } = deploy('v1.1.0')
+
+            expect(output).toContain('FAILED at: Read the result back')
+            expect(status).toBe(1)
+        })
+
+        it('puts the old asset metadata back when a deploy failed after syncing its own', () => {
+            writeFileSync(join(home, 'http-status'), '500')
+            deploy('v1.2.0-rc.1')
+            expect(calls()).toContain('php artisan assets:sync-from-yaml')
+            rmSync(join(home, 'calls.log'))
+            rmSync(join(home, 'http-status'))
+
+            expect(deploy('v1.0.0').status).toBe(0)
+            expect(calls()).toContain('php artisan assets:sync-from-yaml')
+        })
+
         it('still names the commit that was serving when the deploy is tried again', () => {
             const before = head()
             writeFileSync(join(home, 'fail'), 'npm ci')
@@ -370,9 +421,9 @@ describe.skipIf(!hasBash)('the deploy scripts (#2171)', () => {
             git(join(server, 'content'), 'checkout', '-q', 'HEAD~1')
             rmSync(join(home, 'fail'))
             writeFileSync(join(home, 'app-broken'), '')
-            const { output } = deploy('v1.0.0')
+            const { status, output } = deploy('v1.0.0')
 
-            // The stub application never starts again, so only the last step fails
+            expect(status).toBe(0)
             expect(output).toContain('the database is not backed up again.')
             expect(head()).toBe(at('v1.0.0'))
             expect(calls()).toContain('php artisan schema-templates:warm-json-ld-cache')
@@ -389,7 +440,7 @@ describe.skipIf(!hasBash)('the deploy scripts (#2171)', () => {
             DEPLOY_TAG: 'v1.1.0',
         }
 
-        const connect = (extra = {}, ssh = 'cat > /dev/null\nprintf "%s\\n" "$@" > "$HOME/ssh-arguments"\n') => {
+        const connect = (extra = {}, ssh = 'cat > "$HOME/ssh-input"\nprintf "%s\\n" "$@" > "$HOME/ssh-arguments"\n') => {
             stub(join(home, 'bin'), 'ssh', ssh)
             const result = spawnSync(BASH, ['-c', 'PATH="$HOME/bin:$PATH" exec bash "$SCRIPT"'], {
                 cwd: home,
@@ -407,6 +458,9 @@ describe.skipIf(!hasBash)('the deploy scripts (#2171)', () => {
             expect(status).toBe(0)
             const sent = readFileSync(join(home, 'ssh-arguments'), 'utf8')
             expect(sent).toContain('StrictHostKeyChecking=yes')
+            expect(sent).toMatch(/^-i\n.+\/key$/m)
+            expect(sent).toMatch(/^UserKnownHostsFile=.+\/known_hosts$/m)
+            expect(readFileSync(join(home, 'ssh-input'), 'utf8')).toBe(readFileSync(SERVER_SCRIPT, 'utf8'))
             expect(sent).toContain('bash -s -- v1.1.0 /a\\ folder/site')
         })
 
