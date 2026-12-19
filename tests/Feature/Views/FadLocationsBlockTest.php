@@ -75,7 +75,7 @@ it('wires the block to the shared list body, gating the filter, with no ontology
     );
 
     // The full block validity gate (not just a prefix) and the FaD wrapper are present.
-    expect($src)->toContain('$block_valid = block_heading && block_description && background_color && more_query != null')
+    expect($src)->toContain('$block_valid = block_heading && background_color }}')
         ->and($src)->toContain('fad_block_class="location-list"');
 
     // The card directory renders through the shared list body, forwarding fad_facet.
@@ -249,9 +249,20 @@ it('renders the "Part of {parent}" subtitle only for a child location, from the 
         ->and($subtitle)->not->toContain('Cancer Institute');
 });
 
+it('renders with no description and no link-switch value (UAMS-Web/aether-clinical#266)', function (): void {
+    // A block whose link switch is off may hold no `more_query` value at all.
+    $out = (string) Antlers::parse('{{ partial:page_builder/uamsweb_block_fad_locations }}', [
+        'block_heading' => 'Our Locations',
+        'background_color' => 'uams-blue',
+    ], true);
+
+    expect($out)->toContain('location-list')
+        ->and($out)->toContain('No locations found.');
+});
+
 it('suppresses the block entirely when a required field (background_color) is missing', function (): void {
-    // The validity gate requires background_color + more_query too, not just the
-    // heading/description — omitting one must render nothing.
+    // The validity gate requires background_color too, not just the heading, so omitting it
+    // must render nothing.
     $out = (string) Antlers::parse('{{ partial:page_builder/uamsweb_block_fad_locations }}', [
         'block_heading' => 'Our Locations',
         'block_description' => 'Find a UAMS Health location.',
