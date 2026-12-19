@@ -53,7 +53,7 @@
         "uams-web/aether-calculators": ">=0.1.4 <1.0",
         "uams-web/aether-campus": ">=0.2.4 <1.0",
         "uams-web/aether-classifieds": ">=0.3.0 <1.0",
-        "uams-web/aether-clinical": ">=0.13.0 <1.0",
+        "uams-web/aether-clinical": ">=0.14.0 <1.0",
         "uams-web/aether-digital-governance": ">=0.1.1 <1.0",
         "uams-web/aether-enums": ">=0.3.1 <1.0",
         "uams-web/aether-fieldtypes": ">=0.8.0 <1.0",
