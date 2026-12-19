@@ -17,11 +17,9 @@ name: Package host tests
 # Linux only. `scripts/package-host-tests.mjs` does the work, and
 # `scripts/package-host-tests.test.mjs` covers both that script and this file.
 
-run-name: Host tests of ${{ inputs.package || 'uams-web/aether-knowledge-base' }} at ${{ inputs.ref || 'main' }}
+run-name: Host tests of ${{ inputs.package }} at ${{ inputs.ref }}
 
 on:
-  push:
-    branches: [2167-importer-host-tests-workflow]
   workflow_dispatch:
     inputs:
       package:
@@ -60,7 +58,7 @@ jobs:
       - name: Find the package's repository in composer.lock
         id: package
         env:
-          PACKAGE: ${{ inputs.package || 'uams-web/aether-knowledge-base' }}
+          PACKAGE: ${{ inputs.package }}
         run: node scripts/package-host-tests.mjs repository
 
       - name: Resolve the ref to a commit
@@ -68,7 +66,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ steps.package.outputs.repository }}
-          REF: ${{ inputs.ref || 'main' }}
+          REF: ${{ inputs.ref }}
         run: |
           commit=$(gh api "repos/$REPOSITORY/commits/$REF" --jq .sha)
           [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::$REF did not resolve to one commit of $REPOSITORY"; exit 1; }
@@ -86,7 +84,7 @@ jobs:
       - name: Split the Feature files into shards
         id: split
         env:
-          PACKAGE: ${{ inputs.package || 'uams-web/aether-knowledge-base' }}
+          PACKAGE: ${{ inputs.package }}
         run: node scripts/package-host-tests.mjs split --source=storage/package-source
 
   # The files of one shard share one content mirror, so they run one after another. Each shard has
@@ -133,14 +131,14 @@ jobs:
 
       - name: Replace the vendored package and check the copy
         env:
-          PACKAGE: ${{ inputs.package || 'uams-web/aether-knowledge-base' }}
+          PACKAGE: ${{ inputs.package }}
         run: |
           node scripts/package-host-tests.mjs sync --source=storage/package-source
           composer dump-autoload --no-scripts --no-interaction
 
       - name: Run this shard's Feature files
         env:
-          PACKAGE: ${{ inputs.package || 'uams-web/aether-knowledge-base' }}
+          PACKAGE: ${{ inputs.package }}
           FILES: ${{ toJSON(matrix.shard.files) }}
         run: node scripts/package-host-tests.mjs run
 
