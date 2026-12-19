@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\GenerateMigrationRedirects;
 use App\Services\Redirects\MigrationRedirectGenerator;
 use App\Services\Redirects\MigrationRedirectReport;
 use App\Support\Redirects\MigrationRedirect;
@@ -21,6 +22,8 @@ use Tests\TestCase;
  * @command  php artisan test --compact tests/Feature/Console/GenerateMigrationRedirectsCommandTest.php
  */
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
+
+covers(GenerateMigrationRedirects::class);
 
 beforeEach(function (): void {
     $this->redirectsDir = sys_get_temp_dir().'/generate-migration-redirects-'.bin2hex(random_bytes(6));

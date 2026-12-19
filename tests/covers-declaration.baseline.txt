@@ -130,7 +130,6 @@ tests/Feature/Config/WorkerCachePathTest.php
 tests/Feature/Console/AssetsSyncFromYamlCommandTest.php
 tests/Feature/Console/AuditDuplicateIdentifiersTest.php
 tests/Feature/Console/GenerateMarkdownDocsCommandTest.php
-tests/Feature/Console/GenerateMigrationRedirectsCommandTest.php
 tests/Feature/Console/LinkHealthScanTest.php
 tests/Feature/Console/MigratePagesFeaturedImageCommandTest.php
 tests/Feature/Console/PruneLogoAssetMetadataCommandTest.php
@@ -536,9 +535,6 @@ tests/Feature/Services/Posts/PostOrganizationQueryTest.php
 tests/Feature/Services/PubMed/PubMedEsummaryServiceTest.php
 tests/Feature/Services/PubMed/PubMedIdentificationTest.php
 tests/Feature/Services/PublishDependencies/PublishDependencyResolverTest.php
-tests/Feature/Services/Redirects/MigrationRedirectDedupTest.php
-tests/Feature/Services/Redirects/MigrationRedirectGeneratorTest.php
-tests/Feature/Services/Redirects/MigrationRedirectStructuralTest.php
 tests/Feature/Services/Redirects/SafeRedirectManagerCoverageTest.php
 tests/Feature/Services/SchemaObject/SchemaPropertyReplicatorSetsTest.php
 tests/Feature/Services/SchemaTemplates/Mergers/CmsCertificationNumberMergerTest.php
@@ -844,7 +840,6 @@ tests/Unit/Services/Podcasts/HealthTalkClientTest.php
 tests/Unit/Services/Podcasts/HealthTalkParsersTest.php
 tests/Unit/Services/Podcasts/HealthTalkSyncReportTest.php
 tests/Unit/Services/Redirects/NotMigratedRedirectResolverTest.php
-tests/Unit/Services/Redirects/StructuralRedirectSynthesizerTest.php
 tests/Unit/StatamicAddonChangelogNullLicenseTest.php
 tests/Unit/Support/BoxSharedStaticDirectUrlTest.php
 tests/Unit/Support/Classifieds/ClassifiedExpiryTest.php

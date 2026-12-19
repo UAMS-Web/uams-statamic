@@ -5,6 +5,7 @@ declare(strict_types=1);
 // The slug a real duplicate set's dropped post carries (UAMS-Web/uams-statamic-archive#2960)
 // cspell:ignore formerstudent
 
+use App\Console\Commands\GenerateMigrationRedirects;
 use App\Services\Redirects\MigrationRedirectGenerator;
 use App\Services\Redirects\MigrationRedirectReport;
 use Illuminate\Support\Facades\Artisan;
@@ -28,6 +29,8 @@ use UAMSWeb\Aether\Redirects\Services\MarketingRedirectStore;
  * @command  php artisan test --compact tests/Feature/Services/Redirects/MigrationRedirectDedupTest.php
  */
 uses(StacheIsolatedTestCase::class);
+
+covers(GenerateMigrationRedirects::class, MigrationRedirectGenerator::class);
 
 beforeEach(function (): void {
     /** @var Statamic\Globals\GlobalSet $set */
