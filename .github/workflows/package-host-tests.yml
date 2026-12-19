@@ -121,6 +121,23 @@ jobs:
           printf '%s\n' 'opcache.enable_cli=1' 'opcache.jit_buffer_size=64M' 'opcache.jit=tracing' > "$RUNNER_TEMP/php-ini/opcache-cli.ini"
           echo "PHP_INI_SCAN_DIR=:$RUNNER_TEMP/php-ini" >> "$GITHUB_ENV"
 
+      # Some tests print a page to PDF with Puppeteer's Chrome, which `npm ci` does not download here
+      # (`.npmrc` sets `ignore-scripts`). Ubuntu blocks the sandbox Chrome starts in, so allow it. The
+      # npm pin is the one `ci.yml` explains.
+      # cspell:ignore userns
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install Puppeteer's Chrome
+        run: |
+          npm install -g npm@^11.10.0
+          npm ci
+          npx --no-install puppeteer browsers install chrome-headless-shell
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Check out the package at the resolved commit
         uses: actions/checkout@v7
         with:
