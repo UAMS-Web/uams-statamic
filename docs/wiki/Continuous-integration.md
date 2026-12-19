@@ -4,11 +4,13 @@ Every pull request to this repository runs the checks in [`ci.yml`](https://gith
 
 The site installs a set of `uams-web/*` packages. Some of their tests need the whole site around them, so they cannot run in the package's own checks. Each package keeps those tests in its `tests/Feature` folder.
 
-[`package-host-tests.yml`](https://github.com/UAMS-Web/uams-statamic/blob/main/.github/workflows/package-host-tests.yml) runs them here. It installs the site, replaces the installed copy of the package with the version you name, checks that the two match file for file, and runs the tests. Use it before merging a package change that could affect the site.
+[`package-host-tests.yml`](https://github.com/UAMS-Web/uams-statamic/blob/main/.github/workflows/package-host-tests.yml) runs them here. It installs the site, replaces the installed copy of the package with the version you name, checks that the two match file for file, and runs the tests. The package's own autoloading and Laravel discovery settings come from the version you name. The packages it depends on do not: they stay the versions the site has installed. Use it before merging a package change that could affect the site.
 
 It covers only `uams-web/*` packages that the site installs.
 
 ## Start a run
+
+**Read the changes first.** A run executes the package's code in this repository's workflow. A commit on a pull request can come from a fork, so it can be code nobody here has read. Start a run only for a version whose changes you have read, and enter a pull request's commit, not its branch, so nothing can be added after you read it.
 
 1. Open [Package host tests](https://github.com/UAMS-Web/uams-statamic/actions/workflows/package-host-tests.yml) in the Actions tab and select **Run workflow**. You need write access to this repository.
 2. Leave the branch as `main`. It sets which version of the site the tests run in.
