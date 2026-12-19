@@ -20,6 +20,7 @@ The pages are written in [`docs/wiki/`](https://github.com/UAMS-Web/uams-statami
 
 - [Web server configuration](Web-server-configuration.md): the NGINX settings that let browsers cache static files.
 - [Page request cost](Page-request-cost.md): where a request the page cache misses spends its time, measured.
+- [Continuous integration](Continuous-integration.md): running a package's tests inside the site, and reading the result.
 - [Repository documentation](Repository-documentation.md): where the decision log, runbooks, specifications and schema notes live in the repository.
 
 ## Project
