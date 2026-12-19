@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { addTestAutoload, compareTrees, featureFiles, packageRepository, replaceTrees, runFiles, splitFiles, syncedDirs, TIMINGS_FILE } from './package-host-tests.mjs'
+import { addTestAutoload, compareTrees, featureFiles, packageRepository, replaceTrees, runFiles, splitFiles, syncedEntries, syncPackage, TIMINGS_FILE } from './package-host-tests.mjs'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const lock = JSON.parse(readFileSync(join(repoRoot, 'composer.lock'), 'utf8'))
@@ -119,39 +119,45 @@ describe('splitting the files (#2169)', () => {
 })
 
 describe('replacing the vendored package (#2167)', () => {
-    const REF = { 'src/Enterprise.php': 'ref', 'tests/Feature/KirkTest.php': 'ref', 'data/Forms/Spock.php': 'ref' }
-    const DIRS = ['data', 'src', 'tests']
+    const REF = { 'composer.json': '{"ref":1}', 'src/Enterprise.php': 'ref', 'tests/Feature/KirkTest.php': 'ref', 'data/Forms/Spock.php': 'ref' }
+    const ENTRIES = ['composer.json', 'data', 'src', 'tests']
 
     it('leaves exactly the files of the ref', () => {
         const source = tree('ref', REF)
-        const target = tree('vendor', { 'composer.json': '{}', 'src/Enterprise.php': 'old', 'src/Removed.php': 'old', 'lang/Removed.php': 'old' })
-        expect(compareTrees(source, target, DIRS)).not.toEqual([])
+        const target = tree('vendor', { 'composer.json': '{}', 'REMOVED.md': 'old', 'src/Enterprise.php': 'old', 'src/Removed.php': 'old', 'lang/Removed.php': 'old' })
+        expect(compareTrees(source, target, ENTRIES)).not.toEqual([])
 
-        replaceTrees(source, target, DIRS)
+        replaceTrees(source, target, ENTRIES)
 
-        expect(compareTrees(source, target, DIRS)).toEqual([])
+        expect(compareTrees(source, target, ENTRIES)).toEqual([])
         expect(readFileSync(join(target, 'src/Enterprise.php'), 'utf8')).toBe('ref')
     })
 
     it('reports a missing, a different and an extra file', () => {
         const source = tree('ref', { ...REF, 'data/Missing.php': 'ref' })
-        const target = tree('vendor', { ...REF, 'src/Enterprise.php': 'reF', 'lang/Extra.php': 'old' })
+        const target = tree('vendor', { ...REF, 'composer.json': '{}', 'src/Enterprise.php': 'reF', 'EXTRA.md': 'old', 'lang/Extra.php': 'old' })
 
-        expect(compareTrees(source, target, DIRS)).toEqual(['missing: data/Missing.php', 'different: src/Enterprise.php', 'not in the ref: lang/Extra.php'])
+        expect(compareTrees(source, target, ENTRIES)).toEqual([
+            'different: composer.json',
+            'missing: data/Missing.php',
+            'different: src/Enterprise.php',
+            'not in the ref: EXTRA.md',
+            'not in the ref: lang/Extra.php',
+        ])
     })
 
     it('refuses a target where the package is not installed', () => {
-        expect(() => replaceTrees(tree('ref', REF), join(scratch, 'absent'), DIRS)).toThrow('No installed package')
+        expect(() => replaceTrees(tree('ref', REF), join(scratch, 'absent'), ENTRIES)).toThrow('No installed package')
     })
 
     it.each([
-        ['a list of what to leave out', '/docs/ export-ignore\n/scripts export-ignore\n/tests/ export-ignore\n'],
+        ['a list of what to leave out', '/docs/ export-ignore\n/scripts export-ignore\n/tests/ export-ignore\n/.gitattributes export-ignore\n/pint.json export-ignore\n'],
         ['a list of what to keep', '/* export-ignore\n/.* export-ignore\n/src -export-ignore\n/data -export-ignore\n'],
-    ])('takes the directories the package ships and its tests, from %s', (_, attributes) => {
-        const source = tree('ref', { ...REF, '.gitattributes': attributes, 'docs/Log.md': '', 'scripts/warp.mjs': '', 'composer.json': '{}' })
+    ])('takes what the package ships, its tests and its composer.json, from %s', (_, attributes) => {
+        const source = tree('ref', { ...REF, '.gitattributes': attributes, 'docs/Log.md': '', 'scripts/warp.mjs': '', 'pint.json': '{}' })
         expect(spawnSync('git', ['init', '-q', source]).status).toBe(0)
 
-        expect(syncedDirs(source)).toEqual(DIRS)
+        expect(syncedEntries(source)).toEqual(ENTRIES)
     })
 
     it('autoloads the tests of the package beside the ones already there', () => {
@@ -164,6 +170,58 @@ describe('replacing the vendored package (#2167)', () => {
                 files: ['vendor/uams-web/aether/tests/helpers.php'],
             },
         })
+    })
+})
+
+describe('applying the settings of the ref (#2180)', () => {
+    const NAME = 'uams-web/aether'
+    const released = { autoload: { 'psr-4': { 'Aether\\': 'src/' } }, extra: { laravel: { providers: ['Aether\\Kirk'] } } }
+    const other = { name: 'uams-web/nomad', autoload: { 'psr-4': { 'Nomad\\': 'src/' } } }
+    const read = (root, path) => JSON.parse(readFileSync(join(root, path), 'utf8'))
+
+    /** An application with the released package installed, and a checkout of the ref beside it. */
+    const sync = (packageJson, packages = [other, { name: NAME, version: 'v1.0.0', ...released }]) => {
+        const source = tree('ref', { 'composer.json': JSON.stringify(packageJson), 'src/Kirk.php': '' })
+        expect(spawnSync('git', ['init', '-q', source]).status).toBe(0)
+        const root = tree('app', {
+            'composer.json': '{}',
+            'vendor/composer/installed.json': JSON.stringify({ packages, dev: true }),
+            [`vendor/${NAME}/composer.json`]: JSON.stringify(released),
+            'bootstrap/cache/packages.php': '',
+            'bootstrap/cache/services.php': '',
+            'bootstrap/cache/addons.php': '',
+            'bootstrap/cache/.gitignore': '*',
+        })
+        syncPackage(root, source, NAME)
+
+        return root
+    }
+
+    it('gives Composer the autoloading and discovery settings of the ref, for that package only', () => {
+        const ref = { autoload: { 'psr-4': { 'Aether\\Warp\\': 'warp/' }, files: ['src/helpers.php'] }, extra: { laravel: { providers: ['Aether\\Spock'] } } }
+        const root = sync(ref)
+
+        expect(read(root, 'vendor/composer/installed.json')).toEqual({ packages: [other, { name: NAME, version: 'v1.0.0', ...ref }], dev: true })
+        expect(read(root, `vendor/${NAME}/composer.json`)).toEqual(ref)
+    })
+
+    it('drops a setting the ref removed', () => {
+        expect(read(sync({ autoload: released.autoload }), 'vendor/composer/installed.json').packages[1]).not.toHaveProperty('extra')
+    })
+
+    it('removes the package lists cached from the installed release', () => {
+        const root = sync(released)
+
+        expect(['packages', 'services', 'addons'].filter((name) => existsSync(join(root, 'bootstrap/cache', `${name}.php`)))).toEqual([])
+        expect(existsSync(join(root, 'bootstrap/cache/.gitignore'))).toBe(true)
+    })
+
+    it('fails when Composer has no record of the package', () => {
+        expect(() => sync(released, [other])).toThrow(`installed.json does not list "${NAME}"`)
+    })
+
+    it('is followed by a new autoloader in the workflow', () => {
+        expect(workflow).toMatch(/package-host-tests\.mjs sync --source=\S+\n +composer dump-autoload /)
     })
 })
 

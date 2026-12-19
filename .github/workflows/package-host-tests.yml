@@ -11,7 +11,9 @@ name: Package host tests
 # commit cannot be in it: the resolved commit is in each test job's name and in the run summary.
 #
 # The package's code runs only after the last step that holds a secret. `COMPOSER_AUTH_TOKEN`
-# clones the private submodules and is set for that one step, so a ref under test cannot read it.
+# clones the private submodules and is set for that one step, so a ref under test cannot read it. The
+# code still runs on this repository's runner, and a commit can come from a fork, so the wiki says to
+# read a ref's changes before starting a run (#2180).
 #
 # Not gated on `RUN_REMOTE_CI`, like `ci.yml`'s `submodule-access`: a run starts only when asked for.
 # Linux only. `scripts/package-host-tests.mjs` does the work, and
@@ -28,7 +30,7 @@ on:
         default: uams-web/aether-wordpress-importer
         type: string
       ref:
-        description: A branch, tag or commit SHA of the package's repository
+        description: A branch, tag or commit SHA of the package's repository, whose changes you have read
         required: true
         default: main
         type: string

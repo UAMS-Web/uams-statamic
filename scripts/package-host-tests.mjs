@@ -7,15 +7,17 @@
 //   sync --source=<dir>      replace the vendored package with the ref's files and compare them
 //   run                      run the files named in FILES, a JSON list
 //
-// `sync` replaces whole directories, never only the changed files: the installed release lags the
+// `sync` replaces the whole package, never only the changed files: the installed release lags the
 // package's `main`, so a partial copy is a tree that matches no commit, and it keeps files the ref
-// deleted. It overwrites vendor/ and composer.json, so do not run it in a checkout you work in.
+// deleted. It also gives Composer, Laravel and Statamic the ref's autoloading and discovery settings
+// (#2180), which take effect at the next `composer dump-autoload`. Dependencies stay the installed
+// ones. It overwrites vendor/ and composer.json, so do not run it in a checkout you work in.
 //
 // `run` takes one file at a time and rebuilds the Stache seed before each, because a test can leave
 // entries and terms in the content mirror that the next file would see.
 
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -91,45 +93,48 @@ export function splitFiles(files, timings = {}, count = SHARDS) {
     return shards
 }
 
-/** The directories Composer would install from the checkout, plus its tests. */
-export function syncedDirs(source) {
-    const dirs = readdirSync(source, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory() && entry.name !== '.git')
-        .map((entry) => entry.name)
-
+/** The root files and directories Composer would install from the checkout, plus its tests. */
+export function syncedEntries(source) {
     // The trailing slash is what makes a directory-only pattern such as `/docs/` apply
-    const { status, stdout } = spawnSync('git', ['-C', source, 'check-attr', 'export-ignore', '--', ...dirs.map((dir) => `${dir}/`)], { encoding: 'utf8' })
+    const paths = readdirSync(source, { withFileTypes: true })
+        .filter((entry) => entry.name !== '.git')
+        .map((entry) => (entry.isDirectory() ? `${entry.name}/` : entry.name))
+
+    const { status, stdout } = spawnSync('git', ['-C', source, 'check-attr', 'export-ignore', '--', ...paths], { encoding: 'utf8' })
 
     if (status !== 0) {
         throw new Error(`git could not read the export rules of ${source}`)
     }
 
-    const excluded = new Set([...stdout.matchAll(/^(.+)\/: export-ignore: set\r?$/gm)].map((match) => match[1]))
+    const excluded = new Set([...stdout.matchAll(/^(.+): export-ignore: set\r?$/gm)].map((match) => match[1]))
 
-    return dirs.filter((dir) => dir === 'tests' || !excluded.has(dir)).sort()
+    return paths
+        .filter((path) => ['tests/', 'composer.json'].includes(path) || !excluded.has(path))
+        .map((path) => path.replace(/\/$/, ''))
+        .sort()
 }
 
-/** Replaces the directories of `target` with those of `source`, dropping any the ref lacks. */
-export function replaceTrees(source, target, dirs) {
+/** Replaces everything in `target` with the given entries of `source`. */
+export function replaceTrees(source, target, entries) {
     if (!existsSync(join(target, 'composer.json'))) {
         throw new Error(`No installed package at ${target}`)
     }
 
-    for (const entry of readdirSync(target, { withFileTypes: true })) {
-        if (entry.isDirectory()) {
-            rmSync(join(target, entry.name), { recursive: true, force: true })
-        }
+    for (const name of readdirSync(target)) {
+        rmSync(join(target, name), { recursive: true, force: true })
     }
 
-    for (const dir of dirs) {
-        cpSync(join(source, dir), join(target, dir), { recursive: true })
+    for (const entry of entries) {
+        cpSync(join(source, entry), join(target, entry), { recursive: true })
     }
 }
 
-/** One line for each file that is missing, extra or different in the directories of `target`. */
-export function compareTrees(source, target, dirs) {
-    const expected = dirs.flatMap((dir) => listFiles(join(source, dir)).map((file) => `${dir}/${file}`))
-    const unmatched = new Set(listFiles(target).filter((file) => file.includes('/')))
+/** One line for each file that is missing, extra or different in `target`. */
+export function compareTrees(source, target, entries) {
+    const expected = entries.flatMap((entry) => (
+        statSync(join(source, entry)).isDirectory() ? listFiles(join(source, entry)).map((file) => `${entry}/${file}`) : [entry]
+    ))
+    const unmatched = new Set(listFiles(target))
     const differences = []
 
     for (const file of expected) {
@@ -162,6 +167,54 @@ export function addTestAutoload(host, packageJson, packageDir) {
     }
 
     return host
+}
+
+/**
+ * Gives the package's entry in Composer's installed.json data the ref's autoloading and `extra`.
+ *
+ * `composer dump-autoload` and the Laravel and Statamic package discovery read that entry, not the
+ * package's own composer.json.
+ */
+export function applyPackageSettings(installed, name, packageJson) {
+    const entry = installed.packages.find((candidate) => candidate.name === name)
+
+    if (!entry) {
+        throw new Error(`vendor/composer/installed.json does not list "${name}"`)
+    }
+
+    for (const key of ['autoload', 'extra']) {
+        if (packageJson[key] === undefined) {
+            delete entry[key]
+        } else {
+            entry[key] = packageJson[key]
+        }
+    }
+
+    return installed
+}
+
+/** Replaces the package installed in the application at `root` with the ref, and returns what it copied. */
+export function syncPackage(root, source, name) {
+    const packageDir = `vendor/${name}`
+    const entries = syncedEntries(source)
+    replaceTrees(source, join(root, packageDir), entries)
+    const differences = compareTrees(source, join(root, packageDir), entries)
+
+    if (differences.length > 0) {
+        throw new Error(`The vendored package does not match the ref:\n${differences.join('\n')}`)
+    }
+
+    const packageJson = readJson(join(source, 'composer.json'))
+    const update = (path, change) => writeFileSync(join(root, path), `${JSON.stringify(change(readJson(join(root, path))), null, 4)}\n`)
+    update('vendor/composer/installed.json', (installed) => applyPackageSettings(installed, name, packageJson))
+    update('composer.json', (host) => addTestAutoload(host, packageJson, packageDir))
+
+    // Written from the installed release when Composer ran, and rebuilt when the application next starts
+    for (const manifest of ['packages', 'services', 'addons']) {
+        rmSync(join(root, 'bootstrap', 'cache', `${manifest}.php`), { force: true })
+    }
+
+    return entries
 }
 
 /**
@@ -226,17 +279,7 @@ function main([command, ...args]) {
         console.log(`${files.length} files in ${shards.length} shards:\n${JSON.stringify(shards, null, 2)}`)
         appendTo('GITHUB_OUTPUT', `shards=${JSON.stringify(shards)}\n`)
     } else if (command === 'sync') {
-        const dirs = syncedDirs(source)
-        replaceTrees(source, join(root, packageDir), dirs)
-        const differences = compareTrees(source, join(root, packageDir), dirs)
-
-        if (differences.length > 0) {
-            throw new Error(`The vendored package does not match the ref:\n${differences.join('\n')}`)
-        }
-
-        console.log(`The vendored package matches the ref in ${dirs.join(', ')}.`)
-        const host = addTestAutoload(readJson(join(root, 'composer.json')), readJson(join(source, 'composer.json')), packageDir)
-        writeFileSync(join(root, 'composer.json'), `${JSON.stringify(host, null, 4)}\n`)
+        console.log(`The vendored package matches the ref in ${syncPackage(root, source, name).join(', ')}.`)
     } else if (command === 'run') {
         const failed = runFiles({
             files: JSON.parse(process.env.FILES),
