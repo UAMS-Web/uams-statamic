@@ -249,6 +249,14 @@ it('renders the "Part of {parent}" subtitle only for a child location, from the 
         ->and($subtitle)->not->toContain('Cancer Institute');
 });
 
+it('prints the footer heading and link once when the link switch is on (UAMS-Web/aether-clinical#273)', function (): void {
+    $out = fadLocationsRender();
+
+    expect(substr_count($out, 'href="/locations"'))->toBe(1)
+        ->and($out)->toContain('See all locations')
+        ->and(substr_count($out, '<p class="lead">More</p>'))->toBe(1);
+});
+
 it('renders with no description and no link-switch value (UAMS-Web/aether-clinical#266)', function (): void {
     // A block whose link switch is off may hold no `more_query` value at all.
     $out = (string) Antlers::parse('{{ partial:page_builder/uamsweb_block_fad_locations }}', [
@@ -257,7 +265,9 @@ it('renders with no description and no link-switch value (UAMS-Web/aether-clinic
     ], true);
 
     expect($out)->toContain('location-list')
-        ->and($out)->toContain('No locations found.');
+        ->and($out)->toContain('No locations found.')
+        // No switch value, so no footer link either.
+        ->and($out)->not->toContain('cta-container');
 });
 
 it('suppresses the block entirely when a required field (background_color) is missing', function (): void {
