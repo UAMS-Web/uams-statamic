@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Iso8601;
 
 /**
- * Builds ISO 8601 duration strings using literal date designators (PnYnMnD).
+ * Builds ISO 8601 duration strings with literal date designators (PnYnMnD).
  *
  * Shared with calendar-based certification validity and available for other
  * callers that need uppercase P/Y/M/D segments (distinct from second-based

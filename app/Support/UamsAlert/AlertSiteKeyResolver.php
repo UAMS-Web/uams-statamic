@@ -21,7 +21,7 @@ class AlertSiteKeyResolver
     /**
      * Resolve the alert bucket for a Statamic site handle.
      *
-     * Returns the first bucket whose handle list contains `$siteHandle`, else
+     * Gives the first bucket whose handle list contains `$siteHandle`, else
      * the configured default bucket.
      *
      * @param  string  $siteHandle  The current Statamic site handle (e.g. `health`, `default`)
