@@ -21,11 +21,9 @@ name: Importer host tests
 # Linux only. `scripts/importer-host-tests.mjs` does the copy, the comparison and the test runs, and
 # `scripts/importer-host-tests.test.mjs` covers both that script and this file.
 
-run-name: Importer host tests at ${{ inputs.importer_ref || 'main' }}
+run-name: Importer host tests at ${{ inputs.importer_ref }}
 
 on:
-  push:
-    branches: [2167-importer-host-tests-workflow]
   workflow_dispatch:
     inputs:
       importer_ref:
@@ -53,7 +51,7 @@ jobs:
         id: resolve
         env:
           GH_TOKEN: ${{ github.token }}
-          IMPORTER_REF: ${{ inputs.importer_ref || 'main' }}
+          IMPORTER_REF: ${{ inputs.importer_ref }}
         run: |
           commit=$(gh api "repos/UAMS-Web/aether-wordpress-importer/commits/$IMPORTER_REF" --jq .sha)
           [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::$IMPORTER_REF did not resolve to one commit"; exit 1; }
