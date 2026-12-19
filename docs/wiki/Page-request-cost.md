@@ -71,8 +71,17 @@ That writes one cachegrind file per process (about 660 MB for the homepage), rea
 
 **Xdebug records every call rather than sampling, and it changes the numbers.** The homepage took 25 to 31 s under it against about 4.1 s without it, and code made of many small calls looks far more expensive than it is: the referenced-field lookups were about 16% of the request under Xdebug and about 3% when timed without it. Use Xdebug to find which functions fill a region, and take every time from a run without it.
 
+## Measuring the test server
+
+The [Lighthouse on the test server](https://github.com/UAMS-Web/uams-statamic/actions/workflows/lighthouse-test-server.yml) workflow loads the test server's homepage five times on a mobile Slow 4G profile, each time at an address the page cache has not seen, so the application answers every run ([#2141](https://github.com/UAMS-Web/uams-statamic/issues/2141)).
+
+1. Open the workflow, choose **Run workflow** on `main`. It needs no approval.
+2. Read the result on the run's summary page: the score, first response time and LCP (the time until the largest element shows) of each run, then the median of each.
+
+Compare a run with earlier runs of the same workflow, not with figures measured on another machine. Do not start one while a deploy is running. The run fails, and says why, when GitHub's machine cannot load the homepage. The address comes from the repository secret `TEST_SERVER_URL`.
+
 ## Related
 
 - [Deploying](Deploying.md): the deploy scripts, including the step that rebuilds the JSON-LD copies.
 - [Web server configuration](Web-server-configuration.md): browser caching for static files.
-- `scripts/lighthouse-homepage.mjs`: a Lighthouse run against a deployed site with the page cache bypassed ([#2127](https://github.com/UAMS-Web/uams-statamic/issues/2127)).
+- `scripts/lighthouse-homepage.mjs`: the script that workflow runs, which can also be run by hand against a deployed site ([#2127](https://github.com/UAMS-Web/uams-statamic/issues/2127)).
