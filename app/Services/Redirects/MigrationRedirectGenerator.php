@@ -52,7 +52,7 @@ use UAMSWebAetherPosts\Http\Controllers\Feed\PostsFeedController;
  * permalinks — are synthesized rather than read off an entity, because nothing
  * stores them (UAMS-Web/uams-statamic-archive#1657). {@see StructuralRedirectSynthesizer} owns those URL-shape
  * rules; this class supplies it the importer-stamped metadata
- * (`wordpress_post_id`, `wordpress_author_login`,
+ * (`wordpress_source`, `wordpress_author_login`,
  * `wordpress_attachment_page_url`) it derives them from, and folds the result
  * through the same idempotent, collision-safe append as everything else.
  */
@@ -136,7 +136,7 @@ class MigrationRedirectGenerator
      * Plan every synthesized structural WordPress URL (UAMS-Web/uams-statamic-archive#1657).
      *
      * Walks the imported entities once to gather the importer-stamped metadata the
-     * shapes derive from — `wordpress_post_id` for ugly permalinks, the entry date
+     * shapes derive from — `wordpress_source` for ugly permalinks, the entry date
      * for date archives, `wordpress_author_login` for author archives, and
      * `wordpress_attachment_page_url` for attachment pages — then hands each to
      * {@see StructuralRedirectSynthesizer}. The site feeds and pagination need no
@@ -178,7 +178,7 @@ class MigrationRedirectGenerator
 
                 // The ugly permalink resolves straight to the entry, so it only needs
                 // the stamped id and a URL to land on.
-                $postId = $this->intData($entry->get('wordpress_post_id'));
+                $postId = $this->wordpressPostId($entry);
 
                 if ($postId !== null && $url !== null) {
                     $plan = $this->synthesizer->queryPermalink($postId, $url);
@@ -332,7 +332,7 @@ class MigrationRedirectGenerator
      * pair's target. Sending the dropped URL straight there costs one hop rather than two.
      *
      * A pair that carries the kept post's WordPress post id is resolved by that id, to the entry
-     * whose `wordpress_post_id` it is (UAMS-Web/uams-statamic-archive#2960). An entry's `original_wordpress_url` is the export's
+     * stamped with it (UAMS-Web/uams-statamic-archive#2960). An entry's `original_wordpress_url` is the export's
      * `<link>`, on the host the export was taken from and sometimes in the `?p=` form, so it need
      * not equal the public permalink a pair names. Post ids repeat across WordPress subsites, so
      * `$site` names the site the pairs' posts were imported into and only its entries are
@@ -482,7 +482,7 @@ class MigrationRedirectGenerator
     }
 
     /**
-     * Every imported, routable entry's Statamic URLs, keyed by its `wordpress_post_id` (UAMS-Web/uams-statamic-archive#2960).
+     * Every imported, routable entry's Statamic URLs, keyed by its WordPress post id (UAMS-Web/uams-statamic-archive#2960).
      *
      * A list per id, so an id two entries carry is seen as ambiguous rather than resolved to
      * whichever was read last.
@@ -509,7 +509,7 @@ class MigrationRedirectGenerator
                     continue;
                 }
 
-                $postId = $this->intData($entry->get('wordpress_post_id'));
+                $postId = $this->wordpressPostId($entry);
                 $url = $this->stringData($entry->url());
 
                 if ($postId !== null && $url !== null) {
@@ -811,9 +811,41 @@ class MigrationRedirectGenerator
     }
 
     /**
+     * The id of the WordPress post an entry was imported from, or null when it records none.
+     *
+     * The importer stamps `wordpress_source`, a `{site, id, type}` map whose `type` is `post` or
+     * `term`. An entry written before that key existed holds only the bare `wordpress_post_id`,
+     * which is read when the key is absent or names no post (#2198). An entry imported from a
+     * term has no post id, whatever else it holds, because term ids and post ids overlap.
+     *
+     * @param  Entry  $entry  The imported entry
+     * @return int|null The WordPress post id, or null when the entry has none
+     */
+    private function wordpressPostId(Entry $entry): ?int
+    {
+        $source = $entry->get('wordpress_source');
+
+        if (\is_array($source)) {
+            $type = $source['type'] ?? null;
+
+            if ($type === 'term') {
+                return null;
+            }
+
+            $sourceId = $type === 'post' ? $this->intData($source['id'] ?? null) : null;
+
+            if ($sourceId !== null) {
+                return $sourceId;
+            }
+        }
+
+        return $this->intData($entry->get('wordpress_post_id'));
+    }
+
+    /**
      * Coerce a loose data value to a positive integer, or null.
      *
-     * The importer stamps `wordpress_post_id` as an integer, but a hand-edited or
+     * The importer stamps a WordPress post id as an integer, but a hand-edited or
      * re-serialized entry can carry the digits as a string — accept both, and
      * reject anything that could not be a WordPress post id.
      *

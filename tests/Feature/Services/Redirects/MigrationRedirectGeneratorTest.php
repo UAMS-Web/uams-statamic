@@ -33,6 +33,8 @@ use UAMSWeb\Aether\Redirects\Services\MarketingRedirectStore;
  */
 uses(StacheIsolatedTestCase::class);
 
+covers(MigrationRedirectGenerator::class);
+
 beforeEach(function (): void {
     // Provide the shared redirects global the generator reads and writes.
     /** @var Statamic\Globals\GlobalSet $set */

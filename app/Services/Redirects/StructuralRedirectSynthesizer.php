@@ -83,7 +83,7 @@ final class StructuralRedirectSynthesizer
      * `?page_id=` spellings — {@see RedirectWordPressQueryPermalinks} normalizes
      * the latter onto this source rather than storing a second, identical row.
      *
-     * @param  int  $postId  The entity's stamped `wordpress_post_id`
+     * @param  int  $postId  The entity's stamped WordPress post id
      * @param  string  $entryUrl  The entity's current Statamic URL
      * @return MigrationRedirect|null The planned move, or null when either input cannot drive one
      */

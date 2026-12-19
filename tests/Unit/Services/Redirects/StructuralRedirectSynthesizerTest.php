@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Services\Redirects\StructuralRedirectSynthesizer;
 use App\Support\Redirects\MigrationRedirect;
 
+covers(StructuralRedirectSynthesizer::class);
+
 /**
  * Unit coverage for {@see StructuralRedirectSynthesizer} (UAMS-Web/uams-statamic-archive#1657).
  *

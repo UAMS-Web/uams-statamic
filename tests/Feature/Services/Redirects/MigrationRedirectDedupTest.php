@@ -5,6 +5,7 @@ declare(strict_types=1);
 // The slug a real duplicate set's dropped post carries (UAMS-Web/uams-statamic-archive#2960)
 // cspell:ignore formerstudent
 
+use App\Console\Commands\GenerateMigrationRedirects;
 use App\Services\Redirects\MigrationRedirectGenerator;
 use App\Services\Redirects\MigrationRedirectReport;
 use Illuminate\Support\Facades\Artisan;
@@ -28,6 +29,8 @@ use UAMSWeb\Aether\Redirects\Services\MarketingRedirectStore;
  * @command  php artisan test --compact tests/Feature/Services/Redirects/MigrationRedirectDedupTest.php
  */
 uses(StacheIsolatedTestCase::class);
+
+covers(GenerateMigrationRedirects::class, MigrationRedirectGenerator::class);
 
 beforeEach(function (): void {
     /** @var Statamic\Globals\GlobalSet $set */
@@ -696,3 +699,27 @@ it('passes over an entry with no import marker and resolves the imported entry a
     expect($report->dedupRefused)->toBe([])
         ->and(dedupMovesBySource($report))->toBe(['/dropped' => '/news/mmm-kept']);
 });
+
+it('resolves a pair by the id in the kept entry\'s wordpress_source, and never by a term\'s id (#2198)', function (string $type, array $moves, array $reasons): void {
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = Entry::make();
+    $entry->collection('dedup');
+    $entry->id('dedup-source');
+    $entry->slug('kept');
+    $entry->data([
+        'title' => 'Kept',
+        'original_wordpress_url' => 'https://uams-news.test/?p=800',
+        'wordpress_source' => ['site' => 'uams-news.test', 'id' => 800, 'type' => $type],
+    ]);
+    $entry->saveQuietly();
+
+    $result = app(MigrationRedirectGenerator::class)->planDedupRedirects([
+        dedupPairWithIds('https://news.uams.edu/dropped/', 'https://news.uams.edu/kept/', null, 800),
+    ]);
+
+    expect(collect($result['moves'])->pluck('target', 'source')->all())->toBe($moves)
+        ->and(array_column($result['refused'], 'reason'))->toBe($reasons);
+})->with([
+    'a post' => ['post', ['/dropped' => '/news/kept'], []],
+    'a term' => ['term', [], ["no entry has the target's WordPress post id 800"]],
+]);
