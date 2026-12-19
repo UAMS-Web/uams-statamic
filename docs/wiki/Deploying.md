@@ -1,4 +1,4 @@
-Each deploy pulls the site repository, brings the submodules to the commits it records, installs the dependencies, builds the front end, and refreshes Statamic's caches. These are the scripts for two deploy tools, Ploi and Forge. Each tool fills in the placeholders (`{SITE_DIRECTORY}`, `$FORGE_SITE_PATH` and the rest) for the site it deploys.
+Each deploy pulls the site repository, brings the submodules to the commits it records, installs the dependencies, builds the front end, and refreshes Statamic's caches. The temporary test server is deployed from GitHub Actions; see [The test server](#the-test-server). The rest of this page is the scripts for two deploy tools, Ploi and Forge. Each tool fills in the placeholders (`{SITE_DIRECTORY}`, `$FORGE_SITE_PATH` and the rest) for the site it deploys.
 
 ## Steps
 
@@ -81,6 +81,52 @@ $FORGE_PHP artisan statamic:static:clear
 $FORGE_PHP artisan schema-templates:warm-json-ld-cache
 $FORGE_PHP artisan statamic:static:warm --queue
 ```
+
+## The test server
+
+The [Deploy to the test server](https://github.com/UAMS-Web/uams-statamic/actions/workflows/deploy-test-server.yml) workflow deploys one release tag to the temporary test server over SSH. A run waits for a reviewer before it connects.
+
+### Start and approve a deploy
+
+1. **Start it.** Publishing a release starts a run for that release, pre-releases included. To deploy a release again, open the workflow, choose **Run workflow** on `main` and enter its tag, such as `v0.54.0`.
+2. **Approve it.** The run waits on the `test-server` environment. A reviewer of that environment opens the run, chooses **Review deployments** and approves or rejects it. Runs go one at a time, so a run left waiting holds back the next one: reject a run nobody wants. Only one run can be held back: a newer one cancels it, so check that a rollback started while another run waits was not cancelled by a new release.
+3. **Read the result.** The log ends with the commit, the Laravel version, the status of the home page and the Control Panel sign-in page, and `Deployed <tag>`. A failed step fails the run.
+
+### What a deploy does
+
+[`scripts/deploy-release.sh`](https://github.com/UAMS-Web/uams-statamic/blob/main/scripts/deploy-release.sh) runs on the server. It checks first, and changes nothing unless every check passes:
+
+- The checkout has no uncommitted edit, no unexpected untracked file, and no commit that is not on `main`, and no other deploy is still running. Edits in the `content` and `users` submodules are the exception, because the Control Panel saves there: the deploy backs them up and keeps them.
+- The database is SQLite, and the account may reload PHP-FPM.
+- The tag exists and is on `main`.
+
+It then backs up the database and those edits, moves the checkout and the submodules to the release, installs and builds, migrates, syncs the asset metadata when the release changed it, and refreshes the caches. Unlike the scripts above, it keeps the development packages and runs no search or queue command.
+
+The log is public, so it names only the steps, commits and tags. What each command printed is in `deploy.log` on the server, in that deploy's folder under `~/deploy-backups`, next to the database backup. Nothing deletes those folders.
+
+### Roll back
+
+1. Find the line `Roll back to:` in the run's log. It gives the commit that was serving before the deploy, and its release tag. A run that failed partway prints it again at the end.
+2. Run the workflow by hand with that tag, and approve it.
+
+Two cases need a person on the server:
+
+- **A migration that ran is not undone.** Where the older release cannot use the migrated database, restore `database.sqlite` from the folder under `~/deploy-backups` that the failed run's log names after `Backup folder:`. When several runs failed in a row, use the first one's, because the later copies can be migrated already.
+- **The commit has no release tag.** The log says `no release tag, so by hand`, because the workflow deploys tags only.
+
+### Settings
+
+The `test-server` environment holds the required reviewers and these secrets. A run without one of them fails and names it.
+
+| Secret | Value |
+| --- | --- |
+| `DEPLOY_HOST` | The server's name or address |
+| `DEPLOY_KNOWN_HOSTS` | The server's line for an SSH `known_hosts` file, starting with the same name or address |
+| `DEPLOY_USER` | The account that owns the application, not `root` |
+| `DEPLOY_PATH` | The application's directory, as an absolute path |
+| `DEPLOY_SSH_KEY` | The private key that account accepts, without a passphrase |
+
+The account also needs to run `sudo systemctl reload php8.4-fpm` without a password, and nothing else as `root`.
 
 ## Reference
 

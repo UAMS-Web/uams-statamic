@@ -1,0 +1,55 @@
+name: Deploy to the test server
+
+# Deploys a release to the temporary test server over SSH, once a reviewer approves the run
+# (#2171). It starts when a release is published, pre-releases included, and by hand with a tag,
+# which is how a release is deployed again or rolled back.
+# The wiki's Deploying page (`docs/wiki/Deploying.md`) says how to start, approve and roll back.
+#
+# The `test-server` environment holds the required reviewers and every detail of the server, as
+# secrets. This repository is public: write no host, address, account or path here, and print none.
+# Without the environment's secrets the run fails and names the missing ones.
+#
+# `scripts/deploy-release.sh` does the work on the server and `scripts/deploy-test-server.sh` sends
+# it there. `scripts/deploy-release.test.mjs` covers both scripts and this file.
+
+run-name: Deploy ${{ github.event.release.tag_name || inputs.tag }} to the test server
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to deploy, such as v1.2.3
+        required: true
+        type: string
+
+# One deploy at a time, and never cancel one that has started.
+concurrency:
+  group: deploy-test-server
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: test-server
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Deploy the release
+        env:
+          DEPLOY_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: bash scripts/deploy-test-server.sh
