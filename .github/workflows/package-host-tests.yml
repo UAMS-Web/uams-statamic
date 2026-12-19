@@ -1,0 +1,176 @@
+name: Package host tests
+
+# Runs the `tests/Feature` files of one `uams-web/*` dependency inside this application, against a
+# given ref of its repository (#2167, #2169, #2170). Those files extend this application's
+# `Tests\TestCase`, so the package's own CI cannot run them, and `phpunit.xml` here does not list
+# them. The wiki's Continuous integration page (`docs/wiki/Continuous-integration.md`) says how to
+# start a run and report its result.
+#
+# Started by hand only. Nothing on a pull request here waits for it. The run name shows the package
+# and the ref as they were given. GitHub works that name out before any job starts, so a branch's
+# commit cannot be in it: the resolved commit is in each test job's name and in the run summary.
+#
+# The package's code runs only after the last step that holds a secret. `COMPOSER_AUTH_TOKEN`
+# clones the private submodules and is set for that one step, so a ref under test cannot read it.
+#
+# Not gated on `RUN_REMOTE_CI`, like `ci.yml`'s `submodule-access`: a run starts only when asked for.
+# Linux only. `scripts/package-host-tests.mjs` does the work, and
+# `scripts/package-host-tests.test.mjs` covers both that script and this file.
+
+run-name: Host tests of ${{ inputs.package }} at ${{ inputs.ref }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: A uams-web/* package this application installs
+        required: true
+        default: uams-web/aether-wordpress-importer
+        type: string
+      ref:
+        description: A branch, tag or commit SHA of the package's repository
+        required: true
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Runs no code of the package: it reads the lock, resolves the ref and splits the file list.
+  plan:
+    name: Resolve the ref and split the files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      repository: ${{ steps.package.outputs.repository }}
+      commit: ${{ steps.ref.outputs.commit }}
+      shards: ${{ steps.split.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Find the package's repository in composer.lock
+        id: package
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: node scripts/package-host-tests.mjs repository
+
+      - name: Resolve the ref to a commit
+        id: ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ steps.package.outputs.repository }}
+          REF: ${{ inputs.ref }}
+        run: |
+          commit=$(gh api "repos/$REPOSITORY/commits/$REF" --jq .sha)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::$REF did not resolve to one commit of $REPOSITORY"; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          printf '`%s` at `%s` resolved to `%s`.\n\n' "$REPOSITORY" "$REF" "$commit" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check out the package at the resolved commit
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ steps.package.outputs.repository }}
+          ref: ${{ steps.ref.outputs.commit }}
+          path: storage/package-source
+          persist-credentials: false
+
+      - name: Split the Feature files into shards
+        id: split
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: node scripts/package-host-tests.mjs split --source=storage/package-source
+
+  # The files of one shard share one content mirror, so they run one after another. Each shard has
+  # its own checkout, so shards share nothing.
+  feature:
+    name: Shard ${{ matrix.shard.number }} of ${{ strategy.job-total }} at ${{ needs.plan.outputs.commit }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Before the Composer install, whose scripts otherwise scaffold an empty `content/`.
+      - name: Check out the content, users and forms submodules
+        env:
+          SUBMODULE_TOKEN: ${{ secrets.COMPOSER_AUTH_TOKEN }}
+        run: |
+          git -c "url.https://x-access-token:${SUBMODULE_TOKEN}@github.com/.insteadOf=https://github.com/" \
+              submodule update --init --depth 1 content users resources/forms
+
+      - name: Set up PHP and Composer
+        uses: ./.github/actions/setup
+
+      # The values `ci.yml` gives its Pest jobs. The empty first entry keeps PHP's own directory.
+      - name: Turn on OPcache for the command line
+        run: |
+          mkdir -p "$RUNNER_TEMP/php-ini"
+          printf '%s\n' 'opcache.enable_cli=1' 'opcache.jit_buffer_size=64M' 'opcache.jit=tracing' > "$RUNNER_TEMP/php-ini/opcache-cli.ini"
+          echo "PHP_INI_SCAN_DIR=:$RUNNER_TEMP/php-ini" >> "$GITHUB_ENV"
+
+      # Some tests print a page to PDF with Puppeteer's Chrome, which `npm ci` does not download here
+      # (`.npmrc` sets `ignore-scripts`). Ubuntu blocks the sandbox Chrome starts in, so allow it. The
+      # npm pin is the one `ci.yml` explains.
+      # cspell:ignore userns
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install Puppeteer's Chrome
+        run: |
+          npm install -g npm@^11.10.0
+          npm ci
+          npx --no-install puppeteer browsers install chrome-headless-shell
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Check out the package at the resolved commit
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ needs.plan.outputs.repository }}
+          ref: ${{ needs.plan.outputs.commit }}
+          path: storage/package-source
+          persist-credentials: false
+
+      - name: Replace the vendored package and check the copy
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          node scripts/package-host-tests.mjs sync --source=storage/package-source
+          composer dump-autoload --no-scripts --no-interaction
+
+      - name: Run this shard's Feature files
+        env:
+          PACKAGE: ${{ inputs.package }}
+          FILES: ${{ toJSON(matrix.shard.files) }}
+        run: node scripts/package-host-tests.mjs run
+
+  # One result to read and report: a failed, cancelled or skipped job anywhere fails it.
+  result:
+    name: Host tests result
+    needs: [plan, feature]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless the plan and every shard succeeded
+        env:
+          PLAN: ${{ needs.plan.result }}
+          SHARDS: ${{ needs.feature.result }}
+        run: |
+          echo "Plan: $PLAN. Shards: $SHARDS."
+          [ "$PLAN" = success ] && [ "$SHARDS" = success ]
