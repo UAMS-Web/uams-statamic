@@ -213,7 +213,7 @@ class GenerateMigrationRedirects extends Command
     /**
      * A pair row's WordPress post id: null when absent, false when present but not a positive
      * integer. The cleaner writes integers; digits in a string are accepted, as the generator
-     * accepts them on an entry's `wordpress_post_id`.
+     * accepts them on an entry's stamped WordPress post id.
      */
     private function postId(mixed $value): int|false|null
     {
