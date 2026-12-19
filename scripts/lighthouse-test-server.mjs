@@ -2,8 +2,8 @@
 /**
  * Run the homepage Lighthouse check against the test server from a hosted runner (#2141).
  *
- * `.github/workflows/lighthouse-test-server.yml` calls this with `DEPLOY_HOST` from the
- * `test-server` environment. It checks that the runner can load the homepage at that name, then
+ * `.github/workflows/lighthouse-test-server.yml` calls this with the repository secret
+ * `TEST_SERVER_URL`. It checks that the runner can load the homepage at that address, then
  * runs `lighthouse-homepage.mjs` and passes its lines on.
  *
  * THE OUTPUT IS PUBLIC, and the server's address must not be in it. GitHub hides the secret's own
@@ -12,7 +12,7 @@
  * every line passed on goes through `redact()` first. The reports hold the address too, so they
  * stay on the runner and are never uploaded.
  *
- * Usage:  DEPLOY_HOST=<host name> node scripts/lighthouse-test-server.mjs
+ * Usage:  TEST_SERVER_URL=<https address> node scripts/lighthouse-test-server.mjs
  * Exit:   the status of `lighthouse-homepage.mjs`, or 1 when the homepage cannot be loaded.
  */
 import { spawn } from 'node:child_process'
@@ -33,41 +33,42 @@ export const PLACEHOLDER = '[test server]'
 
 /** Why a request failed, by error code. No message here may name the server. */
 const REASONS = {
-    ENOTFOUND: 'DEPLOY_HOST does not resolve to an address',
-    EAI_AGAIN: 'DEPLOY_HOST does not resolve to an address',
+    ENOTFOUND: 'TEST_SERVER_URL does not resolve to an address',
+    EAI_AGAIN: 'TEST_SERVER_URL does not resolve to an address',
     ECONNREFUSED: 'the server refused the connection',
-    ECONNRESET: 'the server closed the connection. DEPLOY_HOST may not be the name the site answers on',
-    UND_ERR_SOCKET: 'the server closed the connection. DEPLOY_HOST may not be the name the site answers on',
-    ERR_TLS_CERT_ALTNAME_INVALID: 'the certificate is for another name. DEPLOY_HOST is not the name the site answers on',
+    ECONNRESET: 'the server closed the connection. TEST_SERVER_URL may not be the address the site answers on',
+    UND_ERR_SOCKET: 'the server closed the connection. TEST_SERVER_URL may not be the address the site answers on',
+    ERR_TLS_CERT_ALTNAME_INVALID: 'the certificate is for another name. TEST_SERVER_URL is not the address the site answers on',
     ETIMEDOUT: 'the server did not answer in time. It may not accept requests from GitHub',
     UND_ERR_CONNECT_TIMEOUT: 'the server did not answer in time. It may not accept requests from GitHub',
     TimeoutError: 'the server did not answer in time. It may not accept requests from GitHub',
 }
 
 /**
- * The homepage address for a host name.
+ * The homepage address, checked.
  *
- * @param  {string|undefined} host  The value of `DEPLOY_HOST`.
+ * @param  {string|undefined} value  The value of `TEST_SERVER_URL`.
  * @return {string}
- * @throws {Error} When it is missing or is more than a name. The message never repeats it.
+ * @throws {Error} When it is missing or is not a plain https address. The message never repeats it.
  */
-export function homepageUrl(host) {
-    const name = (host ?? '').trim()
-    if (name === '') {
-        throw new Error('the test-server environment has no DEPLOY_HOST secret')
+export function homepageUrl(value) {
+    const text = (value ?? '').trim()
+    if (text === '') {
+        throw new Error('the repository has no TEST_SERVER_URL secret')
     }
-    if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i.test(name)) {
-        throw new Error('DEPLOY_HOST must be a host name alone, without a scheme, port or path')
+    const url = URL.canParse(text) ? new URL(text) : null
+    if (url === null || url.protocol !== 'https:' || url.username !== '' || url.password !== '') {
+        throw new Error('TEST_SERVER_URL must be an https address, without a user name or password')
     }
 
-    return `https://${name.toLowerCase()}/`
+    return url.toString()
 }
 
 /**
  * A line with every form of the server's address replaced.
  *
  * @param  {string}   line
- * @param  {string[]} secrets  The host name and the addresses it resolves to.
+ * @param  {string[]} secrets  The address, its host name and the IP addresses that name resolves to.
  * @return {string}
  */
 export function redact(line, secrets) {
@@ -105,14 +106,14 @@ export async function unreachableReason(url, request = fetch) {
     }
 
     if (response.status >= 300 && response.status < 400) {
-        return `it redirects (HTTP ${response.status}). DEPLOY_HOST may not be the name the site answers on`
+        return `it redirects (HTTP ${response.status}). TEST_SERVER_URL may not be the address the site answers on`
     }
     if (response.status !== 200) {
         return `it answered HTTP ${response.status}, not 200`
     }
     // A web server's default site answers 200 as well
     if (!/uams/i.test(body)) {
-        return 'another site answered. DEPLOY_HOST is not the name the site answers on'
+        return 'another site answered. TEST_SERVER_URL is not the address the site answers on'
     }
 
     return null
@@ -157,7 +158,7 @@ export async function runCheck(url, secrets, script = join(HERE, 'lighthouse-hom
 async function main() {
     let url
     try {
-        url = homepageUrl(process.env.DEPLOY_HOST)
+        url = homepageUrl(process.env.TEST_SERVER_URL)
     } catch (error) {
         console.log(`::error::Not measured: ${error.message}.`)
 
@@ -165,10 +166,10 @@ async function main() {
     }
 
     const { hostname } = new URL(url)
-    const addresses = isIP(hostname) ? [] : await lookup(hostname, { all: true }).catch(() => [])
-    const secrets = [hostname, ...addresses.map(({ address }) => address)]
+    const addresses = isIP(hostname) !== 0 ? [] : await lookup(hostname, { all: true }).catch(() => [])
+    const secrets = [url, hostname, ...addresses.map(({ address }) => address)]
     if (process.env.GITHUB_ACTIONS === 'true') {
-        for (const value of [url, ...secrets]) {
+        for (const value of secrets) {
             console.log(`::add-mask::${value}`)
         }
     }

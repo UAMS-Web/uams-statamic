@@ -5,9 +5,9 @@ name: Lighthouse on the test server
 # history. Started by hand only; nothing on a pull request waits for it.
 # The wiki's Page request cost page (`docs/wiki/Page-request-cost.md`) says how to run it.
 #
-# The `test-server` environment holds the required reviewers, the branches and tags that may use
-# it, and the server's name. This repository is public: write no address here, print none, and do
-# not upload the Lighthouse reports, which hold it.
+# The repository secret `TEST_SERVER_URL` holds the homepage's address. This repository is public:
+# write no address here, print none, and do not upload the Lighthouse reports, which hold it. The
+# job uses no environment, so a run needs no approval: it only reads a page.
 #
 # `scripts/lighthouse-test-server.mjs` checks that the runner can load the homepage, then runs
 # `scripts/lighthouse-homepage.mjs`. `scripts/lighthouse-test-server.test.mjs` covers this file.
@@ -26,7 +26,6 @@ jobs:
     name: Measure the homepage
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: test-server
     permissions:
       contents: read
     steps:
@@ -45,5 +44,5 @@ jobs:
 
       - name: Measure the homepage
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          TEST_SERVER_URL: ${{ secrets.TEST_SERVER_URL }}
         run: node scripts/lighthouse-test-server.mjs

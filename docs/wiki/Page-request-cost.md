@@ -75,11 +75,10 @@ That writes one cachegrind file per process (about 660 MB for the homepage), rea
 
 The [Lighthouse on the test server](https://github.com/UAMS-Web/uams-statamic/actions/workflows/lighthouse-test-server.yml) workflow loads the test server's homepage five times on a mobile Slow 4G profile, each time at an address the page cache has not seen, so the application answers every run ([#2141](https://github.com/UAMS-Web/uams-statamic/issues/2141)).
 
-1. Open the workflow, choose **Run workflow** and pick `main` or a release tag.
-2. A reviewer of the `test-server` environment approves the run.
-3. Read the result on the run's summary page: the score, first response time and LCP (the time until the largest element shows) of each run, then the median of each.
+1. Open the workflow, choose **Run workflow** on `main`. It needs no approval.
+2. Read the result on the run's summary page: the score, first response time and LCP (the time until the largest element shows) of each run, then the median of each.
 
-Compare a run with earlier runs of the same workflow, not with figures measured on another machine. Do not start one while a deploy is running. The run fails, and says why, when GitHub's machine cannot load the homepage.
+Compare a run with earlier runs of the same workflow, not with figures measured on another machine. Do not start one while a deploy is running. The run fails, and says why, when GitHub's machine cannot load the homepage. The address comes from the repository secret `TEST_SERVER_URL`.
 
 ## Related
 

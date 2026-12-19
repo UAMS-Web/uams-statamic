@@ -16,18 +16,18 @@ import { PLACEHOLDER, homepageUrl, redact, runCheck, unreachableReason } from '.
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SCRIPT = join(HERE, 'lighthouse-test-server.mjs')
 const HOST = 'enterprise.example'
-const SECRETS = [HOST, '2001:db8::1701']
+const SECRETS = [`https://${HOST}/`, HOST, '2001:db8::1701']
 
 describe('homepageUrl', () => {
-    it('builds the address from the host name', () => {
-        expect(homepageUrl(' Enterprise.example\n')).toBe('https://enterprise.example/')
+    it('takes an https address', () => {
+        expect(homepageUrl(' https://Enterprise.example\n')).toBe('https://enterprise.example/')
     })
 
     it.each([undefined, '', '  '])('names the secret when it is %j', (value) => {
-        expect(() => homepageUrl(value)).toThrow('no DEPLOY_HOST secret')
+        expect(() => homepageUrl(value)).toThrow('no TEST_SERVER_URL secret')
     })
 
-    it.each(['https://enterprise.example', 'enterprise.example/bridge', 'enterprise.example:8443', 'kirk@enterprise.example'])('refuses %s without repeating it', (value) => {
+    it.each(['enterprise.example', 'http://enterprise.example/', 'ssh://enterprise.example/', 'https://kirk@enterprise.example/', 'https://kirk:tiberius@enterprise.example/'])('refuses %s without repeating it', (value) => {
         let message = ''
         try {
             homepageUrl(value)
@@ -35,14 +35,15 @@ describe('homepageUrl', () => {
             message = error.message
         }
 
-        expect(message).toContain('must be a host name alone')
+        expect(message).toContain('must be an https address')
         expect(message).not.toContain('enterprise')
     })
 })
 
 describe('redact', () => {
     it.each([
-        ['loading https://enterprise.example/?lh=1', `loading https://${PLACEHOLDER}/?lh=1`],
+        ['loading https://enterprise.example/?lh=1', `loading ${PLACEHOLDER}?lh=1`],
+        ['loading https://enterprise.example/bridge', `loading ${PLACEHOLDER}bridge`],
         ['loading ENTERPRISE.example', `loading ${PLACEHOLDER}`],
         ['connect ETIMEDOUT 192.0.2.1:443', `connect ETIMEDOUT ${PLACEHOLDER}:443`],
         ['connect ETIMEDOUT 2001:db8::1701', `connect ETIMEDOUT ${PLACEHOLDER}`],
@@ -110,7 +111,7 @@ describe('runCheck', () => {
         log.mockRestore()
 
         expect(status).toBe(3)
-        expect(printed.sort()).toEqual([`ERROR https://${PLACEHOLDER}/ ${PLACEHOLDER}`, 'Run 1: score 69'])
+        expect(printed.sort()).toEqual([`ERROR ${PLACEHOLDER} ${PLACEHOLDER}`, 'Run 1: score 69'])
         expect(readFileSync(summary, 'utf8')).toContain('    Run 1: score 69')
         expect(readFileSync(summary, 'utf8')).not.toContain('enterprise')
     })
@@ -118,9 +119,9 @@ describe('runCheck', () => {
 
 describe('the command line', () => {
     it('fails and names the secret when it is missing', () => {
-        const result = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8', env: { ...process.env, DEPLOY_HOST: '' } })
+        const result = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8', env: { ...process.env, TEST_SERVER_URL: '' } })
 
-        expect(result.stdout).toBe('::error::Not measured: the test-server environment has no DEPLOY_HOST secret.\n')
+        expect(result.stdout).toBe('::error::Not measured: the repository has no TEST_SERVER_URL secret.\n')
         expect(result.status).toBe(1)
     })
 })
@@ -128,13 +129,13 @@ describe('the command line', () => {
 describe('the workflow', () => {
     const workflow = readFileSync(resolve(HERE, '../.github/workflows/lighthouse-test-server.yml'), 'utf8').replaceAll('\r\n', '\n')
 
-    it('starts by hand only and waits on the environment', () => {
+    it('starts by hand only and needs no approval', () => {
         expect(workflow).toContain('\non:\n  workflow_dispatch:\n\n')
-        expect(workflow).toContain('\n    environment: test-server\n')
+        expect(workflow).not.toMatch(/^\s+environment:/m)
     })
 
     it('reads one secret, in the step that measures', () => {
-        expect(workflow.match(/secrets\.\w+/g)).toEqual(['secrets.DEPLOY_HOST'])
+        expect(workflow.match(/secrets\.\w+/g)).toEqual(['secrets.TEST_SERVER_URL'])
     })
 
     it('uploads nothing, because the reports hold the address', () => {
