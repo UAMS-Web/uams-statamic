@@ -2,8 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Services\GoogleBusinessProfile\Listings\ListingEntryMatcher;
-use App\Services\GoogleBusinessProfile\Listings\SiteReviewListingLookup;
+use App\Support\ListingsManagement\ClinicalProviderEligibility;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Statamic\Entries\Entry as EntryItem;
@@ -12,11 +11,12 @@ use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\CollectionTree;
 use Tests\Support\StacheIsolatedTestCase;
 use UAMSWeb\Aether\People\ListingsManagement\BusinessProfile\ListingIndex;
+use UAMSWeb\Aether\People\ListingsManagement\Listings\ListingEntryMatcher;
 use UAMSWeb\Aether\People\ListingsManagement\Notifications\ReviewListingLookup;
 
 uses(StacheIsolatedTestCase::class);
 
-covers(ListingEntryMatcher::class, SiteReviewListingLookup::class);
+covers(ClinicalProviderEligibility::class);
 
 beforeEach(function (): void {
     foreach (['clinical_locations', 'people', 'organizations'] as $handle) {
@@ -29,6 +29,7 @@ beforeEach(function (): void {
         $collection->save();
     }
     config()->set([
+        'aether-listings-management.state_path' => $this->fakeStacheDirectory.'/listing-state',
         'aether-listings-management.credentials' => ['client_id' => 'test-client', 'client_secret' => 'test-secret', 'refresh_token' => 'test-refresh'],
         'aether-listings-management.silos' => [
             'uams' => ['brand' => null, 'accounts' => ['location' => 'accounts/101', 'provider' => 'accounts/102']],

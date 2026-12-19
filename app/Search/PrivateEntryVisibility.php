@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Search;
 
-use App\Http\Middleware\ProtectEntry;
 use App\Scopes\HidePrivateSearchResults;
-use App\Support\Entries\PrivateEntryAccess;
 use Statamic\Entries\Entry;
+use UAMSWeb\Aether\Publishing\Http\Middleware\ProtectEntry;
+use UAMSWeb\Aether\Publishing\Support\Entries\PrivateEntryAccess;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
 
 /**
@@ -27,12 +27,12 @@ final class PrivateEntryVisibility implements EntryVisibility
     /**
      * {@inheritDoc}
      *
-     * `value()` rather than `get()`, so a localization reads its origin's status, as
-     * the middleware does.
+     * Asks the middleware's own rule whether the entry is "Editors Only", so the two read
+     * the switch the same way.
      */
     public function canView(Entry $entry): bool
     {
-        if ($entry->value('status_and_visibility') !== 'private') {
+        if (! $this->privateEntryAccess->isPrivate($entry)) {
             return true;
         }
 

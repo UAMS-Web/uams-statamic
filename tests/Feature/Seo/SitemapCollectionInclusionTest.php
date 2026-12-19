@@ -89,28 +89,28 @@ it('gates posts and clinical_expertise by private / password / editor toggle', f
     /** @var Statamic\Entries\Entry $public */
     $public = $public->collection($collection);
     /** @var Statamic\Entries\Entry $public */
-    $public = $public->data(['status_and_visibility' => 'published']);
+    $public = $public->data([]);
 
     /** @var Statamic\Entries\Entry $private */
     $private = Entry::make();
     /** @var Statamic\Entries\Entry $private */
     $private = $private->collection($collection);
     /** @var Statamic\Entries\Entry $private */
-    $private = $private->data(['status_and_visibility' => 'private']);
+    $private = $private->data(['editors_only' => true]);
 
     /** @var Statamic\Entries\Entry $protected */
     $protected = Entry::make();
     /** @var Statamic\Entries\Entry $protected */
     $protected = $protected->collection($collection);
     /** @var Statamic\Entries\Entry $protected */
-    $protected = $protected->data(['status_and_visibility' => 'published', 'password_protected' => true]);
+    $protected = $protected->data(['password_protected' => true]);
 
     /** @var Statamic\Entries\Entry $optedOut */
     $optedOut = Entry::make();
     /** @var Statamic\Entries\Entry $optedOut */
     $optedOut = $optedOut->collection($collection);
     /** @var Statamic\Entries\Entry $optedOut */
-    $optedOut = $optedOut->data(['status_and_visibility' => 'published', $toggle => false]);
+    $optedOut = $optedOut->data([$toggle => false]);
 
     expect($public->getComputed($include))->toBeTrue()
         ->and($private->getComputed($include))->toBeFalse()
@@ -130,21 +130,21 @@ it('gates people additionally by profile routability', function (): void {
     /** @var Statamic\Entries\Entry $routable */
     $routable = $routable->collection('people');
     /** @var Statamic\Entries\Entry $routable */
-    $routable = $routable->data(['status_and_visibility' => 'published']);
+    $routable = $routable->data([]);
 
     /** @var Statamic\Entries\Entry $nonRoutable */
     $nonRoutable = Entry::make();
     /** @var Statamic\Entries\Entry $nonRoutable */
     $nonRoutable = $nonRoutable->collection('people');
     /** @var Statamic\Entries\Entry $nonRoutable */
-    $nonRoutable = $nonRoutable->data(['status_and_visibility' => 'published', 'profile_page_query' => false]);
+    $nonRoutable = $nonRoutable->data(['profile_page_query' => false]);
 
     /** @var Statamic\Entries\Entry $private */
     $private = Entry::make();
     /** @var Statamic\Entries\Entry $private */
     $private = $private->collection('people');
     /** @var Statamic\Entries\Entry $private */
-    $private = $private->data(['status_and_visibility' => 'private']);
+    $private = $private->data(['editors_only' => true]);
 
     // A routable, public person is listed; a person with no front-end profile page
     // (profile_page_query === false, URI unset) is excluded even though published.

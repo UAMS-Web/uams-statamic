@@ -11,15 +11,14 @@ use Statamic\Entries\Entry;
 /**
  * The registration point through which a package adds collection behavior to site core (UAMS-Web/uams-statamic-archive#3180).
  *
- * Site core reads three kinds of per-collection behavior from here instead of naming the collections
- * that supply them: a sitemap inclusion rule, a document title, and taking part in scheduled
- * publishing. The `people` collection registers all three through
- * {@see App\Providers\PeopleCollectionServiceProvider}. The entry class a collection's rows are
- * built as is registered on `aether-shared`'s `EntryClassRegistry` instead (#1653).
+ * Site core reads two kinds of per-collection behavior from here instead of naming the collections
+ * that supply them: a sitemap inclusion rule and a document title. The `people` collection registers
+ * both through {@see App\Providers\PeopleCollectionServiceProvider}. The entry class a collection's
+ * rows are built as is registered on `aether-shared`'s `EntryClassRegistry` instead (#1653), and
+ * taking part in scheduled publishing on `aether-publishing`'s `ScheduledPublishingCollections` (#2003).
  *
  * Registration happens while providers register, before any provider boots, so every consumer reads
- * a complete set: the computed field registrars in `ComputedPropertiesProvider::boot()` and the
- * scheduled publishing job.
+ * a complete set: the computed field registrars in `ComputedPropertiesProvider::boot()`.
  */
 #[Singleton]
 final class CollectionExtensions
@@ -33,11 +32,6 @@ final class CollectionExtensions
      * @var array<string, Closure(Entry): string>
      */
     private array $documentTitles = [];
-
-    /**
-     * @var list<string>
-     */
-    private array $scheduledPublishingCollections = [];
 
     /**
      * Decide whether the collection's entries appear in the XML sitemap.
@@ -73,26 +67,5 @@ final class CollectionExtensions
     public function documentTitles(): array
     {
         return $this->documentTitles;
-    }
-
-    /**
-     * Include the collection in scheduled publishing. It must be undated, with `publish_at` and
-     * `unpublish_at` on its blueprints.
-     */
-    public function scheduledPublishing(string $collection): void
-    {
-        // Every element and the needle are strings, so a loose match is the same.
-        // @pest-mutate-ignore: TrueToFalse
-        if (! \in_array($collection, $this->scheduledPublishingCollections, true)) {
-            $this->scheduledPublishingCollections[] = $collection;
-        }
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function scheduledPublishingCollections(): array
-    {
-        return $this->scheduledPublishingCollections;
     }
 }

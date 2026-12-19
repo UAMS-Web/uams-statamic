@@ -87,6 +87,22 @@ const CONTENT_MIRROR_SEED = Object.freeze({
     args: Object.freeze(['artisan', 'test:seed-stache']),
 });
 
+/** How `refresh` reads which migrations are still pending, as a reader would type it (#2137). */
+const MIGRATION_STATUS_COMMAND = 'php artisan migrate:status';
+
+/**
+ * The site's Vite build: its manifest, the command that writes it, and the tracked sources it is
+ * built from (#2137). `refresh` does not build assets, so it reports a build older than its sources.
+ */
+export const SITE_BUILD = Object.freeze({
+    manifest: Object.freeze(['public', 'build', 'manifest.json']),
+    command: 'npm run build',
+    sources: Object.freeze([
+        'resources/css', 'resources/js', 'resources/scss', 'resources/fonts', 'resources/svg',
+        'resources/raster_images', 'vite.config.js', 'package-lock.json',
+    ]),
+});
+
 /** Submodules this repo declares, in the order `provision` initializes them. */
 export const SUBMODULES = Object.freeze(['content', 'users', 'resources/forms', 'public/assets', 'app/private/assets']);
 
@@ -272,14 +288,18 @@ export function expectationsFor(kind) {
     // The content mirror follows install: the CI slot's runner seeds its own before every run, and
     // an ephemeral tree is nobody's to keep current (UAMS-Web/uams-statamic-archive#2935)
     if (kind === CI) {
-        return { checkInstall: false, checkBase: false, checkContentMirror: false, submodules: [...GATE_SUBMODULES] };
+        return { checkInstall: false, checkBase: false, checkContentMirror: false, checkMigrations: false, checkSiteBuild: false, submodules: [...GATE_SUBMODULES] };
     }
 
     if (kind === EPHEMERAL) {
-        return { checkInstall: false, checkBase: false, checkContentMirror: false, submodules: [] };
+        return { checkInstall: false, checkBase: false, checkContentMirror: false, checkMigrations: false, checkSiteBuild: false, submodules: [] };
     }
 
-    return { checkInstall: true, checkBase: true, checkContentMirror: true, submodules: [...SUBMODULES] };
+    // Migrations follow install: a slot and the primary serve the app from their own copied
+    // `database/database.sqlite`, so a migration added after the copy is missing there until
+    // something runs it (#2137). The CI slot's runner and the test suite use their own databases.
+    // The site build is judged for the same trees, which serve pages from `public/build`.
+    return { checkInstall: true, checkBase: true, checkContentMirror: true, checkMigrations: true, checkSiteBuild: true, submodules: [...SUBMODULES] };
 }
 
 /**
@@ -739,17 +759,101 @@ export function puppeteerBrowserNotice(browser) {
  * reason, and stands alone only when there is no reason to carry it.
  *
  * @param  {{reason: ?string, notice: ?string}}  $base  `baseState()`'s answer
- * @param  ?string  $mirrorReason  `contentMirrorReason()`'s answer
+ * @param  ?string  ...$treeReasons  `contentMirrorReason()`, `migrationReason()` and
+ *                                       `siteBuildReason()`'s answers, in that order
  * @return {{reason: ?string, notice: ?string}}
  */
-export function refreshOutcome(base, mirrorReason = null) {
-    const reasons = [base.reason, mirrorReason].filter(Boolean);
+export function refreshOutcome(base, ...treeReasons) {
+    const reasons = [base.reason, ...treeReasons].filter(Boolean);
 
     if (reasons.length === 0) {
         return { reason: null, notice: base.notice ?? null };
     }
 
     return { reason: [...reasons, base.notice].filter(Boolean).join('; '), notice: null };
+}
+
+/**
+ * The migrations `php artisan migrate:status --no-ansi` lists as pending (#2137).
+ *
+ * Each row ends in its batch and status, `Ran` or `Pending`, after a dotted leader; the name is
+ * the row's first word. A null output (the command failed or could not start) is returned as
+ * null, never as an empty list, so an unreadable status is not read as "nothing pending".
+ *
+ * @param  ?string  $output
+ * @return ?array<int, string>
+ */
+export function pendingMigrations(output) {
+    if (typeof output !== 'string') {
+        return null;
+    }
+
+    return output
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => /\sPending$/.test(line))
+        .map((line) => line.split(/\s+/)[0]);
+}
+
+/**
+ * What `refresh` reports about the tree's database after it has run the migrations (#2137).
+ *
+ * @param  ?array<int, string>  $pending  `pendingMigrations()`'s answer
+ * @return ?string  null when every migration has run
+ */
+export function migrationReason(pending) {
+    if (pending === null) {
+        return `migration status could not be read; run \`${MIGRATION_STATUS_COMMAND}\` in the tree`;
+    }
+
+    return pending.length === 0
+        ? null
+        : `${pending.length} migration(s) still pending: ${pending.join(', ')}; run \`php artisan migrate\` in the tree`;
+}
+
+/**
+ * When a tree's site build was written, and when its sources last changed (#2137).
+ *
+ * The sources' time is the newest COMMIT time touching them, not their file times: a checkout
+ * rewrites file times, so a build made before a branch switch would read as newer than sources
+ * it never saw. A commit time does not move with a checkout.
+ *
+ * @param  string  $treePath
+ * @return {{builtAt: ?number, sourcesChangedAt: ?number}}  milliseconds, null when unreadable
+ */
+export function siteBuildStateOf(treePath) {
+    const manifest = join(treePath, ...SITE_BUILD.manifest);
+    const builtAt = existsSync(manifest) ? statSync(manifest).mtimeMs : null;
+    const committed = capture('git', ['-C', treePath, 'log', '-1', '--format=%ct', '--', ...SITE_BUILD.sources]);
+    const seconds = committed === null ? NaN : Number.parseInt(committed, 10);
+
+    return { builtAt, sourcesChangedAt: Number.isFinite(seconds) ? seconds * 1000 : null };
+}
+
+/**
+ * What `refresh` reports about a tree's site build (#2137).
+ *
+ * A build older than its sources can lack a file a template asks for, and Vite then throws
+ * `Unable to locate file in Vite manifest` on the page that asks. A source time that could not
+ * be read is reported rather than read as current.
+ *
+ * @param  {{builtAt: ?number, sourcesChangedAt: ?number}}  $state
+ * @return ?string  null when the build is newer than its sources
+ */
+export function siteBuildReason(state) {
+    const day = (ms) => new Date(ms).toISOString().slice(0, 10);
+
+    if (state.builtAt === null) {
+        return `site assets are not built; run \`${SITE_BUILD.command}\``;
+    }
+
+    if (state.sourcesChangedAt === null) {
+        return `could not read when the site assets' sources last changed; run \`${SITE_BUILD.command}\` if pages miss assets`;
+    }
+
+    return state.sourcesChangedAt > state.builtAt
+        ? `site assets are stale (built ${day(state.builtAt)}, sources changed ${day(state.sourcesChangedAt)}); run \`${SITE_BUILD.command}\``
+        : null;
 }
 
 /**
@@ -1824,6 +1928,24 @@ function commandRefresh(repoRoot, name) {
         }
     }
 
+    // A slot's database is a copy of the primary's taken when the slot was provisioned, so a
+    // migration added since then never runs there, and the app logs a missing table on every save
+    // that needs it (#2137). `migrate` is a no-op when nothing is pending. A failure is reported
+    // rather than thrown, as the mirror rebuild's is, and the status read below says what is left.
+    let migrations = null;
+
+    if (expected.checkMigrations) {
+        try {
+            run('php', ['artisan', 'migrate', '--no-interaction'], path);
+        } catch (error) {
+            process.stdout.write(`migrate failed: ${error.message}\n`);
+        }
+
+        migrations = migrationReason(pendingMigrations(
+            capture('php', ['artisan', 'migrate:status', '--no-ansi', '--no-interaction'], path),
+        ));
+    }
+
     // `refresh` reconciles the ENVIRONMENT and deliberately does not move the base — relocating a
     // tree a session may be standing in is `release`'s job, not this one's. But saying `is current`
     // over a stale base is the misleading half of that (UAMS-Web/uams-statamic-archive#2148): the reader is told the tree is fine
@@ -1848,7 +1970,8 @@ function commandRefresh(repoRoot, name) {
     const mirrorReason = expected.checkContentMirror && existsSync(join(path, 'content', '.git'))
         ? contentMirrorReason(contentMirrorStateOf(path))
         : null;
-    const { reason, notice } = refreshOutcome(base, mirrorReason);
+    const siteBuild = expected.checkSiteBuild ? siteBuildReason(siteBuildStateOf(path)) : null;
+    const { reason, notice } = refreshOutcome(base, mirrorReason, migrations, siteBuild);
 
     if (reason) {
         process.stdout.write(`${basename(path)} — environment reconciled, but ${reason}\n`);

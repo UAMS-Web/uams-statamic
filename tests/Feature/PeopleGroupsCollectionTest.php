@@ -109,8 +109,12 @@ it('preserves the existing terms as entries', function (string $handle, int $exp
 
     $slugs = [];
 
+    // The converted terms landed on `default`; a site that authors its own entries
+    // later (the health site's logo categories, #2166) is not part of the conversion.
     foreach (collectionEntries($handle) as $entry) {
-        $slugs[] = mustBeString($entry->slug(), 'entry slug');
+        if ($entry->locale() === 'default') {
+            $slugs[] = mustBeString($entry->slug(), 'entry slug');
+        }
     }
 
     expect($slugs)->toHaveCount($expected);

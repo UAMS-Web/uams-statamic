@@ -3737,6 +3737,8 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 
 ## 2026-11-01: `CI` runs on Linux, Windows and macOS, and Windows runs the Pest band whole (#348)
 
+> **Superseded in part.** Windows shards the Pest band since the 2026-11-02 entries (#504, #516), and only `pest`, `pest-serial` and `mutate` still run on all three systems: see the 2026-12-14 entry (#2072).
+
 **Decision.** Every job in `.github/workflows/ci.yml` but `submodule-access` and the aggregate `ci` runs on `ubuntu-latest`, `windows-latest` and `macos-latest`, with `fail-fast: false`, in bash on all three. `CI` needs every leg. Windows differs in three ways: the parallel band runs whole instead of in four shards, CLI OPcache is off, and one boot writes the real-time facades before Larastan's workers start. `tests/skip-baseline.json` gains a per-platform count, 15 on Windows against the shared 3.
 
 **Why.** Both are live development platforms and nothing ran on either before a merge, the accepted cost of the #337 entry. Each Windows difference answers a measured failure. `pest --shard` hands every worker the class list on its command line, past the Windows limit, and the worker dies on a failed assertion at line 82 of `vendor/pestphp/pest/bin/worker.php`. With CLI OPcache on, the band and the serial group ended in access violations (`0xC0000005`) with the JIT off as well; with it off, both ran to the end on run 41364357633. The cause is inferred from that one change and was not reproduced on one test file on Windows 11. Two Larastan workers writing one facade file are refused by `rename` on Windows. Thirteen tests cannot run on Windows and carry `skipOnWindows`; Linux and macOS still run them.
@@ -3804,6 +3806,8 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Companion.** #516. `.github/workflows/ci.yml`, `.github/pest-shards.windows-latest.json`, `scripts/select-shard-timings.php`, `tests/Feature/SelectShardTimingsTest.php`, `scripts/local-ci.chain.test.mjs`, `tests/Feature/MergeShardReportsTest.php`.
 
 ## 2026-11-02: Every push run of `CI` gets its own concurrency group; a pull request keeps one (#530)
+
+> **Superseded in part by the 2026-12-14 entry (#2072).** Pushes to `main` share one group again, with `cancel-in-progress` on, since #1153. A manual run still keeps a group of its own.
 
 **Decision.** The `CI` workflow's concurrency group is `${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}`, the shared template's line from UAMS-Web/uams-claude-skills#473. A pull request keeps one group per ref and still cancels its own stale run; a push to `main` or a manual run gets a group keyed on its commit, so no later push cancels it.
 
@@ -3902,6 +3906,8 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Companion.** #584 (the decision and its measurements); #586 (the build).
 
 ## 2026-11-05: The shared CI call owns four checks, their ordering, and their Linux-only legs (#580, #594)
+
+> **Amended by the 2026-12-14 entry (#2072).** The called `mutate-ignore` check does not run for this caller, and the local no-emoji sweep and `composer validate` step are gone (#2070).
 
 **Decision.** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) calls `UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.4.0` as `checks`, replacing this repository's `synced-files`, `pint`, `rector`, and `phpstan` jobs. The caller's aggregate `CI` job requires the call. `pest: false` and `mutate: false` leave the sharded suite and mutation tooling smoke in the caller: the suite and mutation discovery need the private `content`, `users`, and `resources/forms` submodules, which the called setup cannot check out with its workflow token. The caller retains the setup that uses `secrets.COMPOSER_AUTH_TOKEN` and the shard reports. The optional called jobs remain off, and their existing counterparts stay here.
 
@@ -4282,3 +4288,70 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *A subclass of the tag in this site that adds the allowance*: it ships without an add-on release, but keeps embed-specific policy logic in the host, where a later change to the tag can stop matching it unnoticed. *Site-wide entries on every page*: they widen the policy on pages with no form.
 
 **Companion.** #1969 (the decision and the site's part, blocked by the add-on work); `UAMS-Web/aether-page-builder#105` (the iframe-resizer license question). **Residual.** The add-on ticket number is added to #1969 as a native dependency once it is filed.
+
+## 2026-12-11: The save-time publishing workflow moves to `aether-publishing` (#1995)
+
+**Decision.** Decided by Josh on 2026-12-11 on #1995. The save-time publishing workflow moves into a new add-on of its own, `UAMS-Web/aether-publishing`. `SyncEntryPublishedStatus`, `ApplyScheduledPublishing` and `config/scheduled_publishing.php` move with their tests; handles, field names and what the workflow does for each collection are unchanged. `ProtectEntry`, the front-end password and private-entry gate, and the classes that read it do not move in this change; their home is decided on #2002.
+
+**Why.** `ValidateClinicalExpertiseEntry` in `aether-clinical` calls `SyncEntryPublishedStatus::willBePublished(Entry)`, which reads the site's `status_and_visibility` field so the rule holds before the site's `EntrySaving` listener has reconciled `published()`. An add-on cannot reach a class in the site, so the listener stays there until its dependency has a home add-ons can reach (`UAMS-Web/aether-clinical#15`). The gate was left out because it has a different set of readers and does not block that ticket.
+
+**Rejected.** *A one-method contract in `aether-clinical` with a required host binding*: the question would return for the next add-on. *`aether-shared`*: it would become a home for a queue job and permission enforcement. *An existing content add-on*: the job schedules `people` and `pages`, and neither collection's add-on sits above the other.
+
+**Companion.** #1995 (the decision); the build: `UAMS-Web/aether-publishing#13` (inventory of what the classes read from the host), `UAMS-Web/aether-publishing#14` (the move with tests; unblocks `UAMS-Web/aether-clinical#15`), `UAMS-Web/aether-publishing#15` (listener, job and config wiring), `UAMS-Web/aether-publishing#16` (first release) and #2003 (the site switches to the add-on and removes its copies); #2002 (the access gate). **Residual.** Which add-on serves the `status_and_visibility` field, and which serve the `people` and `pages` collections, were not read; the build starts by reading them.
+
+## 2026-12-12: The entry access gate moves to `aether-publishing` after the workflow, and the password verifier to `aether-shared` first (#2002)
+
+**Decision.** Decided by Josh on 2026-12-12 on #2002. The entry access gate ends up in `aether-publishing`, after the publishing workflow has moved (#1995), so one add-on owns what `status_and_visibility` means. The password verifier moves out of `aether-wordpress-importer` into `aether-shared` first: `PasswordVerifier` moves to `aether-shared` (`UAMS-Web/aether-shared#116`), the site then switches to it (#2011), and the importer then removes its copy (`UAMS-Web/aether-wordpress-importer#735`). The gate (`ProtectEntry`, its static-cache middleware and provider, `PrivateEntryAccess` and the `can_view_private_entry` tag) moves in `UAMS-Web/aether-publishing#23`, after the workflow move, with its readers repointed.
+
+**Why.** The gate, the save-time workflow, the type-ahead rule and the sitemap registrar interpret the same field's values in four places, so one owner removes the repetition. The verifier has one caller found (the gate) and no reason to live in a migration tool.
+
+**Rejected.** *The gate staying in the site*: cheaper now, but leaves the meaning of the values split. *A new access add-on*: a second add-on for one field. *The verifier staying in the importer*: the gate would depend on a migration tool.
+
+**Companion.** #2002 (the decision); `UAMS-Web/aether-shared#116`, #2011 and `UAMS-Web/aether-wordpress-importer#735` (the verifier move, in that order); `UAMS-Web/aether-publishing#23` (the gate move); #1995 (the workflow move it follows). **Residual.** The importer's own status mapping also reads these values and was not read; the inventory in `UAMS-Web/aether-publishing#23` starts there.
+
+## 2026-12-13: An entry's state is the Published switch plus an Editors Only switch, and the site keeps only the schedule guard (#2037)
+
+**Decision.** Decided by Josh on 2026-12-12 and revised on 2026-12-13 on #2037. An entry's state is two switches instead of the "Status and Visibility" select: Statamic's own Published switch, and an "Editors Only" toggle (`editors_only`, from the `uamsweb_common_status` fieldset in `aether-shared`) shown only while Published is on. Timed publishing uses "Publish At" and "Unpublish At"; there is no review state. An Editors Only entry is hidden from the public site, search, the sitemap, navigation and every listing, for every reader including editors and admins; editors reach it by its URL or in the Control Panel. On the site, `SyncEntryPublishedStatus` becomes `GuardEntrySchedule`, which keeps only the rule that a user without publish permission cannot change the schedule; the status sync, the `date_scheduled` sync and the pending downgrade are removed, and `ApplyScheduledPublishing` acts on the Published switch alone. The 43 `people` entries that carried the field are converted: 40 published and 2 unpublished keep their state, and the one private entry is published with `editors_only: true`.
+
+**Why.** A status list repeated what the Published switch already says, and its values were read in several places (the gate, search, the sitemap, navigation, the save-time listener). Statamic's publish permission already stops a user without that permission from publishing, so the list's guard is not needed. The handle is `editors_only` because Statamic entries already carry a built-in `private` value that a field of that name cannot be read past (`UAMS-Web/aether-shared#124`).
+
+**Rejected.** *A status select as the only control* and *the select without `scheduled`*: earlier decisions of 2026-12-12, replaced by this one. *A review or approval state*: revisited only if a need is shown. *Showing Editors Only entries to editors in listings*: static caching does not skip signed-in users, so a listing cached for an editor would reach visitors.
+
+**Companion.** #2037; `UAMS-Web/aether-shared#125` (the fieldset), the add-on drafts that filter their listings (`UAMS-Web/aether-pages#96`, `UAMS-Web/aether-people#331`, `UAMS-Web/aether-posts#171`, `UAMS-Web/aether-clinical#175`, `UAMS-Web/aether-logo-list#86`, `UAMS-Web/aether-publishing#30`), `UAMS-Web/aether-wordpress-importer#744` (the importer writes the new switch). **Residual.** The move of the publishing workflow and the access gate to `aether-publishing` (#1995, #2002, #2003) carries `GuardEntrySchedule` and the gate in their new form.
+
+## 2026-12-14: The site takes the access gate and the publishing workflow from `aether-publishing` `^0.4` in one change (#2056, #2003)
+
+**Decision.** Decided by Josh on 2026-12-14 on #2056. The site requires `uams-web/aether-publishing` at `^0.4` and removes its own gate (`ProtectEntry`, `MarkProtectedEntryUncacheable`, the static-cache provider, `PrivateEntryAccess` and the `can_view_private_entry` tag) and its own workflow (`GuardEntrySchedule`, `ApplyScheduledPublishing` and `config/scheduled_publishing.php`) in the same pull request. The site keeps its `password_prompt` view, and registers `people` and `pages` on the add-on's `ScheduledPublishingCollections`.
+
+**Why.** #2056 first named `^0.3`. The gate in `0.3` reads only the retired `status_and_visibility` field, so with it every Editors Only entry would have been public; the gate in `0.4` reads `editors_only` (#2037). The add-on's one provider registers the gate, the schedule guard and the job together, so requiring it while the site kept its own workflow would have run each twice.
+
+**Rejected.** *`^0.3`*: for the reason above. *The gate alone, with #2003 later*: the workflow would run twice in between.
+
+**Companion.** #2056, #2003; #1995, #2002 and #2037 (the decisions this carries out). **Residual.** None.
+
+## 2026-12-14: `CI` cancels a superseded `main` run, and only the Pest jobs and the mutation smoke run on macOS (#1153, #1148, #1171, #2072)
+
+**Decision.** Recorded after the fact: three changes to [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) made on 2026-11-19 and 2026-11-20, and the one made with this entry.
+
+- **Concurrency (#1153).** Every push to `main` shares one group with `cancel-in-progress` on, so a newer push cancels the older run. A pull request still cancels only its own older run, and a manual run still has a group of its own.
+- **Band report (#1148).** Each `pest-report` leg runs on Linux and reads one operating system's shard reports.
+- **Fewer legs (#1171).** `spell`, `encoding-guard`, `test-isolation-guard`, `build` and `js` run on Linux and Windows. The Composer, no-emoji and submodule pointer guards run on Linux only.
+- **No repeated checks (#2070).** The called chain alone runs the no-emoji sweep and `composer validate`. `class-file-guard` keeps the PSR-4 and one-class-per-file checks, which the chain does not have.
+
+**Why.** GitHub runs only a few macOS jobs at once. On 2026-11-19, 21 `main` runs were queued with 14 macOS jobs each, ahead of the pull requests waiting to merge, and only the newest commit's result was useful. The jobs that left macOS take the same path there as on Linux, and each one kept on Windows has a path only Windows takes. The local no-emoji sweep stayed beside the chain's for its fixture exclusions, and its list of exempt files has since become empty.
+
+**Rejected.** *A shared group without `cancel-in-progress`*: GitHub then cancels the pending run whenever another is queued, which is the fault #530 fixed. *One full run per merge*, the #530 position: it is what filled the queue.
+
+**Accepted cost.** A commit on `main` whose run was cancelled has no result of its own, so a release tag goes only on a commit whose `CI` run succeeded. A lock file missing a macOS binary now fails on a Mac rather than in CI.
+
+**Companion.** #1153, #1148, #1171, #2070 and #2072. This supersedes in part the entries for #348 and #530 and amends the entry for #580. `tests/Feature/Config/CiConcurrencyGroupTest.php` and `scripts/ci-local.chain.test.mjs` pin the groups and the legs.
+
+## 2026-12-17: Fieldtypes build their query-scope option lists only in the Control Panel, through a `statamic/cms` patch (#2152)
+
+**Decision.** Decided by Josh on 2026-12-17 on #2152. A patch in `UAMS-Web/patches-statamic-cms` makes the Assets, Entries, Terms, Users and Form fieldtypes build their `query_scopes` config option list from `Scope::all()` only on a Control Panel request, and return an empty list otherwise. The scope registry (2,577 `AssetsByFileType` and 916 `EntriesBySchemaType` aliases among 3,593 scopes) is unchanged, and the fix is offered to `statamic/cms`.
+
+**Why.** `Fieldtype::config()` builds the whole config field list even to read a default, so the first Assets and Entries fields of every uncached request instantiated every scope for a list only the Control Panel shows. Measured on `statamic/cms` v6.43.2, Windows 11, Herd PHP 8.4.27 with OPcache, a fresh process, 3 runs: with the aliases removed the cold Assets list falls from 82 to 87 ms to 15 to 17 ms and the Entries list from 36 to 44 ms to 2 ms, about 100 ms per request (#2150).
+
+**Rejected.** *Registering only the aliases in use*: blueprints name scope handles directly and Statamic passes them no parameters, so a type nobody registered fails silently the first time a blueprint uses it. *Reusing `Scope::all()` within a request*: it saves one of the two builds, about 35 ms.
+
+**Companion.** #2150 (the measurements); `UAMS-Web/patches-statamic-cms#83` (the patch), `#84` (upstream report), `#85` (upstream pull request), `#86` (retirement). **Residual.** The first image block still runs about 220 ms over the later ones, and the aliases explain about 100 ms of it; the rest is unmeasured. `AssetsByFileType` exists both in `app/Scopes` and in `aether-fieldtypes`, where the site's copy registers first and keeps the handle.

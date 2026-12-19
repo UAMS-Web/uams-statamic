@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Illuminate\Http\Request;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry as StatamicEntry;
@@ -14,6 +13,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Taxonomies\LocalizedTerm;
 use Statamic\Taxonomies\Term as TaxonomyTerm;
 use Tests\Support\EntriesAndTermsIsolatedTestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
  * UAMS-Web/uams-statamic-archive#1487 / UAMS-Web/uams-statamic-archive#1611 — an audio entry (`posts/audio` or `clinical_resources/audio`) whose selected

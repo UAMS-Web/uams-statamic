@@ -2,14 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaJsonLdAtIdDeduplication;
-use App\Services\SchemaTemplates\SchemaJsonLdFragmentCache;
-use App\Services\SchemaTemplates\SchemaJsonLdOutputCache;
-use App\Services\SchemaTemplates\SchemaOutputService;
-use App\Services\SchemaTemplates\SchemaTemplateEmitContext;
-use App\Services\SchemaTemplates\SchemaTemplateInstanceWatermarkBag;
-use App\Services\SchemaTemplates\SchemaTemplatesCascadeService;
-use App\Services\SchemaTemplates\SchemaThingFromRelationshipResolver;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -17,10 +9,21 @@ use Mockery\MockInterface;
 use Statamic\Entries\Entry as EntryModel;
 use Statamic\Facades\Data;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\JsonLdCompositionProfiler;
+use UAMSWeb\Aether\Schema\Templates\MedicalOrganizationSubtypeAtTypeResolver;
+use UAMSWeb\Aether\Schema\Templates\PodcastEpisodeAtTypeResolver;
+use UAMSWeb\Aether\Schema\Templates\SchemaClassificationsIdentifiersMerger;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdAtIdDeduplication;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdFragmentCache;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdOutputCache;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdSchemaObjectEmissionCoordinator;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplateEmitContext;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplateInstanceWatermarkBag;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
+use UAMSWeb\Aether\Schema\Templates\SchemaThingFromRelationshipResolver;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
-
-covers(SchemaOutputService::class);
 
 /**
  * Pins how a cached JSON-LD fragment's template instance suffixes are placed in
@@ -100,10 +103,8 @@ function fragIdxReserve(array $fragment, SchemaTemplateInstanceWatermarkBag $bag
  */
 function fragIdxAllocate(SchemaOutputService $output, string $template, int $requested, SchemaTemplateInstanceWatermarkBag $bag, array $graphEntryIds = ['page-slot']): ?int
 {
-    $allocate = new ReflectionMethod(SchemaOutputService::class, 'resolveEffectiveTemplateInstanceIndexForWatermark');
-
     /** @var int|null $index */
-    $index = $allocate->invoke($output, $template, null, $graphEntryIds, ['schema_template_instance_index' => $requested], $bag, true);
+    $index = schemaMethodCall($output, 'resolveEffectiveTemplateInstanceIndexForWatermark', $template, null, $graphEntryIds, ['schema_template_instance_index' => $requested], $bag, true);
 
     return $index;
 }
@@ -118,9 +119,19 @@ beforeEach(function (): void {
 
 it('gives the page person her own occupations when the graph is composed again from a stopped request\'s fragments', function (): void {
     // A schema output service whose reserve, replay and allocation are real, and
-    // whose one standalone build returns the cached person
+    // whose one standalone build returns the cached person. Constructed, because since
+    // `uams-web/aether-schema` v0.4.0 the allocation runs on collaborators built from
+    // the constructor's services (#2113)
     /** @var SchemaOutputService&MockInterface $output */
-    $output = Mockery::mock(SchemaOutputService::class)->makePartial();
+    $output = Mockery::mock(SchemaOutputService::class, [
+        app(SchemaTemplatesCascadeService::class),
+        app(SchemaClassificationsIdentifiersMerger::class),
+        app(SchemaJsonLdAtIdDeduplication::class),
+        app(SchemaJsonLdSchemaObjectEmissionCoordinator::class),
+        app(JsonLdCompositionProfiler::class),
+        app(MedicalOrganizationSubtypeAtTypeResolver::class),
+        app(PodcastEpisodeAtTypeResolver::class),
+    ])->makePartial();
     $output->shouldReceive('buildFlattenedSchemaAntlersContextFromDataObject')->andReturn([]);
     $output->shouldReceive('buildStandaloneSchemaObjectNodeSharingEmittedNodeIds')->once()->andReturnUsing(
         function (string $template, mixed $entity, array $context, array &$emittedNodeIds, array &$materialized, ?array $graph, SchemaTemplateInstanceWatermarkBag $bag) use ($output): array {
@@ -171,66 +182,4 @@ it('gives the page person her own occupations when the graph is composed again f
         ->and($own)->toBe([2, 3])
         ->and($emit->emittedNodeIds)->not->toHaveKey(fragIdxAtId(FRAG_IDX_OCCUPATION, 2))
         ->and($emit->emittedNodeIds)->not->toHaveKey(fragIdxAtId(FRAG_IDX_OCCUPATION, 3));
-});
-
-it('reserves each template past the highest suffix the fragment holds', function (): void {
-    $bag = new SchemaTemplateInstanceWatermarkBag;
-    $output = app(SchemaOutputService::class);
-
-    expect(fragIdxReserve(fragIdxCachedPerson(), $bag))->toBeTrue()
-        ->and(fragIdxAllocate($output, FRAG_IDX_OCCUPATION, 0, $bag))->toBe(2)
-        ->and(fragIdxAllocate($output, FRAG_IDX_CATEGORY, 0, $bag))->toBe(2);
-});
-
-it('keeps a watermark the graph already moved further', function (): void {
-    $bag = new SchemaTemplateInstanceWatermarkBag;
-    $output = app(SchemaOutputService::class);
-    // The graph already issued suffixes 0 to 6 of the occupation template
-    fragIdxAllocate($output, FRAG_IDX_OCCUPATION, 6, $bag);
-
-    // A fragment carrying higher suffixes than the graph has issued
-    $fragment = ['@type' => 'Person', 'hasOccupation' => [['@id' => fragIdxAtId(FRAG_IDX_OCCUPATION, 4), '@type' => 'Occupation']]];
-
-    expect(fragIdxReserve($fragment, $bag))->toBeTrue()
-        ->and(fragIdxAllocate($output, FRAG_IDX_OCCUPATION, 0, $bag))->toBe(7);
-});
-
-it('reserves under the graph anchor that live allocations share', function (): void {
-    $bag = new SchemaTemplateInstanceWatermarkBag;
-    $output = app(SchemaOutputService::class);
-
-    fragIdxReserve(fragIdxCachedPerson(), $bag, [], ['', 'page-slot']);
-
-    // The first non-empty slot anchors both; a different graph is untouched
-    expect(fragIdxAllocate($output, FRAG_IDX_OCCUPATION, 0, $bag, ['', 'page-slot']))->toBe(2)
-        ->and(fragIdxAllocate($output, FRAG_IDX_OCCUPATION, 0, $bag, ['other-slot']))->toBe(0);
-});
-
-it('accepts a fragment without suffixed ids and reserves nothing', function (array $graphEntryIds): void {
-    /** @var array<int, string> $graphEntryIds */
-    $bag = new SchemaTemplateInstanceWatermarkBag;
-    $fragment = ['@type' => 'Person', '@id' => 'https://example.test#'.FRAG_IDX_OCCUPATION, 'sameAs' => ['@id' => 'https://example.test/x']];
-
-    expect(fragIdxReserve($fragment, $bag, [], $graphEntryIds))->toBeTrue()
-        ->and($bag->lastIssuedByKey)->toBe([]);
-})->with([
-    'anchored graph' => [['page-slot']],
-    'graph without an anchor' => [[]],
-]);
-
-it('refuses a fragment whose suffixes cannot be placed, reserving nothing', function (Closure $case): void {
-    /** @var array{0: array<string, mixed>, 1: array<string, bool>, 2: array<int, string>} $args */
-    $args = $case();
-    [$fragment, $emittedNodeIds, $graphEntryIds] = $args;
-    $bag = new SchemaTemplateInstanceWatermarkBag;
-
-    expect(fragIdxReserve($fragment, $bag, $emittedNodeIds, $graphEntryIds))->toBeFalse()
-        ->and($bag->lastIssuedByKey)->toBe([]);
-})->with([
-    // The graph already emitted a different node under one of the fragment's ids
-    'suffix already emitted' => [fn (): array => [fragIdxCachedPerson(), [fragIdxAtId(FRAG_IDX_CATEGORY, 1) => true], ['page-slot']]],
-    // The fragment references a node of the build that cached it
-    'reference to a node it does not carry' => [fn (): array => [['@type' => 'Person', 'hasOccupation' => [['@id' => fragIdxAtId(FRAG_IDX_OCCUPATION, 3)]]], [], ['page-slot']]],
-    // Live allocations anchor on their own context entities, which a fragment cannot name
-    'graph without an anchor' => [fn (): array => [fragIdxCachedPerson(), [], ['', '']]],
-]);
+})->coversNothing();

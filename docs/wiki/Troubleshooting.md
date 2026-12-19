@@ -3,6 +3,7 @@ One entry per symptom, as you meet it.
 - [A public form renders without fields, and DevTools shows `504 Outdated Optimize Dep`](#a-public-form-renders-without-fields-and-devtools-shows-504-outdated-optimize-dep)
 - [A published news release has no PDF](#a-published-news-release-has-no-pdf)
 - [Tests report as skipped in a fresh clone](#tests-report-as-skipped-in-a-fresh-clone)
+- [A page is slow, and it is not clear whether the page cache served it](#a-page-is-slow-and-it-is-not-clear-whether-the-page-cache-served-it)
 
 ## A public form renders without fields, and DevTools shows `504 Outdated Optimize Dep`
 
@@ -21,3 +22,9 @@ One entry per symptom, as you meet it.
 **Cause:** the `content/` or `resources/forms/` submodule is empty, and the tests that need it skip rather than fail. Either the clone was made without `--recurse-submodules`, or the account that made it has no access to the private submodule repositories.
 
 **Fix:** none is needed when the clone is not meant to have content. Otherwise, get access to the submodule repositories if the account lacks it, then run `git submodule update --init --recursive`; see [Git submodules](Git-submodules.md#a-clone-without-access-to-the-submodules).
+
+## A page is slow, and it is not clear whether the page cache served it
+
+**Cause:** a slow page usually missed the page cache. Whether the cache is on is set in the server's configuration, which a check without shell access cannot read.
+
+**Fix:** read the `X-Page-Cache` response header, for example with `curl -sI https://<site>/`. It is `on` when the page came from the page cache or was just stored in it, `off` when no page cache strategy is configured, and `bypassed` when the cache is on but this response skipped it (a signed-in visitor, a draft or private page, a request other than `GET`, or an error page). Under the `full` strategy, a page the web server serves straight from disk never reaches the application and carries no header.

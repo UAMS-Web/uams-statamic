@@ -13,6 +13,7 @@ use Statamic\Fields\FieldTransformer;
 use Statamic\Statamic;
 use Statamic\Support\Arr;
 use Statamic\Support\Str;
+use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
 
 /**
  * Control Panel view composer that mirrors Statamic's fieldset payload for Vue
@@ -35,7 +36,8 @@ use Statamic\Support\Str;
  * payload. Fieldset serialization matches
  * `Statamic\Http\Controllers\CP\Fields\ManagesFields::fieldsets()` so fieldsets
  * authored with sections (Statamic 6.x) flatten correctly for the CP. Custom
- * display names come from `ValidationServiceProvider::getStaticCustomDisplayNames()`.
+ * display names come from the add-ons' `ValidationRuleRegistry::displayNames()` and the
+ * site's `ValidationServiceProvider::getStaticCustomDisplayNames()`, the site's winning.
  *
  * ## Integration
  *
@@ -143,8 +145,12 @@ class CustomFieldComposer
      */
     private function extensionRules(): array
     {
-        // Load custom labels registered alongside custom validation rules
-        $customDisplayNames = ValidationServiceProvider::getStaticCustomDisplayNames();
+        // Load custom labels registered alongside custom validation rules: the add-ons' from
+        // the shared registry, then the site's own, which win for a name both give (#2027)
+        $customDisplayNames = [
+            ...app(ValidationRuleRegistry::class)->displayNames(),
+            ...ValidationServiceProvider::getStaticCustomDisplayNames(),
+        ];
 
         // Build label/value rows for every registered Validator extension
         return collect(

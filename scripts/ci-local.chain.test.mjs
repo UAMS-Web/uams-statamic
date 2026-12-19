@@ -42,8 +42,7 @@ const CHAIN = config.jobs.map((job) => job.name).filter((name) => !LOCAL_ONLY.ha
 // test, which is the point — a job added to CI has to be mirrored, not silently ignored.
 const JOB_KEYS = {
     'test-isolation-guard': 'isolation',
-    'composer-validate': 'validate',
-    'no-emoji-guard': 'no-emoji',
+    'class-file-guard': 'validate',
     'content-pointer-guard': 'content-pointer',
     'encoding-guard': 'encoding',
     spell: 'spell',
@@ -74,8 +73,8 @@ const REMOTE_ONLY = new Set(['ci', 'submodule-access', 'checks'])
 
 // ci.yml jobs that run on ubuntu-latest alone rather than on the three legs (#348):
 // the browser suite and its report, Linux only since #521, and the guards that read
-// only JSON, tracked bytes and git objects, Linux only since #1171.
-const LINUX_ONLY = ['browser', 'browser-report', 'composer-validate', 'no-emoji-guard', 'content-pointer-guard']
+// only PHP tokens, class names and git objects, Linux only since #1171.
+const LINUX_ONLY = ['browser', 'browser-report', 'class-file-guard', 'content-pointer-guard']
 
 // ci.yml jobs that run on Linux and Windows but not macOS (#1171): each has a
 // Windows-only path (CRLF, `\` paths, `.cmd` spawns) and macOS takes the Linux one.
@@ -83,14 +82,13 @@ const LINUX_AND_WINDOWS = ['spell', 'encoding-guard', 'test-isolation-guard', 'b
 
 // The `checks` job calls the shared chain in UAMS-Web/uams-ci-workflows (#580), whose
 // jobs this file cannot see. Of them, these are the ones the local runner mirrors, by
-// the same `--jobs` key. The rest are why `checks` is in REMOTE_ONLY: synced-files,
-// no-emoji and aggregate-needs have no local job (the comparison aggregate-needs
-// makes runs in this file), composer-validate repeats a command the local `validate`
-// job runs. Its mutate-ignore, mutate-plan and mutate jobs have no local job either:
-// the local `mutate` and `encoding-guard` jobs run this repository's own commands (#749, #639).
-// changed-tests is on for tests/Unit (#1237). A key dropped from the local chain while the call still runs its job
+// the same `--jobs` key. The rest are why `checks` is in REMOTE_ONLY: synced-files is a
+// local-only job by its own name, aggregate-needs has no local job (the comparison it
+// makes runs in this file), and composer-validate runs a command the local `validate`
+// job runs. Its mutate-ignore job is off for this caller (#749). changed-tests is on for tests/Unit
+// (#1237). A key dropped from the local chain while the call still runs its job
 // fails the case that reads this list.
-const CALLED_CHAIN_KEYS = ['pint', 'rector', 'phpstan', 'changed-tests']
+const CALLED_CHAIN_KEYS = ['no-emoji', 'pint', 'rector', 'phpstan', 'changed-tests']
 
 /**
  * Read the `jobs:` ids and their `needs:` edges out of ci.yml.
@@ -170,7 +168,7 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         expect([...mirrored].sort()).toEqual([...CHAIN].sort())
     })
 
-    it('calls the shared chain at a release tag and mirrors its pint, rector, phpstan and changed-tests jobs locally (#580, #1237)', () => {
+    it('calls the shared chain at a release tag and mirrors its no-emoji, pint, rector, phpstan and changed-tests jobs locally (#580, #1237, #2070)', () => {
         // A branch would move under every run; a tag moves only when this file does.
         const checks = jobText(workflow, 'checks')
         expect(checks).toMatch(/^ {4}uses: UAMS-Web\/uams-ci-workflows\/\.github\/workflows\/ci\.yml@v\d+\.\d+\.\d+$/m)
@@ -210,16 +208,13 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
 
             return sentence[1].split(/,\s*|\s+and\s+/).map((job) => job.trim()).filter(Boolean)
         }
-        // `mutate` is on for a pull request or a push and off on a dispatch (#639), and the
-        // comment lists what a pull request gets.
         const runsMutateIgnore = (yaml) => {
             const checks = jobText(yaml, 'checks')
-            const mutateOn = /^ {6}mutate: (?:true|\$\{\{ github\.event_name != 'workflow_dispatch' \}\})$/m
 
-            return mutateOn.test(checks) || /^ {6}mutate-ignore: true$/m.test(checks)
+            return /^ {6}mutate: true$/m.test(checks) || /^ {6}mutate-ignore: true$/m.test(checks)
         }
 
-        expect(listed(workflow)).toEqual(['composer-validate', 'synced-files', 'no-emoji', 'aggregate-needs', 'pint', 'rector', 'phpstan', 'changed-tests', 'mutate-ignore', 'mutate-plan', 'mutate'])
+        expect(listed(workflow)).toEqual(['composer-validate', 'synced-files', 'no-emoji', 'aggregate-needs', 'pint', 'rector', 'phpstan', 'changed-tests'])
         // changed-tests is listed because the call turns it on (#1237), and only then.
         expect(listed(workflow).includes('changed-tests')).toBe(/^ {6}changed-tests: true$/m.test(jobText(workflow, 'checks')))
         expect(listed(workflow).includes('mutate-ignore')).toBe(runsMutateIgnore(workflow))
@@ -228,26 +223,10 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         expect(jobText(workflow, 'encoding-guard')).toContain('php scripts/check-mutate-ignore.php app tests')
         expect(JOBS.encoding.map(([label]) => label)).toContain('mutate-ignore auditor')
 
-        // Control: switching the input off makes the same comparison disagree.
-        const planted = workflow.replace(/^( {6}mutate: ).+$/m, '$1false')
+        // Control: switching the input on makes the same comparison disagree.
+        const planted = workflow.replace(/^( {6}mutate: )false$/m, '$1true')
         expect(planted).not.toBe(workflow)
         expect(listed(planted).includes('mutate-ignore')).not.toBe(runsMutateIgnore(planted))
-    })
-
-    it('mutates a pull request\'s changed files under app, advisory, and runs no full pass on a dispatch (#639)', () => {
-        const checks = jobText(workflow, 'checks')
-        const offOnDispatch = (text) => /^ {6}mutate: \$\{\{ github\.event_name != 'workflow_dispatch' \}\}$/m.test(text)
-
-        expect(offOnDispatch(checks)).toBe(true)
-        expect(checks).toMatch(/^ {6}mutate-paths: app$/m)
-        expect(checks).toMatch(/^ {6}mutate-advisory: true$/m)
-        expect(checks).toMatch(/^ {6}mutate-submodules: 'content users resources\/forms'$/m)
-        expect(checks).toMatch(/^ {6}mutate-submodules-token: \$\{\{ secrets\.COMPOSER_AUTH_TOKEN \}\}$/m)
-        // The sharded full pass is #1662's, so this caller sets no shard count.
-        expect(checks).not.toMatch(/^ {6}mutate-shards:/m)
-
-        // Control: a call that mutates on every event fails the dispatch check.
-        expect(offOnDispatch(checks.replace(/^( {6}mutate: ).+$/m, '$1true'))).toBe(false)
     })
 
     it('keeps caller jobs independent except for reporting dependencies (#373, #387)', () => {
@@ -449,12 +428,30 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         expect(driftLabel(' M')).toContain('content differs')
     })
 
-    it('runs composer validate with the application-scoped flags in both places', () => {
-        // The flags scope the check to an application rather than a published
-        // package. They do not change pass/fail; what they must stay is IDENTICAL
-        // across the two, or the mirror lies about what the gate checks.
-        expect(workflow).toMatch(/composer validate --no-check-publish --no-check-all/)
+    it('leaves composer validate and the no-emoji sweep to the called chain, and runs both locally (#2070)', () => {
+        // The chain runs both for this caller, so a step here would run either a second time.
+        const repeated = (yaml) => yaml.split(/\r?\n/).filter((line) => /^\s+(?:- )?run: .*(?:composer validate|check-no-emoji)/.test(line))
+        expect(repeated(workflow)).toEqual([])
+
+        // Control: the same search finds each step when it is put back.
+        for (const step of ['composer validate --no-check-publish --no-check-all', 'node scripts/check-no-emoji.mjs']) {
+            expect(repeated(`${workflow}\n      - run: ${step}\n`)).toEqual([`      - run: ${step}`])
+        }
+
+        // The flags scope the check to an application rather than a published package, as the chain's do.
         expect(JOBS.validate.map(([, command]) => command)).toContainEqual(['composer', 'validate', '--no-check-publish', '--no-check-all'])
+        expect(config.jobs.find((job) => job.name === 'no-emoji').run).toBe('node .claude/skills/writing-comments/scripts/check-no-emoji.mjs')
+    })
+
+    it('runs the registered-patches check the chain runs in synced-files from v0.25.0 (#2076)', () => {
+        const script = 'node .claude/skills/upstream-patch-lifecycle/scripts/check-registered-patches.mjs'
+        const runs = (job) => job.run.split(/\s*&&\s*/).includes(script)
+        const [minor] = jobText(workflow, 'checks').match(/ci\.yml@v0\.(\d+)\.\d+$/m).slice(1).map(Number)
+        expect(minor).toBeGreaterThanOrEqual(25)
+        expect(runs(config.jobs.find((job) => job.name === 'synced-files'))).toBe(true)
+
+        // Control: the same search misses the job without the script.
+        expect(runs({ run: 'node .claude/skills/synced-files/scripts/check-synced-files.mjs' })).toBe(false)
     })
 
     it('runs the PSR-4 class check with --dev in both places', () => {
@@ -603,6 +600,18 @@ describe('the aggregate `CI` job in ci.yml (#337)', () => {
 
         const replaced = workflows.map((entry) => (entry.file === '.github/workflows/ci.yml' ? { file: entry.file, ...parseWorkflow(planted) } : entry))
         expect(compare(replaced, allow)).toEqual(['.github/workflows/ci.yml: job `browser` is not in the `needs:` list of the `CI` job, so nothing requires it'])
+    })
+
+    it('gives every job with steps a time limit (#2071)', () => {
+        // Without `timeout-minutes` a hung job holds its runner for GitHub's default of 360 minutes.
+        const unlimited = (yaml) => [...parseWorkflowJobs(yaml).keys()]
+            .filter((id) => /^ {4}steps:$/m.test(jobText(yaml, id)))
+            .filter((id) => !/^ {4}timeout-minutes: [1-9]\d*$/m.test(jobText(yaml, id)))
+        expect(unlimited(workflow)).toEqual([])
+
+        // Control: without any limit, the same search names every job but `checks`, which calls a workflow.
+        const planted = workflow.replace(/^ {4}timeout-minutes: .*\r?\n/gm, '')
+        expect(unlimited(planted)).toEqual([...parseWorkflowJobs(workflow).keys()].filter((id) => id !== 'checks'))
     })
 
     it('reads every other job on all three operating systems (#348)', () => {

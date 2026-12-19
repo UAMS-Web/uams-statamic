@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Support\Statamic\RequestAwareSites;
 use Illuminate\Support\Collection;
 use Statamic\Sites\Site;
 use Statamic\Sites\Sites;
@@ -39,7 +40,7 @@ use Tests\CreatesApplication;
  * Mockery cannot subclass a `final` class, so marking this `final` breaks every
  * test that mocks the `Site` facade. Leave it extendable.
  */
-class CachedSites extends Sites
+class CachedSites extends RequestAwareSites
 {
     /**
      * The hydrated site collection, captured on the first boot in this process
@@ -59,7 +60,7 @@ class CachedSites extends Sites
 
     public function __construct()
     {
-        if (self::$hydratedSites !== null) {
+        if (self::$hydratedSites instanceof Collection) {
             // Reuse: inject the already-hydrated collection, skipping the parse +
             // Antlers resolve of all 255 sites. `$current` / `$currentUrlCallback`
             // stay at their fresh per-instance defaults.

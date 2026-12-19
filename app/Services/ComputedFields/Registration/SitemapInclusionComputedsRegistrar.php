@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\ComputedFields\Registration;
 
-use App\Http\Middleware\ProtectEntry;
 use App\Services\OrphanedAncestors\OrphanedAncestorResolver;
 use App\Support\Collections\CollectionExtensions;
 use Statamic\Entries\Entry;
@@ -14,6 +13,7 @@ use Statamic\Stache\Indexes\Index;
 use Statamic\Stache\Stores\AggregateStore;
 use Statamic\Stache\Stores\Store;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
+use UAMSWeb\Aether\Publishing\Http\Middleware\ProtectEntry;
 
 /**
  * Registers the `meta_include_in_xml_sitemap` computed on every routable, public
@@ -24,8 +24,8 @@ use UAMSWeb\Aether\People\Entries\PersonEntry;
  * skips, among others, unpublished entries, entries with a `redirect`, entries under
  * Statamic's `protect` scheme, entries with an empty `uri()` and entries with no
  * template view, but it never reads this app's
- * `status_and_visibility` or password fields, or a person's profile-page flag. So a *published* entry
- * that is non-public (private / password-protected), non-routable (a person with no
+ * `editors_only` or password fields, or a person's profile-page flag. So a *published* entry
+ * that is non-public (Editors Only / password-protected), non-routable (a person with no
  * profile page), or reachable only via a redirect (an orphaned knowledge-base
  * descendant) would otherwise emit a bogus, private, or redirecting `<loc>`. This
  * computed is the gate that keeps those out.
@@ -80,8 +80,8 @@ final class SitemapInclusionComputedsRegistrar
     public const string EDITOR_TOGGLE_HANDLE = 'include_in_xml_sitemap';
 
     /**
-     * Collections whose blueprints all carry `status_and_visibility` +
-     * `password_protected`, so they share the plain status/password/toggle gate.
+     * Collections whose blueprints all carry `editors_only` +
+     * `password_protected`, so they share the plain Editors Only/password/toggle gate.
      *
      * @var list<string>
      */
@@ -112,7 +112,7 @@ final class SitemapInclusionComputedsRegistrar
                 $collection,
                 self::INCLUDE_HANDLE,
                 fn (Entry $entry, mixed $_stored): bool => self::shouldIncludeInSitemap(
-                    $entry->value('status_and_visibility'),
+                    $entry->value('editors_only'),
                     $entry->value('password_protected'),
                     $entry->value(self::EDITOR_TOGGLE_HANDLE),
                 )
@@ -143,7 +143,7 @@ final class SitemapInclusionComputedsRegistrar
      * Whether a status/password-gated entry (pages, posts, clinical_expertise) may
      * appear in the public XML sitemap.
      *
-     * The automatic gate wins over the editor toggle: `private` and
+     * The automatic gate wins over the editor toggle: "Editors Only" and
      * password-protected entries are always excluded (both are published — so
      * Sitemapamic's own `published()` gate lets them through — yet their URLs are
      * deliberately non-public), so an editor cannot force a non-public URL into
@@ -151,17 +151,17 @@ final class SitemapInclusionComputedsRegistrar
      * excludes an entry when explicitly turned off; absent or `true` means
      * included.
      *
-     * @param  mixed  $statusAndVisibility  The entry's `status_and_visibility` value.
+     * @param  mixed  $editorsOnly  The entry's `editors_only` toggle value.
      * @param  mixed  $passwordProtected  The entry's `password_protected` toggle value.
      * @param  mixed  $editorInclude  The entry's `include_in_xml_sitemap` toggle value.
      */
     public static function shouldIncludeInSitemap(
-        mixed $statusAndVisibility,
+        mixed $editorsOnly,
         mixed $passwordProtected,
         mixed $editorInclude,
     ): bool {
-        // A private entry is live but restricted (404 for anonymous visitors).
-        if ($statusAndVisibility === 'private') {
+        // An "Editors Only" entry is live but restricted (404 for anonymous visitors).
+        if ($editorsOnly === true) {
             return false;
         }
 
@@ -183,13 +183,13 @@ final class SitemapInclusionComputedsRegistrar
      * 404 would be wrong. Mirrors {@see PersonEntry::route()}'s `=== false` check
      * exactly — an unset value keeps the routable default and stays eligible.
      *
-     * @param  mixed  $statusAndVisibility  The entry's `status_and_visibility` value.
+     * @param  mixed  $editorsOnly  The entry's `editors_only` toggle value.
      * @param  mixed  $passwordProtected  The entry's `password_protected` toggle value.
      * @param  mixed  $editorInclude  The entry's `include_in_xml_sitemap` toggle value.
      * @param  mixed  $profilePageQuery  The entry's `profile_page_query` toggle value.
      */
     public static function shouldIncludePerson(
-        mixed $statusAndVisibility,
+        mixed $editorsOnly,
         mixed $passwordProtected,
         mixed $editorInclude,
         mixed $profilePageQuery,
@@ -200,7 +200,7 @@ final class SitemapInclusionComputedsRegistrar
             return false;
         }
 
-        return self::shouldIncludeInSitemap($statusAndVisibility, $passwordProtected, $editorInclude);
+        return self::shouldIncludeInSitemap($editorsOnly, $passwordProtected, $editorInclude);
     }
 
     /**
@@ -259,7 +259,7 @@ final class SitemapInclusionComputedsRegistrar
     /**
      * Whether a `knowledge_bases` entry may appear in the public XML sitemap.
      *
-     * KB blueprints carry no `status_and_visibility` / `password_protected` fields;
+     * KB blueprints carry no `editors_only` / `password_protected` fields;
      * their non-public case is instead a published descendant under an *unpublished*
      * knowledge_base / topic ancestor, which is redirected away (UAMS-Web/uams-statamic-archive#217, folded onto
      * the universal mechanism in UAMS-Web/uams-statamic-archive#1455). Advertising such an entry's own URL would

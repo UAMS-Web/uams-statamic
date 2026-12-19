@@ -191,4 +191,10 @@ it('labels extension rules with custom names and title fallbacks', function (): 
         'label' => 'International Phone',
         'value' => 'international_phone',
     ]);
+
+    // An add-on's label comes from the shared registry: aether-clinical names this rule (#2027)
+    expect($byValue->get('cms_specialty_code'))->toMatchArray([
+        'label' => 'Centers for Medicare & Medicaid Services (CMS) Specialty Code',
+        'value' => 'cms_specialty_code',
+    ]);
 });

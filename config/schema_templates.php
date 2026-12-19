@@ -1,7 +1,7 @@
 <?php
 
 declare(strict_types=1);
-use App\Services\SchemaTemplates\SchemaJsonLdOutputCache;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdOutputCache;
 
 /**
  * Schema Templates tooling (CP defaults, JSON-LD output cache).

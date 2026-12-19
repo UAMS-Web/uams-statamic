@@ -14,6 +14,7 @@ use Statamic\Search\Searchables\Providers;
 use Tests\TestCase;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionProvider;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSuggestionPresenter;
+use UAMSWeb\Aether\Clinical\Search\HidesEditorsOnlySpotlightSuggestions;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
 use UAMSWeb\Aether\Search\Contracts\ResponseAllowance;
 use UAMSWeb\Aether\Search\Contracts\SiteTree;
@@ -49,7 +50,12 @@ it('binds three aether-search contracts and the loupe index to the application c
 });
 
 it('resolves each aether-search contract to the application class, not the package default', function (): void {
-    expect(app(EntryVisibility::class)::class)->toBe(PrivateEntryVisibility::class)
+    // aether-clinical wraps the visibility rule to hide editors-only spotlight suggestions;
+    // the rule it wraps is still the application's
+    $visibility = app(EntryVisibility::class);
+
+    expect($visibility::class)->toBe(HidesEditorsOnlySpotlightSuggestions::class)
+        ->and(get_debug_type((new ReflectionProperty($visibility, 'inner'))->getValue($visibility)))->toBe(PrivateEntryVisibility::class)
         ->and(app(ResponseAllowance::class)::class)->toBe(SecurityHeadersResponseAllowance::class)
         ->and(app(SiteTree::class)::class)->toBe(SubjectSiteTree::class);
 });

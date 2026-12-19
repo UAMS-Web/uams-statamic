@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Illuminate\Http\Request;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Tests\Support\SchemaFixtureStacheTestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
  * An `entries` field in a schema template's Antlers context loads its entries only
@@ -72,9 +72,10 @@ function entriesHydrationRender(string $code): mixed
     $emittedNodeIds = [];
     $materializedFullNodeAtIds = [];
 
-    return (new ReflectionClass(SchemaOutputService::class))
-        ->getMethod('resolveSingleReplicatorRowToValue')
-        ->invokeArgs(app(SchemaOutputService::class), [
+    $owner = schemaMethodOwner(app(SchemaOutputService::class), 'resolveSingleReplicatorRowToValue');
+
+    return (new ReflectionMethod($owner, 'resolveSingleReplicatorRowToValue'))
+        ->invokeArgs($owner, [
             ['type' => 'antlers', 'value' => ['code' => $code, 'mode' => 'html'], 'enabled' => true],
             $kirk,
             [],

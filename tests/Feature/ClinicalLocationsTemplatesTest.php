@@ -325,7 +325,8 @@ it('renders the map, website, and related entities in the location show', functi
     expect($show)
         // Interactive map from the resolved coordinate, via the shared viewer: a child that
         // does not own its map group shows its parent's pin (UAMS-Web/uams-statamic-archive#2608).
-        ->toContain('{{ if resolved_map }}')
+        // A mobile unit shows no pin, though the pin stays stored (UAMS-Web/aether-clinical#231).
+        ->toContain('{{ if resolved_map && ! is_mobile_unit }}')
         ->toContain('partial:map :coordinate="resolved_map"')
         ->not->toContain(':coordinate="map"')
         ->toContain('short_desc')
@@ -334,7 +335,9 @@ it('renders the map, website, and related entities in the location show', functi
         // clinical-provider-eligible, searchable people once, then reused (UAMS-Web/uams-statamic-archive#919).
         ->toContain('eligible_providers = physician_locations | clinical_provider_eligible')
         ->toContain(':entries="eligible_providers"')
-        ->toContain(':entries="expertise"')
+        // Areas of Expertise leave out Editors Only entries before listing (#2037).
+        ->toContain('$listed_areas = expertise | without_editors_only')
+        ->toContain(':entries="$listed_areas"')
         // The full profile is deferred to Group HH — recorded in the template.
         ->toContain('Group HH');
 });

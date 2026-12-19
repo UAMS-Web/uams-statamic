@@ -3,10 +3,6 @@
 declare(strict_types=1);
 
 use App\Scopes\CredentialTypeCertification;
-use App\Services\SchemaTemplates\SchemaJsonLdAtIdDeduplication;
-use App\Services\SchemaTemplates\SchemaOutputService;
-use App\Services\SchemaTemplates\SchemaTemplatesCascadeService;
-use App\Services\SchemaTemplates\SchemaThingFromRelationshipResolver;
 use Statamic\Assets\Asset;
 use Statamic\Contracts\Entries\Entry;
 use Statamic\Contracts\Taxonomies\Term as TermContract;
@@ -17,8 +13,10 @@ use Statamic\Query\OrderedQueryBuilder;
 use Statamic\Query\StatusQueryBuilder;
 use Statamic\Taxonomies\LocalizedTerm;
 use Statamic\Taxonomies\Term as TaxonomyTerm;
-
-covers(SchemaThingFromRelationshipResolver::class);
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdAtIdDeduplication;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
+use UAMSWeb\Aether\Schema\Templates\SchemaThingFromRelationshipResolver;
 
 /**
  * Pins the private helpers of {@see SchemaThingFromRelationshipResolver} that
@@ -45,7 +43,7 @@ function thingUnitCall(string $method, mixed ...$args): mixed
         new SchemaJsonLdAtIdDeduplication
     );
 
-    return (new ReflectionMethod(SchemaThingFromRelationshipResolver::class, $method))->invoke($resolver, ...$args);
+    return schemaMethodCall($resolver, $method, ...$args);
 }
 
 // ---
@@ -68,7 +66,7 @@ it('parses an optional positive integer', function (mixed $value, ?int $expected
     'float' => [2.0, null],
     // Only an all-digit string parses: a leading number is not enough.
     'digits then letters' => ['12abc', null],
-]);
+])->coversNothing();
 
 it('parses a boolean parameter', function (mixed $value, bool $expected): void {
     expect(thingUnitCall('parseBooleanParam', $value))->toBe($expected);
@@ -89,7 +87,7 @@ it('parses a boolean parameter', function (mixed $value, bool $expected): void {
     'decimal one' => ['1.0', false],
     'null' => [null, false],
     'float' => [1.0, false],
-]);
+])->coversNothing();
 
 it('normalizes a context type against the allowed list', function (mixed $raw, ?string $expected): void {
     expect(thingUnitCall('normalizeContextType', $raw, ['entries', 'terms']))->toBe($expected);
@@ -99,7 +97,7 @@ it('normalizes a context type against the allowed list', function (mixed $raw, ?
     'not allowed' => ['assets', null],
     'empty' => ['', null],
     'not a string' => [5, null],
-]);
+])->coversNothing();
 
 it('treats null, empty strings, empty arrays and empty collections as empty relationship values', function (mixed $value, bool $expected): void {
     expect(thingUnitCall('isEmptyRelationshipValue', $value))->toBe($expected);
@@ -113,7 +111,7 @@ it('treats null, empty strings, empty arrays and empty collections as empty rela
     'zero' => [0, false],
     'string' => ['a', false],
     'false' => [false, false],
-]);
+])->coversNothing();
 
 it('normalizes a raw relationship value to a list', function (Closure $raw, array $expected): void {
     expect(thingUnitCall('normalizeRawToList', $raw()))->toBe($expected);
@@ -126,7 +124,7 @@ it('normalizes a raw relationship value to a list', function (Closure $raw, arra
     'keyed collection' => [fn (): mixed => collect(['x' => 'a', 'y' => 'b']), ['a', 'b']],
     'ordered query' => [fn (): mixed => tap(Mockery::mock(OrderedQueryBuilder::class), fn ($q) => $q->shouldReceive('get')->andReturn(collect(['x' => 'a']))), ['a']],
     'status query' => [fn (): mixed => tap(Mockery::mock(StatusQueryBuilder::class), fn ($q) => $q->shouldReceive('get')->andReturn(collect(['b']))), ['b']],
-]);
+])->coversNothing();
 
 it('normalizes a target to an entity and its template context', function (mixed $target, array $expected): void {
     expect(thingUnitCall('normalizeResolvedTarget', $target))->toBe($expected);
@@ -136,7 +134,7 @@ it('normalizes a target to an entity and its template context', function (mixed 
     'payload' => [['entity' => 'a', 'template_context' => ['k' => 'v']], ['entity' => 'a', 'template_context' => ['k' => 'v']]],
     'payload with an unusable context' => [['entity' => null, 'template_context' => 'x'], ['entity' => null, 'template_context' => []]],
     'payload without a context' => [['entity' => 'a'], ['entity' => 'a', 'template_context' => []]],
-]);
+])->coversNothing();
 
 it('treats a replicator row as enabled unless its flag says otherwise', function (array $row, bool $expected): void {
     expect(thingUnitCall('isReplicatorRowEnabled', $row))->toBe($expected);
@@ -146,22 +144,22 @@ it('treats a replicator row as enabled unless its flag says otherwise', function
     'disabled' => [['enabled' => false], false],
     'string flag' => [['enabled' => 'yes'], true],
     'null flag' => [['enabled' => null], false],
-]);
+])->coversNothing();
 
 it('drops row metadata from a flat replicator row', function (): void {
     expect(thingUnitCall('extractFlatReplicatorRowValue', ['type' => 't', 'enabled' => true, '_id' => 'i', 'file' => 'f', 'title' => 'x']))
         ->toBe(['file' => 'f', 'title' => 'x']);
-});
+})->coversNothing();
 
 it('encodes nodes with slashes and unicode unescaped, or an empty array when it cannot', function (): void {
     expect(thingUnitCall('jsonEncodeNodes', [['@id' => 'https://example.test/é']]))->toBe('[{"@id":"https://example.test/é"}]')
         ->and(thingUnitCall('jsonEncodeNodes', [['name' => "\xB1\x31"]]))->toBe('[]');
-});
+})->coversNothing();
 
 it('reads field handles from a piped parameter', function (): void {
     expect(thingUnitCall('resolveFieldHandles', ['f' => ' a | b |'], 'f'))->toBe(['a', 'b'])
         ->and(thingUnitCall('resolveFieldHandles', [], 'f'))->toBe([]);
-});
+})->coversNothing();
 
 // ---
 // Direct-mode term data filter
@@ -212,14 +210,14 @@ it('reads term data by a dotted field path', function (array $data, string $fiel
     'missing object property' => [['ctdl' => new stdClass], 'ctdl.ceterms_type', null],
     'scalar in the path' => [['ctdl' => 'x'], 'ctdl.ceterms_type', null],
     'null in the path' => [['ctdl' => null], 'ctdl.ceterms_type', null],
-]);
+])->coversNothing();
 
 it('reads no term data from something without data', function (mixed $localized): void {
     expect(thingUnitCall('getLocalizedTermDataValueByFieldPath', $localized, 'type'))->toBeNull();
 })->with([
     'null' => [null],
     'object without data()' => [new stdClass],
-]);
+])->coversNothing();
 
 it('compares a term default-locale field with the expected value', function (array $data, string $field, string $expected, bool $matches): void {
     /** @var array<string, mixed> $data */
@@ -231,7 +229,7 @@ it('compares a term default-locale field with the expected value', function (arr
     'non-scalar against empty' => [['type' => ['x']], 'type', '', true],
     'missing against empty' => [[], 'type', '', true],
     'missing' => [[], 'type', 'Credential', false],
-]);
+])->coversNothing();
 
 it('compares a localized term through its default locale', function (): void {
     $default = Mockery::mock(LocalizedTerm::class);
@@ -241,7 +239,7 @@ it('compares a localized term through its default locale', function (): void {
     $localized->shouldNotReceive('data');
 
     expect(thingUnitCall('taxonomyTermDefaultLocaleDataEquals', $localized, 'type', 'Credential'))->toBeTrue();
-});
+})->coversNothing();
 
 it('never matches something that is not a term', function (Closure $entity): void {
     expect(thingUnitCall('taxonomyTermDefaultLocaleDataEquals', $entity(), 'type', ''))->toBeFalse();
@@ -250,7 +248,7 @@ it('never matches something that is not a term', function (Closure $entity): voi
     'term contract without inDefaultLocale()' => [fn (): TermContract => Mockery::mock(TermContract::class)],
     'term whose default locale is missing' => [fn (): TaxonomyTerm => tap(Mockery::mock(TaxonomyTerm::class), fn ($t) => $t->shouldReceive('inDefaultLocale')->andReturn(null))],
     'null' => [fn (): mixed => null],
-]);
+])->coversNothing();
 
 it('recognizes a CTDL credential subtype field', function (string $field, bool $expected): void {
     expect(thingUnitCall('directTermDataEqualsComparesCtdlCredentialSubtype', $field))->toBe($expected);
@@ -259,7 +257,7 @@ it('recognizes a CTDL credential subtype field', function (string $field, bool $
     'a nested subtype path' => ['other.ceterms_credential_type', true],
     'the root type field' => ['ctdl.ceterms_type', false],
     'a bare subtype key' => ['ceterms_credential_type', false],
-]);
+])->coversNothing();
 
 it('leaves direct targets unchanged without a usable filter', function (array $params): void {
     $targets = ['a', thingUnitTermWithData(['type' => 'x'])];
@@ -271,7 +269,7 @@ it('leaves direct targets unchanged without a usable filter', function (array $p
     'non-string field' => [['direct_term_data_equals_field' => 5, 'direct_term_data_equals_value' => 'x']],
     'no value' => [['direct_term_data_equals_field' => 'type']],
     'non-string value' => [['direct_term_data_equals_field' => 'type', 'direct_term_data_equals_value' => 5]],
-]);
+])->coversNothing();
 
 it('keeps the direct targets whose term field matches, padded parameters trimmed', function (): void {
     $match = thingUnitTermWithData(['type' => 'Badge']);
@@ -284,7 +282,7 @@ it('keeps the direct targets whose term field matches, padded parameters trimmed
     ]);
 
     expect($filtered)->toBe([$match, $payload]);
-});
+})->coversNothing();
 
 it('compares a credential subtype only on CTDL credentials', function (): void {
     $credential = thingUnitTermWithData(['ctdl' => ['ceterms_type' => 'Credential', 'ceterms_credential_type' => 'Certificate']]);
@@ -297,7 +295,7 @@ it('compares a credential subtype only on CTDL credentials', function (): void {
     ]);
 
     expect($filtered)->toBe([$credential]);
-});
+})->coversNothing();
 
 // ---
 // Field handles and row URLs
@@ -306,7 +304,7 @@ it('compares a credential subtype only on CTDL credentials', function (): void {
 it('strips the source_entry prefix from relationship field handles', function (): void {
     expect(thingUnitCall('stripSourceEntryPrefixFromRelationshipFieldHandles', ['about', 'source_entry.topics', 'source_entry.', 'my_source_entry.y']))
         ->toBe(['about', 'topics', 'my_source_entry.y']);
-});
+})->coversNothing();
 
 it('reads a row URL usable as a canonical @id', function (array $row, ?string $expected): void {
     expect(thingUnitCall('resolveExternalUrlFromRowValuePayloadForCanonicalIdentity', $row))->toBe($expected);
@@ -320,11 +318,11 @@ it('reads a row URL usable as a canonical @id', function (array $row, ?string $e
     'not an absolute URL' => [['url' => '/relative/path'], null],
     'null' => [['url' => null], null],
     'no url field' => [['title' => 'x'], null],
-]);
+])->coversNothing();
 
 it('expands direct-mode raw targets as a list or as replicator rows', function (): void {
     expect(thingUnitCall('expandDirectModeRawTargetsToItems', ['x' => 'a'], false, []))->toBe(['a']);
-});
+})->coversNothing();
 
 // ---
 // Field readers
@@ -356,7 +354,7 @@ it('reads the first non-empty field from the context', function (array $context,
     'replicator row that is not an array' => [['replicator_row' => 'x', 'b' => 'y'], ['replicator_row.f', 'b'], 'y'],
     'replicator row without a field' => [['replicator_row' => ['' => 'x']], ['replicator_row.'], null],
     'nothing' => [['a' => null, 'b' => []], ['a', 'b', 'c'], null],
-]);
+])->coversNothing();
 
 it('reads a source_entry field from the source entry', function (): void {
     // The entry also answers the empty handle, so a handle with no field name must not be read
@@ -366,7 +364,7 @@ it('reads a source_entry field from the source entry', function (): void {
         ->and(thingUnitCall('readFirstNonEmptyFieldValueFromContext', ['source_entry' => $entry, '' => 'x'], ['source_entry.']))->toBeNull()
         ->and(thingUnitCall('readFirstNonEmptyFieldValueFromContext', ['source_entry' => ['topics' => 'x']], ['source_entry.topics']))->toBeNull()
         ->and(thingUnitCall('readFirstNonEmptyFieldValueFromContext', [], ['source_entry.topics']))->toBeNull();
-});
+})->coversNothing();
 
 it('reads the first non-empty field from each kind of entity', function (Closure $entity): void {
     expect(thingUnitCall('readFirstNonEmptyFieldValueFromEntity', $entity(), ['empty', 'wrapped', 'plain']))->toBe('x');
@@ -377,12 +375,12 @@ it('reads the first non-empty field from each kind of entity', function (Closure
     'taxonomy term' => [fn (): object => tap(Mockery::mock(TaxonomyTerm::class), fn ($t) => $t->shouldReceive('inDefaultLocale')->andReturn(thingUnitAccessor(LocalizedTerm::class, 'value', ['wrapped' => 'x'])))],
     'global variables' => [fn (): object => thingUnitAccessor(Variables::class, 'get', ['empty' => [], 'plain' => 'x'])],
     'asset' => [fn (): object => tap(Mockery::mock(Asset::class), fn ($a) => $a->shouldReceive('data')->andReturn(collect(['wrapped' => 'x'])))],
-]);
+])->coversNothing();
 
 it('reads no field from something that is not an entity', function (): void {
     expect(thingUnitCall('readFirstNonEmptyFieldValueFromEntity', new stdClass, ['a']))->toBeNull()
         ->and(thingUnitCall('readFirstNonEmptyFieldValueFromEntity', thingUnitAccessor(EntryModel::class, 'value', []), ['a', 'b']))->toBeNull();
-});
+})->coversNothing();
 
 // ---
 // Replicator rows
@@ -418,7 +416,7 @@ it('turns each enabled replicator row into a target when no relationship field i
             ],
         ],
     ]);
-});
+})->coversNothing();
 
 it('reads a row without an id or a type as null in its template context', function (): void {
     /** @var list<array{entity: mixed, template_context: array<string, mixed>}> $targets */
@@ -426,7 +424,7 @@ it('reads a row without an id or a type as null in its template context', functi
 
     expect($targets[0]['template_context']['replicator_row_id'])->toBeNull()
         ->and($targets[0]['template_context']['replicator_row_type'])->toBeNull();
-});
+})->coversNothing();
 
 it('turns each relationship item of each enabled row into a target', function (): void {
     $rows = collect([
@@ -450,7 +448,7 @@ it('turns each relationship item of each enabled row into a target', function ()
         ['entity' => 'p2', 'template_context' => $context(['people' => ['p1', 'p2']], 'r0', 0)],
         ['entity' => 'p3', 'template_context' => $context(['id' => 'r3', 'members' => 'p3'], 'r3', 3)],
     ]);
-});
+})->coversNothing();
 
 // ---
 // Subject matter keywords
@@ -468,7 +466,7 @@ it('reads keywords from a title, alternate names and same-as URLs', function (ar
     'non-string title' => [['title' => 5], []],
     'rows that are not a list' => [['title' => 'T', 'alternate_name' => 'Heart', 'same_as' => null], ['T']],
     'nothing' => [[], []],
-]);
+])->coversNothing();
 
 it('reads keywords from a term default locale, or none without one', function (): void {
     $localized = Mockery::mock(LocalizedTerm::class);
@@ -480,4 +478,4 @@ it('reads keywords from a term default locale, or none without one', function ()
 
     expect(thingUnitCall('keywordStringsFromTaxonomyTermDefaultLocale', $term))->toBe(['Topic'])
         ->and(thingUnitCall('keywordStringsFromTaxonomyTermDefaultLocale', $missing))->toBe([]);
-});
+})->coversNothing();

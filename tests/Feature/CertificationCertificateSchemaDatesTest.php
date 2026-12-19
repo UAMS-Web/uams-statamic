@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
 use Statamic\Contracts\Entries\Entry as EntryContract;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Term as TermFacade;
 use Statamic\Taxonomies\LocalizedTerm;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
  * Locks the UAMS-Web/uams-statamic-archive#2973 gate on the certification schema template: an
@@ -50,8 +50,8 @@ function certificateSchemaDatesRender(string $property, array $overlay): string
         EntryFacade::find('721e22af-79f0-4222-a9b6-51858016a855'),
         'the fixture person'
     );
-    $service = app(SchemaOutputService::class);
-    $method = (new ReflectionClass($service))->getMethod('resolveSingleReplicatorRowToValue');
+    $service = schemaMethodOwner(app(SchemaOutputService::class), 'resolveSingleReplicatorRowToValue');
+    $method = new ReflectionMethod($service, 'resolveSingleReplicatorRowToValue');
 
     $emittedEntryIds = [];
     $emittedNodeIds = [];

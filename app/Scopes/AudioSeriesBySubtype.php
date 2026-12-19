@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Scopes;
 
-use App\Support\AudioSeries;
 use Illuminate\Support\Arr;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
 use Statamic\Stache\Query\TermQueryBuilder;
+use UAMSWeb\Aether\Schema\Support\AudioSeries;
 
 /**
  * Term query scope selecting `audio_series` terms whose multi-select `subtype`

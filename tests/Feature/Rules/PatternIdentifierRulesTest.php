@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 use App\Rules\Ahaid;
 use App\Rules\CageCode;
-use App\Rules\CmsSpecialtyCode;
 use App\Rules\GoogleCid;
 use App\Rules\GoogleScholarAuthorId;
 use App\Rules\GoogleTagManagerContainerId;
-use App\Rules\HealthCareProviderTaxonomyCode;
 use App\Rules\IpedsId;
 use App\Rules\Isco08Code;
 use App\Rules\IsicRev4Code;
@@ -26,6 +24,8 @@ use App\Rules\Uei;
 use App\Rules\VaStationSubstationId;
 use App\Rules\VaSubstationId;
 use Tests\TestCase;
+use UAMSWeb\Aether\Clinical\Rules\CmsSpecialtyCode;
+use UAMSWeb\Aether\Clinical\Rules\HealthCareProviderTaxonomyCode;
 use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
 uses(TestCase::class);
@@ -33,11 +33,9 @@ uses(TestCase::class);
 covers(
     Ahaid::class,
     CageCode::class,
-    CmsSpecialtyCode::class,
     GoogleCid::class,
     GoogleScholarAuthorId::class,
     GoogleTagManagerContainerId::class,
-    HealthCareProviderTaxonomyCode::class,
     IpedsId::class,
     Isco08Code::class,
     IsicRev4Code::class,

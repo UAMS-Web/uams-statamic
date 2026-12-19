@@ -403,7 +403,6 @@ return [
     'cms_specialty_code' => 'The value must be a valid Centers for Medicare & Medicaid Services Specialty Code with exactly one uppercase alphanumeric character followed by one digit (e.g., \'A1\' or \'12\').',
     'cage_code' => 'The value must be a valid Commercial and Government Entity (CAGE) code: one digit, three characters (excluding I and O), then one digit (e.g., \'1QJY4\').',
     'css_selector_syntax' => 'The :attribute is not valid CSS selector syntax.',
-    'decimal_valid' => 'The value must be a valid decimal number.',
     'duns_number' => 'The value must be a valid Dun & Bradstreet Data Universal Numbering System number with exactly nine digits (e.g., \'123456789\').',
     'epic_dep_id' => 'The value must be a valid UAMS Health Epic Department (DEP) ID consisting of one or more digits (e.g., \'1\', \'123\', \'10502\').',
     'global_location_number' => [
@@ -429,16 +428,10 @@ return [
     'lat_lng' => [
         'comma_separated' => 'The value must be a comma-separated pair of latitude and longitude (e.g., "37.7749,-122.4194").',
     ],
-    'latitude' => 'The value must be a decimal number between -90.0 and 90.0.',
     'legal_entity_identifier' => 'The value must be a valid Legal Entity Identifier with exactly 18 uppercase alphanumeric characters followed by exactly two digits (e.g., \'123456789ABCDEFGHI12\').',
-    'longitude' => 'The value must be a decimal number between -180.0 and 180.0.',
     'luhn' => [
         'format' => 'The value must contain only numeric digits for Luhn algorithm validation.',
         'check_failed' => 'The value failed Luhn algorithm validation.',
-    ],
-    'month' => [
-        'after_or_equal' => 'The month must be after or equal to :min.',
-        'before_or_equal' => 'The month must be before or equal to :max.',
     ],
     'naics_code' => 'The value must be a valid North American Industry Classification System code with two to six digits (e.g., \'12\' or \'123456\').',
     'name' => 'You can only use English letters (including diacritics like \'é\', \'ü\', \'ç\'), spaces, periods (restricted to initials like \'J.R.\'), and other common punctuation found in names like dashes and apostrophes.',
@@ -448,7 +441,6 @@ return [
         'api_error' => 'Unable to validate NPI due to an API error. Please try again later.',
         'not_found' => 'The provided NPI does not exist in the National Plan and Provider Enumeration System registry.',
     ],
-    'onet_soc_occupation_code' => 'The value must be a valid O*Net-SOC Occupation Code beginning with two digits, followed by a hyphen, four digits, a period and two digits (e.g., \'11-1011.00\', \'13-2011.01\').',
     'ope_id' => 'The value must be a valid Office of Postsecondary Education (OPE) ID with exactly eight digits (e.g., \'00110900\').',
     'orcid' => 'The value must be a valid ORCID with four groups of exactly four characters, separated by hyphens, where the first three groups have four digits and the last group has three digits followed by a digit or \'X\' (e.g., \'1234-5678-9012-3456\' or \'1234-5678-9012-345X\').',
     'pubmed' => [
@@ -458,18 +450,9 @@ return [
         ],
         'pubmed_author_id' => 'The value must be a valid PubMed Author Identifier. If using the last name plus initials, the value must begin with the author\'s last name followed by a space and the initials without punctuation (e.g., "o\'brien ja" or "de vries ja"). If using the full name, the value must be the author\'s name in natural order (e.g., "john a o\'brien" or "john a de vries") or inverted order without punctuation other than an optional comma after the last name (e.g., "o\'brien john a" or "de vries, john a").',
     ],
-    'replicator' => [
-        'at_least_one_enabled_set' => 'At least one set must be enabled.',
-        'min_sets' => [
-            'one' => 'At least one set is required.',
-            'multiple' => 'At least :min sets are required.',
-        ],
-        'min_sets_instructions' => 'Set a minimum number of sets.',
-    ],
     'researcher_id' => 'The value must be a valid Web of Science ResearcherID with one to three uppercase letters, a hyphen, exactly four digits, another hyphen, and a four-digit year starting with \'19\' or \'20\' (e.g., \'ABC-1234-2023\' or \'Z-5678-1990\').',
     'rxcui' => 'The value must be a valid RxNorm concept unique identifier consisting of one or more digits (e.g., \'1\', \'123\', \'123456789\').',
     'scopus_author_id' => 'The value must be a valid Scopus Author ID starting with a non-zero digit followed by nine to 11 additional digits, with a total length of 10 to 12 digits (e.g., \'1234567890\' or \'567890123456\').',
-    'sms_short_code' => 'The value must be a valid U.S. SMS short code consisting of five or six digits, with the first digit being 0 or any digit from 2 to 9 (e.g., \'01234\', \'012345\', \'23456\', \'234567\').',
     'subfields' => [
         'any' => [
             'one_subfield' => 'At least one subfield of :attribute must have a value.',
@@ -497,21 +480,10 @@ return [
     ],
     'uei' => 'The value must be a valid Federal/SAM.gov Unique Entity ID (UEI) with exactly 12 alphanumeric characters (e.g., \'J1XYZ12345A1\').',
     'ticker_symbol' => 'The value must be a valid NASDAQ or NYSE ticker symbol with one to five uppercase letters, optionally followed by a period and a suffix that is either a single uppercase letter or a recognized code (\'PK\', \'SC\' or \'NM\') (e.g., \'AAPL\', \'BRK.A\', \'XYZ.PK\').',
-    'entry_schema_type_in' => [
-        'not_found' => 'The selected entry (:id) could not be found.',
-        'not_allowed' => 'The selected entry has schema type ":type". It must be one of: :allowed.',
-    ],
-    'schema_type' => [
-        'chained_incomplete' => 'Continue the type chain, or choose “Stop here” on the next step when more specific types are available.',
-    ],
     'veterans_affairs' => [
         'station_id' => 'The value must be a valid U.S. Department of Veterans Affairs Substation Identifier (STA3N) with exactly three digits (e.g., \'123\').',
         'station_substation_id' => 'The value must be a valid U.S. Department of Veterans Affairs Station Identifier (STA3N) or Substation Identifier (STA6A) with exactly three digits, optionally followed by three uppercase alphanumeric characters (e.g., \'123\', \'123AB\' or \'123AB1\').',
         'substation_id' => 'The value must be a valid U.S. Department of Veterans Affairs Substation Identifier (STA6A) with exactly three digits followed by three uppercase alphanumeric characters (e.g., \'123ABC\' or \'123456\').',
-    ],
-    'week' => [
-        'after_or_equal' => 'The week must be after or equal to :min.',
-        'before_or_equal' => 'The week must be before or equal to :max.',
     ],
     'xml_valid' => 'The URL must return valid XML content.',
     'xpath_syntax' => 'The :attribute is not valid XPath syntax.',
@@ -543,7 +515,6 @@ return [
         'vimeo' => 'The value must be a valid Vimeo video URL in the format \'https://vimeo.com/VIDEO_ID\' (e.g., \'https://vimeo.com/123456789\').',
         'youtube' => 'The value must be a valid YouTube video URL in the format \'https://www.youtube.com/watch?v=VIDEO_ID\' or \'https://youtu.be/VIDEO_ID\' (e.g., \'https://www.youtube.com/watch?v=dQw4w9WgXcQ\').',
     ],
-    'zip_code' => 'The value must be a valid U.S. ZIP Code beginning with five digits, optionally followed by a hyphen and four digits (e.g., \'12345\' or \'12345-6789\').',
 
     /*
     |--------------------------------------------------------------------------

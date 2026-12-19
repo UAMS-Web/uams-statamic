@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Jobs\ApplyScheduledPublishing;
 use App\Services\ComputedFields\Registration\DocumentTitleComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
 use App\Support\Collections\CollectionExtensions;
@@ -13,20 +12,19 @@ use UAMSWeb\Aether\People\Support\PeopleCollection;
 
 uses(TestCase::class);
 
-covers(CollectionExtensions::class, ApplyScheduledPublishing::class, SitemapInclusionComputedsRegistrar::class, DocumentTitleComputedsRegistrar::class);
+covers(CollectionExtensions::class, SitemapInclusionComputedsRegistrar::class, DocumentTitleComputedsRegistrar::class);
 
 /**
  * Tests the registration point through which a package adds collection behavior to site core (UAMS-Web/uams-statamic-archive#3180).
  *
- * The `people` collection registers its sitemap inclusion rule, document title and scheduled
- * publishing through it, and each consumer reads whatever is registered rather than a
- * named collection. A collection registered here as `widgets` stands in for one a package adds.
+ * The `people` collection registers its sitemap inclusion rule and document title through it,
+ * and each consumer reads whatever is registered rather than a named collection. A collection registered here as `widgets` stands in for one a package adds.
  *
  * The entry class each collection is built as moved to `aether-shared`'s `EntryClassRegistry`
  * (#1653); `tests/Feature/Entries/EntryClassRegistryBindingTest.php` covers how the site reads it.
  *
- * One equivalent is annotated in the class: `TrueToFalse` on the `in_array()` strict flag in
- * `scheduledPublishing()`, since the needle and every element are strings.
+ * Taking part in scheduled publishing moved to `aether-publishing` (#2003);
+ * `tests/Feature/Publishing/PublishingAddonWiringTest.php` covers it.
  *
  * @command  php artisan test --compact tests/Feature/Support/Collections/CollectionExtensionsTest.php
  */
@@ -46,8 +44,7 @@ it('registers the people and knowledge base behavior through the extension point
     $extensions = app(CollectionExtensions::class);
 
     expect(array_keys($extensions->sitemapInclusionRules()))->toBe(['people', 'knowledge_bases'])
-        ->and(array_keys($extensions->documentTitles()))->toBe(['people'])
-        ->and($extensions->scheduledPublishingCollections())->toBe(['people']);
+        ->and(array_keys($extensions->documentTitles()))->toBe(['people']);
 });
 
 it('registers a registered sitemap rule and document title on that collection', function (): void {
@@ -74,13 +71,4 @@ it('registers a registered sitemap rule and document title on that collection', 
             'people.document_title',
             'clinical_locations.document_title',
         ]);
-});
-
-it('schedules the registered collections ahead of the site\'s own, once each', function (): void {
-    $extensions = app(CollectionExtensions::class);
-    $extensions->scheduledPublishing('widgets');
-    $extensions->scheduledPublishing('widgets');
-    $extensions->scheduledPublishing('pages');
-
-    expect(ApplyScheduledPublishing::collections())->toBe(['people', 'widgets', 'pages']);
 });

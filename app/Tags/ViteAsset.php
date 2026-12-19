@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Support\Statamic\Tags\TagParam;
 use Illuminate\Support\Facades\Vite;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\Shared\Tags\TagParam;
 
 /**
  * Resolve a source asset path through Vite's manifest to its public URL.

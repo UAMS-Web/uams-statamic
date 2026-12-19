@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
 use App\Support\People\PersonKnowsAboutComputer;
 use Illuminate\Http\Request;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -12,6 +11,7 @@ use Statamic\Facades\Asset;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Tests\Support\SchemaFixtureStacheTestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
  * A provider's clinical specializations in the Person `knowsAbout` JSON-LD after

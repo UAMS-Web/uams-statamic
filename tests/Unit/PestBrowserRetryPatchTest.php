@@ -8,17 +8,16 @@ use Pest\Browser\Playwright\Playwright;
 use PHPUnit\Framework\ExpectationFailedException;
 
 /**
- * Guards `vendor/uams-web/patches-pest-plugin-browser/patches/pest-plugin-browser-per-attempt-timeout.patch`.
- *
- * Remove this file when the patch is removed. Its retirement condition is in
- * the section **`pest-plugin-browser` per-attempt retry timeout**
- * of `patches/README.md` as of `38c79391f`
- * (`git show 38c79391f:patches/README.md`).
+ * Pins the per-attempt retry timeout that `pestphp/pest-plugin-browser` has
+ * carried since 5.3.0 (pestphp/pest-plugin-browser#276). It began as the guard
+ * for a local patch, retired in #2075; the write-up of that patch is in
+ * `git show 38c79391f:patches/README.md`, section **`pest-plugin-browser`
+ * per-attempt retry timeout**.
  *
  * `Execution::waitForExpectation()` takes a plain callable and drives the retry
  * loop, so the load-bearing behavior can be asserted without a browser: the
  * callback simply records the per-attempt timeout that `usingTimeout()` installed
- * on the client. Unpatched, that value is a hardcoded 1000 regardless of
+ * on the client. Before 5.3.0 that value was a hardcoded 1000 regardless of
  * `Playwright::setTimeout()`.
  *
  * There is no backing App\ PHP class, so there is no mutable PHP surface to
@@ -53,7 +52,7 @@ it('gives each attempt the configured timeout rather than a hardcoded 1000ms', f
     // Exactly one attempt, granted essentially the whole configured budget. Asserted
     // as a range, not 7_000 exactly, because the budget is clamped to the window's
     // REMAINING milliseconds and a fraction of one has always elapsed by then.
-    // Unpatched this is a hardcoded 1000, so the lower bound is what reds on revert.
+    // Before 5.3.0 this was a hardcoded 1000, so the lower bound is what reds on a regression.
     expect($perAttemptTimeouts)->toHaveCount(1)
         ->and($perAttemptTimeouts[0])->toBeGreaterThan(6_900)
         ->and($perAttemptTimeouts[0])->toBeLessThanOrEqual(7_000);
@@ -63,8 +62,8 @@ it('clamps a later attempt to what is left of the retry window', function (): vo
     // The loop tests its deadline only at the top, so without a clamp an attempt
     // admitted just under the window end would get a fresh FULL budget — letting
     // the loop alone reach 2x the timeout and, with the unconditional post-loop
-    // call, a 3x ceiling. The patch documents a ~2x bound, so assert the clamp
-    // that makes that true rather than trusting the comment.
+    // call, a 3x ceiling. The intended bound is ~2x, so assert the clamp
+    // that makes that true rather than assuming it.
     Playwright::setTimeout(3_000);
 
     $budgets = [];
@@ -89,7 +88,7 @@ it('clamps a later attempt to what is left of the retry window', function (): vo
     // Several attempts ran, so at least one was admitted mid-window.
     expect(count($attemptBudgets))->toBeGreaterThan(1);
 
-    // Unpatched every attempt is pinned at 1000 regardless of the 3000 configured
+    // Before 5.3.0 every attempt was pinned at 1000 regardless of the 3000 configured
     // here, so this is the assertion that reds on a revert.
     expect($attemptBudgets[0])->toBeGreaterThan(2_000);
 
@@ -128,7 +127,7 @@ it('still retries an attempt that fails its expectation', function (): void {
     });
 
     // Retry is load-bearing for the CP smokes, which rely on assertSee()
-    // succeeding once an async render settles. The patch must not remove it.
+    // succeeding once an async render settles. The timeout change must not remove it.
     expect($result)->toBe('settled')
         ->and($attempts)->toBe(3);
 });

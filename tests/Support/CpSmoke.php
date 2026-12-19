@@ -250,25 +250,67 @@ function waitToSee($page, string $text, float $timeoutSeconds = 10.0): void
 }
 
 /**
- * Assert the page logged no JavaScript console errors, ignoring known-benign
- * browser noise (see benignConsolePatterns). Works by filtering the plugin's
- * in-page error buffer before delegating to its assertion, so any *real*
- * error still fails the test.
+ * Drop known-benign browser noise (see benignConsolePatterns) from a list of
+ * JavaScript error messages, keeping every other message in its order.
+ *
+ * @param  list<string>  $messages  Error messages, as pageJavaScriptErrorMessages() returns them.
+ * @return list<string> The messages that matched no benign pattern.
+ */
+function withoutBenignConsoleMessages(array $messages): array
+{
+    $patterns = benignConsolePatterns();
+
+    return array_values(array_filter(
+        $messages,
+        static fn (string $message): bool => ! array_any(
+            $patterns,
+            static fn (string $pattern): bool => str_contains($message, $pattern),
+        ),
+    ));
+}
+
+/**
+ * Every JavaScript error message the browser plugin collected for the page.
+ *
+ * Read from `Page::javaScriptErrors()`, the list the plugin's own
+ * assertNoJavaScriptErrors() reads. Since pest-plugin-browser 5.3.0 the plugin
+ * collects errors on the PHP side, so the in-page `window.__pestBrowser.jsErrors`
+ * buffer earlier versions kept is no longer filled and must not be read.
+ *
+ * @param  AwaitableWebpage|Webpage|PendingAwaitablePage|ArrayablePendingAwaitablePage  $page  The page returned from visit()/navigate().
+ * @return list<string> The collected messages, in the order they were reported.
+ *
+ * @throws InvalidArgumentException When $page is a wrapper that exposes no single page.
+ */
+function pageJavaScriptErrorMessages($page): array
+{
+    if (! $page instanceof AwaitableWebpage && ! $page instanceof PendingAwaitablePage) {
+        throw new InvalidArgumentException(sprintf(
+            'pageJavaScriptErrorMessages() needs the page from visit() or a chained call on it, got %s.',
+            get_debug_type($page),
+        ));
+    }
+
+    return array_values(array_map(
+        static fn (array $error): string => $error['message'],
+        $page->page()->javaScriptErrors(),
+    ));
+}
+
+/**
+ * Assert the page logged no JavaScript errors, ignoring known-benign browser
+ * noise (see benignConsolePatterns). Any other error still fails the test,
+ * and the failure names every message that was not ignored.
  *
  * @param  AwaitableWebpage|Webpage|PendingAwaitablePage|ArrayablePendingAwaitablePage  $page  The page returned from visit()/navigate().
  */
 function assertNoAppJavaScriptErrors($page): void
 {
-    $patterns = json_encode(benignConsolePatterns());
+    $errors = withoutBenignConsoleMessages(pageJavaScriptErrorMessages($page));
 
-    // Drop benign entries from window.__pestBrowser.jsErrors (the buffer the
-    // plugin's assertNoJavaScriptErrors() reads).
-    $page->script(
-        '(() => { const patterns = '.$patterns.';'
-        .' if (window.__pestBrowser && Array.isArray(window.__pestBrowser.jsErrors)) {'
-        .' window.__pestBrowser.jsErrors = window.__pestBrowser.jsErrors.filter('
-        .' (e) => !patterns.some((s) => String((e && e.message) || e).includes(s))); } })()'
-    );
-
-    $page->assertNoJavaScriptErrors();
+    expect($errors)->toBeEmpty(sprintf(
+        'Expected no JavaScript errors on the page, ignoring benign browser notices, but found %d: %s',
+        count($errors),
+        implode(', ', $errors),
+    ));
 }

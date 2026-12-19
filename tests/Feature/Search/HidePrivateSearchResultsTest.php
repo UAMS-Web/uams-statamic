@@ -46,16 +46,16 @@ uses(StacheIsolatedTestCase::class);
 /**
  * Save a published entry in a routed collection.
  *
- * @param  string|null  $visibility  A `status_and_visibility` value, such as `private`.
+ * @param  bool  $editorsOnly  The entry's "Editors Only" switch.
  */
-function privateSearchEntry(string $collection, string $slug, string $title, ?string $visibility = null): StatamicEntry
+function privateSearchEntry(string $collection, string $slug, string $title, bool $editorsOnly = false): StatamicEntry
 {
     /** @var StatamicEntry $entry */
     $entry = Entry::make();
     $entry->collection($collection);
     $entry->slug($slug);
     $entry->published(true);
-    $entry->data(array_filter(['title' => $title, 'status_and_visibility' => $visibility]));
+    $entry->data(array_filter(['title' => $title, 'editors_only' => $editorsOnly]));
     $entry->saveQuietly();
 
     return $entry;
@@ -80,12 +80,12 @@ function privateSearchSection(StatamicEntry $areaOfExpertise, string $title): Re
  */
 function privateSearchHits(): array
 {
-    $classified = privateSearchEntry('clinical_expertise', 'classified-medicine', 'Classified Medicine', 'private');
+    $classified = privateSearchEntry('clinical_expertise', 'classified-medicine', 'Classified Medicine', true);
     $cardiology = privateSearchEntry('clinical_expertise', 'cardiology', 'Cardiology');
 
     return [
-        new Result(privateSearchEntry('people', 'janice-rand', 'Janice Rand', 'private'), 'entry'),
-        new Result(privateSearchEntry('people', 'leonard-mccoy', 'Leonard McCoy', 'published'), 'entry'),
+        new Result(privateSearchEntry('people', 'janice-rand', 'Janice Rand', true), 'entry'),
+        new Result(privateSearchEntry('people', 'leonard-mccoy', 'Leonard McCoy', false), 'entry'),
         privateSearchSection($classified, 'Classified Medicine Providers'),
         privateSearchSection($cardiology, 'Cardiology Providers'),
     ];
@@ -125,7 +125,15 @@ function actAsPublisherOf(string $collection): void
 {
     $role = mustBe(FileRole::class, Role::make('publisher-'.$collection), 'a role');
     $role->title('Publisher');
-    $role->permissions(['access cp', 'access default site', 'publish '.$collection.' entries']);
+    // Since `aether-publishing` v0.5.0 a private entry is shown to whoever Statamic's
+    // publish policy allows, which takes "publish other authors" for another author's
+    // entry, as every publishing role in roles.yaml grants (#2113)
+    $role->permissions([
+        'access cp',
+        'access default site',
+        'publish '.$collection.' entries',
+        'publish other authors '.$collection.' entries',
+    ]);
     $role->save();
 
     $user = mustBe(FileUser::class, User::make(), 'a user');
@@ -173,9 +181,12 @@ it('counts only the listed hits, so the pagination totals match the page', funct
 
 it('shows a private entry to a reader who may publish its collection, and only that collection', function (): void {
     $hits = privateSearchHits();
-    actAsPublisherOf('people');
+    // A `clinical_expertise` publisher: since `aether-publishing` v0.5.0 the publish policy
+    // also applies the `aether-people` editing scope to a `people` entry, so a people
+    // publisher sees a private person only through an organization they share (#2113)
+    actAsPublisherOf('clinical_expertise');
 
-    expect(titlesAfterPrivateScope($hits))->toBe(['Janice Rand', 'Leonard McCoy', 'Cardiology Providers']);
+    expect(titlesAfterPrivateScope($hits))->toBe(['Leonard McCoy', 'Classified Medicine Providers', 'Cardiology Providers']);
 });
 
 it('shows every private hit to a super user', function (): void {
@@ -238,8 +249,8 @@ function stubSearchHitsFor(array $ids): void
 }
 
 it('keeps a private entry out of the rendered results listing, alongside a caller scope', function (?string $callerScope): void {
-    $private = privateSearchEntry('people', 'janice-rand', 'Janice Rand', 'private');
-    $public = privateSearchEntry('people', 'leonard-mccoy', 'Leonard McCoy', 'published');
+    $private = privateSearchEntry('people', 'janice-rand', 'Janice Rand', true);
+    $public = privateSearchEntry('people', 'leonard-mccoy', 'Leonard McCoy', false);
 
     stubSearchHitsFor([mustBeString($private->id(), 'id'), mustBeString($public->id(), 'id')]);
 
@@ -261,8 +272,8 @@ it('keeps a private entry out of the rendered results listing, alongside a calle
 ]);
 
 it('keeps a private entry off the rendered page, in site and knowledge-base search', function (array $query): void {
-    $private = privateSearchEntry('people', 'janice-rand', 'Janice Rand', 'private');
-    $public = privateSearchEntry('people', 'leonard-mccoy', 'Leonard McCoy', 'published');
+    $private = privateSearchEntry('people', 'janice-rand', 'Janice Rand', true);
+    $public = privateSearchEntry('people', 'leonard-mccoy', 'Leonard McCoy', false);
 
     stubSearchHitsFor([mustBeString($private->id(), 'id'), mustBeString($public->id(), 'id')]);
 
@@ -279,7 +290,7 @@ it('keeps a private entry off the rendered page, in site and knowledge-base sear
 ]);
 
 it('labels a real entry hit by its collection and finds its type card', function (): void {
-    $public = privateSearchEntry('people', 'leonard-mccoy', 'Leonard McCoy', 'published');
+    $public = privateSearchEntry('people', 'leonard-mccoy', 'Leonard McCoy', false);
 
     stubSearchHitsFor([mustBeString($public->id(), 'id')]);
 

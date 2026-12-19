@@ -66,7 +66,7 @@ it('runs a status-filtered entry query without fataling', function (): void {
     // `Entry::query()` is typed to the *contract*, which has no `whereIn()` — that
     // lives on the concrete Stache builder. Naming the concrete type is the
     // repo's existing pattern for this seam (see `UAMSWeb\Aether\People\Scopes\RecognitionListMembership`
-    // and `app/Console/Commands/BackfillLocationRegions.php`). Unlike the
+    // and `UAMSWeb\Aether\Clinical\Console\Commands\BackfillLocationRegions`). Unlike the
     // `assert()` narrowings UAMS-Web/uams-statamic-archive#1733 removed, this is a type hint for a genuinely
     // known runtime type, not a runtime check that vanishes under
     // `zend.assertions=-1`.

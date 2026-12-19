@@ -166,10 +166,10 @@ function useTwoSuggestionSites(): void
  * Save a published `people` entry on a site.
  *
  * @param  string|null  $title  Null for a localization that inherits it.
- * @param  string|null  $visibility  A `status_and_visibility` value, such as `private`.
+ * @param  bool  $editorsOnly  The entry's "Editors Only" switch.
  * @param  StatamicEntry|null  $origin  The entry this one localizes.
  */
-function siteSuggestionEntry(string $site, string $slug, ?string $title, ?string $visibility = null, ?StatamicEntry $origin = null): StatamicEntry
+function siteSuggestionEntry(string $site, string $slug, ?string $title, bool $editorsOnly = false, ?StatamicEntry $origin = null): StatamicEntry
 {
     /** @var StatamicEntry $entry */
     $entry = Entry::make();
@@ -177,7 +177,7 @@ function siteSuggestionEntry(string $site, string $slug, ?string $title, ?string
     $entry->locale($site);
     $entry->slug($slug);
     $entry->published(true);
-    $entry->data(array_filter(['title' => $title, 'status_and_visibility' => $visibility]));
+    $entry->data(array_filter(['title' => $title, 'editors_only' => $editorsOnly]));
 
     if ($origin instanceof StatamicEntry) {
         $entry->origin($origin);
@@ -191,26 +191,26 @@ function siteSuggestionEntry(string $site, string $slug, ?string $title, ?string
 /**
  * Save a published entry in a routed collection and wrap it as a search hit.
  *
- * @param  string|null  $visibility  A `status_and_visibility` value, such as `private`.
+ * @param  bool  $editorsOnly  The entry's "Editors Only" switch.
  */
-function suggestionHit(string $collection, string $slug, string $title, ?string $visibility = null): Result
+function suggestionHit(string $collection, string $slug, string $title, bool $editorsOnly = false): Result
 {
-    return new Result(savedSuggestionEntry($collection, $slug, $title, $visibility), 'entry');
+    return new Result(savedSuggestionEntry($collection, $slug, $title, $editorsOnly), 'entry');
 }
 
 /**
  * Save a published entry in a routed collection.
  *
- * @param  string|null  $visibility  A `status_and_visibility` value, such as `private`.
+ * @param  bool  $editorsOnly  The entry's "Editors Only" switch.
  */
-function savedSuggestionEntry(string $collection, string $slug, string $title, ?string $visibility = null): StatamicEntry
+function savedSuggestionEntry(string $collection, string $slug, string $title, bool $editorsOnly = false): StatamicEntry
 {
     /** @var StatamicEntry $entry */
     $entry = Entry::make();
     $entry->collection($collection);
     $entry->slug($slug);
     $entry->published(true);
-    $entry->data(array_filter(['title' => $title, 'status_and_visibility' => $visibility]));
+    $entry->data(array_filter(['title' => $title, 'editors_only' => $editorsOnly]));
     $entry->saveQuietly();
 
     return $entry;
@@ -362,11 +362,11 @@ it('links each hit at the wide scope to its own site', function (): void {
 
 it('hides a private entry at either scope, and a localization that inherits it', function (array $parameters): void {
     useTwoSuggestionSites();
-    $private = siteSuggestionEntry('default', 'janice-rand', 'Janice Rand', 'private');
+    $private = siteSuggestionEntry('default', 'janice-rand', 'Janice Rand', true);
 
     mockSuggestionsIndex([
         new Result($private, 'entry'),
-        new Result(siteSuggestionEntry('second', 'janice-rand', null, null, $private), 'entry'),
+        new Result(siteSuggestionEntry('second', 'janice-rand', null, false, $private), 'entry'),
         new Result(siteSuggestionEntry('second', 'leonard-mccoy', 'Leonard McCoy'), 'entry'),
     ]);
 
@@ -380,8 +380,8 @@ it('hides a private entry at either scope, and a localization that inherits it',
 
 it('drops a private entry for a guest, as its own URL would 404', function (): void {
     mockSuggestionsIndex([
-        suggestionHit('people', 'janice-rand', 'Janice Rand', 'private'),
-        suggestionHit('people', 'leonard-mccoy', 'Leonard McCoy', 'published'),
+        suggestionHit('people', 'janice-rand', 'Janice Rand', true),
+        suggestionHit('people', 'leonard-mccoy', 'Leonard McCoy', false),
     ]);
 
     expect(array_column(mustBeArray(suggestionsFor('an')['results'], 'results'), 'title'))->toBe(['Leonard McCoy']);
@@ -396,7 +396,7 @@ it('offers a private entry to a super user, who may open it', function (): void 
     $admin->save();
     $this->actingAs($admin);
 
-    mockSuggestionsIndex([suggestionHit('people', 'janice-rand', 'Janice Rand', 'private')]);
+    mockSuggestionsIndex([suggestionHit('people', 'janice-rand', 'Janice Rand', true)]);
 
     expect(array_column(mustBeArray(suggestionsFor('ja')['results'], 'results'), 'title'))->toBe(['Janice Rand']);
 });
@@ -410,7 +410,7 @@ it('drops a section subpage whose Area of Expertise no longer exists', function 
 });
 
 it('drops the section subpages of a private Area of Expertise', function (): void {
-    $private = savedSuggestionEntry('clinical_expertise', 'classified-medicine', 'Classified Medicine', 'private');
+    $private = savedSuggestionEntry('clinical_expertise', 'classified-medicine', 'Classified Medicine', true);
     $public = savedSuggestionEntry('clinical_expertise', 'cardiology', 'Cardiology');
 
     mockSuggestionsIndex([

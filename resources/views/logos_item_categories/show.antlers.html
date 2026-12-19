@@ -20,8 +20,9 @@
 		strip tags and entity-encode it. #}}
 	<h1 class="logo-category__heading">{{ title | strip_tags | entities }}</h1>
 
-	{{# Child categories — only rendered when this category has structure children. #}}
-	{{ collection:logos_item_categories :parent:is="id" sort="title:asc" as="child_categories" }}
+	{{# Child categories — only rendered when this category has structure children.
+		An "Editors Only" category is left out for every reader (#2037). #}}
+	{{ collection:logos_item_categories :parent:is="id" editors_only:not="true" sort="title:asc" as="child_categories" }}
 		{{ unless no_results }}
 			<nav class="logo-category__children" aria-label="Subcategories">
 				<h2 class="logo-category__children-heading">Subcategories</h2>
@@ -34,8 +35,10 @@
 		{{ /unless }}
 	{{ /collection:logos_item_categories }}
 
-	{{# The logo items in this category, via the entries reference. #}}
-	{{ collection:logo_list_items query_scope="logo_items_in_categories" :categories="id" logic="any" sort="title:asc" as="items" }}
+	{{# The logo items in this category, via the entries reference. The query leaves
+		out "Editors Only" items, so a category holding only those shows the empty
+		message (#2037). #}}
+	{{ collection:logo_list_items query_scope="logo_items_in_categories" :categories="id" logic="any" editors_only:not="true" sort="title:asc" as="items" }}
 		{{ if no_results }}
 			<p class="logo-category__empty">No items are listed in this category yet.</p>
 		{{ else }}
@@ -44,7 +47,7 @@
 					{{# A group/category archive is public, so it must not disclose an
 						entry the visitor cannot open. Mirrors the navigation partials'
 						guard — the scopes constrain membership, not visibility. #}}
-					{{ unless status_and_visibility == "private" || password_protected }}
+					{{ unless editors_only || password_protected }}
 						<li class="logo-category__item">{{ title | strip_tags | entities }}</li>
 					{{ /unless }}
 				{{ /items }}

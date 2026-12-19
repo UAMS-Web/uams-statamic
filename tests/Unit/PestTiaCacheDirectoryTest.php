@@ -25,8 +25,9 @@ use Pest\Plugins\Tia\Storage;
  * proving nothing. (The sensitivity control goes the other way and reds on its collapse
  * assertion, so clearing the origin does not merely weaken the file, it makes two tests
  * disagree.) The shared origin is what makes the collapse real and both tests sensitive.
- * Measured 2026-08-14: both roots resolve to
- * `~/.pest/tia/uams-statamic-a-3a83e6201b505a9b` once the directory is cleared.
+ * Measured 2026-08-14, and again 2026-12-15 on Pest 5.4.0 with a git-valid `.git`: both
+ * roots resolve to `~/.pest/tia/uams-statamic-a-3a83e6201b505a9b` once the directory is
+ * cleared.
  *
  * There is no backing `App\` class, so there is no mutable PHP surface to mutation-test.
  *
@@ -60,8 +61,16 @@ beforeEach(function (): void {
     $this->fixtureParent = $parent;
     $this->fixtureRoots = [$parent.DIRECTORY_SEPARATOR.'uams-statamic-a', $parent.DIRECTORY_SEPARATOR.'uams_statamic_a'];
 
+    // Each `.git` must be one git itself accepts: since Pest 5.4.0 the origin is read with
+    // `git config --get remote.origin.url` rather than by parsing the file, and git
+    // ignores a directory without `HEAD`, `objects/` and `refs/`. A config-only `.git`
+    // leaves the origin null, the roots fall back to path keys, and the collapse below
+    // never happens.
     foreach ($this->fixtureRoots as $root) {
-        mkdir($root.DIRECTORY_SEPARATOR.'.git', 0o777, true);
+        $gitDir = $root.DIRECTORY_SEPARATOR.'.git';
+        mkdir($gitDir.DIRECTORY_SEPARATOR.'objects', 0o777, true);
+        mkdir($gitDir.DIRECTORY_SEPARATOR.'refs');
+        file_put_contents($gitDir.DIRECTORY_SEPARATOR.'HEAD', "ref: refs/heads/main\n");
         file_put_contents(
             $root.DIRECTORY_SEPARATOR.'.git'.DIRECTORY_SEPARATOR.'config',
             "[remote \"origin\"]\n\turl = https://github.com/UAMS-Web/uams-statamic.git\n"
@@ -76,8 +85,12 @@ afterEach(function (): void {
     $fixtureRoots = $this->fixtureRoots;
 
     foreach ($fixtureRoots as $root) {
-        @unlink($root.DIRECTORY_SEPARATOR.'.git'.DIRECTORY_SEPARATOR.'config');
-        @rmdir($root.DIRECTORY_SEPARATOR.'.git');
+        $gitDir = $root.DIRECTORY_SEPARATOR.'.git';
+        @unlink($gitDir.DIRECTORY_SEPARATOR.'config');
+        @unlink($gitDir.DIRECTORY_SEPARATOR.'HEAD');
+        @rmdir($gitDir.DIRECTORY_SEPARATOR.'objects');
+        @rmdir($gitDir.DIRECTORY_SEPARATOR.'refs');
+        @rmdir($gitDir);
         @rmdir($root);
     }
 

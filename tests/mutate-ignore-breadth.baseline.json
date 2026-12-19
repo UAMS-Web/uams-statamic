@@ -43,28 +43,10 @@
             "detail": "ConcatRemoveLeft=2, ConcatRemoveRight=2, ConcatSwitchSides=2, RemoveArrayItem=4, RemoveMethodCall=8"
         },
         {
-            "path": "app/Providers/MapsServiceProvider.php",
-            "marker": "// @pest-mutate-ignore: RemoveMethodCall",
-            "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "RemoveMethodCall=2"
-        },
-        {
             "path": "app/Providers/PeopleCollectionServiceProvider.php",
             "marker": "// @pest-mutate-ignore: CoalesceEqualToEqual, ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall",
             "finding": "removes MORE than one mutant of a named mutator",
             "detail": "CoalesceEqualToEqual=1, ForeachEmptyIterable=1, RemoveArrayItem=3, RemoveMethodCall=4"
-        },
-        {
-            "path": "app/Providers/SchemaObjectServiceProvider.php",
-            "marker": "// @pest-mutate-ignore: RemoveMethodCall",
-            "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "RemoveMethodCall=3"
-        },
-        {
-            "path": "app/Providers/SchemaTemplatesServiceProvider.php",
-            "marker": "// @pest-mutate-ignore: CoalesceRemoveLeft, FalseToTrue, IfNegated, RemoveArrayItem, RemoveEarlyReturn, RemoveMethodCall, RemoveNot, RemoveNullSafeOperator, TernaryNegated, TrueToFalse",
-            "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "CoalesceRemoveLeft=1, FalseToTrue=1, IfNegated=4, RemoveArrayItem=28, RemoveEarlyReturn=3, RemoveMethodCall=32, RemoveNot=1, RemoveNullSafeOperator=1, TernaryNegated=1, TrueToFalse=3"
         },
         {
             "path": "app/Providers/SearchServiceProvider.php",
@@ -88,7 +70,7 @@
             "path": "app/Providers/ValidationServiceProvider.php",
             "marker": "// @pest-mutate-ignore: AlwaysReturnEmptyArray, BooleanOrToBooleanAnd, CoalesceRemoveLeft, DecrementInteger, EmptyStringToNotEmpty, FalseToTrue, ForeachEmptyIterable, IdenticalToNotIdentical, IfNegated, IncrementInteger, InstanceOfToFalse, InstanceOfToTrue, RemoveArrayItem, RemoveEarlyReturn, RemoveMethodCall, RemoveStringCast, TrueToFalse, UnwrapArrayKeys",
             "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "AlwaysReturnEmptyArray=3, BooleanOrToBooleanAnd=1, CoalesceRemoveLeft=1, DecrementInteger=4, EmptyStringToNotEmpty=1, FalseToTrue=1, ForeachEmptyIterable=1, IdenticalToNotIdentical=1, IfNegated=5, IncrementInteger=4, InstanceOfToFalse=3, InstanceOfToTrue=3, RemoveArrayItem=4, RemoveEarlyReturn=2, RemoveMethodCall=77, RemoveStringCast=1, TrueToFalse=2, UnwrapArrayKeys=1"
+            "detail": "AlwaysReturnEmptyArray=3, BooleanOrToBooleanAnd=1, CoalesceRemoveLeft=1, DecrementInteger=4, EmptyStringToNotEmpty=1, FalseToTrue=1, ForeachEmptyIterable=1, IdenticalToNotIdentical=1, IfNegated=5, IncrementInteger=4, InstanceOfToFalse=3, InstanceOfToTrue=3, RemoveArrayItem=4, RemoveEarlyReturn=2, RemoveMethodCall=74, RemoveStringCast=1, TrueToFalse=2, UnwrapArrayKeys=1"
         },
         {
             "path": "app/Scopes/AssetValidationSatisfied.php",

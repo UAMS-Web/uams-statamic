@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
-use App\Services\SchemaTemplates\SchemaTemplatesCascadeService;
 use Illuminate\Http\Request;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
 
 /**
  * UAMS-Web/uams-statamic-archive#1444 — route a `clinical_locations` entry's `main_content` schema node by its
@@ -78,7 +78,7 @@ function makeSubtypeLocation(?string $subtype, array $extra = []): Statamic\Cont
  */
 function effectiveSchemaFor(string $nodeId): array
 {
-    $service = app(SchemaOutputService::class);
+    $service = schemaMethodOwner(app(SchemaOutputService::class), 'getEffectiveSchema');
     $method = new ReflectionMethod($service, 'getEffectiveSchema');
     $method->setAccessible(true);
 

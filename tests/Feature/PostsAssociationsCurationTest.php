@@ -78,7 +78,9 @@ function renderCuration(array $data): string
     static $render = 0;
     $render++;
 
-    return (string) Antlers::parse('{{ partial:posts/components/curation }}'."\n{{# r-{$render} #}}", $data);
+    // A post's blueprint always carries `related_posts`, so a real render receives a
+    // list even when nothing is picked; an absent key would arrive as a string.
+    return (string) Antlers::parse('{{ partial:posts/components/curation }}'."\n{{# r-{$render} #}}", $data + ['related_posts' => []]);
 }
 
 it('renders the CTA only when both a label and a link are present', function (): void {

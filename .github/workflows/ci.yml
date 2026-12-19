@@ -98,12 +98,12 @@ defaults:
 #   build          -> "Build site assets" + "Build CP assets"
 #   js             -> "Run JS unit tests"
 #   spell          -> "Run cspell"
-#   no-emoji-guard -> "Run no-emoji guard"
 #   content-pointer-guard -> "Run content pointer guard"
 #   encoding-guard -> "Run encoding guard"
 #   test-isolation-guard -> "Run test isolation guard" + "Run global test symbol check"
-#   composer-validate -> "Run composer validate" + "Run PSR-4 class check" +
-#                     "Run one-class-per-file check"
+#   class-file-guard -> "Run PSR-4 class check" + "Run one-class-per-file check"; the
+#                     local `validate` job also runs `composer validate`, which the
+#                     called chain runs here (#2070)
 #   browser        -> "Run CP browser smokes + accessibility gate" (mirrored as
 #                     `--jobs browser`, and part of local-ci's default `all` set
 #                     since UAMS-Web/uams-statamic-archive#1727 — the `browser-tests` label gate was removed in
@@ -118,13 +118,20 @@ defaults:
 #                     jobs mirror. The local pint job checks the changed files only,
 #                     where the called one checks every tracked file: `test:pint`
 #                     names the dot-directories Pint's own finder skips (#580).
-# THREE LEGS (#348): the Pest jobs (`pest`, `pest-serial`, the `pest-report` matrix)
-# and `mutate` run on ubuntu-latest, windows-latest and macos-latest, with
-# `fail-fast: false` so one leg's failure does not cancel the others, and `ci` needs
-# every job below whatever its legs. The other jobs run on fewer platforms (#1171),
+#                     The called chain's `guard` job (#2074) has no local job: the
+#                     shared runner's `guard.deny` has no way to exempt a path, so
+#                     it would fail on the two fixtures `guard-exclude` names below.
+#                     tests/Feature/Config/TrackedFileGuardTest.php, which the local
+#                     pest job runs, reads the tracked files against the same
+#                     patterns and holds the exemption list to exactly what matches.
+# THREE LEGS (#348): `pest`, `pest-serial` and `mutate` run on ubuntu-latest,
+# windows-latest and macos-latest, with `fail-fast: false` so one leg's failure does not
+# cancel the others, and `ci` needs every job below whatever its legs. `pest-report` keeps
+# one leg per operating system's shards and runs each on ubuntu-latest (#1148): its
+# `matrix.os` only names the reports a leg reads. The other jobs run on fewer platforms (#1171),
 # because macOS runners queue longest and these jobs read nothing macOS can change:
-# - Linux only: `composer-validate`, `no-emoji-guard` and `content-pointer-guard`
-#   read JSON, tracked bytes and git objects, and `browser` and `browser-report`
+# - Linux only: `class-file-guard` and `content-pointer-guard` read PHP tokens,
+#   class names and git objects, and `browser` and `browser-report`
 #   check the same assets in Chromium everywhere (#521).
 # - Linux and Windows: `spell` (the `.cmd` spawn arm of `spawn-helpers.mjs`),
 #   `encoding-guard` (`PHP_EOL` and CRLF), `test-isolation-guard` (drive letters and
@@ -135,6 +142,10 @@ defaults:
 #   lightningcss, Tailwind's oxide and others): a lock missing them now fails on a
 #   Mac rather than here, and the Windows leg still proves the lock carries a
 #   non-Linux platform's optional binaries.
+# TIME LIMITS (#2071): every job sets `timeout-minutes`, at least twice the longest run of
+# that job in the 40 successful runs from 2026-12-12 to 2026-12-14 and never under 10
+# minutes (5 for `ci`). Without one a hung job holds its runner for GitHub's default of
+# 360 minutes. Raise a limit when a job outgrows it; it stops a hang, not a slow run.
 # `submodule-access` runs on Linux only, and the `checks` call's legs are the
 # chain's own classification; see its comment. Windows differs in
 # two places, each marked where it stands: each `pest` shard runs from a list of
@@ -221,6 +232,7 @@ jobs:
   submodule-access:
     name: Submodule access (manual runs only)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Proves that `secrets.COMPOSER_AUTH_TOKEN` can still clone every private
     # submodule the gates read, without switching remote CI back on (UAMS-Web/uams-statamic-archive#2497).
     # Every other job is gated on RUN_REMOTE_CI, so while that is `false` a manual
@@ -257,6 +269,7 @@ jobs:
   pest:
     name: Pest (parallel band, shard ${{ matrix.shard }} of ${{ matrix.os == 'windows-latest' && 6 || 4 }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     # The parallel band runs as four shards, one runner each (#387), and six on
     # Windows (#516). Run whole on
     # one runner it was the longest job in this file by far: about 22 minutes of
@@ -292,7 +305,7 @@ jobs:
       matrix:
         # 1 to SHARD_TOTAL below on each leg. Each `include` entry changes a value
         # of every combination above, so it adds a combination of its own:
-        # shards 5 and 6 on Windows only. scripts/local-ci.chain.test.mjs holds
+        # shards 5 and 6 on Windows only. scripts/ci-local.chain.test.mjs holds
         # the matrix and the totals together, and `pest-report` passes the same
         # total to the merge.
         shard: [1, 2, 3, 4]
@@ -728,6 +741,7 @@ jobs:
   pest-serial:
     name: Pest (serial group)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -735,7 +749,7 @@ jobs:
     # The serial group, beside the parallel band's shards rather than after them
     # (#387): the two share nothing at run time, since each job has its own
     # checkout, seed and route cache. Its setup is the shards' setup, step for
-    # step; scripts/local-ci.chain.test.mjs holds the two together.
+    # step; scripts/ci-local.chain.test.mjs holds the two together.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     if: vars.RUN_REMOTE_CI != 'false'
     steps:
@@ -1042,6 +1056,7 @@ jobs:
     # artifact and cache key, and keeps the check name `... (<os>)` the required
     # aggregate reads.
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -1164,6 +1179,7 @@ jobs:
   mutate:
     name: Mutation tooling smoke
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -1266,6 +1282,7 @@ jobs:
   build:
     name: Vite build
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -1336,6 +1353,7 @@ jobs:
   js:
     name: JS unit tests (Vitest)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -1408,6 +1426,7 @@ jobs:
   spell:
     name: Spell check (cspell)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -1454,6 +1473,7 @@ jobs:
   browser:
     name: CP browser smoke (Pest + Playwright, shard ${{ matrix.shard }} of 4)
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     # Linux only, in four shards (#521). The suite checks the same built assets in
     # Chromium on every platform and no test in tests/Browser branches on the
     # operating system, so the Windows and macOS legs were dropped (decided
@@ -1567,6 +1587,23 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      # `--with-deps` refreshes every `apt` source before it installs anything, and the
+      # runner image's `packages.microsoft.com` source can answer 403, which fails the
+      # install before any test runs (#2065). Nothing the install pulls comes from it:
+      # all 30 packages in run 49547144830 came from the Ubuntu archive. Linux only;
+      # the step does nothing on another runner.
+      - name: Remove the Microsoft package source
+        if: runner.os == 'Linux'
+        run: |
+          files=$(grep -rlF 'packages.microsoft.com' /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null || true)
+          if [ -z "$files" ]; then
+            echo "No apt source names packages.microsoft.com"
+            exit 0
+          fi
+          echo "Removing:"
+          echo "$files"
+          echo "$files" | xargs sudo rm -f
+
       # `--with-deps` also installs the Linux system libraries Chromium needs on
       # the runner. (scripts/gate-browser.mjs omits `--with-deps`: it is a no-op off Linux.)
       - name: Install Playwright Chromium
@@ -1638,6 +1675,7 @@ jobs:
   browser-report:
     name: CP browser smoke (report)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Merges the browser shards' reports and refuses a suite the shards did not run
     # exactly once (#521): a class no shard ran, a class two shards ran, a case
     # count that differs from the listing, or shards that read different timings.
@@ -1684,31 +1722,20 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  composer-validate:
-    name: Composer validate (composer.lock freshness)
+  class-file-guard:
+    name: Class file guard (PSR-4 path, one class per file)
     runs-on: ubuntu-latest
-    # Linux only (#1171): `composer validate` and the PSR-4 check read composer.json,
-    # composer.lock and class names against path strings, and the one-class scan reads
-    # the PHP tokens of the files git lists, none of which an operating system changes.
-    # Local-chain position: second. `composer validate` measured ~1.5s against the
-    # isolation guard's ~0.8s. The PSR-4 class check added in #322 scans `vendor/`
-    # on a local run and took 23s on a loaded Windows machine, so the job is no
-    # longer second by cost, and it stays second as recorded in docs/DECISIONS.md.
-    # Here every job runs in parallel and nothing is gated.
+    timeout-minutes: 10
+    # Linux only (#1171): the PSR-4 check compares class names with path strings, and
+    # the one-class scan reads the PHP tokens of the files git lists, neither of which an
+    # operating system changes.
+    # `composer validate` is not repeated here: the called chain's composer-validate job
+    # runs it (#2070). The local `validate` job runs all three.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     if: vars.RUN_REMOTE_CI != 'false'
-    # Fails the build when `composer.lock` no longer matches `composer.json` —
-    # the content-hash drift a `composer.json` edit leaves behind when the lock
-    # is not refreshed (UAMS-Web/uams-statamic-archive#1726 renamed the root package, UAMS-Web/uams-statamic-archive#1728 added an
-    # `extra.patches` entry; both shipped a lock keyed to the pre-change file).
-    # Nothing breaks outright, but every `composer install` on every machine then
-    # warns "The lock file is not up to date with the latest changes in
-    # composer.json" forever, and warning noise is how real warnings get ignored.
-    # The second step fails on a class whose file does not match its PSR-4 path,
-    # and the third on a file that declares more than one type.
-    # Dependency-free: composer reads the two files and scans the source trees
-    # directly, so this needs no `composer install`, no content submodule, and no
-    # framework boot.
+    # Fails on a class whose file does not match its PSR-4 path, and on a file that
+    # declares more than one type. Composer and PHP scan the source trees directly, so
+    # this needs no `composer install`, no content submodule, and no framework boot.
     steps:
       - uses: actions/checkout@v7
 
@@ -1718,25 +1745,6 @@ jobs:
           php-version: '8.4'
           coverage: none
           tools: composer:v2
-
-      # `--no-check-publish --no-check-all` scopes this to the checks that apply
-      # to an application rather than a published package. They do NOT change
-      # pass/fail: bare `composer validate` also exits 0 here and 2 on a stale
-      # lock, because warnings only fail under `--strict`. What they change is the
-      # OUTPUT — `--no-check-all` drops the "exact version constraints should be
-      # avoided" advice against the `statamic/cms`, `statamic/eloquent-driver`,
-      # and `studio1902/statamic-peak-tools` pins the dependency-update chore sets
-      # deliberately, and `--no-check-publish` declares this a project rather than
-      # a package so publish-readiness can never start failing it. Warning noise
-      # against deliberate choices is what trains people to ignore gate output,
-      # which is the failure this job exists to prevent.
-      # Deliberately NOT `--strict`: it exits 1 on a clean checkout even with both
-      # flags, because "No license specified" is a general warning that
-      # `--no-check-publish` does not suppress. Exit codes verified here: 0 on a
-      # clean checkout, 2 once the lock hash goes stale.
-      # PARITY: mirrored by the validate job in local-ci.json
-      - name: Run composer validate
-        run: composer validate --no-check-publish --no-check-all
 
       # PARITY: mirrored by the validate job in local-ci.json
       # Fails on a file under a PSR-4 root that declares a class but none matching
@@ -1760,43 +1768,10 @@ jobs:
       - name: Run one-class-per-file check
         run: php scripts/check-one-class-per-file.php
 
-  no-emoji-guard:
-    name: No-emoji guard (durable records)
-    runs-on: ubuntu-latest
-    # Linux only (#1171): it decodes the UTF-8 of tracked files with Node, and the
-    # bytes and code points are the same on every operating system.
-    # Local-chain cost rank: after the composer.lock validation and BEFORE the
-    # encoding guard, which is the first job that costs real time (it runs
-    # `composer install`). This one is a pure file scan needing only Node, so
-    # locally a glyph fails the build without ever billing an install.
-    # Budget kill-switch (see RUN_REMOTE_CI note in the header).
-    if: vars.RUN_REMOTE_CI != 'false'
-    # Fails the build when a durable record carries an emoji code point, per
-    # .claude/rules/no-emoji-in-durable-records.md (UAMS-Web/uams-statamic-archive#2234). The rule was
-    # documented and unenforced: no job looked for a glyph, so the corpus could
-    # drift with nothing reporting it. Scope is the paths the rule names --
-    # .claude/, docs/ and README.md -- and deliberately not app/, tests/ or
-    # resources/, which the rule does not reach in this repository.
-    #
-    # The scanner is Node rather than a shell one-liner on purpose: a `perl -ne`
-    # range scan matches NOTHING without `-CSD` -- no error, exit 0, an accurate
-    # file count -- which is how the local-CI glyph probe read zero on every pull
-    # request for a night. Node decodes UTF-8 natively, so that class cannot arise.
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up Node 22
-        uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-
-      # PARITY: mirrored by the no-emoji job in local-ci.json
-      - name: Run no-emoji guard
-        run: node scripts/check-no-emoji.mjs
-
   content-pointer-guard:
     name: Submodule pointer guard (each on its main)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Linux only (#1171): it compares gitlinks with git and asks `gh` about commits,
     # so it reads the repository's object graph, which no operating system changes.
     # Local-chain cost rank: after the no-emoji guard and BEFORE the encoding
@@ -1856,6 +1831,7 @@ jobs:
   encoding-guard:
     name: Encoding guard (Windows-1252 double-encoding)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -1984,6 +1960,7 @@ jobs:
   test-isolation-guard:
     name: Test isolation guard (parallel-safety)
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -2033,61 +2010,61 @@ jobs:
   # The shared job chain (#580), called from UAMS-Web/uams-ci-workflows at a release
   # tag, so this file takes a change to it only when the tag below moves. For this
   # caller it runs composer-validate, synced-files, no-emoji, aggregate-needs, pint,
-  # rector, phpstan, changed-tests, mutate-ignore, mutate-plan and mutate, and reports each check as `checks / <job> (<os>)`, ending in
+  # rector, phpstan and changed-tests, and reports each check as `checks / <job> (<os>)`, ending in
   # `checks / Chain result`. Each job checks out THIS repository; pint, rector and
   # phpstan install through `.github/actions/setup`, which this repository carries,
   # and the others set up PHP or Node themselves.
   #
-  # The chain's mutate-ignore job runs whenever `mutate` is on (#749), and no input
-  # turns it off alone, so on a pull request or a push `checks / Mutation annotations
-  # (none inert)` repeats an audit this file already runs: the `encoding-guard` job above runs `scripts/check-mutate-ignore.php`
-  # and the breadth check on Linux and Windows (#1171).
+  # At v0.29.2 (#2074) the job set and the runner legs are the same as at v0.23.3, plus
+  # the `guard` job this caller turns on below. v0.29.2 also adds a mutate-ignore breadth
+  # job, which runs only when `mutate` does, so it stays off here.
+  # synced-files also checks that every patch a locked uams-web/patches-* package
+  # declares is registered; the synced-files job in local-ci.json runs the same
+  # script. `php-checks` stays at its default, true, and `changed-tests` and
+  # `changed-tests-paths` are set below, so the v0.28.0 default change does not
+  # reach this caller.
+  #
+  # The chain's mutate-ignore job runs only when `mutate` or `mutate-ignore` is true
+  # (#749). This caller passes `mutate: false` and leaves `mutate-ignore` at its
+  # default, false, so `checks / Mutation annotations (none inert)` reports skipped.
+  # The annotation audit is not missing: the `encoding-guard` job above runs
+  # `scripts/check-mutate-ignore.php` and the breadth check on Linux and
+  # Windows (#1171), so setting `mutate-ignore: true` would only run it twice.
   #
   # The chain's own classification decides the legs: pint, rector, phpstan,
-  # composer-validate, synced-files, no-emoji and aggregate-needs run on Linux only
-  # (UAMS-Web/uams-claude-skills#454). Nothing here
-  # overrides it, so `linux-only`, `all-platform-jobs` and `windows-jobs` are left
+  # composer-validate, synced-files, no-emoji, aggregate-needs and changed-tests run on
+  # Linux only (UAMS-Web/uams-claude-skills#454). Nothing here overrides it, so `linux-only`, `all-platform-jobs` and `windows-jobs` are left
   # at their defaults.
   #
-  # Mutation (#639), advisory, on a pull request or a push only. A mutation run
-  # executes the suite to find the covering tests, so it needs the private content,
-  # users and forms submodules: `mutate-submodules` names them and
-  # `mutate-submodules-token` passes `secrets.COMPOSER_AUTH_TOKEN` by name to fetch
-  # them (UAMS-Web/uams-ci-workflows#68). The chain runs the mutate job on
-  # ubuntu-latest only.
-  # - A pull request or a push mutates only the PHP files under `app` it changes.
-  # - `mutate-advisory: true` keeps the result out of `checks / Chain result` while
-  #   the coverage work is unfinished (#255): a red score on a coverage slice is
-  #   expected and does not block a merge. The job reports its own status, and it is
-  #   not a required check.
-  # - `mutate` is false on a `workflow_dispatch`, which would otherwise mutate all
-  #   of `app` in one 180-minute job. The full pass is #1662's to turn on, with
-  #   `mutate-shards`, once the shared initial run lands (#1255).
-  # - The `mutate` job above keeps the tooling smoke until the chain's job has
-  #   passed on a pull request.
+  # Switched off, each for a reason the chain cannot meet here:
+  # - `pest: false`. The suite needs the private content, users and forms
+  #   submodules, which only `secrets.COMPOSER_AUTH_TOKEN` can check out, and it
+  #   runs sharded with its own reports; the `pest`, `pest-serial` and `pest-report`
+  #   jobs above stay (UAMS-Web/uams-ci-workflows#5).
+  # - `mutate: false`. A mutation run executes the suite to find the covering
+  #   tests, so it needs those submodules too. The `mutate` job above keeps the
+  #   tooling smoke, which runs one Unit test and needs none of them.
   #
-  # `mutate-parallel: true` passes `--parallel` to `composer mutate` (UAMS-Web/uams-ci-workflows#103).
-  # A serial changed-files run spent its whole 40-minute budget on the base suite
-  # under coverage, before creating any mutant (#1241).
+  # `mutate-submodules` names those three submodules and `mutate-submodules-token`
+  # passes `secrets.COMPOSER_AUTH_TOKEN` to fetch them (UAMS-Web/uams-ci-workflows#68).
+  # The chain reads both only in its mutate jobs, so they do nothing while `mutate` is
+  # false, and a dispatch that turns `mutate` on gets the tree its tests need. A dispatch
+  # without them ran the coverage report with no `content/`, and 26 tests in 7 files
+  # failed on missing collections and asset containers (#2081).
   #
-  # `mutate-shared-coverage: true` (#1662) is on, but has no effect while no full
-  # pass runs. Once one does, the suite runs under coverage once, in the chain's
-  # `mutate-coverage` job, and every shard loads that report instead of running the
-  # suite itself (#1255). Loading the report needs
+  # `mutate-shared-coverage: true` (#1662) is on, but has no effect while `mutate` is
+  # false. Once the mutation job is turned on, a scheduled or dispatched full pass
+  # runs the suite under coverage once, in the chain's `mutate-coverage` job, and
+  # every shard loads that report instead of running the suite itself (#1255). Pull
+  # request and push runs are unchanged. Loading the report needs
   # `uams-web/patches-pest-plugin-mutate` 1.6 or later.
-  #
-  # Switched off, for a reason the chain cannot meet here:
-  # - `pest: false`. The suite needs those submodules too, and it runs sharded with
-  #   its own reports; the `pest`, `pest-serial` and `pest-report` jobs above stay
-  #   (UAMS-Web/uams-ci-workflows#5).
   #
   # The optional jobs (encoding-guard, vitest, vite-build, mutation-smoke) stay
   # off: the `encoding-guard`, `js`, `build` and `mutate` jobs above run this
   # repository's own commands for them.
   #
-  # The jobs the chain also runs keep their own copies above where those check more:
-  # `composer-validate` adds the PSR-4 and one-class-per-file checks, and
-  # `no-emoji-guard` runs this repository's sweep with its fixture exclusions.
+  # No job above repeats one the chain runs (#2070). `class-file-guard` holds the PSR-4
+  # and one-class-per-file checks, which the chain does not have.
   #
   # `changed-tests` (#1237) runs a pull request's changed test files against the
   # base branch's source and reports per file; it never gates. It is limited to
@@ -2098,21 +2075,43 @@ jobs:
   checks:
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     if: vars.RUN_REMOTE_CI != 'false'
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.28.2
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.30.1
     # PARITY: mirrored by the changed-tests job in local-ci.json, with the same
     # directory, so a local run reports what this job reports. The region opens
     # below the `uses:` pin, so a pin move alone stays outside it (#1682).
     with:
       pest: false
-      mutate: ${{ github.event_name != 'workflow_dispatch' }}
-      mutate-paths: app
-      mutate-advisory: true
-      mutate-submodules: 'content users resources/forms'
+      mutate: false
       mutate-shared-coverage: true
-      mutate-parallel: true
       changed-tests: true
       changed-tests-paths: tests/Unit
       # PARITY-END
+      # Outside the PARITY region because no local job mirrors a mutation run (#2081).
+      mutate-submodules: 'content users resources/forms'
+      # The tracked-file guard (#2074), outside the PARITY region because no local job mirrors
+      # it (the header says why). It fails when a tracked path looks like a dump, a spreadsheet,
+      # a key or an `.env` file, in any letter case. This repository is public, and secret
+      # scanning covers credentials but not a file of personal data. `guard-exclude` names
+      # the two test fixtures the built-in patterns match, each by exact path: a file added
+      # beside either still fails, and a named path that stops being tracked fails the job.
+      guard: true
+      guard-exclude: >-
+        tests/Fixtures/GoogleBusinessProfile/categories.tsv
+        tests/Fixtures/Imports/spreadsheet-import.csv
+      # The full pass's shared coverage report (#1942), outside the PARITY region because no
+      # local job mirrors it. It is built from only the test files that name a coverage target
+      # with covers(), listed by the coverage declaration guard, so a mutant runs only the tests
+      # whose covers() names its class, and a class no listed test names reads as uncovered (#255
+      # returns those). A file whose only declaration is coversNothing() is left out: it adds no
+      # coverage, so no mutant runs it, and its failure would only stop the pass. The guard
+      # prints how many files it listed to the job log, and exits 2 when it lists none, which
+      # stops the command before Pest could run the whole suite.
+      # Without --parallel, because paratest takes one path argument (#1911); the 212 files of
+      # #1851's run 48689516395 took 12 minutes this way. The warning flags keep a passing suite
+      # that raises PHPUnit warnings under coverage from exiting 1 before the report is kept.
+      # Read only by the scheduled or dispatched full pass: pull-request and push mutation runs
+      # never run this command. No effect while `mutate` is false.
+      mutate-coverage-command: files=$(php scripts/check-test-declares-covers.php --list-covering) && vendor/bin/pest --exclude-group=serial --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings $files --coverage-php="$MUTATE_COVERAGE_OUT"
     secrets:
       mutate-submodules-token: ${{ secrets.COMPOSER_AUTH_TOKEN }}
 
@@ -2124,7 +2123,7 @@ jobs:
   # a skip counts as success on a required check.
   ci:
     name: CI
-    needs: [checks, encoding-guard, test-isolation-guard, no-emoji-guard, content-pointer-guard, composer-validate, spell, js, build, mutate, pest, pest-report, pest-serial, browser-report, browser]
+    needs: [checks, encoding-guard, test-isolation-guard, content-pointer-guard, class-file-guard, spell, js, build, mutate, pest, pest-report, pest-serial, browser-report, browser]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

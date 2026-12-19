@@ -68,6 +68,7 @@ final class ExcludeNonSearchableCollections extends Scope
         'schema_objects',
         'subject_matter',
         'tables',
+        'tagged_url_requests',
     ];
 
     /**

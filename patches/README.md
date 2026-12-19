@@ -1,6 +1,6 @@
 # Composer vendor patches
 
-This repository carries no patch files of its own. Every vendor patch it applies ships in a `uams-web/patches-*` package, read through a `vcs` entry in `composer.json`, and `patches.lock.json` records each patch with its path under `vendor/uams-web/` and its `sha256` (#642, #638). A change to a patch, or its retirement, is a release of the package that ships it, never an edit here.
+Shared vendor patches ship in `uams-web/patches-*` packages, required from Packagist with no `repositories` entry in `composer.json` (#2117). The patch lock records each path and its `sha256` (#642, #638). Update or retire a shared patch in the package that ships it.
 
 The lifecycle those patches move through (write it, report it upstream, offer the fix, retire it when a release carries it, and the ticket chain that tracks the wait) lives in the [`upstream-patch-lifecycle`](../.claude/skills/upstream-patch-lifecycle/SKILL.md) skill. Read it before adopting a package release or retiring a patch: the removal order is load-bearing, because updating a package before its patch comes out fails `composer install` for everyone under `composer-exit-on-patch-failure: true`.
 
@@ -9,12 +9,9 @@ The lifecycle those patches move through (write it, report it upstream, offer th
 | Upstream package | Patch package | Required in | Registered by |
 | --- | --- | --- | --- |
 | `statamic/cms` | [`uams-web/patches-statamic-cms`](https://github.com/UAMS-Web/patches-statamic-cms) | `require` | the package's own `extra.patches` |
-| `pestphp/pest-plugin-browser` | [`uams-web/patches-pest-plugin-browser`](https://github.com/UAMS-Web/patches-pest-plugin-browser) | `require-dev` | root `extra.patches`, by `vendor/uams-web/patches-pest-plugin-browser/patches/` paths |
 | `pestphp/pest-plugin-mutate` | [`uams-web/patches-pest-plugin-mutate`](https://github.com/UAMS-Web/patches-pest-plugin-mutate) | `require` | the package's own `extra.patches` |
 
-`cweagans/composer-patches` reads a package's own `extra.patches` only from the production `packages` section of `composer.lock`. The browser package is a test dependency, so it is required in `require-dev` and its patches are listed in the root `composer.json` instead; requiring it in `require` would have moved `pestphp/pest`, `phpunit/phpunit` and 46 other test packages into every production install (#642).
-
-**Run `composer patches-relock` and `composer patches-repatch` on a dev install.** On a tree installed with `--no-dev` the browser package is absent, so a relock cannot read its three patch paths: it exits 100 and deletes `patches.lock.json` (restore it with `git checkout -- patches.lock.json`). An install from the committed lock, which is what a deploy runs, applies the `statamic/cms` and `pest-plugin-mutate` patches with or without `--no-dev`.
+**Run `composer patches-relock` and `composer patches-repatch` on a dev install.** An install from the committed lock, which is what a deploy runs, applies the `statamic/cms` and `pest-plugin-mutate` patches with or without `--no-dev`.
 
 Each package's `README.md` lists its patches in application order and names the ticket that tracks each upstream fix.
 
@@ -24,9 +21,6 @@ The guard tests stay in this repository and read the vendored source, so each go
 
 | Patch | Tracked by | Guard test |
 | --- | --- | --- |
-| `pest-plugin-browser-per-attempt-timeout.patch` | `UAMS-Web/uams-statamic-archive#1816`, `pestphp/pest#1852` | `tests/Unit/PestBrowserRetryPatchTest.php` |
-| `pest-plugin-browser-server-no-shell.patch` | `UAMS-Web/uams-statamic-archive#1818`, `pestphp/pest#1754` | `tests/Feature/PestBrowserServerPatchTest.php` |
-| `pest-plugin-browser-navigation-no-buffer-space-retry.patch` | #585 | `tests/Unit/PestBrowserNavigationRetryPatchTest.php` |
 | `pest-plugin-mutate-mutant-process-launch.patch` | `UAMS-Web/uams-statamic-archive#2322` | `tests/Feature/Config/MutantProcessLaunchPatchTest.php` |
 | `pest-plugin-mutate-annotation-parsing.patch` | `UAMS-Web/uams-statamic-archive#2327` | `tests/Feature/Config/MutateIgnorePatchTest.php` |
 | `pest-plugin-mutate-windows-mutant-child.patch` | `UAMS-Web/uams-statamic-archive#2524` | `tests/Feature/Config/MutantWindowsChildPatchTest.php` |

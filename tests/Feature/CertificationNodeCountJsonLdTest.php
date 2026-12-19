@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaOutputService;
-use App\Services\SchemaTemplates\SchemaTemplateInstanceWatermarkBag;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use PHPUnit\Framework\Assert;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
+use UAMSWeb\Aether\Schema\Templates\SchemaTemplateInstanceWatermarkBag;
 
 /**
  * A person's JSON-LD emits one full Certification node per stored certification
@@ -210,8 +210,7 @@ function certCountAllocate(
     bool $commit = true,
 ): ?int {
     $context = $rowScope + [SchemaOutputService::ANTLERS_SCHEMA_TEMPLATE_INSTANCE_INDEX => $requested];
-    $result = (new ReflectionMethod(SchemaOutputService::class, 'resolveEffectiveTemplateInstanceIndexForWatermark'))
-        ->invoke(app(SchemaOutputService::class), CERT_COUNT_TEMPLATE_ID, certCountPerson(), [], $context, $bag, $commit);
+    $result = schemaMethodCall(app(SchemaOutputService::class), 'resolveEffectiveTemplateInstanceIndexForWatermark', CERT_COUNT_TEMPLATE_ID, certCountPerson(), [], $context, $bag, $commit);
     Assert::assertTrue($result === null || is_int($result));
 
     return $result;

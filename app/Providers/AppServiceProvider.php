@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Cache\SchemaTypeAliasCacheWarmer;
 use App\Policies\CustomUserPolicy;
 use App\Services\LinkHealth\LinkClassifier;
 use App\Support\Forms\MultisiteSubmissionSite;
@@ -28,8 +27,8 @@ use Statamic\Policies\UserPolicy;
 use Statamic\Sites\Site;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Statamic;
-use UAMSWeb\Aether\Enums\Generation\Schema\AliasCacheWarmer;
 use UAMSWeb\Aether\Forms\Settings\Contracts\SubmissionSite;
+use UAMSWeb\Aether\Publishing\ScheduledPublishingCollections;
 
 // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
 // @pest-mutate-ignore: BooleanAndToBooleanOr, DecrementInteger, ForeachEmptyIterable, IfNegated, IncrementInteger, InstanceOfToFalse, InstanceOfToTrue, NotIdenticalToIdentical, RemoveArrayItem, RemoveMethodCall, RemoveNullSafeOperator, TernaryNegated, TrueToFalse, UnwrapArrayKeys, UnwrapStrtolower
@@ -75,12 +74,10 @@ class AppServiceProvider extends ServiceProvider
             MultisiteSubmissionSite::class
         );
 
-        // The schema type enum generator in the enums add-on warms the site's
-        // entries-by-schema-type alias cache through this binding (#995)
-        $this->app->bind(
-            AliasCacheWarmer::class,
-            SchemaTypeAliasCacheWarmer::class
-        );
+        // Schedule `pages` on `publish_at` and `unpublish_at`. No add-on registers it with the job
+        // (UAMS-Web/uams-statamic-archive#2564, #2003); `people` is registered by
+        // `PeopleCollectionServiceProvider`
+        $this->app->make(ScheduledPublishingCollections::class)->register('pages');
 
         // Link-health classification needs two facts the container cannot infer: which hosts
         // this install serves, and which entry ids exist. Bound lazily so the cost — a walk of

@@ -12,12 +12,10 @@ use App\Rules\BoxSharedStaticAudioUrl;
 use App\Rules\BoxSharedStaticUrl;
 use App\Rules\BoxSharedStaticVideoUrl;
 use App\Rules\CageCode;
-use App\Rules\CmsSpecialtyCode;
 use App\Rules\CredentialTypeCertification;
 use App\Rules\CssSelectorSyntax;
 use App\Rules\DepInDeclaredList;
 use App\Rules\DunsNumber;
-use App\Rules\EntrySchemaTypeIn;
 use App\Rules\EpicDepId;
 use App\Rules\FeedUrl;
 use App\Rules\FirstPartyUrl;
@@ -26,7 +24,6 @@ use App\Rules\GoogleCid;
 use App\Rules\GoogleScholarAuthorId;
 use App\Rules\GoogleTagManagerContainerId;
 use App\Rules\Gs1Modulo10;
-use App\Rules\HealthCareProviderTaxonomyCode;
 use App\Rules\InternationalPhoneticAlphabet;
 use App\Rules\IpedsId;
 use App\Rules\Isco08Code;
@@ -71,7 +68,10 @@ use Illuminate\Support\Facades\Validator;
 use Tests\Support\LegacyRuleProbe;
 use Tests\Support\ValidatorAwareRuleProbe;
 use Tests\TestCase;
+use UAMSWeb\Aether\Clinical\Rules\CmsSpecialtyCode as ClinicalCmsSpecialtyCode;
+use UAMSWeb\Aether\Clinical\Rules\HealthCareProviderTaxonomyCode as ClinicalHealthCareProviderTaxonomyCode;
 use UAMSWeb\Aether\Clinical\Rules\SpecialtyTaxonomyTermType;
+use UAMSWeb\Aether\Enums\ServiceProvider as EnumsServiceProvider;
 use UAMSWeb\Aether\Fieldtypes\Rules\IdentifierRegex;
 use UAMSWeb\Aether\Fieldtypes\Rules\InternationalPhone;
 use UAMSWeb\Aether\Fieldtypes\Rules\Latitude;
@@ -113,7 +113,6 @@ function validationProviderRegistrations(): array
         'national_phone' => [NationalPhone::class, null, [], []],
         'ahaid' => [Ahaid::class, 'American Hospital Association (AHA) ID', [], []],
         'cage_code' => [CageCode::class, 'Commercial and Government Entity (CAGE) Code', [], []],
-        'cms_specialty_code' => [CmsSpecialtyCode::class, 'Centers for Medicare & Medicaid Services (CMS) Specialty Code', [], []],
         'duns_number' => [DunsNumber::class, 'Dun & Bradstreet Data Universal Numbering System (D-U-N-S) Number', [], []],
         'epic_dep_id' => [EpicDepId::class, 'UAMS Health Epic Department (DEP) ID', [], []],
         'global_location_number' => [GlobalLocationNumber::class, 'Global Location Number (GLN)', [], []],
@@ -121,7 +120,6 @@ function validationProviderRegistrations(): array
         'google_scholar_author_id' => [GoogleScholarAuthorId::class, 'Google Scholar Author ID', [], []],
         'google_tag_manager_container_id' => [GoogleTagManagerContainerId::class, 'Google Tag Manager Container ID', [], []],
         'gs1_modulo_10' => [Gs1Modulo10::class, 'GS1 Modulo 10', [], []],
-        'health_care_provider_taxonomy_code' => [HealthCareProviderTaxonomyCode::class, null, [], []],
         'isco_08_code' => [Isco08Code::class, 'ISCO-08 Code', [], []],
         'ipeds_id' => [IpedsId::class, 'Integrated Postsecondary Education Data System (IPEDS) ID', [], []],
         'isic_rev4_code' => [IsicRev4Code::class, 'International Standard of Industrial Classification of All Economic Activities (ISIC), Revision 4 Code', [], []],
@@ -174,7 +172,6 @@ function validationProviderRegistrations(): array
         'xpath_syntax' => [XpathSyntax::class, 'XPath Syntax', [], []],
         'css_selector_syntax' => [CssSelectorSyntax::class, 'CSS Selector Syntax', [], []],
         'international_phonetic_alphabet' => [InternationalPhoneticAlphabet::class, 'International Phonetic Alphabet (IPA)', [], []],
-        'entry_schema_type_in' => [EntrySchemaTypeIn::class, 'Entry schema type', [], []],
         'asset_validation_satisfied' => [AssetValidationSatisfied::class, 'Asset validation satisfied', [], []],
         'board_certification_term' => [BoardCertificationTerm::class, 'Certifications taxonomy term (board certifications scope)', [], []],
         'other_certification_term' => [OtherCertificationTerm::class, 'Certifications taxonomy term (other certifications scope)', [], []],
@@ -258,7 +255,7 @@ it('registers every rule with its class, parameter map and baked constructor arg
         validationProviderRegistrations()
     );
 
-    expect(validationProviderRegistrations())->toHaveCount(73)
+    expect(validationProviderRegistrations())->toHaveCount(70)
         ->and($registered)->toBe($expected);
 });
 
@@ -284,6 +281,35 @@ it('keeps each date rule\'s statamic::validation line a string', function (strin
     expect(trans('statamic::validation.'.$rule))->toBeString();
 })->with(['after', 'after_or_equal', 'before', 'before_or_equal', 'date_equals']);
 
+it('leaves the entry_schema_type_in rule to the enums add-on (#2041)', function (): void {
+    $extensions = Validator::make([], [])->extensions;
+
+    expect($extensions)->toHaveKey('entry_schema_type_in');
+
+    /** @var Closure $extension */
+    $extension = $extensions['entry_schema_type_in'];
+
+    expect((new ReflectionFunction($extension))->getClosureScopeClass()?->getName())
+        ->toBe(EnumsServiceProvider::class);
+});
+
+it('leaves the CMS Specialty Code and Health Care Provider Taxonomy Code rules to aether-clinical, with the site\'s messages (#2027)', function (string $name, string $ruleClass, string $invalid, string $message): void {
+    $extensions = Validator::make([], [])->extensions;
+
+    expect($extensions)->toHaveKey($name);
+
+    /** @var Closure $extension */
+    $extension = $extensions[$name];
+
+    expect((new ReflectionFunction($extension))->getClosureUsedVariables()['ruleClass'])->toBe($ruleClass)
+        ->and(ValidationServiceProvider::getStaticCustomDisplayNames())->not->toHaveKey($name)
+        ->and(Validator::make(['field' => $invalid], ['field' => $name])->errors()->first('field'))->toBe($message)
+        ->and(Validator::make(['field' => $invalid], ['field' => $name])->errors()->first('field'))->toBe(trans('statamic::validation.'.$name));
+})->with([
+    'cms_specialty_code' => ['cms_specialty_code', ClinicalCmsSpecialtyCode::class, 'a1x', "The value must be a valid Centers for Medicare & Medicaid Services Specialty Code with exactly one uppercase alphanumeric character followed by one digit (e.g., 'A1' or '12')."],
+    'health_care_provider_taxonomy_code' => ['health_care_provider_taxonomy_code', ClinicalHealthCareProviderTaxonomyCode::class, '123', "The value must be a valid code from the Health Care Provider Taxonomy Code Set beginning with three digits, followed by two alphanumeric characters, four digits and 'X' (e.g., '123AB4567X')."],
+]);
+
 it('registers no extension under a Laravel date rule name', function (): void {
     expect(array_keys(Validator::make([], [])->extensions))
         ->not->toContain('after', 'after_or_equal', 'before', 'before_or_equal', 'date_equals');
@@ -300,7 +326,7 @@ it('stores the display names boot() gives, on the provider and statically', func
 
     expect($provider->getCustomDisplayNames())->toBe($expected)
         ->and(ValidationServiceProvider::getStaticCustomDisplayNames())->toBe($expected)
-        ->and($expected)->toHaveCount(66);
+        ->and($expected)->toHaveCount(64);
 });
 
 it('keeps a display name only when the third argument is a string', function (): void {
@@ -358,7 +384,7 @@ it('hands a validator-aware rule the validator running it, and passes', function
 
 it('reports a ValidationRule failure with the message the rule passes to $fail', function (): void {
     expect(Validator::make(['field' => '1234'], ['field' => 'zip_code'])->errors()->first('field'))
-        ->toBe(trans('statamic::validation.zip_code'));
+        ->toBe(trans('aether-fieldtypes::validation.zip_code'));
 });
 
 // `aether-clinical` ships the specialty rule's messages and reads them as

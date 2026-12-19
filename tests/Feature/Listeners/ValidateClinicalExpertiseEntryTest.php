@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Listeners\SyncEntryPublishedStatus;
 use App\Listeners\ValidateClinicalExpertiseEntry;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -214,77 +213,14 @@ it('does not apply the anchor rule to content pages', function () {
     $listener->handle(new EntrySaving($entry));
 })->throwsNoExceptions();
 
-/**
- * An anchorless Area of Expertise whose editor has just set a status, with a
- * `published` flag `SyncEntryPublishedStatus` has not reconciled yet.
- *
- * `published()` reads and writes one value, so the sync listener can change it
- * and a listener running after it sees the change.
- */
-function expertiseEntryWithChangedStatus(string $status, bool $stalePublished): Entry
-{
-    $state = ['published' => $stalePublished, 'status_and_visibility' => $status];
+it('applies the anchor rule to a published Editors Only Area of Expertise (#2037)', function () {
+    // "Editors Only" narrows who may see a published entry; it is still published
+    $entry = expertiseEntry('clinical_expertise', published: true, data: ['editors_only' => true]);
+    $listener = expertiseListenerWithParent(null);
 
-    $entry = Mockery::mock(Entry::class);
-
-    $col = Mockery::mock(Collection::class);
-    $col->shouldReceive('handle')->andReturn('clinical_expertise');
-    $entry->shouldReceive('collection')->andReturn($col);
-
-    $bp = Mockery::mock(Blueprint::class);
-    $bp->shouldReceive('handle')->andReturn('clinical_expertise');
-    $entry->shouldReceive('blueprint')->andReturn($bp);
-
-    $entry->shouldReceive('id')->andReturn('entry-changed-status');
-    $entry->shouldReceive('published')->andReturnUsing(function (?bool $published = null) use (&$state, $entry): mixed {
-        if ($published === null) {
-            return $state['published'];
-        }
-
-        $state['published'] = $published;
-
-        return $entry;
-    });
-    $entry->shouldReceive('get')->andReturnUsing(fn (string $key): mixed => $state[$key] ?? null);
-    $entry->shouldReceive('value')->andReturnUsing(fn (string $key): mixed => $state[$key] ?? null);
-    $entry->shouldReceive('getOriginal')->andReturnNull();
-    $entry->shouldReceive('isDirty')->andReturnUsing(fn (string $key): bool => $key === 'status_and_visibility');
-    $entry->shouldReceive('set')->andReturnUsing(function (string $key, mixed $value) use (&$state, $entry): Entry {
-        $state[$key] = $value;
-
-        return $entry;
-    });
-
-    return $entry;
-}
-
-it('decides the anchor rule from the status whichever of it and the status sync runs first (#3240)', function (string $status, bool $stalePublished, bool $refused, bool $syncFirst): void {
-    $entry = expertiseEntryWithChangedStatus($status, $stalePublished);
-    $event = new EntrySaving($entry);
-
-    // Run the two EntrySaving listeners in this case's order
-    $listeners = [
-        fn () => expertiseListenerWithParent(null)->handle($event),
-        fn () => (new SyncEntryPublishedStatus)->handle($event),
-    ];
-    $run = function () use ($listeners, $syncFirst): void {
-        foreach ($syncFirst ? array_reverse($listeners) : $listeners as $listener) {
-            $listener();
-        }
-    };
-
-    if ($refused) {
-        expect($run)->toThrow(Exception::class, 'anchored to at least one controlled term');
-    } else {
-        expect(throwableFrom($run))->toBeNull();
-    }
-})->with([
-    'published status over an unpublished flag' => ['published', false, true],
-    'draft status over a published flag' => ['draft', true, false],
-])->with([
-    'validator first' => [false],
-    'status sync first' => [true],
-]);
+    expect(fn () => $listener->handle(new EntrySaving($entry)))
+        ->toThrow(Exception::class, 'anchored to at least one controlled term');
+});
 
 it('bypasses the anchor rule during a WordPress console import', function () {
     // A published, anchorless AoE that would otherwise be rejected must save

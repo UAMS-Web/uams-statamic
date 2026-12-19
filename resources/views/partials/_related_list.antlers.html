@@ -2,7 +2,7 @@
 	@name Related Entity List
 	@desc One related-entities group: a heading over a linked list of entries, shared by the
 	      Find-a-Doc profile views (UAMS-Web/uams-statamic-archive#577, UAMS-Web/uams-statamic#1601).
-	      Renders nothing when `entries` holds no published entry. Each entry links to its show
+	      Renders nothing when `entries` holds no published entry that is not Editors Only. Each entry links to its show
 	      page when it has a URL, else renders as plain text (Find-a-Doc collections are not all
 	      publicly routed yet). Titles are escaped. The class parameters keep each page's own
 	      class names: `clinical_resources/related_list` passes the resource and location ones,
@@ -17,15 +17,19 @@
 	@param list_class     The `<ul>` class list.
 #}}
 
-{{# A count, not a bare `entries`: callers pass either a raw augmented relation or a
-	resolved array, and `| count` counts the published entries the loop below emits for
-	both (UAMS-Web/uams-statamic-archive#1693, UAMS-Web/uams-statamic-archive#2422). #}}
-{{ if entries | count }}
+{{# Count what the loop below emits, not a bare `entries`: callers pass either a raw
+	augmented relation or a resolved array, and looping yields only the published entries
+	for both (UAMS-Web/uams-statamic-archive#1693, UAMS-Web/uams-statamic-archive#2422).
+	An empty relation runs the loop once with `no_results`, which is not an entry. An
+	"Editors Only" entry is left out of the list for every reader (#2037). #}}
+{{ related_list_visible = 0 }}
+{{ entries }}{{ unless no_results || editors_only }}{{ related_list_visible += 1 }}{{ /unless }}{{ /entries }}
+{{ if related_list_visible > 0 }}
 	<section class="{{ section_class }}"{{ if section_id }} id="{{ section_id }}"{{ /if }}>
 		<h2 class="{{ heading_class }}"{{ if jump_link }} data-jump-link="{{ jump_link | sanitize }}"{{ /if }}>{{ heading }}</h2>
 		<ul class="{{ list_class }}">
 			{{ entries }}
-				<li>{{ if url }}<a href="{{ url }}">{{ title | sanitize }}</a>{{ else }}{{ title | sanitize }}{{ /if }}</li>
+				{{ unless editors_only }}<li>{{ if url }}<a href="{{ url }}">{{ title | sanitize }}</a>{{ else }}{{ title | sanitize }}{{ /if }}</li>{{ /unless }}
 			{{ /entries }}
 		</ul>
 	</section>

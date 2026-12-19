@@ -22,20 +22,24 @@
             width: auto;
         }
 
-        &:nth-child(odd):not(:last-child) {
+        // Count the items by element type, not by position among all children: the
+        // card list renders a `<link itemprop>` before its first item, so a position
+        // count swaps odd and even and pushes each card of a pair to the far side
+        // of its column (UAMS-Web/uams-statamic#1990).
+        &:nth-of-type(odd):not(:last-of-type) {
             @include media-breakpoint-up(sm) {
                 justify-content: flex-end;
             }
         }
 
-        &:nth-child(even) {
+        &:nth-of-type(even) {
             @include media-breakpoint-up(sm) {
                 justify-content: flex-start;
             }
         }
 
-        &:nth-child(odd),
-        &:nth-child(even) {
+        &:nth-of-type(odd),
+        &:nth-of-type(even) {
             @include media-breakpoint-up(xl) {
                 justify-content: center;
             }

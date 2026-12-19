@@ -9,6 +9,7 @@ use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteObject;
 use Tests\TestCase;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseComputedFieldsService;
 use UAMSWebAetherKnowledgeBase\Tags\MountedKnowledgeBases;
@@ -32,6 +33,12 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  */
 beforeEach(function (): void {
     padMutateChildTimeout();
+
+    // The publishing access gate admits every root: these doubles pin which roots the
+    // tag mounts, and the gate's own refusals are covered in aether-publishing
+    $gate = Mockery::mock(EntryAccess::class);
+    $gate->shouldReceive('canView')->andReturn(true);
+    app()->instance(EntryAccess::class, $gate);
 });
 
 /**

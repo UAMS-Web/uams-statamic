@@ -1,0 +1,48 @@
+name: Lighthouse on the test server
+
+# Measures the test server's homepage with the page cache bypassed, from a GitHub-hosted runner
+# (#2141), so that results come from the same kind of machine each time and stay in the run
+# history. Started by hand only; nothing on a pull request waits for it.
+# The wiki's Page request cost page (`docs/wiki/Page-request-cost.md`) says how to run it.
+#
+# The repository secret `TEST_SERVER_URL` holds the homepage's address. This repository is public:
+# write no address here, print none, and do not upload the Lighthouse reports, which hold it. The
+# job uses no environment, so a run needs no approval: it only reads a page.
+#
+# `scripts/lighthouse-test-server.mjs` checks that the runner can load the homepage, then runs
+# `scripts/lighthouse-homepage.mjs`. `scripts/lighthouse-test-server.test.mjs` covers this file.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: lighthouse-test-server
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  measure:
+    name: Measure the homepage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      # Beforehand, so the download does not count against the first run's time limit
+      - name: Download Lighthouse
+        run: npx --yes lighthouse@13.6.0 --version
+
+      - name: Measure the homepage
+        env:
+          TEST_SERVER_URL: ${{ secrets.TEST_SERVER_URL }}
+        run: node scripts/lighthouse-test-server.mjs

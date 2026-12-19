@@ -7,11 +7,8 @@ use App\Listeners\AppendPublishDependencyBanner;
 use App\Listeners\CaptureRedirectOnEntryDelete;
 use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
-use App\Listeners\DispatchListingSync;
-use App\Listeners\DispatchLocationRegionBackfill;
 use App\Listeners\ForgetSiteTree;
 use App\Listeners\HashVisibilityPassword;
-use App\Listeners\InvalidateSchemaJsonLdCache;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
@@ -20,7 +17,6 @@ use App\Listeners\RedirectSuppressedDependents;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
-use App\Listeners\SyncEntryPublishedStatus;
 use App\Listeners\ValidateClinicalExpertiseEntry;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider;
 use Illuminate\Support\Facades\Event;
@@ -33,7 +29,6 @@ use Statamic\Events\EntryDeleted;
 use Statamic\Events\EntryDeleting;
 use Statamic\Events\EntrySaved;
 use Statamic\Events\EntrySaving;
-use Statamic\Events\EntryScheduleReached;
 use Statamic\Events\FormSubmitted;
 use Statamic\Events\GlobalSetDeleted;
 use Statamic\Events\GlobalSetSaved;
@@ -46,6 +41,7 @@ use Statamic\Events\TermSaved;
 use Statamic\Events\TermSaving;
 use Tests\TestCase;
 use UAMSWeb\Aether\Fieldtypes\Listeners\EnforceChoiceSubmissionLimits;
+use UAMSWeb\Aether\Schema\Listeners\InvalidateSchemaJsonLdCache;
 
 /**
  * Every listener in `app/Listeners` is registered once, through
@@ -145,17 +141,16 @@ it('registers each listener in app/Listeners once for each event it handles', fu
 
 it('keeps listener discovery off', function (): void {
     // Discovery registers the same pairs a second time, after `listens()`
-    expect((new EventServiceProvider(app()))->shouldDiscoverEvents())->toBeFalse();
+    expect(new EventServiceProvider(app())->shouldDiscoverEvents())->toBeFalse();
 });
 
 it('maps each event to its listeners in the order they run', function (): void {
     // Each entry is written out so that dropping one, the listener another package also
     // registers included, fails here: the pair check above reads only `App\Listeners`
-    expect((new App\Providers\EventServiceProvider(app()))->listens())->toBe([
+    expect(new App\Providers\EventServiceProvider(app())->listens())->toBe([
         EntrySaving::class => [
             SetCurrentEntryForTitleFormat::class,
             ValidateClinicalExpertiseEntry::class,
-            SyncEntryPublishedStatus::class,
             HashVisibilityPassword::class,
         ],
         CollectionSaving::class => [
@@ -182,12 +177,6 @@ it('maps each event to its listeners in the order they run', function (): void {
             ScanLinksOnPublish::class,
             DisambiguateEntryTitle::class,
             SetCurrentEntryForTitleFormat::class,
-            InvalidateSchemaJsonLdCache::class,
-            DispatchLocationRegionBackfill::class,
-            DispatchListingSync::class,
-        ],
-        EntryScheduleReached::class => [
-            DispatchListingSync::class,
         ],
         EntryDeleted::class => [
             CaptureRedirectOnEntryDelete::class,
@@ -196,7 +185,6 @@ it('maps each event to its listeners in the order they run', function (): void {
             PreventDeletingMounts::class,
         ],
         GlobalSetSaved::class => [
-            InvalidateSchemaJsonLdCache::class,
             ForgetSiteTree::class,
         ],
         GlobalSetDeleted::class => [
@@ -214,9 +202,6 @@ it('maps each event to its listeners in the order they run', function (): void {
         StacheWarmed::class => [
             ForgetSiteTree::class,
         ],
-        TermSaved::class => [
-            InvalidateSchemaJsonLdCache::class,
-        ],
         TermSaving::class => [
             PreserveGoogleBusinessProfileCategoryGcid::class,
         ],
@@ -224,7 +209,7 @@ it('maps each event to its listeners in the order they run', function (): void {
 });
 
 it('registers the app listeners with the dispatcher in the order listens() gives', function (): void {
-    $map = (new App\Providers\EventServiceProvider(app()))->listens();
+    $map = new App\Providers\EventServiceProvider(app())->listens();
 
     // A map read as empty would make this pass vacuously
     expect($map)->not->toBeEmpty();
@@ -242,7 +227,7 @@ it('registers the app listeners with the dispatcher in the order listens() gives
 
 it('registers the choice submission limits listener for FormSubmitted exactly once', function (): void {
     // `aether-fieldtypes` registers it; a second registration here ran it twice on every submission (#1972)
-    expect((new App\Providers\EventServiceProvider(app()))->listens())->not->toHaveKey(FormSubmitted::class);
+    expect(new App\Providers\EventServiceProvider(app())->listens())->not->toHaveKey(FormSubmitted::class);
 
     $registered = array_values(array_filter(
         mustBeArray(Event::getRawListeners()[FormSubmitted::class] ?? [], 'the FormSubmitted listeners'),
@@ -250,4 +235,18 @@ it('registers the choice submission limits listener for FormSubmitted exactly on
     ));
 
     expect($registered)->toBe([EnforceChoiceSubmissionLimits::class]);
+});
+
+it('registers one cache invalidation listener for each schema content event', function (): void {
+    $events = [EntrySaved::class, GlobalSetSaved::class, GlobalVariablesSaved::class, TermSaved::class];
+
+    foreach ($events as $event) {
+        $listeners = mustBeArray(Event::getRawListeners()[$event] ?? [], 'the '.$event.' listeners');
+        $registered = array_filter(
+            $listeners,
+            fn (mixed $listener): bool => is_string($listener) && strtok($listener, '@') === InvalidateSchemaJsonLdCache::class,
+        );
+
+        expect($registered)->toHaveCount(1);
+    }
 });

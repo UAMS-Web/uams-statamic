@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Services\SchemaTemplates\SchemaJsonLdFragmentAtId;
-use App\Services\SchemaTemplates\SchemaOutputService;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Log;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Blueprint as BlueprintFacade;
@@ -22,6 +22,8 @@ use Statamic\Taxonomies\LocalizedTerm;
 use Symfony\Component\Yaml\Yaml;
 use Tests\Concerns\RequiresContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdFragmentAtId;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 uses(TestCase::class, RequiresContentSubmodule::class);
 
@@ -378,6 +380,43 @@ it('emits a subject read from an augmented entries field, for both relationship 
     // The Subject Matter DefinedTerm template rendered from the entry
     expect($node)->toContain('DefinedTerm')
         ->and($node)->toContain('award');
+});
+
+it('runs the keywords tag from a schema template, which Antlers parses as content (#2129)', function (): void {
+    $this->requireContentCollection('subject_matter');
+
+    $subject = subjectMatterEntriesBySlug()['award'];
+
+    /** @var Statamic\Taxonomies\Term $series */
+    $series = Term::make();
+    $series->taxonomy('audio_series');
+    $series->slug('zz-subject-matter-content-parse');
+    $series->blueprint('audio_series');
+    $series->set('title', 'Content parse probe');
+    $series->set('about', [$subject->id()]);
+
+    $about = mustBe(LocalizedTerm::class, $series->in('default'), 'the series term')->augmentedValue('about');
+
+    /** @var list<string> $warnings */
+    $warnings = [];
+    Log::listen(function (MessageLogged $logged) use (&$warnings): void {
+        if ($logged->level === 'warning') {
+            $warnings[] = $logged->message;
+        }
+    });
+
+    // A schema template is stored in a `schema_objects` entry, so it is parsed untrusted, as
+    // content: only the tags in `statamic.antlers.allowedContentTags` run there
+    $keywords = (string) Antlers::parse(
+        '{{ schema_subject_matter_keywords mode="direct" current_field="about" direct_scope="subject_matter" }}',
+        ['about' => $about],
+    );
+
+    expect($warnings)->not->toContain('Runtime Access Violation: schema_subject_matter_keywords:index:index')
+        ->and(json_decode($keywords, true))->toBe([
+            'award',
+            'https://www.wikidata.org/wiki/Q618779',
+        ]);
 });
 
 it('emits one DefinedTerm per subject, each with the @id its term had', function (): void {

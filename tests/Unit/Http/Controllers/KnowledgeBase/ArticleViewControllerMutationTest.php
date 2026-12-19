@@ -9,6 +9,7 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
 use Tests\TestCase;
+use UAMSWeb\Aether\Publishing\Support\Entries\EntryAccess;
 use UAMSWebAetherKnowledgeBase\Http\Controllers\KnowledgeBase\ArticleViewController;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementRequestResolver;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\ArticleEngagementService;
@@ -52,11 +53,14 @@ function articleViewControllerHarness(): array
     $crawler = Mockery::mock(CrawlerDetector::class);
     /** @var KnowledgeBaseComputedFieldsService&MockInterface $computed */
     $computed = Mockery::mock(KnowledgeBaseComputedFieldsService::class);
+    /** @var EntryAccess&MockInterface $entryAccess */
+    $entryAccess = Mockery::mock(EntryAccess::class);
+    $entryAccess->shouldReceive('canView')->andReturn(true);
 
     return [
         'controller' => new ArticleViewController(
             $store,
-            new ArticleEngagementRequestResolver($computed),
+            new ArticleEngagementRequestResolver($computed, $entryAccess),
             $session,
             $crawler,
         ),

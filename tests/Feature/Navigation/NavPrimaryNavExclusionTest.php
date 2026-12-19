@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Support\Entries\PrivateEntryAccess;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Contracts\Auth\User;
 use Statamic\Facades\Antlers;
@@ -12,6 +11,7 @@ use Statamic\Facades\Nav;
 use Statamic\Facades\User as UserFacade;
 use Statamic\Structures\NavTree;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Publishing\Support\Entries\PrivateEntryAccess;
 
 /**
  * Render-level coverage that the primary nav excludes non-public entries on
@@ -40,7 +40,7 @@ uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
  * The exact per-item guard the desktop/mobile primary-nav templates use. Kept
  * identical to what ships by the source-wiring assertions below.
  */
-const NAV_PRIMARY_GUARD = '{{ unless hide_from_menu || password_protected || ( status_and_visibility == "private" && !{can_view_private_entry :id="entry_id"} ) }}';
+const NAV_PRIMARY_GUARD = '{{ unless hide_from_menu || password_protected || ( editors_only && !{can_view_private_entry :id="entry_id"} ) }}';
 
 /**
  * Build public / private / password / hidden sibling pages and a manual nav
@@ -53,10 +53,10 @@ function navPrimaryFixture(): void
     $collection->save();
 
     $entries = [
-        ['id' => 'np-pub', 'slug' => 'pub', 'title' => 'Public', 'data' => ['status_and_visibility' => 'published']],
-        ['id' => 'np-priv', 'slug' => 'priv', 'title' => 'Private', 'data' => ['status_and_visibility' => 'private']],
-        ['id' => 'np-pass', 'slug' => 'pass', 'title' => 'Password', 'data' => ['status_and_visibility' => 'published', 'password_protected' => true]],
-        ['id' => 'np-hide', 'slug' => 'hide', 'title' => 'Hidden', 'data' => ['status_and_visibility' => 'published', 'hide_from_menu' => true]],
+        ['id' => 'np-pub', 'slug' => 'pub', 'title' => 'Public', 'data' => []],
+        ['id' => 'np-priv', 'slug' => 'priv', 'title' => 'Private', 'data' => ['editors_only' => true]],
+        ['id' => 'np-pass', 'slug' => 'pass', 'title' => 'Password', 'data' => ['password_protected' => true]],
+        ['id' => 'np-hide', 'slug' => 'hide', 'title' => 'Hidden', 'data' => ['hide_from_menu' => true]],
     ];
 
     foreach ($entries as $e) {
@@ -101,6 +101,9 @@ function navPrimaryActingAs(?bool $super = null, array $permissions = []): void
     $user->shouldReceive('isSuper')->andReturn($super);
     $user->shouldReceive('hasPermission')->andReturnUsing(fn (string $p): bool => in_array($p, $permissions, true));
     UserFacade::shouldReceive('current')->andReturn($user);
+    // Statamic's publish policy, which `aether-publishing` asks since v0.5.0, resolves the
+    // user through `User::fromUser()` on this same mocked facade (#2113)
+    UserFacade::shouldReceive('fromUser')->andReturnUsing(fn (mixed $given): mixed => $given);
 }
 
 /**
@@ -164,6 +167,6 @@ it('wires both primary-nav templates to the guard and drops the private query fi
             // hidden/password stay query-filtered on the collection path...
             ->toContain('password_protected:isnt="true"');
         // ...but `private` is no longer filtered at the query, so staff can see it.
-        expect($markup)->not->toContain('status_and_visibility:isnt="private"');
+        expect($markup)->not->toContain('editors_only:isnt');
     }
 });

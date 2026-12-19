@@ -188,14 +188,6 @@ function listingsScopeVisible(FileUser $user): array
     return $ids;
 }
 
-/**
- * Stand in for the registration `aether-clinical` adds in UAMS-Web/aether-clinical#126.
- */
-function listingsScopeRegisterLocations(): void
-{
-    app(EditingScopeRegistry::class)->register('clinical_locations');
-}
-
 beforeEach(function (): void {
     // Groups and roles are files of their own, outside the isolated Stache
     $this->accounts = storage_path('framework/testing/listings-scope/'.ThrowawayRoot::segment());
@@ -268,8 +260,12 @@ it('binds the organization rules to the add-on contract, with scoping left on', 
         ->and(config('aether-listings-management.access.unscoped'))->toBeFalse();
 });
 
+it('takes the locations from the installed aether-clinical registration', function (): void {
+    // No test here registers the locations, so a dropped registration fails this and every location case
+    expect(app(EditingScopeRegistry::class)->has('clinical_locations'))->toBeTrue();
+});
+
 it('shows a location review to its own clinic and hides another clinic\'s', function (): void {
-    listingsScopeRegisterLocations();
     $mine = listingsScopeReview('mine', 'heart-clinic');
     $theirs = listingsScopeReview('theirs', 'skin-clinic');
     $user = listingsScopeUser(['cardiology_staff']);
@@ -280,7 +276,6 @@ it('shows a location review to its own clinic and hides another clinic\'s', func
 });
 
 it('shows a provider review when either the provider or the location is in scope', function (): void {
-    listingsScopeRegisterLocations();
     listingsScopeReview('both', 'heart-clinic', 'heart-doctor');
     listingsScopeReview('by-location', 'heart-clinic', 'skin-doctor');
     $byProvider = listingsScopeReview('by-provider', 'skin-clinic', 'heart-doctor');
@@ -293,7 +288,6 @@ it('shows a provider review when either the provider or the location is in scope
 });
 
 it('adds the scopes of every group a user is in, and the actions of every role', function (): void {
-    listingsScopeRegisterLocations();
     listingsScopeReview('heart', 'heart-clinic');
     $skin = listingsScopeReview('skin', 'skin-clinic');
     $user = listingsScopeUser(['cardiology_staff', 'dermatology_staff'], ['reviewer', 'replier']);
@@ -304,7 +298,6 @@ it('adds the scopes of every group a user is in, and the actions of every role',
 });
 
 it('follows an entry moved to another organization', function (): void {
-    listingsScopeRegisterLocations();
     $review = listingsScopeReview('moved', 'heart-clinic');
     $user = listingsScopeUser(['cardiology_staff']);
 
@@ -317,7 +310,6 @@ it('follows an entry moved to another organization', function (): void {
 });
 
 it('follows a change of group membership', function (): void {
-    listingsScopeRegisterLocations();
     listingsScopeReview('heart', 'heart-clinic');
     $skin = listingsScopeReview('skin', 'skin-clinic');
 
@@ -330,7 +322,6 @@ it('follows a change of group membership', function (): void {
 });
 
 it('leaves a listing with no organization, or no entry, to unlimited users', function (): void {
-    listingsScopeRegisterLocations();
     $loose = listingsScopeReview('loose', 'loose-clinic');
     $unlinked = listingsScopeReview('unlinked', null);
     $limited = listingsScopeUser(['cardiology_staff']);
@@ -348,7 +339,6 @@ it('leaves a listing with no organization, or no entry, to unlimited users', fun
 });
 
 it('gives nothing through a top-level organization or no group', function (?string $group): void {
-    listingsScopeRegisterLocations();
     $review = listingsScopeReview('heart', 'heart-clinic', 'heart-doctor');
     $user = listingsScopeUser($group === null ? [] : [$group]);
 
@@ -360,7 +350,6 @@ it('gives nothing through a top-level organization or no group', function (?stri
 ]);
 
 it('gives nothing to organization membership without review permission', function (): void {
-    listingsScopeRegisterLocations();
     $review = listingsScopeReview('heart', 'heart-clinic');
     $user = listingsScopeUser(['cardiology_staff'], []);
 
@@ -370,7 +359,6 @@ it('gives nothing to organization membership without review permission', functio
 });
 
 it('shows nothing and says why when no scope is bound', function (): void {
-    listingsScopeRegisterLocations();
     listingsScopeReview('heart', 'heart-clinic');
     $user = listingsScopeUser(['cardiology_staff']);
 
@@ -401,7 +389,6 @@ it('hides reviews tied only to a collection that is not registered yet', functio
 });
 
 it('names the same entries whichever way it is asked', function (): void {
-    listingsScopeRegisterLocations();
     // Registered, and in the organization, but never an entry a listing belongs to
     app(EditingScopeRegistry::class)->register('clinical_expertise');
     $user = listingsScopeUser(['cardiology_staff']);

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Cache\SchemaTypeAliasCacheWarmer;
 use App\Policies\CustomUserPolicy;
 use App\Services\LinkHealth\LinkClassifier;
 use App\Services\LinkHealth\LinkKind;
@@ -23,7 +22,6 @@ use Statamic\Policies\UserPolicy;
 use Statamic\Sites\Site;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\TestCase;
-use UAMSWeb\Aether\Enums\Generation\Schema\AliasCacheWarmer;
 use UAMSWeb\Aether\Forms\Settings\Contracts\SubmissionSite;
 
 uses(TestCase::class);
@@ -64,7 +62,6 @@ it('binds the site implementations of the add-on contracts', function (string $c
 })->with([
     'the user policy' => [UserPolicy::class, CustomUserPolicy::class],
     'the submission site' => [SubmissionSite::class, MultisiteSubmissionSite::class],
-    'the alias cache warmer' => [AliasCacheWarmer::class, SchemaTypeAliasCacheWarmer::class],
 ]);
 
 it('builds the link classifier from every served host and every entry id', function (): void {

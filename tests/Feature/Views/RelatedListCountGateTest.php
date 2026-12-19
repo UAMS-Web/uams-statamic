@@ -41,9 +41,10 @@ beforeEach(function (): void {
  * @param  string  $id  The entry id and slug.
  * @param  string  $title  The entry title.
  * @param  bool  $published  Whether the entry is published.
+ * @param  bool  $editorsOnly  The entry's "Editors Only" switch.
  * @return string The persisted entry's id.
  */
-function relatedListGateEntry(string $id, string $title, bool $published): string
+function relatedListGateEntry(string $id, string $title, bool $published, bool $editorsOnly = false): string
 {
     /** @var Statamic\Entries\Entry $entry */
     $entry = Entry::make();
@@ -51,7 +52,7 @@ function relatedListGateEntry(string $id, string $title, bool $published): strin
     $entry->id($id);
     $entry->slug($id);
     $entry->published($published);
-    $entry->data(['title' => $title]);
+    $entry->data(array_filter(['title' => $title, 'editors_only' => $editorsOnly]));
     $entry->saveQuietly();
 
     return $id;
@@ -112,4 +113,24 @@ it('renders only the published entries on a mixed relation', function (): void {
         ->and($html)->toContain('Related Resources')
         ->and($html)->toContain('Knee Replacement Recovery')
         ->and($html)->not->toContain('Embargoed Protocol');
+});
+
+it('leaves an Editors Only entry out of the list (#2037)', function (): void {
+    relatedListGateEntry('knee', 'Knee Replacement Recovery', published: true);
+    relatedListGateEntry('staff-only', 'Staff Only Protocol', published: true, editorsOnly: true);
+
+    $html = renderRelatedListGate(['knee', 'staff-only']);
+
+    expect($html)->toContain('Knee Replacement Recovery')
+        ->and($html)->not->toContain('Staff Only Protocol');
+});
+
+it('renders no group when every related entry is Editors Only (#2037)', function (): void {
+    relatedListGateEntry('staff-only', 'Staff Only Protocol', published: true, editorsOnly: true);
+
+    $html = renderRelatedListGate(['staff-only']);
+
+    expect($html)->not->toContain('clinical-resource-related-group')
+        ->and($html)->not->toContain('Related Resources')
+        ->and($html)->not->toContain('Staff Only Protocol');
 });

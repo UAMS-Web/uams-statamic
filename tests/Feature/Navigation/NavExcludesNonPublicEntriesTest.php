@@ -16,12 +16,12 @@ uses(StacheIsolatedTestCase::class);
  * Functional coverage for excluding non-public entries from the site's
  * automatically generated primary navigation (UAMS-Web/uams-statamic-archive#223).
  *
- * `private` and `password_protected` entries stay Statamic-`published` (they are
- * live, just access-restricted), so unlike `draft` / `pending` they are NOT
- * removed by the nav tag's status filter. The `desktop.antlers.html` /
- * `mobile.antlers.html` `{{ nav }}` call adds explicit
- * `status_and_visibility:isnt="private" password_protected:isnt="true"` (plus the
- * pre-existing `hide_from_menu:isnt="true"`) to drop them.
+ * "Editors Only" (`editors_only`) and `password_protected` entries stay
+ * Statamic-`published` (they are live, just access-restricted), so unlike
+ * unpublished entries they are NOT removed by the nav tag's status filter. The
+ * `desktop.antlers.html` / `mobile.antlers.html` `{{ nav }}` call adds
+ * `password_protected:isnt="true"` (plus `hide_from_menu:isnt="true"`), and a
+ * template guard drops Editors Only entries (#2037).
  *
  * These tests build a throwaway structured collection and a manual nav on an
  * isolated Stache ({@see StacheIsolatedTestCase}), so they run without the
@@ -57,11 +57,11 @@ function navExclusionBuildFixture(): void
     $collection->save();
 
     $entries = [
-        ['id' => 'nav-excl-root', 'slug' => 'home', 'title' => 'Home', 'data' => ['status_and_visibility' => 'published']],
-        ['id' => 'nav-excl-public', 'slug' => 'public', 'title' => 'Public Page', 'data' => ['status_and_visibility' => 'published']],
-        ['id' => 'nav-excl-private', 'slug' => 'private', 'title' => 'Private Page', 'data' => ['status_and_visibility' => 'private']],
-        ['id' => 'nav-excl-password', 'slug' => 'password', 'title' => 'Password Page', 'data' => ['status_and_visibility' => 'published', 'password_protected' => true]],
-        ['id' => 'nav-excl-hidden', 'slug' => 'hidden', 'title' => 'Hidden Page', 'data' => ['status_and_visibility' => 'published', 'hide_from_menu' => true]],
+        ['id' => 'nav-excl-root', 'slug' => 'home', 'title' => 'Home', 'data' => []],
+        ['id' => 'nav-excl-public', 'slug' => 'public', 'title' => 'Public Page', 'data' => []],
+        ['id' => 'nav-excl-private', 'slug' => 'private', 'title' => 'Private Page', 'data' => ['editors_only' => true]],
+        ['id' => 'nav-excl-password', 'slug' => 'password', 'title' => 'Password Page', 'data' => ['password_protected' => true]],
+        ['id' => 'nav-excl-hidden', 'slug' => 'hidden', 'title' => 'Hidden Page', 'data' => ['hide_from_menu' => true]],
     ];
 
     foreach ($entries as $entry) {
@@ -118,7 +118,7 @@ function navExclusionTitles(string $handle, bool $applyFilters): array
         // Identical to the desktop/mobile layout's `{{ nav }}` params, so this
         // breaks if the layout and this drift apart.
         $params['hide_from_menu:isnt'] = 'true';
-        $params['status_and_visibility:isnt'] = 'private';
+        $params['editors_only:isnt'] = 'true';
         $params['password_protected:isnt'] = 'true';
     }
 
@@ -204,8 +204,8 @@ it('wires desktop and mobile to query-filter hidden/password and template-guard 
             // to privileged users.
             ->toContain('can_view_private_entry :id="entry_id"');
 
-        // `private` is no longer filtered at the query (it is template-guarded).
-        expect($markup)->not->toContain('status_and_visibility:isnt="private"');
+        // Editors Only is not filtered at the query (it is template-guarded).
+        expect($markup)->not->toContain('editors_only:isnt');
     }
 });
 
@@ -219,6 +219,6 @@ it('guards non-public children in every subpages unless-block', function (): voi
         resource_path('views/layout/navigation/subpages/_subpages.antlers.html')
     );
 
-    expect(substr_count($markup, 'status_and_visibility == "private"'))->toBe(4)
+    expect(substr_count($markup, 'editors_only'))->toBe(4)
         ->and(substr_count($markup, 'password_protected'))->toBe(4);
 });

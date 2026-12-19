@@ -51,7 +51,7 @@ it('accepts a latitude within -90 to 90 inclusive', function (mixed $value): voi
 ]);
 
 it('rejects a latitude outside -90 to 90 with the range message', function (mixed $value): void {
-    expect(coordinateRuleMessages(new Latitude, $value))->toBe([__('statamic::validation.latitude')]);
+    expect(coordinateRuleMessages(new Latitude, $value))->toBe([__('aether-fieldtypes::validation.latitude')]);
 })->with([
     'just above the upper bound' => ['90.0001'],
     'just below the lower bound' => ['-90.0001'],
@@ -73,7 +73,7 @@ it('accepts a longitude within -180 to 180 inclusive', function (mixed $value): 
 ]);
 
 it('rejects a longitude outside -180 to 180 with the range message', function (mixed $value): void {
-    expect(coordinateRuleMessages(new Longitude, $value))->toBe([__('statamic::validation.longitude')]);
+    expect(coordinateRuleMessages(new Longitude, $value))->toBe([__('aether-fieldtypes::validation.longitude')]);
 })->with([
     'just above the upper bound' => ['180.0001'],
     'just below the lower bound' => ['-180.0001'],
@@ -82,7 +82,7 @@ it('rejects a longitude outside -180 to 180 with the range message', function (m
 ]);
 
 it('rejects non-numeric input with the decimal message', function (BaseValidationRule $rule, mixed $value): void {
-    expect(coordinateRuleMessages($rule, $value))->toBe([__('statamic::validation.decimal_valid')]);
+    expect(coordinateRuleMessages($rule, $value))->toBe([__('aether-fieldtypes::validation.decimal_valid')]);
 })->with([
     'latitude, word' => [new Latitude, 'north'],
     'latitude, cardinal suffix' => [new Latitude, '45N'],

@@ -23,6 +23,7 @@ use Tests\Support\StatamicStaticRegistries;
 use Tests\Support\TestingWriteRoots;
 use Tests\Support\ThrowawayRoot;
 use Tests\Support\WorkerCacheDirectory;
+use Tests\Support\WorkerFacadeAliasLoader;
 use Throwable;
 
 /**
@@ -148,6 +149,10 @@ trait CreatesApplication
         // the boot rather than in `tearDown()` so that any caller of this trait, not
         // only `Tests\TestCase`, gets a flat per-boot cost.
         StatamicStaticRegistries::reset();
+
+        // Give each paratest worker its own real-time facade directory, so two workers
+        // never rename onto one shared `facade-<sha1>.php` (UAMS-Web/uams-statamic#2059).
+        WorkerFacadeAliasLoader::install();
 
         /** @var Application $app */
         $app = require __DIR__.'/../bootstrap/app.php';

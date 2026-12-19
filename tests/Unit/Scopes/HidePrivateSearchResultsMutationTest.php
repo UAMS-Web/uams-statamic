@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Scopes\HidePrivateSearchResults;
-use App\Support\Entries\PrivateEntryAccess;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Query\Builder;
 use Tests\TestCase;
 use UAMSWeb\Aether\Clinical\Search\AreaOfExpertiseSectionDocument;
+use UAMSWeb\Aether\Publishing\Support\Entries\PrivateEntryAccess;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
@@ -42,8 +42,8 @@ function hidePrivateStubLookup(array $privateEntries): void
     $lookup->shouldReceive('where')
         ->once()
         ->with(
-            'status_and_visibility',
-            'private',
+            'editors_only',
+            true,
         )
         ->andReturnSelf();
     $lookup->shouldReceive('get')->once()->andReturn(collect($privateEntries));

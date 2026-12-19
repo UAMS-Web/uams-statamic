@@ -108,8 +108,8 @@ it('uses the singular message when min_sets is one and the plural message otherw
         [],
     );
 
-    expect($one[0] ?? null)->toBe(__('statamic::validation.replicator.min_sets.one'));
-    expect($multiple[0] ?? null)->toBe(__('statamic::validation.replicator.min_sets.multiple', ['min' => 3]));
+    expect($one[0] ?? null)->toBe(__('aether-fieldtypes::validation.replicator.min_sets.one'));
+    expect($multiple[0] ?? null)->toBe(__('aether-fieldtypes::validation.replicator.min_sets.multiple', ['min' => 3]));
 });
 
 it('reads a string min_sets as its integer', function () {
@@ -120,8 +120,8 @@ it('reads a string min_sets as its integer', function () {
         [],
     );
 
-    expect($messages('1'))->toBe([__('statamic::validation.replicator.min_sets.one')])
-        ->and($messages('2'))->toBe([__('statamic::validation.replicator.min_sets.multiple', ['min' => 2])]);
+    expect($messages('1'))->toBe([__('aether-fieldtypes::validation.replicator.min_sets.one')])
+        ->and($messages('2'))->toBe([__('aether-fieldtypes::validation.replicator.min_sets.multiple', ['min' => 2])]);
 });
 
 it('skips when min_sets is not configured', function () {

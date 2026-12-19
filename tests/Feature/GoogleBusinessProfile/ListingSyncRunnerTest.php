@@ -2,35 +2,39 @@
 
 declare(strict_types=1);
 
-use App\Jobs\SyncBusinessProfileEntry;
-use App\Listeners\DispatchListingSync;
-use App\Services\GoogleBusinessProfile\Listings\ListingSyncEntries;
-use App\Services\GoogleBusinessProfile\Listings\ListingSyncRunner;
+use App\Support\ListingsManagement\ClinicalProviderEligibility;
+use App\Support\ListingsManagement\ClinicSpecialHoursSource;
 use Illuminate\Http\Client\Request;
 use Illuminate\Queue\DatabaseQueue;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use PHPUnit\Framework\Assert;
 use Statamic\Entries\Entry;
 use Statamic\Events\EntrySaved;
 use Statamic\Events\EntryScheduleReached;
 use Statamic\Facades\Collection;
+use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
+use Statamic\Globals\GlobalSet as StatamicGlobalSet;
+use Statamic\Globals\Variables;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Clinical\Locations\SystemLocationClosures;
 use UAMSWeb\Aether\People\ListingsManagement\BusinessProfile\CreateQuotaStore;
 use UAMSWeb\Aether\People\ListingsManagement\BusinessProfile\RateLimitedException;
+use UAMSWeb\Aether\People\ListingsManagement\BusinessProfile\SpecialHours;
 use UAMSWeb\Aether\People\ListingsManagement\BusinessProfile\Values;
+use UAMSWeb\Aether\People\ListingsManagement\Listings\DispatchListingSync;
+use UAMSWeb\Aether\People\ListingsManagement\Listings\ListingSyncEntries;
+use UAMSWeb\Aether\People\ListingsManagement\Listings\ListingSyncRunner;
+use UAMSWeb\Aether\People\ListingsManagement\Listings\SyncListingEntry;
 use UAMSWeb\Aether\People\ListingsManagement\Notifications\ReviewListingLookup;
 
 uses(StacheIsolatedTestCase::class);
 
-covers(
-    DispatchListingSync::class,
-    SyncBusinessProfileEntry::class,
-    ListingSyncEntries::class,
-    ListingSyncRunner::class,
-);
+covers(ClinicSpecialHoursSource::class, ClinicalProviderEligibility::class);
 
 beforeEach(function (): void {
     foreach (['clinical_locations', 'people'] as $name) {
@@ -43,6 +47,7 @@ beforeEach(function (): void {
         'app.url' => 'https://sync.example.test',
         'cache.default' => 'array',
         'queue.default' => 'database',
+        'aether-listings-management.state_path' => $this->fakeStacheDirectory.'/listing-state',
         'aether-listings-management.production_host' => 'sync.example.test',
         'aether-listings-management.credentials' => ['client_id' => 'id', 'client_secret' => 'secret', 'refresh_token' => 'refresh'],
         'aether-listings-management.modes' => ['uams' => 'live'],
@@ -166,14 +171,14 @@ it('uses the review match for the same provider listing and skips unchanged sett
 
 it('debounces two saves and scheduled publication into one delayed job', function (): void {
     $entry = listingSyncFixture('clinical_locations', 'west');
-    Bus::fake([SyncBusinessProfileEntry::class]);
+    Bus::fake([SyncListingEntry::class]);
     $listener = app(DispatchListingSync::class);
     $listener->handle(new EntrySaved($entry));
     $listener->handle(new EntrySaved($entry));
     $listener->handle(new EntryScheduleReached($entry));
 
-    Bus::assertDispatchedTimes(SyncBusinessProfileEntry::class, 1);
-    Bus::assertDispatched(SyncBusinessProfileEntry::class, static fn (SyncBusinessProfileEntry $job): bool => $job->entryId === 'clinical_locations-west' && $job->delay === 20);
+    Bus::assertDispatchedTimes(SyncListingEntry::class, 1);
+    Bus::assertDispatched(SyncListingEntry::class, static fn (SyncListingEntry $job): bool => $job->entryId === 'clinical_locations-west' && $job->delay === 20);
 });
 
 it('lets updates through while a create is paused and releases the job until the pause ends', function (): void {
@@ -195,7 +200,7 @@ it('lets updates through while a create is paused and releases the job until the
 
     $resume = time() + 120;
     app(CreateQuotaStore::class)->pauseUntil($resume);
-    $job = new SyncBusinessProfileEntry('people-jane');
+    $job = new SyncListingEntry('people-jane');
     $job->withFakeQueueInteractions();
     $job->handle(app(ListingSyncRunner::class));
     $job->assertReleased();
@@ -263,11 +268,63 @@ it('makes no Google request for an excluded clinic or a provider barred at that 
     Http::assertNothingSent();
 });
 
+it('applies the site eligibility rule when the add-on builds provider listings', function (): void {
+    $clinic = listingSyncFixture('clinical_locations', 'west');
+    $fields = ['clinical_locations' => ['clinical_locations-west'], 'person_name' => listingSyncPersonName()];
+    $eligible = listingSyncFixture('people', 'jane', ['clinical_role_query' => true] + $fields);
+    $ineligible = listingSyncFixture('people', 'resident', ['clinical_role_query' => false] + $fields);
+
+    $entries = app(ListingSyncEntries::class);
+    expect($entries->items($ineligible))->toBe([])
+        ->and(array_column($entries->items($eligible), 'storeCode'))->toBe(['jane_west'])
+        ->and(array_column($entries->items($clinic), 'storeCode'))->toBe(['west', 'jane_west']);
+});
+
+it('sends the site closure merge to the add-on and respects a clinic opt-out', function (): void {
+    $today = Date::parse(SpecialHours::today());
+    $localDate = $today->copy()->addDays(3)->toDateString();
+    $systemDate = $today->copy()->addDays(5)->toDateString();
+    $local = ['type' => 'holiday', 'enabled' => true, 'rules' => [
+        ['type' => 'rule', 'date' => $localDate, 'service_mode' => 'in_person', 'status' => 'open',
+            'time_span' => [['type' => 'new_set', 'open' => '09:00', 'close' => '12:00']]],
+    ]];
+    $system = ['type' => 'holiday', 'enabled' => true, 'rules' => [
+        ['type' => 'rule', 'date' => $localDate, 'service_mode' => 'in_person', 'status' => 'closed'],
+        ['type' => 'rule', 'date' => $systemDate, 'service_mode' => 'in_person', 'status' => 'closed'],
+    ]];
+
+    $set = GlobalSet::make('uams_fad_settings');
+    Assert::assertInstanceOf(StatamicGlobalSet::class, $set);
+    $set->title('Find a Doc Settings');
+    $set->sites(['default' => null]);
+    $set->save();
+
+    $variables = $set->makeLocalization('default');
+    Assert::assertInstanceOf(Variables::class, $variables);
+    $variables->data(['location_closures' => [$system]]);
+    $variables->save();
+
+    $hours = [
+        'regular_hours' => [['type' => 'custom', 'days' => ['monday'], 'service_mode' => 'in_person', 'status' => 'open_24h']],
+        'special_hours' => [$local],
+    ];
+    $clinic = listingSyncFixture('clinical_locations', 'west', $hours);
+    $optedOut = listingSyncFixture('clinical_locations', 'east', $hours + ['system_closures' => 'suppress']);
+    $expected = app(SystemLocationClosures::class)->effectiveSpecialHours([$local], null);
+    $entries = app(ListingSyncEntries::class);
+    $clinicHours = $entries->items($clinic)[0]->fields['specialHours'] ?? null;
+    $localHours = SpecialHours::fromRows([$local], $today->toDateString());
+
+    expect($clinicHours)->toBe(SpecialHours::fromRows($expected, $today->toDateString()))
+        ->not->toBe($localHours)
+        ->and($entries->items($optedOut)[0]->fields['specialHours'] ?? null)->toBe($localHours);
+});
+
 it('retries a rate-limited update without settling its inputs', function (): void {
     listingSyncFixture('clinical_locations', 'west');
     $groups = ['accounts/101' => [['name' => 'locations/1', 'storeCode' => 'west', 'title' => 'Old title']]];
     fakeListingSyncGoogle($groups, 429);
-    $job = new SyncBusinessProfileEntry('clinical_locations-west');
+    $job = new SyncListingEntry('clinical_locations-west');
 
     expect(function () use ($job): void {
         $job->handle(app(ListingSyncRunner::class));
@@ -286,15 +343,13 @@ function listingRetryAddress(): array
 
 function fakeListingRetryGoogle(Closure $listingRequest): void
 {
-    Http::fake(static function (Request $request) use ($listingRequest) {
-        return match (parse_url($request->url(), PHP_URL_PATH)) {
-            '/token' => Http::response(['access_token' => 'fake-token', 'expires_in' => 3600]),
-            '/v1/accounts' => Http::response(['accounts' => [['name' => 'accounts/101', 'type' => 'LOCATION_GROUP']]]),
-            '/v1/attributes' => Http::response(['attributeMetadata' => [
-                ['valueType' => 'BOOL', 'parent' => 'attributes/has_wheelchair_accessible_entrance'],
-            ]]),
-            default => $listingRequest($request),
-        };
+    Http::fake(static fn (Request $request) => match (parse_url($request->url(), PHP_URL_PATH)) {
+        '/token' => Http::response(['access_token' => 'fake-token', 'expires_in' => 3600]),
+        '/v1/accounts' => Http::response(['accounts' => [['name' => 'accounts/101', 'type' => 'LOCATION_GROUP']]]),
+        '/v1/attributes' => Http::response(['attributeMetadata' => [
+            ['valueType' => 'BOOL', 'parent' => 'attributes/has_wheelchair_accessible_entrance'],
+        ]]),
+        default => $listingRequest($request),
     });
 }
 
@@ -343,6 +398,7 @@ it('does not create again while a partially configured listing is missing from G
     expect($run)->toThrow(RateLimitedException::class);
     expect($run)->toThrow(RateLimitedException::class);
     expect(Http::recorded($isCreate))->toHaveCount(1);
+
     $inventory->visibleName = 'locations/99';
     expect($run())->toBeNull();
     expect(Http::recorded($isAttributeUpdate))->toHaveCount(1);
@@ -381,12 +437,14 @@ it('repairs a partial update after an editor restores the previously settled tit
     $entry->set('title', 'Changed clinic title');
     $entry->set('google_business_profile_has_wheelchair_accessible_entrance', true);
     $entry->saveQuietly();
+
     expect($run)->toThrow(RateLimitedException::class);
     expect($remote['title'])->toBe('Changed clinic title');
 
     $entry->set('title', $previousTitle);
     $entry->set('google_business_profile_has_wheelchair_accessible_entrance', null);
     $entry->saveQuietly();
+
     expect($run())->toBeNull();
     expect($remote['title'])->toBe($previousTitle);
     expect(Http::recorded(static fn (Request $request): bool => $request->method() === 'PATCH'

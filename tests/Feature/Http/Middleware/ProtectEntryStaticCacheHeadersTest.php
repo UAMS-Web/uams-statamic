@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-use App\Http\Middleware\ProtectEntry;
 use Illuminate\Support\Facades\Queue;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry as EntryFacade;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Publishing\Http\Middleware\ProtectEntry;
 
 /**
  * End-to-end coverage that the cache-skip headers {@see ProtectEntry} sets reach
  * the response Statamic's static cache inspects, through the frontend route and,
  * for the refused private entry, through Laravel's exception rendering.
  *
- * The mock-based ProtectEntryTest reads the headers off the exception the
+ * The add-on's mock-based ProtectEntryTest reads the headers off the exception the
  * middleware throws; this drives a real request at a real entry so a handler that
  * dropped `abort()`'s headers, or a middleware order that rendered the 404 before
  * the gate, would show here.
  *
- * @covers \App\Http\Middleware\ProtectEntry
+ * The gate comes from `uams-web/aether-publishing` (#2056); this shows it in the site.
  *
  * @command  php artisan test --compact tests/Feature/Http/Middleware/ProtectEntryStaticCacheHeadersTest.php
  */
@@ -60,13 +60,13 @@ function cacheProbeEntry(string $slug, array $data): void
 }
 
 it('sends the private header with the 404 a guest gets for a private entry', function (): void {
-    cacheProbeEntry('private-probe', ['status_and_visibility' => 'private']);
+    cacheProbeEntry('private-probe', ['editors_only' => true]);
 
     $response = $this->get('/private-probe');
 
     $response->assertNotFound();
     $response->assertHeader('X-Statamic-Private', 'true');
-});
+})->coversNothing();
 
 it('sends the protected header with the password prompt', function (): void {
     cacheProbeEntry('locked-probe', ['password_protected' => true]);
@@ -76,4 +76,4 @@ it('sends the protected header with the password prompt', function (): void {
     $response->assertOk();
     $response->assertHeader('X-Statamic-Protected', 'true');
     $response->assertSee('Password Required');
-});
+})->coversNothing();

@@ -2,10 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Middleware\MarkProtectedEntryUncacheable;
-use App\Http\Middleware\ProtectEntry;
-use App\Providers\ProtectEntryStaticCacheServiceProvider;
-use App\Support\Entries\PrivateEntryAccess;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,6 +19,9 @@ use Statamic\StaticCaching\NoCache\Session as NoCacheSession;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
+use UAMSWeb\Aether\Publishing\Http\Middleware\MarkProtectedEntryUncacheable;
+use UAMSWeb\Aether\Publishing\Http\Middleware\ProtectEntry;
+use UAMSWeb\Aether\Publishing\Support\Entries\PrivateEntryAccess;
 
 // cspell:ignore Cachers (Statamic's `Statamic\StaticCaching\Cachers` namespace)
 
@@ -35,11 +34,12 @@ use Tests\TestCase;
  * frontend route is pinned, and the store decision is driven through Statamic's real cache
  * middleware, in the route's order, around a cacher that counts the pages it is asked to store.
  *
+ * Both classes come from `uams-web/aether-publishing` (#2056), which has its own copy of these
+ * cases. They stay here because only the site shows the order its own kernel builds.
+ *
  * @command  php artisan test --compact tests/Feature/Http/Middleware/MarkProtectedEntryUncacheableTest.php
  */
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
-
-covers(MarkProtectedEntryUncacheable::class, ProtectEntryStaticCacheServiceProvider::class, ProtectEntry::class);
 
 beforeEach(function (): void {
     config(['cache.default' => 'array']);
@@ -51,16 +51,18 @@ beforeEach(function (): void {
 /**
  * Serve the URL as an entry with the given gate fields, viewed by someone the private gate admits or refuses.
  */
-function protectedCacheEntry(string $id, ?string $status, bool $protected, bool $canViewPrivate): void
+function protectedCacheEntry(string $id, bool $editorsOnly, bool $protected, bool $canViewPrivate): void
 {
     $entry = Mockery::mock(Entry::class);
-    $entry->shouldReceive('value')->with('status_and_visibility')->andReturn($status);
+    $entry->shouldReceive('value')->with('editors_only')->andReturn($editorsOnly);
     $entry->shouldReceive('value')->with('password_protected')->andReturn($protected);
     $entry->shouldReceive('id')->andReturn($id);
+    // An ordinary page, outside the knowledge bases whose restrictions the gate also asks
+    $entry->shouldReceive('collectionHandle')->andReturn('pages');
 
     Data::shouldReceive('findByRequestUrl')->andReturn($entry);
 
-    $access = Mockery::mock(PrivateEntryAccess::class);
+    $access = Mockery::mock(PrivateEntryAccess::class)->makePartial();
     $access->shouldReceive('canView')->andReturn($canViewPrivate);
     app()->instance(PrivateEntryAccess::class, $access);
 }
@@ -151,29 +153,29 @@ it('runs the gate in front of the static cache middleware and the marker inside 
         ->and($marker)->toBeInt()
         ->and($gate < $cache)->toBeTrue()
         ->and($marker > $cache)->toBeTrue();
-});
+})->coversNothing();
 
 it('does not store an editor\'s view of a private entry', function (): void {
-    protectedCacheEntry('private-entry', 'private', false, true);
+    protectedCacheEntry('private-entry', true, false, true);
 
     expect(protectedCacheStoredCount('http://localhost/private-probe'))->toBe(0);
-});
+})->coversNothing();
 
 it('does not store an unlocked password-protected page', function (): void {
-    protectedCacheEntry('locked-entry', null, true, false);
+    protectedCacheEntry('locked-entry', false, true, false);
     Session::put('entry_password_verified_locked-entry', true);
 
     expect(protectedCacheStoredCount('http://localhost/locked-probe'))->toBe(0);
-});
+})->coversNothing();
 
 it('still stores a public entry', function (): void {
-    protectedCacheEntry('public-entry', 'published', false, false);
+    protectedCacheEntry('public-entry', false, false, false);
 
     expect(protectedCacheStoredCount('http://localhost/public-probe'))->toBe(1);
-});
+})->coversNothing();
 
-it('sets each header only for the gate the entry passed', function (string $id, ?string $status, bool $protected, bool $private, bool $locked): void {
-    protectedCacheEntry($id, $status, $protected, true);
+it('sets each header only for the gate the entry passed', function (string $id, bool $editorsOnly, bool $protected, bool $private, bool $locked): void {
+    protectedCacheEntry($id, $editorsOnly, $protected, true);
     Session::put('entry_password_verified_'.$id, true);
 
     $request = Request::create('http://localhost/marker-probe');
@@ -189,16 +191,16 @@ it('sets each header only for the gate the entry passed', function (string $id, 
     expect($headers?->has('X-Statamic-Private'))->toBe($private)
         ->and($headers?->has('X-Statamic-Protected'))->toBe($locked);
 })->with([
-    'private' => ['marker-private', 'private', false, true, false],
-    'unlocked' => ['marker-locked', null, true, false, true],
-    'public' => ['marker-public', 'published', false, false, false],
-]);
+    'private' => ['marker-private', true, false, true, false],
+    'unlocked' => ['marker-locked', false, true, false, true],
+    'public' => ['marker-public', false, false, false, false],
+])->coversNothing();
 
 it('refuses a guest a private entry under the half strategy even when a copy is stored', function (): void {
     $cacher = new ApplicationCacher(Cache::store(), ['base_url' => 'http://localhost']);
     $url = 'http://localhost/private-stored-probe';
     protectedCacheSeed($cacher, $url, 'STORED PRIVATE COPY');
-    protectedCacheEntry('private-stored', 'private', false, false);
+    protectedCacheEntry('private-stored', true, false, false);
 
     expect($cacher->hasCachedPage(Request::create($url)))->toBeTrue();
 
@@ -211,13 +213,13 @@ it('refuses a guest a private entry under the half strategy even when a copy is 
     }
 
     throw new RuntimeException('A guest was served the private entry.');
-});
+})->coversNothing();
 
 it('prompts a guest for a password-protected page under the half strategy even when a copy is stored', function (): void {
     $cacher = new ApplicationCacher(Cache::store(), ['base_url' => 'http://localhost']);
     $url = 'http://localhost/locked-stored-probe';
     protectedCacheSeed($cacher, $url, 'STORED UNLOCKED COPY');
-    protectedCacheEntry('locked-stored', null, true, false);
+    protectedCacheEntry('locked-stored', false, true, false);
 
     expect($cacher->hasCachedPage(Request::create($url)))->toBeTrue();
 
@@ -225,4 +227,4 @@ it('prompts a guest for a password-protected page under the half strategy even w
 
     expect((string) $response->getContent())->toContain('Password Required')
         ->not->toContain('STORED UNLOCKED COPY');
-});
+})->coversNothing();
