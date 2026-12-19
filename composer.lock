@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6d052e33fa66e1fb5822cfb6dd960ebc",
+    "content-hash": "173a7130fdae052d06c0e6895dc9fc7d",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -13469,16 +13469,16 @@
         },
         {
             "name": "uams-web/aether-redirects",
-            "version": "v0.10.2",
+            "version": "v0.11.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-redirects.git",
-                "reference": "d0865b0f6d843d7571f39be11cbc7cb0434e16cd"
+                "reference": "dfb3eeec1d42fddacecfb4b4e938a66b08e39f36"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-redirects/zipball/d0865b0f6d843d7571f39be11cbc7cb0434e16cd",
-                "reference": "d0865b0f6d843d7571f39be11cbc7cb0434e16cd",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-redirects/zipball/dfb3eeec1d42fddacecfb4b4e938a66b08e39f36",
+                "reference": "dfb3eeec1d42fddacecfb4b4e938a66b08e39f36",
                 "shasum": ""
             },
             "require": {
@@ -13545,8 +13545,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-redirects/issues",
                 "source": "https://github.com/UAMS-Web/aether-redirects"
             },
-            "time": "2026-12-19T05:00:25+00:00",
-            "published-time": "2026-12-19T05:03:36+00:00"
+            "time": "2026-12-19T16:49:34+00:00",
+            "published-time": "2026-12-19T16:53:31+00:00"
         },
         {
             "name": "uams-web/aether-reusable-content",
