@@ -2010,53 +2010,62 @@ jobs:
   # The shared job chain (#580), called from UAMS-Web/uams-ci-workflows at a release
   # tag, so this file takes a change to it only when the tag below moves. For this
   # caller it runs composer-validate, synced-files, no-emoji, aggregate-needs, pint,
-  # rector, phpstan and changed-tests, and reports each check as `checks / <job> (<os>)`, ending in
+  # rector, phpstan, changed-tests, mutate-ignore, mutate-ignore-breadth, mutate-plan, mutate-coverage and mutate, and reports each check as `checks / <job> (<os>)`, ending in
   # `checks / Chain result`. Each job checks out THIS repository; pint, rector and
   # phpstan install through `.github/actions/setup`, which this repository carries,
   # and the others set up PHP or Node themselves.
   #
   # At v0.29.2 (#2074) the job set and the runner legs are the same as at v0.23.3, plus
-  # the `guard` job this caller turns on below. v0.29.2 also adds a mutate-ignore breadth
-  # job, which runs only when `mutate` does, so it stays off here.
+  # the `guard` job this caller turns on below.
   # synced-files also checks that every patch a locked uams-web/patches-* package
   # declares is registered; the synced-files job in local-ci.json runs the same
   # script. `php-checks` stays at its default, true, and `changed-tests` and
   # `changed-tests-paths` are set below, so the v0.28.0 default change does not
   # reach this caller.
   #
-  # The chain's mutate-ignore job runs only when `mutate` or `mutate-ignore` is true
-  # (#749). This caller passes `mutate: false` and leaves `mutate-ignore` at its
-  # default, false, so `checks / Mutation annotations (none inert)` reports skipped.
-  # The annotation audit is not missing: the `encoding-guard` job above runs
-  # `scripts/check-mutate-ignore.php` and the breadth check on Linux and
-  # Windows (#1171), so setting `mutate-ignore: true` would only run it twice.
+  # The chain's mutate-ignore and mutate-ignore-breadth jobs run whenever `mutate` is on
+  # (#749), and no input turns them off alone. On Linux they repeat an audit this file
+  # already has: the `encoding-guard` job above runs `scripts/check-mutate-ignore.php`
+  # and the breadth check on Linux and Windows (#1171), and is the one that runs on a push.
   #
   # The chain's own classification decides the legs: pint, rector, phpstan,
   # composer-validate, synced-files, no-emoji, aggregate-needs and changed-tests run on
   # Linux only (UAMS-Web/uams-claude-skills#454). Nothing here overrides it, so `linux-only`, `all-platform-jobs` and `windows-jobs` are left
   # at their defaults.
   #
-  # Switched off, each for a reason the chain cannot meet here:
+  # Switched off, for a reason the chain cannot meet here:
   # - `pest: false`. The suite needs the private content, users and forms
   #   submodules, which only `secrets.COMPOSER_AUTH_TOKEN` can check out, and it
   #   runs sharded with its own reports; the `pest`, `pest-serial` and `pest-report`
   #   jobs above stay (UAMS-Web/uams-ci-workflows#5).
-  # - `mutate: false`. A mutation run executes the suite to find the covering
-  #   tests, so it needs those submodules too. The `mutate` job above keeps the
-  #   tooling smoke, which runs one Unit test and needs none of them.
+  #
+  # Mutation (#639) runs on a pull request and on a manual run, on Linux only.
+  # - A pull request mutates the PHP files under `app` that it changes. Running the
+  #   whole suite first, to find the tests that cover them, used the job's whole time
+  #   limit before one mutant was made (#1241), so `mutate-changed-coverage-command`
+  #   runs only the tests that the latest full pass on `main` shows reaching those
+  #   files, plus the tests the pull request touches. GitHub drops that pass's report
+  #   when no run reads it for seven days. Without it, or for a class that no test's
+  #   `covers()` names, the job falls back to the whole suite and runs out of time
+  #   (UAMS-Web/uams-ci-workflows#196).
+  # - A manual run mutates all of `app`, split across `mutate-shards` jobs, and keeps
+  #   the report. Only a run on `main` keeps one that every pull request can read.
+  # - A push to `main` mutates nothing: the pull request already measured the change.
+  # - `mutate-advisory: true` keeps a low score, or a run out of time, from failing
+  #   `checks / Chain result`. The job still shows red on its own check, which is not a
+  #   required one. A setup error in mutate-plan or mutate-coverage does fail it.
+  # - The `mutate` job above keeps the tooling smoke until the chain's job has passed on
+  #   a pull request.
   #
   # `mutate-submodules` names those three submodules and `mutate-submodules-token`
   # passes `secrets.COMPOSER_AUTH_TOKEN` to fetch them (UAMS-Web/uams-ci-workflows#68).
-  # The chain reads both only in its mutate jobs, so they do nothing while `mutate` is
-  # false, and a dispatch that turns `mutate` on gets the tree its tests need. A dispatch
+  # The chain reads both only in its mutate jobs. A dispatch
   # without them ran the coverage report with no `content/`, and 26 tests in 7 files
   # failed on missing collections and asset containers (#2081).
   #
-  # `mutate-shared-coverage: true` (#1662) is on, but has no effect while `mutate` is
-  # false. Once the mutation job is turned on, a scheduled or dispatched full pass
+  # With `mutate-shared-coverage: true` (#1662), a full pass
   # runs the suite under coverage once, in the chain's `mutate-coverage` job, and
-  # every shard loads that report instead of running the suite itself (#1255). Pull
-  # request and push runs are unchanged. Loading the report needs
+  # every shard loads that report instead of running the suite itself (#1255). Loading the report needs
   # `uams-web/patches-pest-plugin-mutate` 1.6 or later.
   #
   # The optional jobs (encoding-guard, vitest, vite-build, mutation-smoke) stay
@@ -2081,12 +2090,25 @@ jobs:
     # below the `uses:` pin, so a pin move alone stays outside it (#1682).
     with:
       pest: false
-      mutate: false
+      mutate: ${{ github.event_name != 'push' }}
       mutate-shared-coverage: true
       changed-tests: true
       changed-tests-paths: tests/Unit
       # PARITY-END
       # Outside the PARITY region because no local job mirrors a mutation run (#2081).
+      mutate-paths: app
+      mutate-advisory: true
+      # Run 50445096461 split `app` across 10 jobs, and the slowest took 168 of its 180 minutes.
+      # Replaying its time per file through the chain's split puts the slowest of 15 at 101
+      # minutes, and of 16 or 20 higher, since the split balances file size and not time.
+      mutate-shards: 15
+      # The values the `pest` job above gives the suite.
+      mutate-php-ini-values: zend.assertions=1, pcre.jit=0
+      # The seconds one run of the covering tests takes, rounded up, which sizes each mutant's
+      # time limit. The default multiplies the measured time by the runner's CPUs, for a
+      # parallel run, and `mutate-coverage-command` below is not one.
+      mutate-coverage-suite-seconds: 750
+      mutate-changed-coverage-command: vendor/bin/pest --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings --coverage-php="$MUTATE_COVERAGE_OUT"
       mutate-submodules: 'content users resources/forms'
       # The tracked-file guard (#2074), outside the PARITY region because no local job mirrors
       # it (the header says why). It fails when a tracked path looks like a dump, a spreadsheet,
@@ -2109,8 +2131,8 @@ jobs:
       # Without --parallel, because paratest takes one path argument (#1911); the 212 files of
       # #1851's run 48689516395 took 12 minutes this way. The warning flags keep a passing suite
       # that raises PHPUnit warnings under coverage from exiting 1 before the report is kept.
-      # Read only by the scheduled or dispatched full pass: pull-request and push mutation runs
-      # never run this command. No effect while `mutate` is false.
+      # Read only by the scheduled or dispatched full pass: a pull request's run uses
+      # `mutate-changed-coverage-command` above.
       mutate-coverage-command: files=$(php scripts/check-test-declares-covers.php --list-covering) && vendor/bin/pest --exclude-group=serial --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings $files --coverage-php="$MUTATE_COVERAGE_OUT"
     secrets:
       mutate-submodules-token: ${{ secrets.COMPOSER_AUTH_TOKEN }}

@@ -85,7 +85,8 @@ const LINUX_AND_WINDOWS = ['spell', 'encoding-guard', 'test-isolation-guard', 'b
 // the same `--jobs` key. The rest are why `checks` is in REMOTE_ONLY: synced-files is a
 // local-only job by its own name, aggregate-needs has no local job (the comparison it
 // makes runs in this file), and composer-validate runs a command the local `validate`
-// job runs. Its mutate-ignore job is off for this caller (#749). changed-tests is on for tests/Unit
+// job runs. Its mutation jobs have no local job: the local `encoding` job runs the annotation
+// audit and the local `mutate` job is the tooling smoke (#639, #749). changed-tests is on for tests/Unit
 // (#1237). A key dropped from the local chain while the call still runs its job
 // fails the case that reads this list.
 const CALLED_CHAIN_KEYS = ['no-emoji', 'pint', 'rector', 'phpstan', 'changed-tests']
@@ -211,22 +212,42 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         const runsMutateIgnore = (yaml) => {
             const checks = jobText(yaml, 'checks')
 
-            return /^ {6}mutate: true$/m.test(checks) || /^ {6}mutate-ignore: true$/m.test(checks)
+            // `mutate` is on for every event but a push (#639), and the comment lists what a pull request gets
+            return /^ {6}mutate: (?:true|\$\{\{ github\.event_name != 'push' \}\})$/m.test(checks) || /^ {6}mutate-ignore: true$/m.test(checks)
         }
 
-        expect(listed(workflow)).toEqual(['composer-validate', 'synced-files', 'no-emoji', 'aggregate-needs', 'pint', 'rector', 'phpstan', 'changed-tests'])
+        expect(listed(workflow)).toEqual(['composer-validate', 'synced-files', 'no-emoji', 'aggregate-needs', 'pint', 'rector', 'phpstan', 'changed-tests', 'mutate-ignore', 'mutate-ignore-breadth', 'mutate-plan', 'mutate-coverage', 'mutate'])
         // changed-tests is listed because the call turns it on (#1237), and only then.
         expect(listed(workflow).includes('changed-tests')).toBe(/^ {6}changed-tests: true$/m.test(jobText(workflow, 'checks')))
         expect(listed(workflow).includes('mutate-ignore')).toBe(runsMutateIgnore(workflow))
-        // And it names the job that carries the annotation audit instead.
+        // And it names the job of this file that carries the same annotation audit.
         expect(checksComment(workflow)).toContain('the `encoding-guard` job above runs `scripts/check-mutate-ignore.php`')
         expect(jobText(workflow, 'encoding-guard')).toContain('php scripts/check-mutate-ignore.php app tests')
         expect(JOBS.encoding.map(([label]) => label)).toContain('mutate-ignore auditor')
 
-        // Control: switching the input on makes the same comparison disagree.
-        const planted = workflow.replace(/^( {6}mutate: )false$/m, '$1true')
+        // Control: switching the input off makes the same comparison disagree.
+        const planted = workflow.replace(/^( {6}mutate: ).+$/m, '$1false')
         expect(planted).not.toBe(workflow)
         expect(listed(planted).includes('mutate-ignore')).not.toBe(runsMutateIgnore(planted))
+    })
+
+    it('mutates a pull request and a manual run, and neither can fail the chain on a score (#639)', () => {
+        const checks = jobText(workflow, 'checks')
+        const problems = (text) => [
+            ["mutate: ${{ github.event_name != 'push' }}", 'a push mutates, or a pull request does not'],
+            ['mutate-paths: app', 'the first-party code is not what is mutated'],
+            ['mutate-advisory: true', 'a low score fails the required `CI` check'],
+        ].filter(([line]) => ! text.split('\n').includes(`      ${line}`)).map(([, problem]) => problem)
+        // Without this command a pull request runs the whole suite first and times out (#1241)
+        const picksTests = (text) => /^ {6}mutate-changed-coverage-command: vendor\/bin\/pest .*--coverage-php="\$MUTATE_COVERAGE_OUT"$/m.test(text)
+
+        expect(problems(checks)).toEqual([])
+        expect(picksTests(checks)).toBe(true)
+
+        // Control: dropping the lines is reported.
+        const planted = checks.split('\n').filter((line) => ! /^ {6}mutate/.test(line)).join('\n')
+        expect(problems(planted)).toHaveLength(3)
+        expect(picksTests(planted)).toBe(false)
     })
 
     it('keeps caller jobs independent except for reporting dependencies (#373, #387)', () => {
