@@ -4355,3 +4355,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Registering only the aliases in use*: blueprints name scope handles directly and Statamic passes them no parameters, so a type nobody registered fails silently the first time a blueprint uses it. *Reusing `Scope::all()` within a request*: it saves one of the two builds, about 35 ms.
 
 **Companion.** #2150 (the measurements); `UAMS-Web/patches-statamic-cms#83` (the patch), `#84` (upstream report), `#85` (upstream pull request), `#86` (retirement). **Residual.** The first image block still runs about 220 ms over the later ones, and the aliases explain about 100 ms of it; the rest is unmeasured. `AssetsByFileType` exists both in `app/Scopes` and in `aether-fieldtypes`, where the site's copy registers first and keeps the handle.
+
+## 2026-12-19: The migration redirect generator comes from `aether-wordpress-migration-redirects`, and `aether-redirects` serves the `?p=` links (#2200)
+
+**Decision.** The site requires `uams-web/aether-wordpress-migration-redirects` and removes its own `content:generate-migration-redirects` command, the generator classes behind it and `MigrationRedirect`. It also requires `uams-web/aether-redirects` v0.12.0 and removes its own `RedirectWordPressQueryPermalinks` middleware, in the same change. The command name, its options and the stored rules are the same.
+
+**Why.** The generator is needed only during a migration, so a site can remove the add-on afterward. The middleware serves the stored rules for as long as they exist, so it belongs to the add-on that serves every other rule.
+
+**Rejected.** *Two pull requests*: in between, the site would have two copies of the command or none. *Leaving the middleware in the site*: it read the rule key from the generator, which is no longer here.
+
+**Companion.** #2200; `UAMS-Web/aether-wordpress-migration-redirects#1` and `#5`, `UAMS-Web/aether-redirects#308`. Earlier entries that link the removed files describe the code as it stood before this move. **Residual.** None.

@@ -266,7 +266,6 @@ tests/Feature/Http/Controllers/CP/Gps/NominatimSearchControllerTest.php
 tests/Feature/Http/KnowledgeBase/ArticleReactionControllerTest.php
 tests/Feature/Http/KnowledgeBase/ArticleViewControllerTest.php
 tests/Feature/Http/Middleware/RedirectGuestToLoginTest.php
-tests/Feature/Http/Middleware/RedirectWordPressQueryPermalinksTest.php
 tests/Feature/Http/PeopleLensRouteTest.php
 tests/Feature/Http/Requests/Classifieds/ClassifiedListingRequestTest.php
 tests/Feature/Http/SecurityHeadersMiddlewareTest.php
@@ -839,7 +838,6 @@ tests/Unit/Services/People/MergeValueObjectsTest.php
 tests/Unit/Services/Podcasts/HealthTalkClientTest.php
 tests/Unit/Services/Podcasts/HealthTalkParsersTest.php
 tests/Unit/Services/Podcasts/HealthTalkSyncReportTest.php
-tests/Unit/Services/Redirects/NotMigratedRedirectResolverTest.php
 tests/Unit/StatamicAddonChangelogNullLicenseTest.php
 tests/Unit/Support/BoxSharedStaticDirectUrlTest.php
 tests/Unit/Support/Classifieds/ClassifiedExpiryTest.php

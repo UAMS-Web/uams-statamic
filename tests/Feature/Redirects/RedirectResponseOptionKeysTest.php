@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Support\Redirects\MigrationRedirect;
 use Statamic\Facades\Blueprint;
 use Statamic\Fields\Blueprint as StatamicBlueprint;
 use Statamic\Fields\Field;
 use Statamic\Fields\Fieldtype;
 use Tests\TestCase;
 use UAMSWeb\Aether\Redirects\Support\MarketingRedirect;
+use UAMSWeb\Aether\WordPressMigrationRedirects\Support\MigrationRedirect;
 
 /**
  * The HTTP Response Code options in both redirect blueprints are strings, the

@@ -27,7 +27,7 @@ use Tests\TestCase;
  * Do not take the ticket's roster of offenders at face value; it had gone stale.
  * Of the three suites UAMS-Web/uams-statamic-archive#1919 names as unguarded, one arms the flag today and two
  * touch no asset at all, while the suite that actually reproduced the corruption
- * here — `MigrationRedirectStructuralTest`, which rewrote `1.yml` with
+ * here — `MigrationRedirectStructuralTest` (in an add-on since #2200), which rewrote `1.yml` with
  * `structural_assets` / `2019/brochure.pdf` — is not on the list.
  *
  * That is the gap this file exists to close. It asserts the property at the seam
