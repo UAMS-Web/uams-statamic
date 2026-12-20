@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Middleware\RedirectWordPressQueryPermalinks;
 use App\Http\Middleware\ReportPageCacheMode;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustHosts;
@@ -37,21 +36,16 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // the `uams-web/aether-redirects` add-on, whose provider pushes its own global
         // middleware after this stack, so they are not registered here (#398).
 
-        // Serve the WordPress ugly-permalink redirects (`?p=` / `?page_id=`) the
-        // migration generator synthesizes (UAMS-Web/uams-statamic-archive#1657). Every other migration redirect is
-        // served by the 404 template's {{ find_redirect_rule }}, which cannot reach
-        // these: `/?p=123` has the site root as its *path*, so it renders the home
-        // page with a 200 and the 404 template never runs. Registered first in the
-        // group so a moved WordPress URL redirects before any other frontend
-        // middleware — notably `ProtectEntry` — can act on the page it landed on.
-        $middleware->appendToGroup('statamic.web', RedirectWordPressQueryPermalinks::class);
+        // The WordPress ugly-permalink redirects (`?p=` / `?page_id=`) are not registered here
+        // either: that add-on puts its middleware at the front of `statamic.web`, ahead of the
+        // entry access gate (#2200).
 
         // Report the page cache mode in an `X-Page-Cache` header (#2142). Prepended so it
         // wraps Statamic's cache middleware, which `statamic.web` gains when Statamic boots.
         $middleware->prependToGroup('statamic.web', ReportPageCacheMode::class);
 
         // The entry access gate is not registered here: `uams-web/aether-publishing` puts its
-        // `ProtectEntry` ahead of Statamic's own middleware in `statamic.web`, after the redirect
+        // `ProtectEntry` ahead of Statamic's own middleware in `statamic.web`, after the redirects
         // above, and its marker inside the static cache (#2056).
 
         // Exempt the knowledge base engagement beacons (UAMS-Web/uams-statamic-archive#286 ratings, UAMS-Web/uams-statamic-archive#287 views)

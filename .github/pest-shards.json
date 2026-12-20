@@ -234,7 +234,6 @@
         "Tests\\Feature\\Http\\KnowledgeBase\\ArticleReactionControllerTest": 0.7873,
         "Tests\\Feature\\Http\\KnowledgeBase\\ArticleViewControllerTest": 1.6112,
         "Tests\\Feature\\Http\\Middleware\\ProtectEntryLocalizationTest": 0.6504,
-        "Tests\\Feature\\Http\\Middleware\\RedirectWordPressQueryPermalinksTest": 2.1017,
         "Tests\\Feature\\Http\\PeopleLensRouteTest": 84.5663,
         "Tests\\Feature\\Http\\SecurityHeadersMiddlewareTest": 37.6641,
         "Tests\\Feature\\Http\\TrustedHostsTest": 7.7486,
@@ -552,9 +551,6 @@
         "Tests\\Feature\\Services\\PubMed\\PubMedEsummaryServiceTest": 0.3733,
         "Tests\\Feature\\Services\\PubMed\\PubMedIdentificationTest": 0.9548,
         "Tests\\Feature\\Services\\PublishDependencies\\PublishDependencyResolverTest": 1.771,
-        "Tests\\Feature\\Services\\Redirects\\MigrationRedirectDedupTest": 4.3538,
-        "Tests\\Feature\\Services\\Redirects\\MigrationRedirectGeneratorTest": 1.6968,
-        "Tests\\Feature\\Services\\Redirects\\MigrationRedirectStructuralTest": 1.2878,
         "Tests\\Feature\\Services\\Redirects\\SafeRedirectManagerCoverageTest": 0.2592,
         "Tests\\Feature\\Services\\SchemaObject\\SchemaPropertyReplicatorSetsRequestMemoTest": 0.0964,
         "Tests\\Feature\\Services\\SchemaObject\\SchemaPropertyReplicatorSetsTest": 2.2779,
@@ -921,9 +917,6 @@
         "Tests\\Unit\\Services\\Locations\\LocationRegionBackfillerTest": 0.0186,
         "Tests\\Unit\\Services\\Locations\\LocationRegionResolverTest": 0.4542,
         "Tests\\Unit\\Services\\Podcasts\\HealthTalkParsersTest": 0.0285,
-        "Tests\\Unit\\Services\\Redirects\\NotMigratedRedirectResolverMutationTest": 0.3321,
-        "Tests\\Unit\\Services\\Redirects\\NotMigratedRedirectResolverTest": 0.0039,
-        "Tests\\Unit\\Services\\Redirects\\StructuralRedirectSynthesizerTest": 0.0155,
         "Tests\\Unit\\Services\\SchemaTemplates\\MedicalOrganizationSubtypeAtTypeResolverTest": 0.8004,
         "Tests\\Unit\\Services\\SchemaTemplates\\Mergers\\CmsCertificationNumberMergerMutationTest": 0.1814,
         "Tests\\Unit\\Services\\SchemaTemplates\\PodcastEpisodeAtTypeResolverMutationTest": 0.1713,
@@ -957,7 +950,6 @@
         "Tests\\Unit\\Support\\PartialDateStorageSlotsTest": 0.0041,
         "Tests\\Unit\\Support\\People\\PersonKnowsAboutComputerTest": 0.0127,
         "Tests\\Unit\\Support\\QuantitativeValueDurationTotalYearsTest": 0.0024,
-        "Tests\\Unit\\Support\\Redirects\\MigrationRedirectTest": 0.0019,
         "Tests\\Unit\\Support\\Relationships\\BoundedRelationshipProcessorMutationTest": 0.1942,
         "Tests\\Unit\\Support\\ReplicatorSetFlattenerTest": 0.0045,
         "Tests\\Unit\\Support\\ReplicatorVueSetTest": 0.0029,
@@ -986,6 +978,6 @@
         "Tests\\Unit\\WordPressImport\\BardParserScriptStrippingTest": 0.0231,
         "Tests\\Unit\\WordPressImport\\BardParserSetAttributePassthroughTest": 0.0095
     },
-    "checksum": "e1a2e75bbe047c8de220b127fbfeb11e",
+    "checksum": "9d0e29b873c3efb9a19a6cb52d39e4cf",
     "updated_at": "2026-10-28T11:10:24+00:00"
 }
