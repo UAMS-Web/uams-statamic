@@ -118,13 +118,13 @@
             "path": "app/Scopes/EntriesByOrganizationRole.php",
             "marker": "// @pest-mutate-ignore: RemoveArrayItem",
             "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "RemoveArrayItem=12"
+            "detail": "RemoveArrayItem=14"
         },
         {
             "path": "app/Scopes/EntriesByOrganizationRole.php",
             "marker": "// @pest-mutate-ignore: RemoveArrayItem",
             "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "RemoveArrayItem=16"
+            "detail": "RemoveArrayItem=18"
         },
         {
             "path": "app/Scopes/EntriesByOrganizationRole.php",
