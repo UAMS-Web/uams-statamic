@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c715011e0729ba2fde97daed1d2f5778",
+    "content-hash": "5b30a795954f151102d59cbfa708b5d2",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -13946,16 +13946,16 @@
         },
         {
             "name": "uams-web/aether-wordpress-importer",
-            "version": "v0.44.0",
+            "version": "v0.44.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-wordpress-importer.git",
-                "reference": "4a8d3dda54a4004a792471e44a2cea3dda0810e8"
+                "reference": "cc468224ce4db3aa3bc3f8b6659b0383c292dc64"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/4a8d3dda54a4004a792471e44a2cea3dda0810e8",
-                "reference": "4a8d3dda54a4004a792471e44a2cea3dda0810e8",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/cc468224ce4db3aa3bc3f8b6659b0383c292dc64",
+                "reference": "cc468224ce4db3aa3bc3f8b6659b0383c292dc64",
                 "shasum": ""
             },
             "require": {
@@ -13963,7 +13963,7 @@
                 "laravel/prompts": "^0.3",
                 "php": "^8.4",
                 "statamic/cms": "6.43.2",
-                "uams-web/aether-wordpress-importer-cleanup": "^2.0"
+                "uams-web/aether-wordpress-importer-cleanup": "^2.2.3"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -13978,7 +13978,7 @@
                 "phpstan/phpstan-strict-rules": "^2.0",
                 "phpunit/phpunit": "^13.0",
                 "rector/rector": "^2.6",
-                "uams-web/patches-pest-plugin-mutate": "^1.4"
+                "uams-web/patches-pest-plugin-mutate": "^1.6.5"
             },
             "type": "library",
             "extra": {
@@ -14075,7 +14075,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-wordpress-importer/issues",
                 "source": "https://github.com/UAMS-Web/aether-wordpress-importer"
             },
-            "time": "2026-12-20T02:33:27+00:00"
+            "time": "2026-12-20T03:53:53+00:00"
         },
         {
             "name": "uams-web/aether-wordpress-importer-cleanup",
