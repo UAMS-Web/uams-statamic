@@ -4375,3 +4375,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Keeping the 244 sites*: nothing uses them, and each is a place to make a second copy of a person. *Listing only the sites that name people*: a field that looks across sites finds a person on `default` without it.
 
 **Companion.** #2211; #162 and #475 (a site shows the search tabs its collections can fill); #64 (per-site display variants, which would be a reason to localize). **Residual.** A person field without `select_across_sites` offers nobody on a site other than `default`, before and after this change.
+
+## 2026-12-20: Conditions and treatments have no front-end profiles, and the `has_profile` gate is not planned (#2221)
+
+**Decision.** Decided by Josh on 2026-12-20 on `UAMS-Web/aether-clinical#277`. Entries in `clinical_conditions` and `clinical_services` are not routed and have no front-end profiles. The computed `has_profile` gate that the ontology mapping proposed is not planned, and neither is the work that depends on it: the `force_profile` override, per-entry URL suppression, show templates, and the sections that would have filled those pages. The body text of these entries is stored, in the page builder field, only in case this changes.
+
+**Why.** The first 2026-07-06 entry on conditions and treatments already said they have no public pages, and the ontology mapping listed that among its locked decisions, but its later sections still recommended the gate and sequenced the work. A reader planning from those sections would build pages nobody wants.
+
+**Rejected.** *The `has_profile` gate* (a page for an entry with a special-interest provider, a related specialty or a manual override): no profile is wanted under any rule.
+
+**Companion.** #2221 (the document change); `UAMS-Web/aether-clinical#279` (the field) and `UAMS-Web/aether-wordpress-importer#1035` (the import). #159 carries the redirects from the retired WordPress URLs, which this does not change. **Residual.** Both collections still name a `template:` and a preview target that lead nowhere.
