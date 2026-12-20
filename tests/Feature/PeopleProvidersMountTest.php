@@ -38,10 +38,11 @@ it('mounts people to the dedicated /providers landing entry', function (): void 
 });
 
 it('leaves the per-entry people route unchanged', function (): void {
-    // The mount must not repoint individual people to `/providers/{slug}` — the
-    // existing route and the non-clinical multi-site people are untouched.
+    // The mount must not repoint individual people to `/providers/{slug}`. A person has an
+    // address of their own on `default` only, the one site the collection lists (#2211).
     $people = mustBe(Statamic\Entries\Collection::class, Collection::findByHandle('people'), 'people');
-    expect($people->route('health'))->toBe('people/{slug}');
+    expect($people->route('default'))->toBe('people/{slug}')
+        ->and($people->route('health'))->toBeNull();
 });
 
 it('keeps the people collection flat (no structure)', function (): void {

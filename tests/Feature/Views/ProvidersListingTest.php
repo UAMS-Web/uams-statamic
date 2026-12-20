@@ -40,9 +40,9 @@ beforeEach(function (): void {
     $peopleCollection = CollectionFacade::make('people');
     $peopleCollection->title('People');
     // The live directory mounts on the `health` site (`/health/providers`) while the
-    // `people` entries live only on `default`, so the collection must be enabled on
-    // both to reproduce the cross-site render (UAMS-Web/uams-statamic-archive#1635).
-    $peopleCollection->sites(['default', 'health']);
+    // `people` collection lists only `default` (#2211), so the cases that render on
+    // `health` read across sites, as the mount does (UAMS-Web/uams-statamic-archive#1635).
+    $peopleCollection->sites(['default']);
     $peopleCollection->save();
 
     // The UAMS-Web/uams-statamic-archive#570 directory filter chrome loops these option-source collections and
