@@ -250,6 +250,29 @@ describe.skipIf(!hasBash)('the deploy scripts (#2171)', () => {
             expect(readFileSync(join(backup, 'users.tar'), 'utf8')).toContain('added on the server')
         })
 
+        it('names an untracked file outside the loaded folders, keeps it and carries on', () => {
+            writeFileSync(join(server, 'stray.txt'), 'a detail of the server')
+            write(join(server, 'public/stray.txt'), '')
+            const { status, output } = deploy('v1.1.0')
+
+            expect(output).toContain('WARNING: git does not track these, and the deploy leaves them alone:\n- public/stray.txt\n- stray.txt\n')
+            expect(output).not.toContain('a detail of the server')
+            expect(output).toContain('Deployed v1.1.0.')
+            expect(status).toBe(0)
+            expect(readFileSync(join(server, 'stray.txt'), 'utf8')).toBe('a detail of the server')
+        })
+
+        it('says nothing about the files the add-ons publish or a CPU profile', () => {
+            write(join(server, 'public/vendor/addon/script.js'), '')
+            writeFileSync(join(server, 'CPU.20261219.120000.1.0.001.cpuprofile'), '')
+            const { status, output } = deploy('v1.1.0')
+
+            expect(output).not.toContain('WARNING')
+            expect(output).not.toContain('public/vendor')
+            expect(output).not.toContain('cpuprofile')
+            expect(status).toBe(0)
+        })
+
         it('updates the submodules and syncs the asset metadata when the release changed it', () => {
             const { status } = deploy('v1.2.0-rc.1')
 
@@ -302,7 +325,6 @@ describe.skipIf(!hasBash)('the deploy scripts (#2171)', () => {
         it.each([
             ['an edited file', () => writeFileSync(join(server, 'app.txt'), 'edited\n'), 'app.txt has an uncommitted edit.'],
             ['a staged file', () => { writeFileSync(join(server, 'app.txt'), 'edited\n'); git(server, 'add', 'app.txt') }, 'app.txt has an uncommitted edit.'],
-            ['an untracked file', () => writeFileSync(join(server, 'stray.txt'), ''), '1 untracked file(s) are not expected.'],
             ['a commit made in a submodule', () => { writeFileSync(join(server, 'users/page.md'), 'edited\n'); commit(join(server, 'users'), 'On the server') }, 'the users submodule is not at the commit the site records.'],
             ['a commit that is not on main', () => { writeFileSync(join(server, 'app.txt'), 'edited\n'); commit(server, 'On the server') }, 'the checkout is at a commit that is not on main.'],
             ['a deploy that is still running', () => writeFileSync(join(home, 'locked'), ''), 'another deploy is still running on the server.'],
@@ -317,6 +339,48 @@ describe.skipIf(!hasBash)('the deploy scripts (#2171)', () => {
             expect(output).toContain(`STOPPED without changing anything: ${message}`)
             expect(status).toBe(1)
             expectUntouched(before)
+        })
+
+        // The folders the application loads. Each is tracked in this repository, `lang` included.
+        it.each(['app', 'bootstrap', 'config', 'database', 'lang', 'resources', 'routes'])('stops on an untracked file in %s and names it without its contents', (folder) => {
+            write(join(server, folder, 'deep/stray one.php'), 'a detail of the server')
+            const before = head()
+            const { status, output } = deploy('v1.1.0')
+
+            expect(output).toContain('STOPPED without changing anything: git does not track these files')
+            expect(output).toContain(`\n- ${folder}/deep/stray one.php\n`)
+            expect(output).not.toContain('a detail of the server')
+            expect(output).not.toContain('WARNING')
+            expect(status).toBe(1)
+            expectUntouched(before)
+        })
+
+        /** Publish v1.3.0, which adds files at the root, in a new folder and where `notes` can be a file. */
+        const addFilesRelease = () => {
+            const origin = join(root, 'origin')
+            write(join(origin, 'added.txt'), 'release\n')
+            write(join(origin, 'public/vendor/addon/script.js'), 'release\n')
+            write(join(origin, 'notes/first.txt'), 'release\n')
+            commit(origin, 'Fourth')
+            git(origin, 'tag', 'v1.3.0')
+        }
+
+        it.each([
+            ['at the root', 'added.txt', 'added.txt'],
+            ['in a folder that is otherwise allowed', 'public/vendor/addon/script.js', 'public/vendor/addon/script.js'],
+            ['where the release has a folder', 'notes', 'notes'],
+            ['in a folder where the release has a file', 'added.txt/inner.txt', 'added.txt/inner.txt'],
+        ])('stops on an untracked file the release would overwrite, %s', (_, path, named) => {
+            addFilesRelease()
+            write(join(server, path), 'a detail of the server')
+            const before = head()
+            const { status, output } = deploy('v1.3.0')
+
+            expect(output).toContain(`STOPPED without changing anything: the release would overwrite these files, which git does not track. Move or delete them on the server:\n- ${named}\n`)
+            expect(output).not.toContain('a detail of the server')
+            expect(status).toBe(1)
+            expectUntouched(before)
+            expect(readFileSync(join(server, path), 'utf8')).toBe('a detail of the server')
         })
 
         it('stops on an edit in a submodule the Control Panel does not write to', () => {

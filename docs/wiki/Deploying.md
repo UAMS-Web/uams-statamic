@@ -96,13 +96,17 @@ The [Deploy to the test server](https://github.com/UAMS-Web/uams-statamic/action
 
 [`scripts/deploy-release.sh`](https://github.com/UAMS-Web/uams-statamic/blob/main/scripts/deploy-release.sh) runs on the server. It checks first, and changes nothing unless every check passes:
 
-- The checkout has no uncommitted edit, no unexpected untracked file, and no commit that is not on `main`, and no other deploy is still running. Edits in the `content` and `users` submodules are the exception, because the Control Panel saves there: the deploy backs them up and keeps them.
+- The checkout has no uncommitted edit and no commit that is not on `main`, and no other deploy is still running. Edits in the `content` and `users` submodules are the exception, because the Control Panel saves there: the deploy backs them up and keeps them.
+- Git tracks every file in the folders the application loads: `app`, `bootstrap`, `config`, `database`, `lang`, `resources` and `routes`. A file that `.gitignore` names does not count.
+- No untracked file is where the release has one of its own.
 - The database is SQLite, and the account may reload PHP-FPM.
 - The tag exists and is on `main`.
 
+When one of the two file checks fails, the log names the files: move or delete them on the server, then run the workflow again. An untracked file anywhere else is named in a warning, and the deploy carries on and leaves it there. The files add-ons publish under `public/vendor` and the CPU profile an interrupted Node run leaves are expected, so the log does not mention them.
+
 It then backs up the database and those edits, moves the checkout and the submodules to the release, installs and builds, migrates, syncs the asset metadata when the release changed it, and refreshes the caches. Unlike the scripts above, it keeps the development packages and runs no search or queue command.
 
-The log is public, so it names only the steps, commits and tags. What each command printed is in `deploy.log` on the server, in that deploy's folder under `~/deploy-backups`, next to the database backup. Nothing deletes those folders.
+The log is public, so it names only the steps, commits, tags and the files a check found, never what is in them. What each command printed is in `deploy.log` on the server, in that deploy's folder under `~/deploy-backups`, next to the database backup. Nothing deletes those folders.
 
 ### Roll back
 

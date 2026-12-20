@@ -10,8 +10,8 @@
 #
 # THE OUTPUT IS PUBLIC, because the workflow's log is. It prints step names, commits, tags and
 # status codes. What the commands print goes to a log on the server, kept with that deploy's
-# backup under ~/deploy-backups. Do not print a path outside the repository, an address or a
-# command's output.
+# backup under ~/deploy-backups. Do not print a path outside the repository, an address, a file's
+# contents or a command's output.
 #
 # Every check runs before the first write. A deploy that then fails leaves a marker in the git
 # directory, so the next run still knows which commit was serving before it.
@@ -24,6 +24,11 @@ export PATH="$HOME/.local/bin:$PATH"
 # The submodules the Control Panel writes to. An uncommitted edit in one is expected: it is backed
 # up, and `git submodule update` carries it over or fails. An edit anywhere else stops the deploy.
 readonly EDITABLE_SUBMODULES=(content users)
+
+# The folders whose files the application loads by being there: classes, settings, migrations,
+# translations, templates and routes. An untracked file in one can change the site, so it stops the
+# deploy. Anywhere else it is only named.
+readonly LOADED_FOLDERS=(app bootstrap config database lang resources routes)
 
 STEP='Start'
 LOG=/dev/null
@@ -96,9 +101,20 @@ is_known_submodule_commit() {
     return 1
 }
 
+# One path a line, behind a dash so that no file name can start a line of the workflow's log.
+list_paths() {
+    sed 's/^/- /' <<< "$1"
+}
+
 # Stop on any local change that is not one of the expected ones.
 check_local_edits() {
-    local status line path state untracked=0
+    local status line path state loaded untracked=''
+
+    loaded=$(git -c core.quotePath=false ls-files --others --exclude-standard -- "${LOADED_FOLDERS[@]}")
+    if [ -n "$loaded" ]; then
+        stop "git does not track these files, and the application loads the folders they are in. Move or delete them on the server:
+$(list_paths "$loaded")"
+    fi
 
     # Porcelain v2 gives a submodule's state as S, then C (commit), M (edits), U (untracked)
     status=$(git -c core.quotePath=false status --porcelain=v2 --untracked-files=normal --ignore-submodules=none)
@@ -108,7 +124,7 @@ check_local_edits() {
             '') ;;
             # Files the add-ons publish on install, and a profile an interrupted Node run leaves
             '? public/vendor/'* | '? CPU.'*'.cpuprofile') ;;
-            '? '*) untracked=$((untracked + 1)) ;;
+            '? '*) untracked+="${line:2}"$'\n' ;;
             '1 .M S'*)
                 state=${line:5:4}
                 path=$(cut -d ' ' -f 9- <<< "$line")
@@ -125,8 +141,42 @@ check_local_edits() {
         esac
     done <<< "$status"
 
-    if [ "$untracked" -gt 0 ]; then
-        stop "$untracked untracked file(s) are not expected. Run git status on the server."
+    if [ -n "$untracked" ]; then
+        say 'WARNING: git does not track these, and the deploy leaves them alone:'
+        list_paths "${untracked%$'\n'}"
+    fi
+}
+
+# Stop on an untracked file where the release has one of its own. `git checkout` refuses it too,
+# but only once the deploy has started. Like git, this ignores a file .gitignore names.
+check_overwrites() {
+    local added path parent blocking paths=()
+    added=$(git -c core.quotePath=false diff-tree -r --no-renames --ignore-submodules=none --diff-filter=A --name-only HEAD "$1")
+
+    while IFS= read -r path; do
+        if [ -z "$path" ]; then
+            continue
+        fi
+        paths+=("$path")
+        # A file where the release needs a folder is in the way as well
+        parent=$path
+        while [[ "$parent" == */* ]]; do
+            parent=${parent%/*}
+            if [ -L "$parent" ] || [ -f "$parent" ]; then
+                paths+=("$parent")
+            fi
+        done
+    done <<< "$added"
+
+    # With no path to ask about, `ls-files` would list every untracked file
+    if [ "${#paths[@]}" -eq 0 ]; then
+        return
+    fi
+
+    blocking=$(printf '%s\0' "${paths[@]}" | xargs -0 git --literal-pathspecs -c core.quotePath=false ls-files --others --exclude-standard -- | LC_ALL=C sort -u)
+    if [ -n "$blocking" ]; then
+        stop "the release would overwrite these files, which git does not track. Move or delete them on the server:
+$(list_paths "$blocking")"
     fi
 }
 
@@ -176,8 +226,9 @@ submodule_paths() {
     git ls-tree -r --full-tree "$1" | sed -n 's/^160000 commit [0-9a-f]*\t//p' | LC_ALL=C sort
 }
 
-# A checkout leaves the folder of a submodule the target does not record, and the next deploy
-# would stop on it as an untracked file. `deinit` refuses a folder that holds uncommitted work.
+# A checkout leaves the folder of a submodule the target does not record, and a later deploy of a
+# release that has it would stop on the folder as untracked. `deinit` refuses a folder that holds
+# uncommitted work.
 remove_dropped_submodules() {
     local path dropped
     dropped=$(comm -23 <(submodule_paths HEAD) <(submodule_paths "$1"))
@@ -252,6 +303,9 @@ main() {
     git fetch --quiet --tags --no-recurse-submodules origin '+refs/heads/main:refs/remotes/origin/main' 2> /dev/null || stop 'git fetch failed. Either GitHub did not answer, or a release tag was moved after the server fetched it.'
     target=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}") || stop "$tag does not exist."
     git merge-base --is-ancestor "$target" origin/main || stop "$tag is not on main."
+
+    STEP='Check the untracked files against the release'
+    check_overwrites "$target"
 
     # The workflow deploys tags, so name the rollback commit's own when it has one
     ROLLBACK_NAME="$ROLLBACK ($(git describe --tags --exact-match --match 'v[0-9]*' "$ROLLBACK" 2> /dev/null || echo 'no release tag, so by hand'))"
