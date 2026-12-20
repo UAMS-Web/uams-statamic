@@ -102,7 +102,7 @@ return [
         ],
 
         'clinical_conditions' => [
-            'driver' => 'local',
+            'driver' => 'loupe',
             'searchables' => 'collection:clinical_conditions',
             'fields' => [
                 'title',
@@ -131,7 +131,7 @@ return [
         ],
 
         'clinical_services' => [
-            'driver' => 'local',
+            'driver' => 'loupe',
             'searchables' => 'collection:clinical_services',
             'fields' => [
                 'title',

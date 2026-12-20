@@ -4385,3 +4385,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *The `has_profile` gate* (a page for an entry with a special-interest provider, a related specialty or a manual override): no profile is wanted under any rule.
 
 **Companion.** #2221 (the document change); `UAMS-Web/aether-clinical#279` (the field) and `UAMS-Web/aether-wordpress-importer#1035` (the import). #159 carries the redirects from the retired WordPress URLs, which this does not change. **Residual.** Both collections still name a `template:` and a preview target that lead nowhere.
+
+## 2026-12-20: Search indexes of public content use Loupe, and the Control Panel vocabulary indexes stay on `local` (#2233)
+
+**Decision.** An index of public search content uses the `loupe` driver. An index of a small vocabulary that Control Panel pickers search stays on `local` until #2234 measures the pickers. `clinical_conditions` and `clinical_services` move to `loupe` under this rule, with their `searchables`, `fields` and `transformers` unchanged, so all nine public indexes are on `loupe` and the 46 vocabulary indexes on `local`.
+
+**Why.** The 2026-11-12 entry moved site search to Loupe for its typo tolerance, but these two indexes stayed on `local` with no recorded reason, although they hold public content like `clinical_expertise` and `clinical_locations`, which had moved. A title search and an alternate-name search over fixture entries find the same entries on both drivers.
+
+**Rejected.** *Moving every index to `loupe` now*: the vocabulary indexes serve Control Panel pickers, and nothing has measured Loupe there; that is #2234's question.
+
+**Companion.** #2233; #2234 (the vocabulary indexes, and these two rebuilt over imported content). **Residual.** Both collections are empty in `content`, so rebuild time and size over real entries are not measured; #2234 carries them once an import has filled the collections.
