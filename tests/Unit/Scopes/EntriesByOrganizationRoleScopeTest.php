@@ -62,6 +62,8 @@ it('expands the academic unit group', function () {
             'division_academic',
             'program_academic',
             'program_academic_degree',
+            'program_academic_fellowship',
+            'program_academic_residency',
         ])
         ->andReturnSelf();
 
@@ -260,6 +262,7 @@ it('filters by each role it recognizes', function (string $role) {
     );
 })->with([
     'brand', 'college', 'institute', 'department_academic', 'division_academic', 'program',
-    'program_academic', 'program_academic_degree', 'department_clinical',
+    'program_academic', 'program_academic_degree', 'program_academic_fellowship',
+    'program_academic_residency', 'department_clinical',
     'department_institutional', 'service_line', 'campus',
 ]);
