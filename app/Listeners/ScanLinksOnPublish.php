@@ -7,6 +7,7 @@ namespace App\Listeners;
 use App\Jobs\ScanEntryLinks;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Log;
 use Statamic\Entries\Entry;
 use Statamic\Events\EntrySaved;
@@ -30,6 +31,9 @@ use Statamic\Events\EntrySaved;
  *                              window, that dispatches a scan per button press and probes
  *                              every linked host at the speed someone edits.
  *
+ * A process marked as a bulk write is skipped (#2216): no editor has those entries open.
+ * `config/link_health.php` documents the mark.
+ *
  * Caveat: on a `sync` connection the dispatch runs inline, so the save DOES wait — a property of
  * the connection rather than of this listener, and the safer of the two states while
  * UAMS-Web/uams-statamic-archive#2297 is open: under `database` with no worker the job is written to the table and never
@@ -43,6 +47,12 @@ final class ScanLinksOnPublish
     {
         try {
             if (! config('link_health.on_publish.enabled')) {
+                return;
+            }
+
+            // Checked before the debounce window is claimed, so an editor who saves the same
+            // entry right after the bulk write still gets a scan.
+            if (Context::getHidden('bulk_write') === true) {
                 return;
             }
 
