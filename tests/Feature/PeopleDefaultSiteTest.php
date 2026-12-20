@@ -77,7 +77,7 @@ function healthProviderPicker(): Field
 it('lists people on the default site only, where every person is', function (): void {
     expect(mustBe(Illuminate\Support\Collection::class, defaultSitePeople()->sites(), 'the sites')->all())->toBe(['default'])
         ->and(array_values(array_unique(peopleSitesById())))->toBe(['default']);
-});
+})->coversNothing();
 
 it('offers people on an entry of another site only where the field looks across sites', function (bool $acrossSites): void {
     $people = peopleSitesById();
@@ -107,7 +107,7 @@ it('offers people on an entry of another site only where the field looks across 
 })->with([
     'across sites, as the provider picker does' => [true],
     'on its own site alone' => [false],
-]);
+])->coversNothing();
 
 it('resolves a selected person on an entry of another site', function (): void {
     $id = array_key_first(peopleSitesById());
@@ -122,4 +122,4 @@ it('resolves a selected person on an entry of another site', function (): void {
 
     expect($found)->toHaveCount(1)
         ->and(mustBe(Entry::class, $found[0], 'the selected person')->id())->toBe($id);
-});
+})->coversNothing();
