@@ -35,6 +35,17 @@ return [
     | scan: the normal editing rhythm is save-read-save, and a scan per save
     | would issue outbound requests at the speed someone presses a button.
     |
+    | A process that writes many entries with no editor in front of them can mark
+    | itself as a bulk write, and no save it makes starts this scan (#2216):
+    |
+    |     Context::addHidden('bulk_write', true);
+    |     Context::forgetHidden('bulk_write'); // when the write ends
+    |
+    | Only the value `true` counts. Laravel hands the mark on to any job queued
+    | while it is set, so saves made by those jobs are skipped as well. The
+    | links are still read by the recurring scan above, or by running
+    | `php artisan link-health:scan` once the write has finished.
+    |
     */
 
     'on_publish' => [

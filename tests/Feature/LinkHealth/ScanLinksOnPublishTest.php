@@ -9,6 +9,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
@@ -308,6 +309,45 @@ it('carries a non-string scalar through as a string', function (): void {
             && $job->site === '42'
             && $job->collection === '99';
     });
+});
+
+it('does not dispatch while the process is marked as a bulk write (#2216)', function (): void {
+    Queue::fake();
+    Context::addHidden('bulk_write', true);
+
+    publishSaved(fakeEntry('bulk'));
+
+    Queue::assertNothingPushed();
+});
+
+it('scans the first save after a bulk write of the same entry (#2216)', function (): void {
+    // The bulk write must not claim the window that coalesces repeated saves
+    Queue::fake();
+    Context::addHidden('bulk_write', true);
+    publishSaved(fakeEntry('bulk-then-edited'));
+
+    Context::forgetHidden('bulk_write');
+    publishSaved(fakeEntry('bulk-then-edited'));
+
+    Queue::assertPushed(ScanEntryLinks::class, 1);
+});
+
+it('still dispatches when the hidden mark is anything but true (#2216)', function (mixed $mark): void {
+    Queue::fake();
+    Context::addHidden('bulk_write', $mark);
+
+    publishSaved(fakeEntry('not-bulk'));
+
+    Queue::assertPushed(ScanEntryLinks::class, 1);
+})->with(['false' => [false], 'one' => [1], 'text' => ['true']]);
+
+it('ignores a mark that is not hidden (#2216)', function (): void {
+    Queue::fake();
+    Context::add('bulk_write', true);
+
+    publishSaved(fakeEntry('visible-mark'));
+
+    Queue::assertPushed(ScanEntryLinks::class, 1);
 });
 
 it('registers the recurring scan as a dispatched job at the configured cadence', function (): void {
