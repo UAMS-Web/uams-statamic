@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Listeners;
 
 use App\Jobs\ScanEntryLinks;
+use App\Support\WordPressImportRun;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
@@ -30,6 +31,9 @@ use Statamic\Events\EntrySaved;
  *                              window, that dispatches a scan per button press and probes
  *                              every linked host at the speed someone edits.
  *
+ * A WordPress import is skipped (#2213). It saves thousands of entries with no editor in
+ * front of them, and the recurring full scan reads their links afterward.
+ *
  * Caveat: on a `sync` connection the dispatch runs inline, so the save DOES wait — a property of
  * the connection rather than of this listener, and the safer of the two states while
  * UAMS-Web/uams-statamic-archive#2297 is open: under `database` with no worker the job is written to the table and never
@@ -43,6 +47,12 @@ final class ScanLinksOnPublish
     {
         try {
             if (! config('link_health.on_publish.enabled')) {
+                return;
+            }
+
+            // Checked before the debounce window is claimed, so an editor who opens an entry
+            // just after the import still gets a scan on their first save.
+            if (WordPressImportRun::isCurrentProcess()) {
                 return;
             }
 

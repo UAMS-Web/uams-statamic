@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
+use App\Support\WordPressImportRun;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -201,35 +202,11 @@ class ValidateClinicalExpertiseEntry
     /**
      * Whether the current process is a WordPress console import (`import:wordpress`).
      *
-     * Mirrors `ValidateClinicalExpertiseTree::isRunningWordPressImport()`: only a
-     * console invocation whose argv carries the import command bypasses validation.
+     * Protected so a test can stand in for the check.
      */
     protected function isRunningWordPressImport(): bool
     {
-        // Only console invocations can be the importer.
-        if (! app()->runningInConsole()) {
-            return false;
-        }
-
-        // Scan the command-line arguments for the WordPress import command.
-        if (
-            isset($_SERVER['argv'])
-            && \is_array($_SERVER['argv'])
-        ) {
-            foreach ($_SERVER['argv'] as $arg) {
-                if (
-                    \is_string($arg)
-                    && \str_contains(
-                        $arg,
-                        'import:wordpress'
-                    )
-                ) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return WordPressImportRun::isCurrentProcess();
     }
 
     /**

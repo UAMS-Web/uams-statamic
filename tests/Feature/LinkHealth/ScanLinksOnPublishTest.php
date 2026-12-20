@@ -310,6 +310,75 @@ it('carries a non-string scalar through as a string', function (): void {
     });
 });
 
+/**
+ * Saves an entry in a process started with the given arguments.
+ *
+ * @param  list<string>  $argv  What the process was started with
+ * @param  bool  $console  False for a web request, which is what a Control Panel save is
+ */
+function publishSavedAs(object $entry, array $argv, bool $console = true): void
+{
+    $original = $_SERVER['argv'] ?? null;
+    $running = new ReflectionProperty(app(), 'isRunningInConsole');
+    $running->setValue(app(), $console);
+
+    try {
+        $_SERVER['argv'] = $argv;
+        publishSaved($entry);
+    } finally {
+        $running->setValue(app(), null);
+
+        if ($original === null) {
+            unset($_SERVER['argv']);
+        } else {
+            $_SERVER['argv'] = $original;
+        }
+    }
+}
+
+it('does not dispatch for an entry saved by a WordPress import (#2213)', function (string $command): void {
+    // The scan is on, as it is by default: no setting has to change for an import
+    Queue::fake();
+
+    publishSavedAs(fakeEntry('imported'), explode(' ', $command));
+
+    Queue::assertNothingPushed();
+})->with([
+    'artisan' => ['artisan statamic:import:wordpress export.xml'],
+    'please' => ['please import:wordpress export.xml'],
+    'an option before the command' => ['artisan --env=local statamic:import:wordpress --source=api'],
+]);
+
+it('still dispatches for a Control Panel save (#2213)', function (): void {
+    Queue::fake();
+
+    publishSavedAs(fakeEntry('edited'), [], console: false);
+
+    Queue::assertPushed(ScanEntryLinks::class, 1);
+});
+
+it('still dispatches for a console save that is not an import (#2213)', function (string $command): void {
+    // The scheduler publishes entries that editors wrote
+    Queue::fake();
+
+    publishSavedAs(fakeEntry('scheduled'), explode(' ', $command));
+
+    Queue::assertPushed(ScanEntryLinks::class, 1);
+})->with([
+    'the scheduler' => ['artisan schedule:run'],
+    'a queue worker' => ['artisan queue:work'],
+]);
+
+it('scans the first editor save after an import saved the same entry (#2213)', function (): void {
+    // The import must not claim the window that coalesces repeated saves
+    Queue::fake();
+
+    publishSavedAs(fakeEntry('both'), ['artisan', 'statamic:import:wordpress']);
+    publishSavedAs(fakeEntry('both'), [], console: false);
+
+    Queue::assertPushed(ScanEntryLinks::class, 1);
+});
+
 it('registers the recurring scan as a dispatched job at the configured cadence', function (): void {
     // AC1 — asserted against the real schedule rather than by reading routes/console.php,
     // so a registration that silently fails to take cannot pass.
