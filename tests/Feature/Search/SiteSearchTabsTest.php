@@ -21,9 +21,9 @@ uses(TestCase::class);
  * six show. The rule is the add-on's (`uams-web/aether-search` v0.3.0); what this file
  * holds is the host's `tab_collections` map, and that the sites below carry what it assumes.
  *
- * - `health` carries all five tab collections.
- * - `medicine` carries `people` and `posts`, and none of the clinical collections.
- * - `inside_team_uams` carries neither `people` nor `posts`.
+ * - `health` carries every tab collection but `people`, which only the root site carries (#2211).
+ * - `medicine` carries `posts` alone.
+ * - `inside_team_uams` carries none of them.
  *
  * @command  php artisan test --compact tests/Feature/Search/SiteSearchTabsTest.php
  */
@@ -107,15 +107,15 @@ it('configures an index for every tab', function (): void {
     expect(app(SearchScopes::class)->unconfiguredIndexes())->toBe([]);
 });
 
-it('hides the clinical tabs under This site on a site that carries none of the clinical collections', function (): void {
-    expect(array_keys(typeTabs(renderTabsSearch('medicine'))))->toBe(['All results', 'People', 'News']);
+it('hides the People and clinical tabs under This site on a site that carries only posts', function (): void {
+    expect(array_keys(typeTabs(renderTabsSearch('medicine'))))->toBe(['All results', 'News']);
 });
 
-it('shows all six tabs under This site on health, which carries every tab collection', function (): void {
-    expect(array_keys(typeTabs(renderTabsSearch('health'))))->toBe(ALL_SEARCH_TABS);
+it('hides only the People tab under This site on health, which carries every other tab collection', function (): void {
+    expect(array_keys(typeTabs(renderTabsSearch('health'))))->toBe(array_values(array_diff(ALL_SEARCH_TABS, ['People'])));
 });
 
-it('drops People and News under This site on a site that carries neither', function (): void {
+it('shows only All results under This site on a site that carries no tab collection', function (): void {
     expect(array_keys(typeTabs(renderTabsSearch('inside_team_uams'))))->toBe(['All results']);
 });
 
@@ -134,9 +134,9 @@ it('lands a link to This site on All results when the site hides the current tab
 });
 
 it('keeps the current tab in a link to This site when the site shows it', function (): void {
-    $html = renderTabsSearch('medicine', ['scope' => 'all', 'index' => 'people']);
+    $html = renderTabsSearch('medicine', ['scope' => 'all', 'index' => 'posts']);
 
-    expect(scopeLinkHref($html, 'This site'))->toBe('/medicine/search?q=kirk&amp;index=people');
+    expect(scopeLinkHref($html, 'This site'))->toBe('/medicine/search?q=kirk&amp;index=posts');
 });
 
 /**
@@ -152,7 +152,7 @@ function activeTypeTab(string $html): ?string
 
 it('falls back to All results, marked active, on the page for a hidden or unknown tab', function (string $index): void {
     expect(activeTypeTab(renderTabsSearch('medicine', ['index' => $index])))->toBe('default');
-})->with(['hidden here' => ['clinical_locations'], 'unknown' => ['enterprise']]);
+})->with(['hidden here' => ['clinical_locations'], 'people, hidden here' => ['people'], 'unknown' => ['enterprise']]);
 
 it('keeps a tab active under All sites on a site that hides it under This site', function (): void {
     expect(activeTypeTab(renderTabsSearch('medicine', ['scope' => 'all', 'index' => 'clinical_locations'])))->toBe('clinical_locations');
@@ -174,9 +174,9 @@ it('serves a hidden or unknown tab on a sub-site as All results, with a 200', fu
     /** @var string $html */
     $html = $test->get('/medicine/search?q=kirk&index='.$index)->assertOk()->getContent();
 
-    expect(array_keys(typeTabs($html)))->toBe(['All results', 'People', 'News'])
+    expect(array_keys(typeTabs($html)))->toBe(['All results', 'News'])
         ->and(activeTypeTab($html))->toBe('default');
-})->with(['hidden here' => ['clinical_locations'], 'unknown' => ['enterprise']]);
+})->with(['hidden here' => ['clinical_locations'], 'people, hidden here' => ['people'], 'unknown' => ['enterprise']]);
 
 it('answers the type-ahead from default for a tab the site hides, and from the tab where it shows', function (string $site, string $index, string $expected, ?string $scope = null): void {
     $recorded = new ArrayObject;
@@ -223,6 +223,7 @@ it('answers the type-ahead from default for a tab the site hides, and from the t
         ->and($recorded['index'] ?? null)->toBe($expected);
 })->with([
     'hidden on medicine' => ['medicine', 'clinical_locations', 'default'],
+    'people on health, which hides it' => ['health', 'people', 'default'],
     'shown on health' => ['health', 'clinical_locations', 'clinical_locations'],
     'unknown' => ['medicine', 'enterprise', 'default'],
     'hidden on medicine, but under All sites' => ['medicine', 'clinical_locations', 'clinical_locations', 'all'],

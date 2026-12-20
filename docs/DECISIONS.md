@@ -4365,3 +4365,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Two pull requests*: in between, the site would have two copies of the command or none. *Leaving the middleware in the site*: it read the rule key from the generator, which is no longer here.
 
 **Companion.** #2200; `UAMS-Web/aether-wordpress-migration-redirects#1` and `#5`, `UAMS-Web/aether-redirects#308`. Earlier entries that link the removed files describe the code as it stood before this move. **Residual.** None.
+
+## 2026-12-20: The `people` collection is on `default` only until its content is localized (#2211)
+
+**Decision.** The `people` collection lists the `default` site only. It listed 244. The limit lasts until `people` content is localized; the site list grows then, with the sites that have content. `people_groups` and every other collection keep their lists.
+
+**Why.** Every `people` entry is on `default`, and public pages elsewhere read that entry through a lens (UAMS-Web/uams-statamic-archive#571), which does not ask the collection for its sites. The other 243 sites offered an empty entry list in the Control Panel, a way to create a person where none belongs, and a People search tab that could not return anything. The importer already places people on `default` whatever site it runs for.
+
+**Rejected.** *Keeping the 244 sites*: nothing uses them, and each is a place to make a second copy of a person. *Listing only the sites that name people*: a field that looks across sites finds a person on `default` without it.
+
+**Companion.** #2211; #162 and #475 (a site shows the search tabs its collections can fill); #64 (per-site display variants, which would be a reason to localize). **Residual.** A person field without `select_across_sites` offers nobody on a site other than `default`, before and after this change.

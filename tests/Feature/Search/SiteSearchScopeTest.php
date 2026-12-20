@@ -152,11 +152,11 @@ it('offers only all of the root site on the root site, as the default', function
 });
 
 it('offers this site by default and all of the root site on a sub-site', function (): void {
-    $html = renderScopedSearch('health', ['q' => 'kirk', 'index' => 'people']);
+    $html = renderScopedSearch('health', ['q' => 'kirk', 'index' => 'clinical_locations']);
 
     expect(scopeLinks($html))->toBe([
-        'This site' => '/health/search?q=kirk&amp;index=people',
-        allOfRootSiteLabel() => '/health/search?q=kirk&amp;index=people&amp;scope=all',
+        'This site' => '/health/search?q=kirk&amp;index=clinical_locations',
+        allOfRootSiteLabel() => '/health/search?q=kirk&amp;index=clinical_locations&amp;scope=all',
     ])->and($html)->toMatch('#aria-current="page">This site</a>#');
 });
 
@@ -198,12 +198,12 @@ it('searches the site the scope names', function (string $site, array $get, arra
 ]);
 
 it('offers the wider scope from the empty state of the page on this site alone', function (): void {
-    $wider = '<a href="/health/search?q=kirk&amp;index=people&amp;scope=all">search all of '
+    $wider = '<a href="/health/search?q=kirk&amp;index=clinical_locations&amp;scope=all">search all of '
         .e(mustBeString(mustBe(SiteObject::class, Site::default(), 'the root site')->name(), 'root site name')).'</a>';
 
-    expect(searchThroughPage('health', ['q' => 'kirk', 'index' => 'people'])['html'])->toContain($wider)
-        ->and(searchThroughPage('health', ['q' => 'kirk', 'index' => 'people', 'scope' => 'all'])['html'])->not->toContain('search all of')
-        ->and(searchThroughPage('default', ['q' => 'kirk', 'index' => 'people'])['html'])->not->toContain('search all of');
+    expect(searchThroughPage('health', ['q' => 'kirk', 'index' => 'clinical_locations'])['html'])->toContain($wider)
+        ->and(searchThroughPage('health', ['q' => 'kirk', 'index' => 'clinical_locations', 'scope' => 'all'])['html'])->not->toContain('search all of')
+        ->and(searchThroughPage('default', ['q' => 'kirk', 'index' => 'clinical_locations'])['html'])->not->toContain('search all of');
 });
 
 it('searches every site from a knowledge base, whatever the scope says, and offers no scope', function (array $get): void {

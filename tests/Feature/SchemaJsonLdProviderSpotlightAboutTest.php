@@ -51,7 +51,7 @@ function spotlightFeaturedProvider(string $id): Statamic\Entries\Entry
     $entry = Entry::make();
     $entry->collection('people');
     $entry->blueprint('person');
-    $entry->locale('health');
+    $entry->locale('default');
     $entry->id($id);
     $entry->slug(Str::slug($id));
     $entry->data([
