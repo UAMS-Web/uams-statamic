@@ -63,10 +63,13 @@ function mobileUnitLocationData(string $locationType): array
     $building->slug('fixture-mobile-unit-building');
     $building->data([
         'title' => 'Example Building',
-        'streetaddress' => MOBILE_UNIT_BUILDING_STREET,
-        'city' => 'Little Rock',
-        'state' => 'AR',
-        'zip' => '72205',
+        'address' => [
+            'preset' => 'american',
+            'street_address' => MOBILE_UNIT_BUILDING_STREET,
+            'city' => 'Little Rock',
+            'state_province_region' => 'AR',
+            'postal_code' => '72205',
+        ],
     ]);
 
     Entry::partialMock()->shouldReceive('find')->with('fixture-mobile-unit-building')->andReturn($building);
