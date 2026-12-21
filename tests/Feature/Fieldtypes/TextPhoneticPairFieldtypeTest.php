@@ -31,7 +31,7 @@ it('resolves the handle to the add-on\'s class', function (): void {
 
 it('gives the organization blueprint\'s pronunciation field the add-on\'s fieldtype', function (): void {
     $blueprint = mustBe(StatamicBlueprint::class, Collection::find('organizations')?->entryBlueprint('organization'), 'the organization blueprint');
-    $field = mustBe(Field::class, $blueprint->field('name_pronunciation'), 'the name_pronunciation field');
+    $field = mustBe(Field::class, $blueprint->field('name_phonetic_text'), 'the name_phonetic_text field');
 
     expect(get_debug_type($field->fieldtype()))->toBe(TextPhoneticPair::class);
 });
