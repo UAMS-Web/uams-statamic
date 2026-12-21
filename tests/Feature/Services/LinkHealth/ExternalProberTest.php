@@ -372,3 +372,75 @@ it('follows up to five redirects, and treats a sixth as unreachable', function (
     'five redirects' => [5, ProbeOutcome::Healthy],
     'six redirects' => [6, ProbeOutcome::Unreachable],
 ]);
+
+// --- identifying the checker (#2258) ------------------------------------------
+//
+// Wikimedia refuses an automated client that sends only `GuzzleHttp/7`, by HEAD and by GET, so
+// every Wikidata and Wikipedia link read as broken until the checker named itself.
+
+it('sends a User-Agent naming the checker and the configured contact on every hop and verb', function (): void {
+    config(['link_health.user_agent_contact' => 'https://example.org/contact']);
+    $agents = [];
+    Http::fake(function (Request $request) use (&$agents) {
+        $agents[] = [$request->method(), $request->header('User-Agent')[0] ?? null];
+
+        // HEAD is refused, so the verdict waits for a GET that is redirected once.
+        return match (true) {
+            $request->method() === 'HEAD' => Http::response('', 403),
+            str_ends_with($request->url(), '/start') => Http::response('', 301, ['Location' => 'https://example.com/end']),
+            default => Http::response('', 200),
+        };
+    });
+
+    expect((new ExternalProber)->probe('https://example.com/start'))->toBe(ProbeOutcome::Healthy)
+        ->and($agents)->toBe([
+            ['HEAD', 'UAMS-LinkHealth/1.0 (+https://example.org/contact)'],
+            ['GET', 'UAMS-LinkHealth/1.0 (+https://example.org/contact)'],
+            ['GET', 'UAMS-LinkHealth/1.0 (+https://example.org/contact)'],
+        ]);
+});
+
+it('builds the User-Agent from the contact, trimmed, or from the product alone when there is none', function (mixed $contact, string $expected): void {
+    config(['link_health.user_agent_contact' => $contact]);
+
+    expect(ExternalProber::userAgent())->toBe($expected);
+})->with([
+    'a URL' => ['https://example.org/contact', 'UAMS-LinkHealth/1.0 (+https://example.org/contact)'],
+    'padded with spaces' => ['  ops@example.org  ', 'UAMS-LinkHealth/1.0 (+ops@example.org)'],
+    'empty' => ['', 'UAMS-LinkHealth/1.0'],
+    'only spaces' => ['   ', 'UAMS-LinkHealth/1.0'],
+    'not a string' => [null, 'UAMS-LinkHealth/1.0'],
+]);
+
+it('names this repository as the default contact', function (): void {
+    expect(config('link_health.user_agent_contact'))->toBe('https://github.com/UAMS-Web/uams-statamic');
+});
+
+// --- rate limiting (#2258) ----------------------------------------------------
+
+it('reports a 429 as unverifiable with the delay the host asked for, without retrying', function (): void {
+    Http::fake(['*' => Http::response('', 429, ['Retry-After' => '120'])]);
+    $prober = new ExternalProber;
+
+    expect($prober->probe('https://example.com/slow-down'))->toBe(ProbeOutcome::Unverifiable)
+        ->and(ProbeOutcome::Unverifiable->isBroken())->toBeFalse()
+        ->and($prober->attemptCount())->toBe(1)
+        ->and($prober->reasonFor('https://example.com/slow-down'))->toBe('The host answered 429 Too Many Requests; it asked to retry after 120');
+});
+
+it('reports a 429 on the GET retry as unverifiable, and one with no Retry-After with the bare reason', function (): void {
+    Http::fakeSequence()->push('', 403)->push('', 429);
+    $prober = new ExternalProber;
+
+    expect($prober->probe('https://example.com/head-hostile-then-slow'))->toBe(ProbeOutcome::Unverifiable)
+        ->and($prober->attemptCount())->toBe(2)
+        ->and($prober->reasonFor('https://example.com/head-hostile-then-slow'))->toBe('The host answered 429 Too Many Requests');
+});
+
+it('keeps no reason for a failing status other than 429', function (): void {
+    Http::fake(['*' => Http::response('', 404, ['Retry-After' => '120'])]);
+    $prober = new ExternalProber;
+
+    expect($prober->probe('https://example.com/gone-for-good'))->toBe(ProbeOutcome::Broken)
+        ->and($prober->reasonFor('https://example.com/gone-for-good'))->toBeNull();
+});

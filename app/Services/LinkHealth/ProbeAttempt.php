@@ -17,7 +17,8 @@ final readonly class ProbeAttempt
      * @param  ProbeOutcome  $outcome  What this attempt established about the target.
      * @param  int|null  $status  The HTTP status seen, or null when nothing was reached.
      * @param  string|null  $reason  Why nothing was reached — the guard's refusal or the transport
-     *                               error — or null when a response came back.
+     *                               error — or why a `429` answer was not a verdict, or null when a
+     *                               response came back otherwise.
      * @param  bool  $answered  Whether ANY hop of the request answered, including a redirect a later
      *                          hop then failed after. It is what separates "the host could not be
      *                          reached" from "the host answered and the chain failed later" (UAMS-Web/uams-statamic-archive#1768).
