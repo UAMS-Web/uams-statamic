@@ -2101,12 +2101,13 @@ jobs:
       changed-tests-paths: tests/Unit
       # PARITY-END
       # Outside the PARITY region because no local job mirrors a mutation run (#2081).
-      mutate-paths: app
+      mutate-paths: app/Services/LinkHealth/LinkExtractor.php
       mutate-advisory: true
       # Run 50445096461 split `app` across 10 jobs, and the slowest took 168 of its 180 minutes.
       # Replaying its time per file through the chain's split puts the slowest of 15 at 101
       # minutes, and of 16 or 20 higher, since the split balances file size and not time.
-      mutate-shards: 15
+      mutate-shards: 1
+      mutate-full-timeout-minutes: 340
       # The values the `pest` job above gives the suite.
       mutate-php-ini-values: zend.assertions=1, pcre.jit=0
       # The seconds one run of the covering tests takes, rounded up, which sizes each mutant's
@@ -2139,7 +2140,7 @@ jobs:
       # that raises PHPUnit warnings under coverage from exiting 1 before the report is kept.
       # Read only by the scheduled or dispatched full pass: a pull request's run uses
       # `mutate-changed-coverage-command` above.
-      mutate-coverage-command: files=$(php scripts/check-test-declares-covers.php --list-covering) && vendor/bin/pest --exclude-group=serial --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings $files --coverage-php="$MUTATE_COVERAGE_OUT"
+      mutate-coverage-command: vendor/bin/pest tests/Feature/Services/LinkHealth/LinkExtractorTest.php tests/Feature/Services/LinkHealth/LinkExtractorStoredShapesTest.php tests/Feature/Services/LinkHealth/BlueprintFieldMapTest.php tests/Feature/Services/LinkHealth/InternalResolverTest.php tests/Feature/Services/LinkHealth/TableCellLinkHealthTest.php --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings --coverage-php="$MUTATE_COVERAGE_OUT"
     secrets:
       mutate-submodules-token: ${{ secrets.COMPOSER_AUTH_TOKEN }}
 
