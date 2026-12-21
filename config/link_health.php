@@ -55,6 +55,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | User-Agent contact
+    |--------------------------------------------------------------------------
+    |
+    | The contact the link checker's User-Agent names (#2258). Wikimedia's
+    | user-agent policy refuses an automated client that sends only its HTTP
+    | library's default agent, so every Wikidata and Wikipedia link read as
+    | broken until the checker identified itself. A URL or an email address;
+    | the agent itself is built in `ExternalProber::userAgent()`.
+    |
+    */
+
+    'user_agent_contact' => (string) env('LINK_HEALTH_CONTACT', 'https://github.com/UAMS-Web/uams-statamic'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Intranet hosts
     |--------------------------------------------------------------------------
     |
