@@ -106,6 +106,7 @@ beforeEach(function (): void {
         ['handle' => 'cta_url', 'field' => ['type' => 'text']],
         ['handle' => 'snippet', 'field' => ['type' => 'code']],
         ['handle' => 'related', 'field' => ['type' => 'entries']],
+        ['handle' => 'related_across', 'field' => ['type' => 'entries', 'select_across_sites' => true]],
         ['handle' => 'blurb', 'field' => ['type' => 'html']],
         ['handle' => 'body_md', 'field' => ['type' => 'markdown']],
         ['handle' => 'notes', 'field' => ['type' => 'textarea']],
@@ -379,6 +380,44 @@ it('treats a bare entry id as a relation only inside an entries field', function
     // The same bare id in the other three fieldtypes classifies as nothing at all and is dropped.
     expect(array_keys($byLocation))->toBe(['related.0'])
         ->and($byLocation['related.0']->kind)->toBe(LinkKind::EntryRelation);
+});
+
+// The resolver reads `select_across_sites` off the occurrence to decide whether a relation is
+// localized to the referencing site (#2256), so the extractor has to carry it from the field
+// config, and only from a field that sets it.
+it('records whether an entries field selects across sites on each relation it finds', function (): void {
+    lxMakeEntry('lx-across', [
+        'related' => [LX_KNOWN_ID],
+        'related_across' => [LX_KNOWN_ID],
+    ]);
+
+    $byLocation = lxByLocation(lxExtractor()->extract());
+
+    expect($byLocation['related.0']->selectsAcrossSites)->toBeFalse()
+        ->and($byLocation['related_across.0']->selectsAcrossSites)->toBeTrue()
+        ->and($byLocation['related_across.0']->kind)->toBe(LinkKind::EntryRelation);
+});
+
+// Only an `entries` relation may carry the across-sites flag. A plain value, a scraped `href` and a
+// markdown target each come from a field with no `select_across_sites` setting, so each records
+// `false` (#2256).
+it('records no across-sites flag on a plain value, an href or a markdown target', function (): void {
+    lxMakeEntry('lx-not-across', [
+        'cta_url' => 'https://example.com/plain',
+        'blurb' => '<a href="https://example.com/href">h</a> [md](https://example.com/md)',
+    ]);
+
+    $flags = [];
+    foreach (lxExtractor()->extract() as $occurrence) {
+        $flags[$occurrence->value] = $occurrence->selectsAcrossSites;
+    }
+    ksort($flags);
+
+    expect($flags)->toBe([
+        'https://example.com/href' => false,
+        'https://example.com/md' => false,
+        'https://example.com/plain' => false,
+    ]);
 });
 
 // The Bard walk skips a set node whose handle the blueprint does not declare, and then CONTINUES
