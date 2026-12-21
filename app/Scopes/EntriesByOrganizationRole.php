@@ -54,6 +54,8 @@ class EntriesByOrganizationRole extends Scope
         'program',
         'program_academic',
         'program_academic_degree',
+        'program_academic_fellowship',
+        'program_academic_residency',
         'department_clinical',
         'department_institutional',
         'service_line',
@@ -68,7 +70,7 @@ class EntriesByOrganizationRole extends Scope
      *
      * `academic_unit` is the academic org tree at or below a department: the
      * department itself, its divisions/sections, and its academic programs
-     * (degree and non-degree). It excludes generic `program` (non-academic
+     * (degree, non-degree, fellowship and residency). It excludes generic `program` (non-academic
      * centers) and the college/institute tiers above a department.
      *
      * `clinical_unit` is the clinical side a provider can hold a role in: a
@@ -93,6 +95,8 @@ class EntriesByOrganizationRole extends Scope
             'division_academic',
             'program_academic',
             'program_academic_degree',
+            'program_academic_fellowship',
+            'program_academic_residency',
         ],
         'clinical_unit' => [
             'department_clinical',
