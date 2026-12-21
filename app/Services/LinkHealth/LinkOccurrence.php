@@ -37,7 +37,7 @@ final readonly class LinkOccurrence
         public array $path,
         public string $value,
         public LinkKind $kind,
-        public bool $selectsAcrossSites = false,
+        public bool $selectsAcrossSites,
     ) {}
 
     /**
