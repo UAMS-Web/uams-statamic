@@ -253,6 +253,10 @@ it('emits a nested PostalAddress on the facility Place from its address field', 
     expect($postal['@type'])->toBe('https://schema.org/PostalAddress');
     expect($postal['streetAddress'])->toBe('4301 W. Markham St.');
     expect($postal['addressLocality'])->toBe('Little Rock');
+    expect($postal['addressRegion'])->toBe([
+        '@type' => 'https://schema.org/State',
+        'name' => 'Arkansas',
+    ]);
     expect($postal['postalCode'])->toBe('72205');
     expect($postal['addressCountry'])->toBe('US');
 });
