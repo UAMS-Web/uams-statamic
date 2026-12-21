@@ -116,16 +116,13 @@ it('reads the same front matter from a CRLF checkout as from an LF one', functio
         ->and(entryFrontMatter($crlf))->toBe($fromLf);
 });
 
-it('emits PronounceableText when a spoken form and its IPA are supplied', function (): void {
-    $html = renderOrganizationName([
-        'name' => 'University of Arkansas for Medical Sciences',
-        'name_pronunciation' => [
-            'text' => 'UAMS',
-            'phonetic_text' => 'ˈju ˈeɪ ˈɛm ˈɛs',
-        ],
-        'site' => ['lang' => 'en'],
-    ]);
-
+/**
+ * Decode the rendered `name` value into its JSON nodes.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function organizationNameNodes(string $html): array
+{
     $decoded = json_decode($html, true);
 
     expect($decoded)->toBeArray();
@@ -134,23 +131,79 @@ it('emits PronounceableText when a spoken form and its IPA are supplied', functi
     $nodes = \is_array($decoded) ? $decoded : [];
 
     expect($nodes)->not->toBeEmpty();
-    expect($html)->toContain('PronounceableText');
 
-    // The spoken form is what carries the pronunciation, not the official name
-    expect($nodes[0]['textValue'] ?? null)->toBe('UAMS');
+    return $nodes;
+}
+
+it('emits PronounceableText for the official name when only its IPA is supplied', function (): void {
+    $html = renderOrganizationName([
+        'name' => 'University of Arkansas for Medical Sciences',
+        'name_spoken_differs_query' => false,
+        'name_phonetic_text' => ['text' => '', 'phonetic_text' => 'ˈju ˈeɪ ˈɛm ˈɛs'],
+        'site' => ['lang' => 'en'],
+    ]);
+
+    $nodes = organizationNameNodes($html);
+
+    expect($html)->toContain('PronounceableText');
+    expect($nodes[0]['textValue'] ?? null)->toBe('University of Arkansas for Medical Sciences');
+    expect($nodes[0]['phoneticText'] ?? null)->toBe('/ˈju ˈeɪ ˈɛm ˈɛs/');
     expect($nodes[0]['speechToTextMarkup'] ?? null)->toBe('IPA');
 
     // UAMS-Web/uams-statamic-archive#2362's derivation gives an SSML sibling off the same input
     expect($html)->toContain('SSML');
 });
 
+it('emits PronounceableText for the spoken name when the name is said differently', function (): void {
+    $html = renderOrganizationName([
+        'name' => 'University of Arkansas for Medical Sciences',
+        'name_spoken_differs_query' => true,
+        'name_spoken' => 'UAMS',
+        'name_phonetic_text' => ['text' => '', 'phonetic_text' => 'ˈju ˈeɪ ˈɛm ˈɛs'],
+        'site' => ['lang' => 'en'],
+    ]);
+
+    $nodes = organizationNameNodes($html);
+
+    // The spoken form carries the pronunciation, not the official name
+    expect($nodes[0]['textValue'] ?? null)->toBe('UAMS');
+    expect($nodes[0]['phoneticText'] ?? null)->toBe('/ˈju ˈeɪ ˈɛm ˈɛs/');
+});
+
+it('emits the plain official name for a spoken name with no IPA', function (): void {
+    // The IPA is what makes the name pronounceable; a spoken name alone adds nothing
+    $html = renderOrganizationName([
+        'name' => 'University of Arkansas for Medical Sciences',
+        'name_spoken_differs_query' => true,
+        'name_spoken' => 'UAMS',
+        'name_phonetic_text' => ['text' => '', 'phonetic_text' => ''],
+        'site' => ['lang' => 'en'],
+    ]);
+
+    expect($html)
+        ->toBe('University of Arkansas for Medical Sciences')
+        ->not->toContain('PronounceableText');
+});
+
+it('no longer reads the retired name_pronunciation pair', function (): void {
+    $html = renderOrganizationName([
+        'name' => 'University of Arkansas for Medical Sciences',
+        'name_pronunciation' => ['text' => 'UAMS', 'phonetic_text' => 'ˈju ˈeɪ ˈɛm ˈɛs'],
+        'site' => ['lang' => 'en'],
+    ]);
+
+    expect($html)->toBe('University of Arkansas for Medical Sciences');
+    expect(organizationSchemaProperty('name'))->not->toContain('name_pronunciation');
+});
+
 it('emits the plain official name when no pronunciation is supplied', function (): void {
-    // The load-bearing regression case: `name_pronunciation` is optional and is
+    // The load-bearing regression case: `name_phonetic_text` is optional and is
     // empty on every organization entry today, so this is what the overwhelming
     // majority of organizations render.
     $html = renderOrganizationName([
         'name' => 'University of Arkansas for Medical Sciences',
-        'name_pronunciation' => ['text' => '', 'phonetic_text' => ''],
+        'name_spoken_differs_query' => false,
+        'name_phonetic_text' => ['text' => '', 'phonetic_text' => ''],
         'site' => ['lang' => 'en'],
     ]);
 
