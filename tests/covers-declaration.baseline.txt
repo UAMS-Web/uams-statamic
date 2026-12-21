@@ -512,10 +512,7 @@ tests/Feature/Services/LinkHealth/ExternalProberTest.php
 tests/Feature/Services/LinkHealth/HostThrottleTest.php
 tests/Feature/Services/LinkHealth/InternalResolverTest.php
 tests/Feature/Services/LinkHealth/LinkClassifierTest.php
-tests/Feature/Services/LinkHealth/LinkExtractorStoredShapesTest.php
-tests/Feature/Services/LinkHealth/LinkExtractorTest.php
 tests/Feature/Services/LinkHealth/RunStoreTest.php
-tests/Feature/Services/LinkHealth/TableCellLinkHealthTest.php
 tests/Feature/Services/NewsRelease/NewsReleasePdfFieldValueTest.php
 tests/Feature/Services/NewsRelease/NewsReleasePdfGeneratorTest.php
 tests/Feature/Services/NewsRelease/NewsReleasePdfLifecycleTest.php

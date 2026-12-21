@@ -27,6 +27,8 @@ use UAMSWeb\Aether\Redirects\Support\RedirectRuleMatcher;
  */
 uses(StacheIsolatedTestCase::class);
 
+covers(LinkExtractor::class);
+
 const TC_COLLECTION = 'tc_pages';
 
 /**
