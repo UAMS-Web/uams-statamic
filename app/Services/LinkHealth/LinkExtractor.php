@@ -391,7 +391,15 @@ final class LinkExtractor
             $type === 'grid' => $this->walkGrid($value, BlueprintFieldMap::normalize($config['fields'] ?? []), $context, $here),
             $type === 'group' => $this->walkGroup($value, BlueprintFieldMap::normalize($config['fields'] ?? []), $context, $here),
             $type === 'table' => $this->walkTable($value, $context, $here),
-            isset(self::RELATION_TYPES[$type]) => $this->collectRelation($value, self::RELATION_TYPES[$type], $context, $here),
+            isset(self::RELATION_TYPES[$type]) => $this->collectRelation(
+                $value,
+                self::RELATION_TYPES[$type],
+                // Statamic's `Entries` fieldtype skips localizing a relation to the current site when
+                // the field sets this, so the resolver has to know it too (#2256).
+                ($config['select_across_sites'] ?? false) === true,
+                $context,
+                $here,
+            ),
             // Class 3 in this file's docblock: the strict flag on a string against `list<string>`.
             // @pest-mutate-ignore: TrueToFalse
             \in_array($type, self::LINK_VALUE_TYPES, true) => $this->collectValue($value, $context, $here),
@@ -601,13 +609,14 @@ final class LinkExtractor
      *
      * @param  mixed  $value  The stored value: one reference or a list of them.
      * @param  bool  $bareIdIsRelation  True for `entries`, where a bare id means a relation.
+     * @param  bool  $selectsAcrossSites  Whether the field sets `select_across_sites`.
      * @param  OccurrenceContext  $context  Which item is being walked.
      * @param  list<string|int>  $path  Path segments already descended.
      */
-    private function collectRelation(mixed $value, bool $bareIdIsRelation, OccurrenceContext $context, array $path): void
+    private function collectRelation(mixed $value, bool $bareIdIsRelation, bool $selectsAcrossSites, OccurrenceContext $context, array $path): void
     {
         foreach ($this->scalars($value) as [$index, $item]) {
-            $this->record($item, $context, $index === null ? $path : [...$path, $index], $bareIdIsRelation);
+            $this->record($item, $context, $index === null ? $path : [...$path, $index], $bareIdIsRelation, $selectsAcrossSites);
         }
     }
 
@@ -621,7 +630,7 @@ final class LinkExtractor
     private function collectValue(mixed $value, OccurrenceContext $context, array $path): void
     {
         foreach ($this->scalars($value) as [$index, $item]) {
-            $this->record($item, $context, $index === null ? $path : [...$path, $index], false);
+            $this->record($item, $context, $index === null ? $path : [...$path, $index], false, false);
         }
     }
 
@@ -672,7 +681,7 @@ final class LinkExtractor
             // saves a call rather than changing the result.
             // @pest-mutate-ignore: EmptyStringToNotEmpty
             if ($href !== '') {
-                $this->record($href, $context, $path, false);
+                $this->record($href, $context, $path, false, false);
             }
         }
 
@@ -684,7 +693,7 @@ final class LinkExtractor
             preg_match_all('/!?\[[^\]]*\]\(([^)\s]+)/', $value, $mdMatches) !== false
         ) {
             foreach ($mdMatches[1] as $target) {
-                $this->record($target, $context, $path, false);
+                $this->record($target, $context, $path, false, false);
             }
         }
     }
@@ -727,8 +736,9 @@ final class LinkExtractor
      * @param  OccurrenceContext  $context  Which item is being walked.
      * @param  list<string|int>  $path  The full path to the value, including its field handle.
      * @param  bool  $fromRelationField  Whether a bare id here means an entry relation.
+     * @param  bool  $selectsAcrossSites  Whether the field sets `select_across_sites`.
      */
-    private function record(string $value, OccurrenceContext $context, array $path, bool $fromRelationField): void
+    private function record(string $value, OccurrenceContext $context, array $path, bool $fromRelationField, bool $selectsAcrossSites): void
     {
         $kind = $this->classifier->classify($value, $fromRelationField);
 
@@ -753,6 +763,7 @@ final class LinkExtractor
             \array_slice($path, 1),
             $value,
             $kind,
+            $selectsAcrossSites,
         );
     }
 

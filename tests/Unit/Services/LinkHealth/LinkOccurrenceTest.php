@@ -23,6 +23,7 @@ it('renders location as a dotted path of field plus path segments', function ():
         [2, 'cta', 'url'],
         'https://example.test',
         LinkKind::External,
+        false,
     );
 
     expect($occurrence->location())->toBe('page_builder.2.cta.url');
@@ -38,6 +39,7 @@ it('renders location as the field alone when the path is empty', function (): vo
         [],
         'https://example.test',
         LinkKind::External,
+        false,
     );
 
     expect($occurrence->location())->toBe('external_link');
