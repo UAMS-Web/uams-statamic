@@ -24,6 +24,9 @@ final readonly class LinkOccurrence
      *                                  when the value sits directly on the field.
      * @param  string  $value  The stored value exactly as found, unnormalized.
      * @param  LinkKind  $kind  The classification assigned to this occurrence.
+     * @param  bool  $selectsAcrossSites  True when the value came from an `entries` field that sets
+     *                                    `select_across_sites`, so its target may live on any site
+     *                                    rather than only on this occurrence's own (#2256).
      */
     public function __construct(
         public ContentItemType $itemType,
@@ -34,6 +37,7 @@ final readonly class LinkOccurrence
         public array $path,
         public string $value,
         public LinkKind $kind,
+        public bool $selectsAcrossSites = false,
     ) {}
 
     /**

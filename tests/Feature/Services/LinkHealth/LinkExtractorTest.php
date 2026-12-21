@@ -106,6 +106,7 @@ beforeEach(function (): void {
         ['handle' => 'cta_url', 'field' => ['type' => 'text']],
         ['handle' => 'snippet', 'field' => ['type' => 'code']],
         ['handle' => 'related', 'field' => ['type' => 'entries']],
+        ['handle' => 'related_across', 'field' => ['type' => 'entries', 'select_across_sites' => true]],
         ['handle' => 'blurb', 'field' => ['type' => 'html']],
         ['handle' => 'body_md', 'field' => ['type' => 'markdown']],
         ['handle' => 'notes', 'field' => ['type' => 'textarea']],
@@ -379,6 +380,22 @@ it('treats a bare entry id as a relation only inside an entries field', function
     // The same bare id in the other three fieldtypes classifies as nothing at all and is dropped.
     expect(array_keys($byLocation))->toBe(['related.0'])
         ->and($byLocation['related.0']->kind)->toBe(LinkKind::EntryRelation);
+});
+
+// The resolver reads `select_across_sites` off the occurrence to decide whether a relation is
+// localized to the referencing site (#2256), so the extractor has to carry it from the field
+// config, and only from a field that sets it.
+it('records whether an entries field selects across sites on each relation it finds', function (): void {
+    lxMakeEntry('lx-across', [
+        'related' => [LX_KNOWN_ID],
+        'related_across' => [LX_KNOWN_ID],
+    ]);
+
+    $byLocation = lxByLocation(lxExtractor()->extract());
+
+    expect($byLocation['related.0']->selectsAcrossSites)->toBeFalse()
+        ->and($byLocation['related_across.0']->selectsAcrossSites)->toBeTrue()
+        ->and($byLocation['related_across.0']->kind)->toBe(LinkKind::EntryRelation);
 });
 
 // The Bard walk skips a set node whose handle the blueprint does not declare, and then CONTINUES
