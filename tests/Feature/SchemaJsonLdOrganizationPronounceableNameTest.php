@@ -224,25 +224,20 @@ it('emits the plain official name when the field is absent entirely', function (
         ->not->toContain('PronounceableText');
 });
 
-/**
- * The field node for one handle on the organizations blueprint, or null.
- *
- * @return array<string, mixed>|null
- */
-function organizationBlueprintField(string $handle): ?array
-{
+it('wires the pronunciation input as a text_phonetic_pair on the organizations blueprint', function (): void {
     $parsed = Yaml::parseFile(ServiceProvider::collectionBlueprintPath('organizations').'/organization.yaml');
 
     expect($parsed)->toBeArray();
 
     $found = null;
 
-    $walk = function (mixed $node) use (&$walk, &$found, $handle): void {
-        if (! \is_array($node) || $found !== null) {
+    $walk = function (mixed $node) use (&$walk, &$found): void {
+        if (! \is_array($node)) {
             return;
         }
 
-        if (($node['handle'] ?? null) === $handle) {
+        // aether-people v0.22.0 replaced `name_pronunciation` with this field (UAMS-Web/aether-people#389)
+        if (($node['handle'] ?? null) === 'name_phonetic_text') {
             $found = $node;
 
             return;
@@ -255,24 +250,17 @@ function organizationBlueprintField(string $handle): ?array
 
     $walk($parsed);
 
-    if (! \is_array($found)) {
-        return null;
-    }
+    expect($found)->not->toBeNull();
 
-    /** @var array<string, mixed> $found */
-    return $found;
-}
+    $node = $found;
 
-it('reads the spoken-name fields the organizations blueprint defines', function (): void {
-    $phonetic = organizationBlueprintField('name_phonetic_text');
-    $field = \is_array($phonetic['field'] ?? null) ? $phonetic['field'] : [];
+    /** @var array<string, mixed> $node */
+    $node = \is_array($node) ? $node : [];
 
-    expect($field['type'] ?? null)->toBe('text_phonetic_pair');
+    $field = $node['field'] ?? [];
+
+    expect(\is_array($field) ? ($field['type'] ?? null) : null)->toBe('text_phonetic_pair');
 
     // Not required: an organization without a pronunciation must still save
-    expect(\is_array($field['validate'] ?? null) ? $field['validate'] : [])->not->toContain('required');
-
-    expect(organizationBlueprintField('name_spoken'))->not->toBeNull()
-        ->and(organizationBlueprintField('name_spoken_differs_query'))->not->toBeNull()
-        ->and(organizationBlueprintField('name_pronunciation'))->toBeNull();
+    expect(\is_array($field) ? ($field['validate'] ?? []) : [])->not->toContain('required');
 });

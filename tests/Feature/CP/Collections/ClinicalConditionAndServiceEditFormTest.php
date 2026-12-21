@@ -75,14 +75,36 @@ function clinicalEditFormUser(): FileStatamicUser
     return $user;
 }
 
+/**
+ * One block, because `aether-clinical` v0.18.0 imports the required `page_builder` field
+ * into both blueprints (UAMS-Web/aether-clinical#279), so an entry with no block does not
+ * save. The table of contents block is used because each of its required subfields has a
+ * plain default.
+ *
+ * @return list<array<string, mixed>>
+ */
+function clinicalEditFormPageBuilder(): array
+{
+    return [[
+        'id' => 'clinical-edit-form-block',
+        'type' => 'uamsweb_block_table_of_contents',
+        'enabled' => true,
+        'block_heading' => 'On this page',
+        'hide_block_heading' => false,
+        'background_color' => 'bg-auto',
+    ]];
+}
+
 dataset('clinical collections', [
     'conditions' => ['clinical_conditions', 'clinical_condition', [
         'schema_type' => ['selections' => ['MedicalCondition'], 'chain_complete' => true],
+        'page_builder' => clinicalEditFormPageBuilder(),
     ], ['schema_infectious_agent', 'schema_infectious_agent_class']],
     'treatments' => ['clinical_services', 'clinical_service', [
         'schema_type' => ['selections' => ['MedicalTest'], 'chain_complete' => true],
         'schema_relevant_specialty' => ['Cardiovascular'],
         'schema_medicine_system' => ['WesternConventional'],
+        'page_builder' => clinicalEditFormPageBuilder(),
     ], ['schema_imaging_technique', 'schema_procedure_type', 'schema_drug_query']],
 ]);
 
