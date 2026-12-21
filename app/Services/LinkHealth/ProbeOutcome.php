@@ -42,8 +42,11 @@ enum ProbeOutcome: string
      *
      * **Not broken**, because the failure is a fact about where the scan ran rather than about
      * the link: `inside.uams.edu` answers on the UAMS network and nowhere else, so a scan run
-     * off-network would otherwise report every link to it as broken. Only a configured host can
-     * produce this outcome; a listed host that answers with a failing status is still `Broken`.
+     * off-network would otherwise report every link to it as broken. A listed host that answers
+     * with a failing status is still `Broken`.
+     *
+     * A host that answers `429 Too Many Requests` also produces this outcome (#2258): it asked
+     * the checker to slow down and said nothing about the link.
      */
     case Unverifiable = 'unverifiable';
 
@@ -64,7 +67,7 @@ enum ProbeOutcome: string
             self::Broken => 'The link answered, but with an error status: the page is missing or failing.',
             self::Refused => 'The link checker is not permitted to fetch this address, because it points into a private or internal network. It was not checked.',
             self::Unreachable => 'The link did not answer: its host could not be found, or the connection failed or timed out.',
-            self::Unverifiable => 'This intranet host could not be reached from where the link checker ran, so the link could not be checked. It is not reported as broken.',
+            self::Unverifiable => 'The link could not be checked: its intranet host could not be reached from where the link checker ran, or its host asked the checker to slow down. It is not reported as broken.',
         };
     }
 }
