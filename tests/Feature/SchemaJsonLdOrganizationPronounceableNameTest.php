@@ -183,7 +183,8 @@ it('wires the pronunciation input as a text_phonetic_pair on the organizations b
             return;
         }
 
-        if (($node['handle'] ?? null) === 'name_pronunciation') {
+        // aether-people v0.22.0 replaced `name_pronunciation` with this field (UAMS-Web/aether-people#389)
+        if (($node['handle'] ?? null) === 'name_phonetic_text') {
             $found = $node;
 
             return;

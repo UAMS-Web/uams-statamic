@@ -228,14 +228,17 @@ it('emits a real Place node from a facilities entry', function (): void {
     expect($node['globalLocationNumber'])->toBe('0614141000012');
 });
 
-it('emits a nested PostalAddress on the facility Place from the flat address fields', function (): void {
+it('emits a nested PostalAddress on the facility Place from its address field', function (): void {
     $facility = facilityFixture([
         'id' => 'fac-addr',
         'title' => 'Outpatient Center',
-        'streetaddress' => '4301 W. Markham St.',
-        'city' => 'Little Rock',
-        'state' => 'AR',
-        'zip' => '72205',
+        'address' => [
+            'preset' => 'american',
+            'street_address' => '4301 W. Markham St.',
+            'city' => 'Little Rock',
+            'state_province_region' => 'AR',
+            'postal_code' => '72205',
+        ],
     ]);
     Entry::partialMock()->shouldReceive('find')->with('fac-addr')->andReturn($facility);
 
@@ -250,6 +253,10 @@ it('emits a nested PostalAddress on the facility Place from the flat address fie
     expect($postal['@type'])->toBe('https://schema.org/PostalAddress');
     expect($postal['streetAddress'])->toBe('4301 W. Markham St.');
     expect($postal['addressLocality'])->toBe('Little Rock');
+    expect($postal['addressRegion'])->toBe([
+        '@type' => 'https://schema.org/State',
+        'name' => 'Arkansas',
+    ]);
     expect($postal['postalCode'])->toBe('72205');
     expect($postal['addressCountry'])->toBe('US');
 });
