@@ -201,8 +201,10 @@ final class ExternalProber
      * library's default agent (`GuzzleHttp/7`), by `HEAD` and by `GET` alike, so 1,672 working
      * Wikidata and Wikipedia links read as broken. The contact comes from
      * `link_health.user_agent_contact`; when it is empty the agent is the product token alone.
+     * An instance method so the request hook calls it without a `self::` static call, which
+     * `OutboundUrlGuardCallersTest` cannot tell from a call to the guard.
      */
-    public static function userAgent(): string
+    public function userAgent(): string
     {
         $contact = config('link_health.user_agent_contact');
 
@@ -280,6 +282,7 @@ final class ExternalProber
         // Set by the response middleware below the moment any hop answers. A connection that is
         // refused or fails never produces a response, so it never sets this.
         $answered = false;
+        $userAgent = $this->userAgent();
         $markAnswered = static function (ResponseInterface $response) use (&$answered): ResponseInterface {
             $answered = true;
 
@@ -291,7 +294,7 @@ final class ExternalProber
                 $method,
                 $url,
                 static fn (PendingRequest $request): PendingRequest => $request
-                    ->withUserAgent(self::userAgent())
+                    ->withUserAgent($userAgent)
                     ->timeout(self::TIMEOUT_SECONDS)
                     ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
                     ->withResponseMiddleware($markAnswered),

@@ -403,7 +403,7 @@ it('sends a User-Agent naming the checker and the configured contact on every ho
 it('builds the User-Agent from the contact, trimmed, or from the product alone when there is none', function (mixed $contact, string $expected): void {
     config(['link_health.user_agent_contact' => $contact]);
 
-    expect(ExternalProber::userAgent())->toBe($expected);
+    expect((new ExternalProber)->userAgent())->toBe($expected);
 })->with([
     'a URL' => ['https://example.org/contact', 'UAMS-LinkHealth/1.0 (+https://example.org/contact)'],
     'padded with spaces' => ['  ops@example.org  ', 'UAMS-LinkHealth/1.0 (+ops@example.org)'],
