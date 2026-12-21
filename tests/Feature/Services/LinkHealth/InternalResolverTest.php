@@ -50,7 +50,7 @@ function irResolver(): InternalResolver
 /**
  * An occurrence carrying one value of one kind, originating on one site.
  */
-function irOccurrence(string $value, LinkKind $kind, string $site = 'default'): LinkOccurrence
+function irOccurrence(string $value, LinkKind $kind, string $site = 'default', bool $selectsAcrossSites = false): LinkOccurrence
 {
     return new LinkOccurrence(
         ContentItemType::Entry,
@@ -61,10 +61,11 @@ function irOccurrence(string $value, LinkKind $kind, string $site = 'default'): 
         [],
         $value,
         $kind,
+        $selectsAcrossSites,
     );
 }
 
-function irMakeEntry(string $id, string $slug, bool $published): void
+function irMakeEntry(string $id, string $slug, bool $published, string $site = 'default'): void
 {
     /** @var Statamic\Entries\Entry $entry */
     $entry = Entry::make();
@@ -76,6 +77,8 @@ function irMakeEntry(string $id, string $slug, bool $published): void
     $entry = $entry->slug($slug);
     /** @var Statamic\Entries\Entry $entry */
     $entry = $entry->published($published);
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->locale($site);
     /** @var Statamic\Entries\Entry $entry */
     $entry = $entry->data(['title' => $slug]);
     $entry->saveQuietly();
@@ -158,6 +161,50 @@ it('resolves a bare entries-relation id, which has no URL to probe', function ()
         ->toBe(ResolutionState::Ok);
 
     expect(irResolver()->resolve(irOccurrence('ir-nope', LinkKind::EntryRelation))->state)
+        ->toBe(ResolutionState::Missing);
+});
+
+// A relation field that sets `select_across_sites` is served from the related entry in its own
+// site: Statamic's `Entries` fieldtype does not localize it to the referencing entry's site
+// (`entriesInTheirSite()`). In the second pilot import 30,457 occurrences were reported missing
+// because the resolver localized them anyway (#2256).
+it('resolves a relation to an entry on another site through a field that selects across sites', function (): void {
+    irMakeEntry('ir-health-live', 'health-live', true, 'health');
+    irMakeEntry('ir-health-draft', 'health-draft', false, 'health');
+
+    expect(irResolver()->resolve(irOccurrence('ir-health-live', LinkKind::EntryRelation, 'default', true))->state)
+        ->toBe(ResolutionState::Ok);
+
+    // Publication is still read, from the entry in its own site.
+    expect(irResolver()->resolve(irOccurrence('ir-health-draft', LinkKind::EntryRelation, 'default', true))->state)
+        ->toBe(ResolutionState::Unpublished);
+});
+
+it('keeps a relation to an entry on another site missing through a field that does not select across sites', function (): void {
+    irMakeEntry('ir-health-live', 'health-live', true, 'health');
+
+    $resolution = irResolver()->resolve(irOccurrence('ir-health-live', LinkKind::EntryRelation, 'default'));
+
+    expect($resolution->state)->toBe(ResolutionState::Missing)
+        ->and($resolution->detail)->toBe('ir-health-live');
+});
+
+it('reports an id that exists on no site as missing through either kind of relation field', function (bool $selectsAcrossSites): void {
+    $resolution = irResolver()->resolve(irOccurrence('ir-nowhere', LinkKind::EntryRelation, 'default', $selectsAcrossSites));
+
+    expect($resolution->state)->toBe(ResolutionState::Missing)
+        ->and($resolution->detail)->toBe('ir-nowhere');
+})->with([
+    'selects across sites' => [true],
+    'does not' => [false],
+]);
+
+// The setting belongs to `entries` relation fields. An `entry::` reference in a link or markup is
+// served at the referencing site's URL, so it is still localized whatever the flag says.
+it('still localizes an entry reference that carries the across-sites flag', function (): void {
+    irMakeEntry('ir-health-live', 'health-live', true, 'health');
+
+    expect(irResolver()->resolve(irOccurrence('entry::ir-health-live', LinkKind::EntryReference, 'default', true))->state)
         ->toBe(ResolutionState::Missing);
 });
 

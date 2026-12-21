@@ -107,7 +107,12 @@ final class InternalResolver
 
         // The localization for the occurrence's own site, which is what decides publication. An
         // entry live on the default site may be absent or unpublished on a sibling.
-        $localized = $occurrence->site === '' ? $entry : $entry->in($occurrence->site);
+        //
+        // Except for a relation whose field sets `select_across_sites`: Statamic serves such a
+        // relation from the entry in its own site, without localizing it (`entriesInTheirSite()`
+        // in its `Entries` fieldtype), so the entry as found is the one that is shown (#2256).
+        $inItsOwnSite = $occurrence->kind === LinkKind::EntryRelation && $occurrence->selectsAcrossSites;
+        $localized = $occurrence->site === '' || $inItsOwnSite ? $entry : $entry->in($occurrence->site);
 
         if (! $localized instanceof EntryItem) {
             return new Resolution(ResolutionState::Missing, $id);
