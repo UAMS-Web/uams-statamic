@@ -326,12 +326,15 @@ final class ExternalProber
 
     /**
      * Why a rate-limited link was not checked, with the delay the host asked for when it gave one.
+     *
+     * The header value arrives already trimmed: Guzzle trims every header value it stores, so a
+     * padded or whitespace-only `Retry-After` reads here as its value or as ''.
      */
     private function rateLimitReason(string $retryAfter): string
     {
         $reason = 'The host answered 429 Too Many Requests';
 
-        return trim($retryAfter) === '' ? $reason : $reason.'; it asked to retry after '.trim($retryAfter);
+        return $retryAfter === '' ? $reason : $reason.'; it asked to retry after '.$retryAfter;
     }
 
     /**

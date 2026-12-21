@@ -437,6 +437,18 @@ it('reports a 429 on the GET retry as unverifiable, and one with no Retry-After 
         ->and($prober->reasonFor('https://example.com/head-hostile-then-slow'))->toBe('The host answered 429 Too Many Requests');
 });
 
+it('reads a padded Retry-After as its value, and a blank one as no delay', function (string $header, string $expected): void {
+    // Guzzle trims every header value it stores, which is what lets the reason use it as given.
+    Http::fake(['*' => Http::response('', 429, ['Retry-After' => $header])]);
+    $prober = new ExternalProber;
+    $prober->probe('https://example.com/padded');
+
+    expect($prober->reasonFor('https://example.com/padded'))->toBe($expected);
+})->with([
+    'padded' => ['  120  ', 'The host answered 429 Too Many Requests; it asked to retry after 120'],
+    'blank' => ['   ', 'The host answered 429 Too Many Requests'],
+]);
+
 it('keeps no reason for a failing status other than 429', function (): void {
     Http::fake(['*' => Http::response('', 404, ['Retry-After' => '120'])]);
     $prober = new ExternalProber;
