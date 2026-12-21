@@ -8,13 +8,13 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(EntriesByClinicalServiceLine::class);
+
 /**
  * The clinical service line pickers in `aether-clinical`'s `uamsweb_common_fad`
  * fieldset name `entries_by_clinical_service_line`. Statamic skips a handle it
  * cannot find, so an unregistered scope would leave both pickers offering every
  * organization.
- *
- * @covers \App\Scopes\EntriesByClinicalServiceLine
  *
  * @command  php artisan test --compact tests/Feature/Scopes/EntriesByClinicalServiceLineRegistrationTest.php
  */

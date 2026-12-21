@@ -8,9 +8,9 @@ use Statamic\Query\Builder;
 
 uses(MockeryPHPUnitIntegration::class);
 
+covers(EntriesByClinicalServiceLine::class);
+
 /**
- * @covers \App\Scopes\EntriesByClinicalServiceLine
- *
  * @command  php artisan test --compact tests/Unit/Scopes/EntriesByClinicalServiceLineScopeTest.php
  */
 it('keeps service lines and organizations marked selectable, in one nested group', function () {
