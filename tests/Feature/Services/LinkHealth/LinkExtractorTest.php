@@ -31,6 +31,8 @@ use Tests\Support\StacheIsolatedTestCase;
  */
 uses(StacheIsolatedTestCase::class);
 
+covers(LinkExtractor::class);
+
 const LX_COLLECTION = 'lx_pages';
 const LX_TAXONOMY = 'lx_topics';
 const LX_KNOWN_ID = 'lx-known-entry-1';

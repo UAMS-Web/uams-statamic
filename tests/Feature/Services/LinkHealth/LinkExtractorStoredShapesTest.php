@@ -21,6 +21,8 @@ use Tests\Support\StacheIsolatedTestCase;
  */
 uses(StacheIsolatedTestCase::class);
 
+covers(LinkExtractor::class);
+
 const LXS_COLLECTION = 'lxs_pages';
 const LXS_KNOWN_ID = 'lxs-known-entry';
 
