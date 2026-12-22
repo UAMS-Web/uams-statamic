@@ -51,7 +51,7 @@ it('asks a required yes or no question about the CIP code', function (): void {
     expect($field->type())->toBe('true_false')
         ->and($field->display())->toBe('Does this field of study have a U.S. Department of Education Classification of Instructional Programs (CIP) code?')
         ->and($field->get('validate'))->toBe(['required']);
-});
+})->coversNothing();
 
 it('shows the CIP code only on a yes, and requires it when shown', function (): void {
     $field = fieldOfStudyBlueprintField('cip_code');
@@ -60,7 +60,7 @@ it('shows the CIP code only on a yes, and requires it when shown', function (): 
         ->and($field->display())->toBe('CIP Code')
         ->and($field->get('if'))->toBe(['cip_code_query' => 'equals true'])
         ->and($field->get('validate'))->toContain('required', 'sometimes');
-});
+})->coversNothing();
 
 it('places the two fields after the subject matter, question first', function (): void {
     $blueprint = mustBe(BlueprintContract::class, Blueprint::find('taxonomies.fields_of_study.field_of_study'), 'the fields_of_study term blueprint');
@@ -68,11 +68,11 @@ it('places the two fields after the subject matter, question first', function ()
 
     expect(array_slice($handles, (int) array_search('subject_matter', $handles, true), 3))
         ->toBe(['subject_matter', 'cip_code_query', 'cip_code']);
-});
+})->coversNothing();
 
 it('accepts a six-digit CIP code', function (): void {
     expect(cipCodeAccepts('14.0501'))->toBeTrue();
-});
+})->coversNothing();
 
 it('rejects a value that is not a six-digit CIP code', function (string $value): void {
     expect(cipCodeAccepts($value))->toBeFalse();
@@ -81,7 +81,7 @@ it('rejects a value that is not a six-digit CIP code', function (string $value):
     'no period' => '140501',
     'seven digits' => '14.05011',
     'trailing newline' => "14.0501\n",
-]);
+])->coversNothing();
 
 describe('an existing term in the Control Panel', function (): void {
     beforeEach(function (): void {
@@ -98,7 +98,7 @@ describe('an existing term in the Control Panel', function (): void {
     it('asks the unanswered question on save, and nothing else', function (): void {
         expect(TermSaveValidation::rejectedFields(mustBe(LocalizedTerm::class, $this->term, 'the accounting term')))
             ->toBe(['cip_code_query']);
-    });
+    })->coversNothing();
 
     it('saves once the question is answered', function (bool $answer, ?string $code): void {
         expect(TermSaveValidation::rejectedFields(mustBe(LocalizedTerm::class, $this->term, 'the accounting term'), [
@@ -108,7 +108,7 @@ describe('an existing term in the Control Panel', function (): void {
     })->with([
         'no' => [false, null],
         'yes, with a code' => [true, '52.0301'],
-    ]);
+    ])->coversNothing();
 
     it('rejects a yes without a valid code', function (?string $code): void {
         expect(TermSaveValidation::rejectedFields(mustBe(LocalizedTerm::class, $this->term, 'the accounting term'), [
@@ -118,5 +118,5 @@ describe('an existing term in the Control Panel', function (): void {
     })->with([
         'no code' => [null],
         'four-digit level' => ['52.03'],
-    ]);
+    ])->coversNothing();
 });
