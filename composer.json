@@ -25,7 +25,7 @@
         "ext-imagick": "*",
         "cweagans/composer-patches": "^2.0",
         "daun/statamic-loupe": "^4.2",
-        "el-schneider/statamic-admin-bar": "^0.3.2",
+        "el-schneider/statamic-admin-bar": "^1.0.0",
         "ezyang/htmlpurifier": "^4.19",
         "jacksleight/statamic-bard-mutator": "^3.0.5",
         "jacksleight/statamic-bard-texstyle": "^4.1.1",
