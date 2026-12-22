@@ -68,6 +68,26 @@ tabs:
               validate:
                 - required
               create: false
+          -
+            handle: cip_code_query
+            field: aether-shared::uamsweb_common.true_false
+            config:
+              display: 'Does this research specialty or subspecialty have a U.S. Department of Education Classification of Instructional Programs (CIP) code?'
+              validate:
+                - required
+          -
+            handle: cip_code
+            field:
+              type: text
+              display: 'CIP Code'
+              instructions: 'Enter the six-digit CIP code: two digits, a period, then four digits (for example, 14.0501).'
+              if:
+                cip_code_query: 'equals true'
+              validate:
+                - required
+                - sometimes
+                - 'regex:/^\d{2}\.\d{4}$/D'
+              localizable: false
   sidebar:
     display: Sidebar
     sections:
