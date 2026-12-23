@@ -55,8 +55,10 @@ return [
     | {{ admin_bar }} tag or @adminBar Blade directive manually.
     |
     | This application places the bar by hand, with the {{ admin_bar }} tag in
-    | resources/views/layout.antlers.html, so auto-injection stays off and the
-    | bar renders once (UAMS-Web/uams-statamic#2286).
+    | resources/views/layout.antlers.html, so auto-injection stays off: the bar
+    | appears only where a template places it. The package already skips
+    | injection on a page where the tag has rendered, so the setting matters for
+    | templates without the tag (UAMS-Web/uams-statamic#2286).
     |
     */
     'auto_inject' => false,

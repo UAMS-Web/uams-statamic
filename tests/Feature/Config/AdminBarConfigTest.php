@@ -13,9 +13,10 @@ uses(TestCase::class);
  *
  * Version 1.0.0 injects the bar after the opening `<body>` tag and defaults to the
  * minimal menu. This application places the bar by hand with `{{ admin_bar }}` in
- * `resources/views/layout.antlers.html`, so auto-injection must stay off or a
- * logged-in editor gets the bar twice, and the mode must stay `full` or editors lose
- * the Collections, Taxonomies, Globals and Assets menus.
+ * `resources/views/layout.antlers.html`. The package skips injection on a page where
+ * the tag has rendered, so auto-injection would add a bar only to templates without
+ * the tag; it stays off so the bar appears only where a template places it. The mode
+ * stays `full` so editors keep the Collections, Taxonomies, Globals and Assets menus.
  *
  * No mutable PHP surface: config-only assertions.
  */
