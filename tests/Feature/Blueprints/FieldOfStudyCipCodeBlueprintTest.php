@@ -96,8 +96,16 @@ describe('an existing term in the Control Panel', function (): void {
     });
 
     it('asks the unanswered question on save, and nothing else', function (): void {
+        // Clear the stored answer, since content carries one for this term (UAMS-Web/uams-statamic#2295)
+        expect(TermSaveValidation::rejectedFields(mustBe(LocalizedTerm::class, $this->term, 'the accounting term'), [
+            'cip_code_query' => null,
+            'cip_code' => null,
+        ]))->toBe(['cip_code_query']);
+    })->coversNothing();
+
+    it('saves as stored, with the answer and code content carries', function (): void {
         expect(TermSaveValidation::rejectedFields(mustBe(LocalizedTerm::class, $this->term, 'the accounting term')))
-            ->toBe(['cip_code_query']);
+            ->toBe([]);
     })->coversNothing();
 
     it('saves once the question is answered', function (bool $answer, ?string $code): void {

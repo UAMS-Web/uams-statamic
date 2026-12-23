@@ -40,7 +40,10 @@ uses(TestCase::class, RequiresContentSubmodule::class);
  * UAMS-Web/uams-statamic-archive#3062 writes the 456 `fields_of_study` terms, which offer both collections, with the
  * values UAMS-Web/uams-statamic-archive#2825 approved. Those are pinned in `tests/Fixtures/fields_of_study_subject_matter.json`,
  * each value named by its subject's title or its specialization's NUCC code, so a value
- * moved to another entry fails as well as one removed.
+ * moved to another entry fails as well as one removed. The 1,476 terms added since, by
+ * `UAMS-Web/aether-submodule-content#156` and `#159` to `#163` (UAMS-Web/uams-statamic#2295), bring the
+ * taxonomy to 1,932; their values are held to resolving to an offered entry, and the
+ * pinned values to the 456 terms UAMS-Web/uams-statamic-archive#2825 approved.
  *
  * `training_specialty` on a clinical specialization is the reverse link to a specialty
  * term. UAMS-Web/uams-statamic-archive#3060 and UAMS-Web/uams-statamic-archive#3061 chose not to write it in this backfill: the term's
@@ -253,7 +256,7 @@ it('gives every field of study a subject_matter value that resolves to an offere
 
     $terms = termSubjectMatterTerms('fields_of_study');
 
-    expect($terms)->toHaveCount(456)
+    expect($terms)->toHaveCount(1932)
         ->and(termSubjectMatterProblems($terms, termSubjectMatterEntryIds(termSubjectMatterCollections('fields_of_study'))))->toBe([]);
 });
 
@@ -276,6 +279,9 @@ it('gives every field of study exactly the values #2825 approved (#3062)', funct
     foreach (termSubjectMatterTerms('fields_of_study') as $term) {
         $actual[mustBeString($term->slug(), 'a term slug')] = array_map($label, mustBeArray($term->get('subject_matter'), 'a subject_matter value'));
     }
+
+    // Compare only the terms UAMS-Web/uams-statamic-archive#2825 approved; the terms added since carry values of their own
+    $actual = array_intersect_key($actual, $approved);
 
     ksort($actual);
     ksort($approved);
