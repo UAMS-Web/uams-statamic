@@ -23,6 +23,13 @@ use UnexpectedValueException;
 
 final class ShareHomepageCache extends Cache
 {
+    private const array SHARED_PATHS = [
+        '/',
+        '/about',
+        '/about/vision-mission-core-values',
+        '/people/cam-patterson',
+    ];
+
     public function __construct(
         private readonly Cacher $homepageCacher,
         private readonly Session $homepageSession,
@@ -39,7 +46,7 @@ final class ShareHomepageCache extends Cache
         $request,
         Closure $next,
     ): SymfonyResponse {
-        if (! $this->homepageCacher instanceof ApplicationCacher || ! $this->isDefaultHomepage($request)) {
+        if (! $this->homepageCacher instanceof ApplicationCacher || ! $this->isSharedPage($request)) {
             return $this->handleNormally($request, $next);
         }
 
@@ -103,9 +110,9 @@ final class ShareHomepageCache extends Cache
         return $response;
     }
 
-    private function isDefaultHomepage(Request $request): bool
+    private function isSharedPage(Request $request): bool
     {
-        if ($request->getPathInfo() !== '/') {
+        if (! \in_array($request->getPathInfo(), self::SHARED_PATHS, true)) {
             return false;
         }
 

@@ -138,9 +138,9 @@ it('shares only the latest publish and fills the half cache when its metadata is
         ->and($counter)->toBe(4);
 });
 
-it('gives a signed-in visitor a fresh page before and after the guest cache fills', function (): void {
+it('gives a signed-in visitor a fresh page before and after the guest cache fills', function (string $path): void {
     $visitor = new GenericUser(['id' => 123, 'name' => 'Signed-in member']);
-    $request = Request::create('http://localhost/');
+    $request = Request::create('http://localhost'.$path);
     $cacher = app(Cacher::class);
     $count = 0;
     $render = function (Request $request) use (&$count): Response {
@@ -149,22 +149,22 @@ it('gives a signed-in visitor a fresh page before and after the guest cache fill
         return new Response($request->user() === null ? '<a>Log in</a>' : '<span>Signed-in member</span><a>Log out</a>');
     };
 
-    $first = homepageCacheRequest($render, $visitor);
+    $first = homepageCacheRequest($render, $visitor, $path);
     expect($first->getContent())->toContain('Signed-in member', 'Log out')
         ->and($first->headers->hasCacheControlDirective('no-store'))->toBeTrue()
         ->and($cacher->hasCachedPage($request))->toBeFalse();
 
-    expect(homepageCacheRequest($render)->getContent())->toContain('Log in')
+    expect(homepageCacheRequest($render, path: $path)->getContent())->toContain('Log in')
         ->and($cacher->hasCachedPage($request))->toBeTrue();
 
-    $after = homepageCacheRequest($render, $visitor);
+    $after = homepageCacheRequest($render, $visitor, $path);
     expect($after->getContent())->toContain('Signed-in member', 'Log out')
         ->and($after->headers->hasCacheControlDirective('no-store'))->toBeTrue()
-        ->and(homepageCacheRequest($render)->getContent())->toContain('Log in')->not->toContain('Signed-in member')
+        ->and(homepageCacheRequest($render, path: $path)->getContent())->toContain('Log in')->not->toContain('Signed-in member')
         ->and($count)->toBe(3);
-});
+})->with(['/', '/about', '/about/vision-mission-core-values', '/people/cam-patterson']);
 
-it('leaves cookie-bearing and query-string guests on their own render paths while metadata is pending', function (): void {
+it('leaves cookie-bearing and query-string guests on their own render paths while metadata is pending', function (string $path): void {
     $schema = app(SchemaJsonLdOutputCache::class);
     $key = 'schema_templates:json_ld:v'.$schema->currentBust().':default:en:home:aa:bb';
     Cache::forever($schema->lastGoodKey($key), 'Previous metadata');
@@ -176,9 +176,64 @@ it('leaves cookie-bearing and query-string guests on their own render paths whil
         return new Response('<h1>Build '.$count.'</h1>'.$schema->remember($key, 60, fn (): string => 'Updated metadata'));
     };
 
-    expect(homepageCacheRequest($render)->getContent())->toContain('Build 1')
-        ->and(homepageCacheRequest($render, server: ['HTTP_COOKIE' => 'visitor=1'])->getContent())->toContain('Build 2')
-        ->and(homepageCacheRequest($render, path: '/?campaign=1')->getContent())->toContain('Build 3')
-        ->and(homepageCacheRequest($render)->getContent())->toContain('Build 1')
+    expect(homepageCacheRequest($render, path: $path)->getContent())->toContain('Build 1')
+        ->and(homepageCacheRequest($render, path: $path, server: ['HTTP_COOKIE' => 'visitor=1'])->getContent())->toContain('Build 2')
+        ->and(homepageCacheRequest($render, path: $path.'?campaign=1')->getContent())->toContain('Build 3')
+        ->and(homepageCacheRequest($render, path: $path)->getContent())->toContain('Build 1')
         ->and($count)->toBe(3);
+})->with(['/', '/about', '/about/vision-mission-core-values', '/people/cam-patterson']);
+
+it('drops both Health home addresses on save and keeps unrelated copies', function (): void {
+    $cache = app(Cacher::class);
+    config(['app.url' => 'http://localhost']);
+    $paths = ['/health', '/health/', '/health/?view=1', '/health/providers', '/about/'];
+    foreach ($paths as $path) {
+        homepageCacheRequest(fn (): Response => new Response('Original'), path: $path);
+        expect($cache->hasCachedPage(Request::create('http://localhost'.$path)))->toBeTrue();
+    }
+
+    $cache->invalidateUrls(['http://localhost/about', 'http://localhost/health/providers/health']);
+    expect($cache->hasCachedPage(Request::create('http://localhost/health/')))->toBeTrue();
+
+    $cache->invalidateUrls(['http://localhost/health']);
+    expect($cache->hasCachedPage(Request::create('http://localhost/health')))->toBeFalse()
+        ->and($cache->hasCachedPage(Request::create('http://localhost/health/')))->toBeFalse()
+        ->and($cache->hasCachedPage(Request::create('http://localhost/health/?view=1')))->toBeFalse()
+        ->and($cache->hasCachedPage(Request::create('http://localhost/health/providers')))->toBeTrue()
+        ->and($cache->hasCachedPage(Request::create('http://localhost/about/')))->toBeTrue();
+});
+
+it('shares only pending copies of the three public pages and keeps each address separate', function (): void {
+    $schema = app(SchemaJsonLdOutputCache::class);
+    $key = 'schema_templates:json_ld:v'.$schema->currentBust().':default:en:pending:aa:bb';
+    Cache::forever($schema->lastGoodKey($key), 'Previous metadata');
+    $counter = 0;
+    $render = function (Request $request) use ($schema, $key, &$counter): Response {
+        $counter++;
+
+        return new Response($request->getPathInfo().' build '.$counter.' '.$schema->remember($key, 60, fn (): string => 'New metadata'));
+    };
+
+    $pages = ['/about', '/about/vision-mission-core-values', '/people/cam-patterson'];
+    foreach ($pages as $index => $path) {
+        $first = homepageCacheRequest($render, path: $path);
+        expect($first->getContent())->toContain($path.' build '.($index + 1))
+            ->and($first->headers->hasCacheControlDirective('no-store'))->toBeTrue();
+    }
+
+    foreach ($pages as $index => $path) {
+        expect(homepageCacheRequest($render, path: $path)->getContent())->toContain($path.' build '.($index + 1));
+    }
+
+    expect($counter)->toBe(3);
+    foreach (['/about/team', '/about/', '/people/other', '/health/'] as $outside) {
+        $first = homepageCacheRequest($render, path: $outside);
+        expect(homepageCacheRequest($render, path: $outside)->getContent())->not->toBe($first->getContent());
+    }
+
+    app(DeferredCallbackCollection::class)->invoke();
+    foreach ($pages as $path) {
+        expect(homepageCacheRequest($render, path: $path)->getContent())->toContain('New metadata')
+            ->and(app(Cacher::class)->hasCachedPage(Request::create('http://localhost'.$path)))->toBeTrue();
+    }
 });
