@@ -331,8 +331,10 @@ return [
             // (term references, not text). It is the field-of-study's association,
             // not its own searchable identity, so it is dropped rather than
             // transformed — title + alternate_name carry the identity (UAMS-Web/uams-statamic-archive#1417).
+            // `cip_code` makes a field of study findable by its CIP code (UAMS-Web/uams-statamic#2290).
             'fields' => [
                 'title',
+                'cip_code',
                 'alternate_name',
             ],
             'transformers' => [
