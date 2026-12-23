@@ -41,8 +41,8 @@ uses(TestCase::class, RequiresContentSubmodule::class);
  * values UAMS-Web/uams-statamic-archive#2825 approved. Those are pinned in `tests/Fixtures/fields_of_study_subject_matter.json`,
  * each value named by its subject's title or its specialization's NUCC code, so a value
  * moved to another entry fails as well as one removed. The 1,476 terms added since, by
- * `UAMS-Web/aether-submodule-content#156` and `#159` to `#163` (UAMS-Web/uams-statamic#2295), bring the
- * taxonomy to 1,932; their values are held to resolving to an offered entry, and the
+ * `UAMS-Web/aether-submodule-content#156` and `#159` to `#163` (UAMS-Web/uams-statamic#2295), and the 10 added
+ * by `UAMS-Web/aether-submodule-content#166` (UAMS-Web/uams-statamic#2299), bring the taxonomy to 1,942; their values are held to resolving to an offered entry, and the
  * pinned values to the 456 terms UAMS-Web/uams-statamic-archive#2825 approved.
  *
  * `training_specialty` on a clinical specialization is the reverse link to a specialty
@@ -223,7 +223,7 @@ it('gives every credential a subject_matter value that resolves to an offered en
 
     $terms = termSubjectMatterTerms('credentials');
 
-    expect($terms)->toHaveCount(121)
+    expect($terms)->toHaveCount(125)
         ->and(termSubjectMatterProblems($terms, termSubjectMatterEntryIds(termSubjectMatterCollections('credentials'))))->toBe([]);
 });
 
@@ -256,7 +256,7 @@ it('gives every field of study a subject_matter value that resolves to an offere
 
     $terms = termSubjectMatterTerms('fields_of_study');
 
-    expect($terms)->toHaveCount(1932)
+    expect($terms)->toHaveCount(1942)
         ->and(termSubjectMatterProblems($terms, termSubjectMatterEntryIds(termSubjectMatterCollections('fields_of_study'))))->toBe([]);
 });
 
