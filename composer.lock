@@ -13119,16 +13119,16 @@
         },
         {
             "name": "uams-web/aether-people",
-            "version": "v0.23.0",
+            "version": "v0.24.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-people.git",
-                "reference": "6f6eca6c2258f1e3a4c48c1934b8ee8a65d2d71d"
+                "reference": "3ff212ccf9f56442d059b1d8b5af3dfa114466cd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/6f6eca6c2258f1e3a4c48c1934b8ee8a65d2d71d",
-                "reference": "6f6eca6c2258f1e3a4c48c1934b8ee8a65d2d71d",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/3ff212ccf9f56442d059b1d8b5af3dfa114466cd",
+                "reference": "3ff212ccf9f56442d059b1d8b5af3dfa114466cd",
                 "shasum": ""
             },
             "require": {
@@ -13197,7 +13197,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-people/issues",
                 "source": "https://github.com/UAMS-Web/aether-people"
             },
-            "time": "2026-12-21T20:51:55+00:00"
+            "time": "2026-12-23T01:48:35+00:00",
+            "published-time": "2026-12-23T01:54:35+00:00"
         },
         {
             "name": "uams-web/aether-posts",
@@ -13900,16 +13901,16 @@
         },
         {
             "name": "uams-web/aether-wordpress-importer",
-            "version": "v0.49.0",
+            "version": "v0.51.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-wordpress-importer.git",
-                "reference": "cabdd3377e3d2101f8c57d8305d432c0c4f303cd"
+                "reference": "7c735ac060d869a5e5ece100b1478265d4016c66"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/cabdd3377e3d2101f8c57d8305d432c0c4f303cd",
-                "reference": "cabdd3377e3d2101f8c57d8305d432c0c4f303cd",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/7c735ac060d869a5e5ece100b1478265d4016c66",
+                "reference": "7c735ac060d869a5e5ece100b1478265d4016c66",
                 "shasum": ""
             },
             "require": {
@@ -14029,7 +14030,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-wordpress-importer/issues",
                 "source": "https://github.com/UAMS-Web/aether-wordpress-importer"
             },
-            "time": "2026-12-21T18:47:31+00:00"
+            "time": "2026-12-23T14:43:06+00:00"
         },
         {
             "name": "uams-web/aether-wordpress-importer-cleanup",
@@ -21171,5 +21172,5 @@
     "platform-overrides": {
         "php": "8.4.27"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
