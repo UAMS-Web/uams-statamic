@@ -13119,16 +13119,16 @@
         },
         {
             "name": "uams-web/aether-people",
-            "version": "v0.23.0",
+            "version": "v0.24.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-people.git",
-                "reference": "6f6eca6c2258f1e3a4c48c1934b8ee8a65d2d71d"
+                "reference": "3ff212ccf9f56442d059b1d8b5af3dfa114466cd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/6f6eca6c2258f1e3a4c48c1934b8ee8a65d2d71d",
-                "reference": "6f6eca6c2258f1e3a4c48c1934b8ee8a65d2d71d",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/3ff212ccf9f56442d059b1d8b5af3dfa114466cd",
+                "reference": "3ff212ccf9f56442d059b1d8b5af3dfa114466cd",
                 "shasum": ""
             },
             "require": {
@@ -13197,7 +13197,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-people/issues",
                 "source": "https://github.com/UAMS-Web/aether-people"
             },
-            "time": "2026-12-21T20:51:55+00:00"
+            "time": "2026-12-23T01:48:35+00:00",
+            "published-time": "2026-12-23T01:54:35+00:00"
         },
         {
             "name": "uams-web/aether-posts",
@@ -21171,5 +21172,5 @@
     "platform-overrides": {
         "php": "8.4.27"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
