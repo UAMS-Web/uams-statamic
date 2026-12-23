@@ -106,6 +106,8 @@ function specialtyTermCpSavePayload(array $subjectMatter): array
         'alternate_name' => $term->get('alternate_name'),
         'specialty_subspecialty_type' => $term->get('specialty_subspecialty_type'),
         'subject_matter' => $subjectMatter,
+        // Required since UAMS-Web/uams-statamic#2288; an editor answers it before saving
+        'cip_code_query' => false,
         'published' => true,
         '_localized' => [],
     ];

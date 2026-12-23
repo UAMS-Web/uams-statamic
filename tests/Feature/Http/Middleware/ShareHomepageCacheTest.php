@@ -6,6 +6,7 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ShareHomepageCache;
 use App\Services\SharedHomepageRender;
 use Illuminate\Auth\GenericUser;
+use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Events\ResponsePrepared;
@@ -14,9 +15,19 @@ use Illuminate\Support\Facades\Cache;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Events\EntrySaved;
+use Statamic\Facades\Site;
+use Statamic\Facades\StaticCache;
+use Statamic\Sites\Site as SiteModel;
 use Statamic\StaticCaching\Cacher;
 use Statamic\StaticCaching\Cachers\ApplicationCacher;
+use Statamic\StaticCaching\Cachers\NullCacher;
+use Statamic\StaticCaching\DefaultUrlExcluder;
 use Statamic\StaticCaching\Middleware\Cache as StaticCacheMiddleware;
+use Statamic\StaticCaching\NoCache\Session;
+use Statamic\StaticCaching\Replacers\CsrfTokenReplacer;
+use Statamic\StaticCaching\Replacers\NoCacheReplacer;
+use Statamic\StaticCaching\UrlExcluder;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Tests\TestCase;
 use UAMSWeb\Aether\Schema\Http\Middleware\MarkIncompleteSchemaUncacheable;
@@ -42,16 +53,19 @@ beforeEach(function (): void {
 });
 
 /**
- * @param  Closure(Request): Response  $render
+ * @param  Closure(Request): SymfonyResponse  $render
  * @param  array<string, string>  $server
+ * @param  array<string, string>  $cookies
  */
 function homepageCacheRequest(
     Closure $render,
     ?GenericUser $visitor = null,
     string $path = '/',
     array $server = [],
+    string $method = 'GET',
+    array $cookies = [],
 ): SymfonyResponse {
-    $request = Request::create('http://localhost'.$path, server: $server);
+    $request = Request::create('http://localhost'.$path, $method, cookies: $cookies, server: $server);
     app()->instance('request', $request);
     $request->setUserResolver(fn (): ?GenericUser => $visitor);
 
@@ -62,6 +76,22 @@ function homepageCacheRequest(
     event(new ResponsePrepared($request, $response));
 
     return $response;
+}
+
+/**
+ * @return Closure(): Response
+ */
+function pendingHomepageRender(int &$count): Closure
+{
+    $schema = app(SchemaJsonLdOutputCache::class);
+    $key = 'schema_templates:json_ld:v'.$schema->currentBust().':default:en:home:aa:bb';
+    Cache::forever($schema->lastGoodKey($key), 'Previous metadata');
+
+    return function () use ($schema, $key, &$count): Response {
+        $count++;
+
+        return new Response('<h1>Build '.$count.'</h1>'.$schema->remember($key, 60, fn (): string => 'Updated metadata'));
+    };
 }
 
 it('resolves the homepage behavior from the usual Statamic cache middleware', function (): void {
@@ -138,9 +168,9 @@ it('shares only the latest publish and fills the half cache when its metadata is
         ->and($counter)->toBe(4);
 });
 
-it('gives a signed-in visitor a fresh page before and after the guest cache fills', function (): void {
+it('gives a signed-in visitor a fresh page before and after the guest cache fills', function (string $path): void {
     $visitor = new GenericUser(['id' => 123, 'name' => 'Signed-in member']);
-    $request = Request::create('http://localhost/');
+    $request = Request::create('http://localhost'.$path);
     $cacher = app(Cacher::class);
     $count = 0;
     $render = function (Request $request) use (&$count): Response {
@@ -149,36 +179,213 @@ it('gives a signed-in visitor a fresh page before and after the guest cache fill
         return new Response($request->user() === null ? '<a>Log in</a>' : '<span>Signed-in member</span><a>Log out</a>');
     };
 
-    $first = homepageCacheRequest($render, $visitor);
+    $first = homepageCacheRequest($render, $visitor, $path);
     expect($first->getContent())->toContain('Signed-in member', 'Log out')
         ->and($first->headers->hasCacheControlDirective('no-store'))->toBeTrue()
+        ->and($first->headers->get('X-Statamic-Uncacheable'))->toBe('true')
         ->and($cacher->hasCachedPage($request))->toBeFalse();
 
-    expect(homepageCacheRequest($render)->getContent())->toContain('Log in')
+    expect(homepageCacheRequest($render, path: $path)->getContent())->toContain('Log in')
         ->and($cacher->hasCachedPage($request))->toBeTrue();
 
-    $after = homepageCacheRequest($render, $visitor);
+    $after = homepageCacheRequest($render, $visitor, $path);
     expect($after->getContent())->toContain('Signed-in member', 'Log out')
         ->and($after->headers->hasCacheControlDirective('no-store'))->toBeTrue()
-        ->and(homepageCacheRequest($render)->getContent())->toContain('Log in')->not->toContain('Signed-in member')
+        ->and($after->headers->get('X-Statamic-Uncacheable'))->toBe('true')
+        ->and(homepageCacheRequest($render, path: $path)->getContent())->toContain('Log in')->not->toContain('Signed-in member')
         ->and($count)->toBe(3);
+})->with(['/', '/about', '/about/vision-mission-core-values', '/people/cam-patterson']);
+
+it('leaves cookie-bearing and query-string guests on their own render paths while metadata is pending', function (string $path): void {
+    $count = 0;
+    $render = pendingHomepageRender($count);
+
+    expect(homepageCacheRequest($render, path: $path)->getContent())->toContain('Build 1')
+        ->and(homepageCacheRequest($render, path: $path, server: ['HTTP_COOKIE' => 'visitor=1'])->getContent())->toContain('Build 2')
+        ->and(homepageCacheRequest($render, path: $path.'?campaign=1')->getContent())->toContain('Build 3')
+        ->and(homepageCacheRequest($render, path: $path, cookies: ['visitor' => '1'])->getContent())->toContain('Build 4')
+        ->and(homepageCacheRequest($render, path: $path)->getContent())->toContain('Build 1')
+        ->and($count)->toBe(4);
+})->with(['/', '/about', '/about/vision-mission-core-values', '/people/cam-patterson']);
+
+it('keeps signed-in HEAD requests private even with a cached guest page', function (): void {
+    $guest = homepageCacheRequest(fn (): Response => new Response('Guest page'), path: '/about');
+    expect($guest->getContent())->toBe('Guest page')
+        ->and(app(Cacher::class)->hasCachedPage(Request::create('http://localhost/about')))->toBeTrue();
+
+    $member = homepageCacheRequest(
+        fn (): Response => new Response('', 200, ['X-Page' => 'Member']),
+        new GenericUser(['id' => 123]),
+        '/about',
+        method: 'HEAD',
+    );
+
+    expect($member->headers->get('X-Page'))->toBe('Member')
+        ->and($member->headers->get('X-Statamic-Uncacheable'))->toBe('true')
+        ->and($member->headers->hasCacheControlDirective('no-store'))->toBeTrue();
 });
 
-it('leaves cookie-bearing and query-string guests on their own render paths while metadata is pending', function (): void {
-    $schema = app(SchemaJsonLdOutputCache::class);
-    $key = 'schema_templates:json_ld:v'.$schema->currentBust().':default:en:home:aa:bb';
-    Cache::forever($schema->lastGoodKey($key), 'Previous metadata');
+it('fills in the current form token for members and skips invalid replacers', function (): void {
+    config(['statamic.static_caching.replacers' => [
+        'missing-replacer',
+        NoCacheReplacer::class,
+        CsrfTokenReplacer::class,
+    ]]);
+    app()->instance(NoCacheReplacer::class, new stdClass);
+    session()->regenerateToken();
+    $token = csrf_token();
+
+    $response = homepageCacheRequest(
+        fn (): Response => new Response('<input value="'.CsrfTokenReplacer::REPLACEMENT.'">'),
+        new GenericUser(['id' => 123]),
+        '/about',
+    );
+
+    expect($token)->not->toBeEmpty()
+        ->and($response->getContent())->toBe('<input value="'.$token.'">');
+});
+
+it('passes redirects through without treating them as shareable HTML', function (bool $signedIn): void {
+    $redirect = new RedirectResponse('/elsewhere');
+    $result = homepageCacheRequest(
+        fn (): RedirectResponse => $redirect,
+        $signedIn ? new GenericUser(['id' => 123]) : null,
+        '/about',
+    );
+
+    expect($result)->toBe($redirect)
+        ->and($result->headers->get('Location'))->toBe('/elsewhere')
+        ->and(app(Cacher::class)->hasCachedPage(Request::create('http://localhost/about')))->toBeFalse();
+})->with(['guest' => false, 'member' => true]);
+
+it('reserves a pending guest page for ordinary GET requests', function (): void {
     $count = 0;
+    $render = pendingHomepageRender($count);
 
-    $render = function () use ($schema, $key, &$count): Response {
-        $count++;
+    expect(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 1');
+    foreach (['HEAD', 'POST'] as $method) {
+        homepageCacheRequest($render, path: '/about', method: $method);
+    }
+    expect($count)->toBe(3);
+    foreach ([
+        ['HTTP_AUTHORIZATION' => 'Bearer test'],
+        ['HTTP_RANGE' => 'bytes=0-10'],
+        ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest'],
+        ['HTTP_ACCEPT' => 'application/json'],
+    ] as $headers) {
+        $response = homepageCacheRequest($render, path: '/about', server: $headers);
+        expect($response->getContent())->not->toContain('Build 1');
+    }
+    expect($count)->toBe(7)
+        ->and(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 1');
+});
 
-        return new Response('<h1>Build '.$count.'</h1>'.$schema->remember($key, 60, fn (): string => 'Updated metadata'));
+it('honors cache exclusions even after the shortcut has a guest copy', function (): void {
+    $count = 0;
+    $render = pendingHomepageRender($count);
+    expect(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 1')
+        ->and(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 1');
+
+    app()->instance(UrlExcluder::class, new DefaultUrlExcluder('http://localhost', ['/about']));
+    expect(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 2')
+        ->and(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 3');
+});
+
+it('does not reuse guest copies when static caching is disabled', function (): void {
+    $count = 0;
+    $render = pendingHomepageRender($count);
+    expect(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 1');
+
+    app()->instance(Cacher::class, new NullCacher);
+    expect(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 2');
+});
+
+it('keeps pages with visitor-specific regions out of the shortcut', function (): void {
+    $count = 0;
+    $render = pendingHomepageRender($count);
+    app(Session::class)->pushRegion('Member links', [], 'antlers.html');
+
+    expect(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 1')
+        ->and(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 2');
+});
+
+it('does not share the default page across sites or without a known site', function (string $site): void {
+    $count = 0;
+    $render = pendingHomepageRender($count);
+    expect(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 1')
+        ->and(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 1');
+
+    $default = Site::default();
+    $current = $site === 'other' ? Site::get('health') : $default;
+    if (! $current instanceof SiteModel) {
+        throw new RuntimeException('Expected an active site before simulating missing site information.');
+    }
+    expect($current->handle())->toBe($site === 'other' ? 'health' : 'default');
+    Site::shouldReceive('current')->andReturn($site === 'missing current' ? null : $current);
+    Site::shouldReceive('default')->andReturn($site === 'missing default' ? null : $default);
+
+    expect(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 2');
+})->with(['other', 'missing current', 'missing default']);
+
+it('rejects a cache lock that returns no response', function (): void {
+    $lock = Mockery::mock(Lock::class);
+    $lock->shouldReceive('block')->once()->andReturnNull();
+    StaticCache::shouldReceive('cacheStore->lock')->once()->andReturn($lock);
+
+    homepageCacheRequest(fn (): Response => new Response('Expected page'), path: '/about', method: 'POST');
+})->throws(UnexpectedValueException::class, 'The Statamic cache did not return an HTTP response.');
+
+it('drops both Health home addresses on save and keeps unrelated copies', function (): void {
+    $cache = app(Cacher::class);
+    config(['app.url' => 'http://localhost']);
+    $paths = ['/health', '/health/', '/health/?view=1', '/health/providers', '/about/'];
+    foreach ($paths as $path) {
+        homepageCacheRequest(fn (): Response => new Response('Original'), path: $path);
+        expect($cache->hasCachedPage(Request::create('http://localhost'.$path)))->toBeTrue();
+    }
+
+    $cache->invalidateUrls(['http://localhost/about', 'http://localhost/health/providers/health']);
+    expect($cache->hasCachedPage(Request::create('http://localhost/health/')))->toBeTrue();
+
+    $cache->invalidateUrls(['http://localhost/health']);
+    expect($cache->hasCachedPage(Request::create('http://localhost/health')))->toBeFalse()
+        ->and($cache->hasCachedPage(Request::create('http://localhost/health/')))->toBeFalse()
+        ->and($cache->hasCachedPage(Request::create('http://localhost/health/?view=1')))->toBeFalse()
+        ->and($cache->hasCachedPage(Request::create('http://localhost/health/providers')))->toBeTrue()
+        ->and($cache->hasCachedPage(Request::create('http://localhost/about/')))->toBeTrue();
+});
+
+it('shares only pending copies of the three public pages and keeps each address separate', function (): void {
+    $schema = app(SchemaJsonLdOutputCache::class);
+    $key = 'schema_templates:json_ld:v'.$schema->currentBust().':default:en:pending:aa:bb';
+    Cache::forever($schema->lastGoodKey($key), 'Previous metadata');
+    $counter = 0;
+    $render = function (Request $request) use ($schema, $key, &$counter): Response {
+        $counter++;
+
+        return new Response($request->getPathInfo().' build '.$counter.' '.$schema->remember($key, 60, fn (): string => 'New metadata'));
     };
 
-    expect(homepageCacheRequest($render)->getContent())->toContain('Build 1')
-        ->and(homepageCacheRequest($render, server: ['HTTP_COOKIE' => 'visitor=1'])->getContent())->toContain('Build 2')
-        ->and(homepageCacheRequest($render, path: '/?campaign=1')->getContent())->toContain('Build 3')
-        ->and(homepageCacheRequest($render)->getContent())->toContain('Build 1')
-        ->and($count)->toBe(3);
+    $pages = ['/about', '/about/vision-mission-core-values', '/people/cam-patterson'];
+    foreach ($pages as $index => $path) {
+        $first = homepageCacheRequest($render, path: $path);
+        expect($first->getContent())->toContain($path.' build '.($index + 1))
+            ->and($first->headers->hasCacheControlDirective('no-store'))->toBeTrue();
+    }
+
+    foreach ($pages as $index => $path) {
+        expect(homepageCacheRequest($render, path: $path)->getContent())->toContain($path.' build '.($index + 1));
+    }
+
+    expect($counter)->toBe(3);
+    foreach (['/about/team', '/about/', '/people/other', '/health/'] as $outside) {
+        $first = homepageCacheRequest($render, path: $outside);
+        expect(homepageCacheRequest($render, path: $outside)->getContent())->not->toBe($first->getContent());
+    }
+
+    app(DeferredCallbackCollection::class)->invoke();
+    foreach ($pages as $path) {
+        expect(homepageCacheRequest($render, path: $path)->getContent())->toContain('New metadata')
+            ->and(app(Cacher::class)->hasCachedPage(Request::create('http://localhost'.$path)))->toBeTrue();
+    }
 });
