@@ -23,6 +23,13 @@ use UnexpectedValueException;
 
 final class ShareHomepageCache extends Cache
 {
+    private const array SHARED_PATHS = [
+        '/',
+        '/about',
+        '/about/vision-mission-core-values',
+        '/people/cam-patterson',
+    ];
+
     public function __construct(
         private readonly Cacher $homepageCacher,
         private readonly Session $homepageSession,
@@ -39,11 +46,17 @@ final class ShareHomepageCache extends Cache
         $request,
         Closure $next,
     ): SymfonyResponse {
-        if (! $this->homepageCacher instanceof ApplicationCacher || ! $this->isDefaultHomepage($request)) {
+        if (! $this->homepageCacher instanceof ApplicationCacher || ! $this->isSharedPage($request)) {
             return $this->handleNormally($request, $next);
         }
 
-        if ($request->user() !== null && \in_array($request->method(), ['GET', 'HEAD'], true)) {
+        if ($request->user() !== null && \in_array(
+            $request->method(),
+            ['GET', 'HEAD'],
+            // Request::method() returns a string. Neither allowed method is numeric, so loose comparison gives the same result.
+            // @pest-mutate-ignore: TrueToFalse
+            true
+        )) {
             $response = $next($request);
             if ($response instanceof Response) {
                 foreach (Config::array('statamic.static_caching.replacers') as $replacer) {
@@ -103,9 +116,11 @@ final class ShareHomepageCache extends Cache
         return $response;
     }
 
-    private function isDefaultHomepage(Request $request): bool
+    private function isSharedPage(Request $request): bool
     {
-        if ($request->getPathInfo() !== '/') {
+        // getPathInfo() returns a string. Every allowed path begins with a slash, so loose comparison gives the same result.
+        // @pest-mutate-ignore: TrueToFalse
+        if (! \in_array($request->getPathInfo(), self::SHARED_PATHS, true)) {
             return false;
         }
 

@@ -9,8 +9,10 @@ use App\Services\OnetWebServices\OnetOccupationOverviewService;
 use App\Support\SchemaAssetPathIndex;
 use Illuminate\Routing\Router;
 use Statamic\Entries\Entry;
+use Statamic\Events\UrlInvalidated;
 use Statamic\Facades\Collection;
 use Statamic\Fields\Blueprint;
+use Statamic\StaticCaching\Cacher;
 use Statamic\StaticCaching\Middleware\Cache;
 use Tests\TestCase;
 use UAMSWeb\Aether\Schema\Contracts\AssetPathIndex;
@@ -67,4 +69,30 @@ it('runs the add-on schema guard once inside Statamic page caching', function ()
         ->and($cache)->toBeInt()
         ->and($guard)->toBeInt()
         ->and($guard > $cache)->toBeTrue();
+});
+
+it('clears only the matching Health slash address once in the application cache', function (): void {
+    config([
+        'app.url' => 'https://example.test/',
+        'statamic.static_caching.strategy' => 'half',
+    ]);
+    $cacher = Mockery::mock(Cacher::class);
+    $cacher->shouldReceive('invalidateUrl')->once()->with('https://example.test/health/');
+    app()->instance(Cacher::class, $cacher);
+
+    event(new UrlInvalidated('/health', 'https://example.test'));
+    event(new UrlInvalidated('/health/', 'https://example.test'));
+    event(new UrlInvalidated('/health', 'https://another.test'));
+});
+
+it('does not change the file cache when a Health address is cleared', function (): void {
+    config([
+        'app.url' => 'https://example.test',
+        'statamic.static_caching.strategy' => 'full',
+    ]);
+    $cacher = Mockery::mock(Cacher::class);
+    $cacher->shouldReceive('invalidateUrl')->never();
+    app()->instance(Cacher::class, $cacher);
+
+    event(new UrlInvalidated('/health', 'https://example.test'));
 });
