@@ -7,6 +7,17 @@ on:
   # Lets the workflow — including the expensive `browser` job — be run on demand
   # against a branch, rather than only on a pull request or a push to main.
   workflow_dispatch:
+  # The weekly full mutation pass (#640), Mondays at 07:17 UTC. The shared chain mutates every
+  # PHP file under `mutate-paths` on a scheduled run, as it does on a manual one, so this pass
+  # catches the decay no pull request touches, such as a dependency or tooling change. A
+  # scheduled run starts only the `checks` call: every other job below, and the `CI`
+  # aggregate, skips on it, because the push to `main` that made the commit already ran them
+  # on the same tree. The chain's own jobs all run: its mutation job needs `rector` and
+  # `phpstan` and has no `always()`, so turning `php-checks` off would skip the pass. GitHub runs
+  # a schedule on the default branch only, and disables it after 60 days without repository
+  # activity.
+  schedule:
+    - cron: '17 7 * * 1'
 
 # A new push to a pull request cancels that pull request's stale run, so a pull request keeps
 # one group, keyed on its ref. A push to `main` does the same to `main`'s stale run (#1153):
@@ -15,8 +26,8 @@ on:
 # to queue a full run of its own, 14 macOS jobs each, and on 2026-11-19 21 `main` runs were
 # queued at once ahead of the pull requests waiting to merge.
 #
-# Every other run (a manual `workflow_dispatch` run) keeps a group of its own, keyed on the
-# commit, so nothing cancels it. A shared group WITHOUT `cancel-in-progress` is the shape to
+# Every other run (a manual `workflow_dispatch` run, or the weekly scheduled run) keeps a group
+# of its own, keyed on the commit, so nothing cancels it. A shared group WITHOUT `cancel-in-progress` is the shape to
 # avoid: GitHub keeps one running and one pending run per group and cancels the pending one when
 # another is queued, so a merge landing during a long run cancelled the previous merge's run
 # before it started a job, and that commit showed only CodeQL's three settled green runs (#530).
@@ -298,7 +309,7 @@ jobs:
     # about 853s, so a seventh shard would save about 40s more.
     #
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
-    if: vars.RUN_REMOTE_CI != 'false'
+    if: vars.RUN_REMOTE_CI != 'false' && github.event_name != 'schedule'
     strategy:
       # Every shard runs to its end, so one shard's failure does not hide another's.
       fail-fast: false
@@ -751,7 +762,7 @@ jobs:
     # checkout, seed and route cache. Its setup is the shards' setup, step for
     # step; scripts/ci-local.chain.test.mjs holds the two together.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
-    if: vars.RUN_REMOTE_CI != 'false'
+    if: vars.RUN_REMOTE_CI != 'false' && github.event_name != 'schedule'
     steps:
       - uses: actions/checkout@v7
 
@@ -1075,7 +1086,7 @@ jobs:
     # failed; the failed shard already fails the run.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     needs: pest
-    if: vars.RUN_REMOTE_CI != 'false'
+    if: vars.RUN_REMOTE_CI != 'false' && github.event_name != 'schedule'
     env:
       SHARD_TOTAL: ${{ matrix.os == 'windows-latest' && 6 || 4 }}
       # The shards' PHP_OS_FAMILY. check-skip-baseline.php picks a platform's own
@@ -1187,7 +1198,7 @@ jobs:
     # Local-chain cost rank: after Rector. Cheap (~9s of work) so it sits ahead
     # of the two 2-min+ jobs there.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
-    if: vars.RUN_REMOTE_CI != 'false'
+    if: vars.RUN_REMOTE_CI != 'false' && github.event_name != 'schedule'
     # This gates the mutation TOOLING, not the mutants. UAMS-Web/uams-statamic-archive#1728 was not a mutant
     # escaping a weak test — it was `pest-plugin-mutate` silently reporting
     # `0 Mutations for 0 Files created` after a `php-code-coverage` bump, which
@@ -1290,7 +1301,7 @@ jobs:
     # Linux and Windows, no macOS (#1171): see THREE LEGS in the header.
     # Local-chain cost rank: after the JS unit tests.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
-    if: vars.RUN_REMOTE_CI != 'false'
+    if: vars.RUN_REMOTE_CI != 'false' && github.event_name != 'schedule'
     steps:
       - uses: actions/checkout@v7
 
@@ -1361,7 +1372,7 @@ jobs:
     # Linux and Windows, no macOS (#1171): see THREE LEGS in the header.
     # Local-chain cost rank: after spell.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
-    if: vars.RUN_REMOTE_CI != 'false'
+    if: vars.RUN_REMOTE_CI != 'false' && github.event_name != 'schedule'
     # The unit suite (e.g. the coordinate parser) runs on a standalone
     # vitest.config.js and needs no content submodule. It does need Composer's
     # vendor tree: the public-form engines import `registerAlpineEngine` from
@@ -1437,7 +1448,7 @@ jobs:
     # direct spawn, so Linux covers macOS.
     # Local-chain cost rank: after the encoding guard.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
-    if: vars.RUN_REMOTE_CI != 'false'
+    if: vars.RUN_REMOTE_CI != 'false' && github.event_name != 'schedule'
     # Blocking gate (UAMS-Web/uams-statamic-archive#1541): the dictionary is clean (0 hits), so a spelling issue
     # fails the job. Locally, where `local-ci.json` chains the jobs in cost
     # order, a typo skips (and never bills) js, build, pint, phpstan, Pest and the
@@ -1515,7 +1526,7 @@ jobs:
     #
     # `workflow_dispatch` is kept (see the `on:` block) so the job can still be
     # run on demand against a branch; it is no longer the only way in.
-    if: vars.RUN_REMOTE_CI != 'false'
+    if: vars.RUN_REMOTE_CI != 'false' && github.event_name != 'schedule'
     steps:
       - uses: actions/checkout@v7
 
@@ -1685,7 +1696,7 @@ jobs:
     # same reason as `pest-report`'s: it reads the shards' output.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     needs: browser
-    if: vars.RUN_REMOTE_CI != 'false'
+    if: vars.RUN_REMOTE_CI != 'false' && github.event_name != 'schedule'
     env:
       SHARD_TOTAL: 4
     steps:
@@ -1732,7 +1743,7 @@ jobs:
     # `composer validate` is not repeated here: the called chain's composer-validate job
     # runs it (#2070). The local `validate` job runs all three.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
-    if: vars.RUN_REMOTE_CI != 'false'
+    if: vars.RUN_REMOTE_CI != 'false' && github.event_name != 'schedule'
     # Fails on a class whose file does not match its PSR-4 path, and on a file that
     # declares more than one type. Composer and PHP scan the source trees directly, so
     # this needs no `composer install`, no content submodule, and no framework boot.
@@ -1777,7 +1788,7 @@ jobs:
     # Local-chain cost rank: after the no-emoji guard and BEFORE the encoding
     # guard, the first job that runs `composer install`. It needs only git and Node.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
-    if: vars.RUN_REMOTE_CI != 'false'
+    if: vars.RUN_REMOTE_CI != 'false' && github.event_name != 'schedule'
     # Fails the build when any submodule gitlink of the validated commit names a
     # commit that is not on that submodule's `main` (UAMS-Web/uams-statamic-archive#2965; every declared
     # submodule since UAMS-Web/uams-statamic-archive#3115, the asset ones included). Such a pointer resolves for
@@ -1843,7 +1854,7 @@ jobs:
     # Local-chain cost rank: after the content pointer guard, though the shared breadth
     # check below makes it slower than that place implies (UAMS-Web/uams-statamic#403).
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
-    if: vars.RUN_REMOTE_CI != 'false'
+    if: vars.RUN_REMOTE_CI != 'false' && github.event_name != 'schedule'
     # Fails fast if any tracked file contains the cp1252-double-encoded UTF-8
     # byte sequences that produced PRs UAMS-Web/uams-statamic-archive#739, UAMS-Web/uams-statamic-archive#740, UAMS-Web/uams-statamic-archive#741, UAMS-Web/uams-statamic-archive#742 (see
     # joshdaugherty/ipa-unicode-inventory#1 for the full pattern). The script
@@ -1972,7 +1983,7 @@ jobs:
     # skips the entire rest of the pipeline. Here
     # it runs in parallel with every other job; see the fan-out note in the header.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
-    if: vars.RUN_REMOTE_CI != 'false'
+    if: vars.RUN_REMOTE_CI != 'false' && github.event_name != 'schedule'
     # Fails the build when a test uses a parallel-unsafe, shared-state pattern
     # (a `Storage::persistentFake` disk, or a hardcoded `framework/testing` path with no
     # per-worker uniqueness token) without quarantining it into the `serial`
@@ -2156,7 +2167,10 @@ jobs:
   ci:
     name: CI
     needs: [checks, encoding-guard, test-isolation-guard, content-pointer-guard, class-file-guard, spell, js, build, mutate, pest, pest-report, pest-serial, browser-report, browser]
-    if: always()
+    # Skipped on the weekly scheduled run (#640), whose only purpose is the full mutation pass:
+    # every needed job but `checks` skips there, so this job would fail a run that did what it
+    # was for. A schedule runs on `main` only, where no ruleset requires this check.
+    if: always() && github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
