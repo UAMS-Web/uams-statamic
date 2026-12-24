@@ -2,9 +2,9 @@
     "findings": [
         {
             "path": "app/Providers/AppServiceProvider.php",
-            "marker": "// @pest-mutate-ignore: BooleanAndToBooleanOr, DecrementInteger, ForeachEmptyIterable, IfNegated, IncrementInteger, InstanceOfToFalse, InstanceOfToTrue, NotIdenticalToIdentical, RemoveArrayItem, RemoveMethodCall, RemoveNullSafeOperator, TernaryNegated, TrueToFalse, UnwrapArrayKeys, UnwrapStrtolower",
+            "marker": "// @pest-mutate-ignore: BooleanAndToBooleanOr, DecrementInteger, ForeachEmptyIterable, IfNegated, IncrementInteger, NotIdenticalToIdentical, RemoveArrayItem, RemoveMethodCall, RemoveNullSafeOperator, TernaryNegated, TrueToFalse, UnwrapArrayKeys, UnwrapStrtolower",
             "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "BooleanAndToBooleanOr=1, DecrementInteger=1, ForeachEmptyIterable=2, IfNegated=2, IncrementInteger=1, InstanceOfToFalse=1, InstanceOfToTrue=1, NotIdenticalToIdentical=1, RemoveArrayItem=10, RemoveMethodCall=13, RemoveNullSafeOperator=1, TernaryNegated=3, TrueToFalse=1, UnwrapArrayKeys=1, UnwrapStrtolower=1"
+            "detail": "BooleanAndToBooleanOr=1, DecrementInteger=1, ForeachEmptyIterable=2, IfNegated=2, IncrementInteger=1, NotIdenticalToIdentical=1, RemoveArrayItem=10, RemoveMethodCall=13, RemoveNullSafeOperator=1, TernaryNegated=2, TrueToFalse=1, UnwrapArrayKeys=1, UnwrapStrtolower=1"
         },
         {
             "path": "app/Providers/AppServiceProvider.php",

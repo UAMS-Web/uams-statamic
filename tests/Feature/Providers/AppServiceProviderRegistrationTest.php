@@ -14,7 +14,6 @@ use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
-use Statamic\Entries\Entry as EntryItem;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Permission;
 use Statamic\Facades\Site as SiteFacade;
@@ -45,17 +44,6 @@ function appProviderSite(mixed $url): Site
     return $site;
 }
 
-/**
- * An entry stand-in that reports only its id.
- */
-function appProviderEntry(mixed $id): EntryItem
-{
-    $entry = Mockery::mock(EntryItem::class);
-    $entry->shouldReceive('id')->andReturn($id);
-
-    return $entry;
-}
-
 it('binds the site implementations of the add-on contracts', function (string $contract, string $implementation): void {
     /** @var class-string $implementation */
     expect(app($contract))->toBeInstanceOf($implementation);
@@ -64,7 +52,9 @@ it('binds the site implementations of the add-on contracts', function (string $c
     'the submission site' => [SubmissionSite::class, MultisiteSubmissionSite::class],
 ]);
 
-it('builds the link classifier from every served host and every entry id', function (): void {
+// The ids are read from the Stache's key index; `get()` hydrated every entry on every site,
+// so a one-entry scan cost as much as a full one (UAMS-Web/uams-statamic#2214).
+it('builds the link classifier from every served host and every entry id, hydrating no entry', function (): void {
     SiteFacade::shouldReceive('all')->andReturn(collect([
         appProviderSite('https://Main.Example.TEST/'),
         appProviderSite('https://other.example.test'),
@@ -74,12 +64,13 @@ it('builds the link classifier from every served host and every entry id', funct
     ]));
 
     $query = Mockery::mock(EntryQueryBuilder::class);
-    $query->shouldReceive('get')->andReturn(collect([
-        appProviderEntry('entry-one'),
-        'not an entry',
-        appProviderEntry(null),
-        appProviderEntry('entry-two'),
+    $query->shouldReceive('pluck')->once()->with('id')->andReturn(collect([
+        'entry-one',
+        null,
+        42,
+        'entry-two',
     ]));
+    $query->shouldNotReceive('get');
     EntryFacade::shouldReceive('query')->andReturn($query);
 
     $classifier = app(LinkClassifier::class);

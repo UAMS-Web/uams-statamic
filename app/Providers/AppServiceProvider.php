@@ -19,7 +19,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route; // Added by studio1902/statamic-peak
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
-use Statamic\Entries\Entry as EntryItem;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Permission;
 use Statamic\Facades\Site as SiteFacade;
@@ -31,7 +30,7 @@ use UAMSWeb\Aether\Forms\Settings\Contracts\SubmissionSite;
 use UAMSWeb\Aether\Publishing\ScheduledPublishingCollections;
 
 // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
-// @pest-mutate-ignore: BooleanAndToBooleanOr, DecrementInteger, ForeachEmptyIterable, IfNegated, IncrementInteger, InstanceOfToFalse, InstanceOfToTrue, NotIdenticalToIdentical, RemoveArrayItem, RemoveMethodCall, RemoveNullSafeOperator, TernaryNegated, TrueToFalse, UnwrapArrayKeys, UnwrapStrtolower
+// @pest-mutate-ignore: BooleanAndToBooleanOr, DecrementInteger, ForeachEmptyIterable, IfNegated, IncrementInteger, NotIdenticalToIdentical, RemoveArrayItem, RemoveMethodCall, RemoveNullSafeOperator, TernaryNegated, TrueToFalse, UnwrapArrayKeys, UnwrapStrtolower
 // Added by studio1902/statamic-peak
 
 /**
@@ -103,15 +102,16 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
 
+            // The ids come from the Stache's own key index through `pluck('id')`, which hydrates no
+            // entry. `get()` loaded every entry on every site to read one field from each, so a
+            // one-entry scan cost as much as a full one (UAMS-Web/uams-statamic#2214).
             /** @var EntryQueryBuilder $query */
             $query = EntryFacade::query();
-            /** @var Collection<int, mixed> $entries */
-            $entries = $query->get();
+            /** @var Collection<int, mixed> $plucked */
+            $plucked = $query->pluck('id');
             $ids = [];
 
-            foreach ($entries as $entry) {
-                $id = $entry instanceof EntryItem ? $entry->id() : null;
-
+            foreach ($plucked as $id) {
                 if (\is_string($id)) {
                     $ids[$id] = true;
                 }
