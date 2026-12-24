@@ -16,7 +16,7 @@ The Control Panel roles are defined in [`resources/users/roles.yaml`](https://gi
 
 ## Clinical location editor
 
-This is the only role that grants a `clinical_locations` permission, and no other role may gain one (decided on [UAMS-Web/uams-statamic#2077](https://github.com/UAMS-Web/uams-statamic/issues/2077)). The role alone does not say which locations a member may edit. A member is limited to the locations of the organizations their user group names, so give the role to a user group whose `organizations` field is set, one clinic at a time as each clinic names its editors. A member who is not in such a group can edit every location.
+This is the only role that grants a `clinical_locations` permission, and no other role may gain one (decided on [UAMS-Web/uams-statamic#2077](https://github.com/UAMS-Web/uams-statamic/issues/2077)). The role alone does not say which locations a member may edit. A member is limited to the locations of the organizations their user group names, so give the role to a user group whose `organizations` field is set, one clinic at a time as each clinic names its editors. A member whose groups name no organization can edit no location.
 
 ## Reference
 
