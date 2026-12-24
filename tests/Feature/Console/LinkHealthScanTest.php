@@ -66,6 +66,7 @@ beforeEach(function (): void {
     /** @var Blueprint $blueprint */
     $blueprint = $blueprint->setContents(['tabs' => ['main' => ['sections' => [['fields' => [
         ['handle' => 'cta_url', 'field' => ['type' => 'text']],
+        ['handle' => 'related', 'field' => ['type' => 'entries']],
     ]]]]]]);
     $blueprint->save();
 });
@@ -463,3 +464,28 @@ it('treats an empty --collection as no scope at all', function (): void {
     expect(lhsScanOutput(['--collection' => '', '--skip-external' => true]))
         ->toContain('across 2 entries');
 });
+
+// A one-entry scan reads entry ids from the Stache's key index instead of hydrating every entry
+// (UAMS-Web/uams-statamic#2214), and reports the same outcomes for that entry as a full scan.
+// Only `lhs-a` carries links, so the full scan's counts are that entry's counts.
+it('reports the same outcome for one entry under --entry as under a full scan', function (string $field, mixed $value, int $occurrences, int $broken): void {
+    lhsMakeEntry('lhs-target', []);
+    lhsMakeEntry('lhs-a', [$field => $value]);
+
+    $scoped = lhsScanOutput(['--entry' => 'lhs-a', '--skip-external' => true]);
+    $full = lhsScanOutput(['--skip-external' => true]);
+
+    expect($scoped)->toContain('across 1 entry')
+        ->and($scoped)->toContain(sprintf('Occurrences:   %d', $occurrences))
+        ->and($scoped)->toContain(sprintf('Broken:        %d', $broken))
+        ->and($full)->toContain(sprintf('Occurrences:   %d', $occurrences))
+        ->and($full)->toContain(sprintf('Broken:        %d', $broken));
+})->with([
+    'an internal path that resolves' => ['cta_url', '/lhs/lhs-target', 1, 0],
+    'an internal path that does not resolve' => ['cta_url', '/lhs/lhs-nowhere', 1, 1],
+    'an entry reference that resolves' => ['cta_url', 'entry::lhs-target', 1, 0],
+    'an entry reference that does not resolve' => ['cta_url', 'entry::lhs-nowhere', 1, 1],
+    'a related entry id that exists' => ['related', ['lhs-target'], 1, 0],
+    // An id no entry carries is not recognized as a reference at all, as before this change.
+    'a related entry id that does not exist' => ['related', ['lhs-nowhere'], 0, 0],
+]);
