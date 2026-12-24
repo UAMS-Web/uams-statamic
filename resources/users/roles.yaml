@@ -356,3 +356,10 @@ listings_manager:
     - 'access cp'
     - 'manage listing sync'
     - 'access default site'
+clinical_location_editor:
+  title: 'Clinical location editor'
+  permissions:
+    - 'access cp'
+    - 'view clinical_locations entries'
+    - 'edit clinical_locations entries'
+    - 'access health site'

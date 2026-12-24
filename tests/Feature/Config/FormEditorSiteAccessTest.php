@@ -34,6 +34,7 @@ uses(TestCase::class);
 function siteGrantGuardedRoles(): array
 {
     return [
+        'clinical_location_editor' => ['health'],
         'contributor' => ['default'],
         'editor' => ['default'],
         'list_manager' => ['default'],
