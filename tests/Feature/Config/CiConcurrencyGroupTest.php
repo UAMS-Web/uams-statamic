@@ -13,8 +13,8 @@ use Symfony\Component\Yaml\Yaml;
  *   push cancels the pull request's stale run.
  * - Pushes to `main` share one group keyed on `refs/heads/main`, with `cancel-in-progress`, so a
  *   newer merge cancels the older `main` run and only the newest commit's run goes on (#1153).
- * - Any other run (a manual `workflow_dispatch` run) gets a group of its own, keyed on the commit,
- *   so nothing cancels it.
+ * - Any other run (a manual `workflow_dispatch` run, or the weekly scheduled run, #640) gets a
+ *   group of its own, keyed on the commit, so nothing cancels it.
  *
  * The shape this guards against is a shared group WITHOUT `cancel-in-progress`. GitHub keeps one
  * running and one pending run per group and cancels the pending one when another is queued,
@@ -227,6 +227,16 @@ it('gives a manual run a group of its own that nothing cancels', function () use
     expect(ciConcurrencyEvaluate($block['group'], $first))->toBe('CI-5555555')
         ->and(ciConcurrencyEvaluate($block['group'], $second))->toBe('CI-6666666')
         ->and(ciConcurrencyEvaluate($block['cancel-in-progress'], $first))->toBeFalse();
+});
+
+it('gives the weekly scheduled run a group of its own that nothing cancels (#640)', function () use ($concurrency) {
+    $block = $concurrency();
+    $sha = '7777777';
+    $scheduled = ciConcurrencyRun('schedule', 'refs/heads/main', $sha);
+
+    expect(ciConcurrencyEvaluate($block['group'], $scheduled))->toBe('CI-7777777')
+        ->and(ciConcurrencyEvaluate($block['cancel-in-progress'], $scheduled))->toBeFalse()
+        ->and(ciConcurrencyEvaluate($block['group'], ciConcurrencyRun('push', 'refs/heads/main', $sha)))->not->toBe('CI-7777777');
 });
 
 it('reports the #530 shape, a shared push group that does not cancel, so the cases above can fail', function () use ($concurrency) {

@@ -610,6 +610,31 @@ function checksComment(yaml) {
     return lines.slice(first, start).map((line) => line.replace(/^ {2}# ?/, '')).join(' ')
 }
 
+describe('the weekly scheduled mutation pass in ci.yml (#640)', () => {
+    const ci = jobText(workflow, 'ci')
+    const needed = ci.match(/^ {4}needs: \[([a-z, -]+)\]$/m)[1].split(', ')
+    const jobIf = (id) => (jobText(workflow, id).match(/^ {4}if: (.+)$/m) ?? [])[1] ?? ''
+
+    it('runs weekly on a schedule', () => {
+        expect(workflow).toContain("  schedule:\n    - cron: '17 7 * * 1'\n")
+    })
+
+    it('starts only the `checks` call, with mutation on, and skips every other needed job', () => {
+        expect(needed).toContain('checks')
+        expect(needed.length).toBeGreaterThan(1)
+        for (const id of needed.filter((job) => job !== 'checks')) {
+            expect(jobIf(id), id).toContain("github.event_name != 'schedule'")
+        }
+        expect(jobIf('checks')).not.toContain('schedule')
+        expect(jobText(workflow, 'checks')).toContain("      mutate: ${{ github.event_name != 'push' }}\n")
+        expect(jobText(workflow, 'checks')).not.toContain('php-checks:')
+    })
+
+    it('skips the aggregate on a scheduled run, where its needed jobs skip by design', () => {
+        expect(jobIf('ci')).toBe("always() && github.event_name != 'schedule'")
+    })
+})
+
 describe('the aggregate `CI` job in ci.yml (#337)', () => {
     const ci = jobText(workflow, 'ci')
 
@@ -687,7 +712,7 @@ describe('the aggregate `CI` job in ci.yml (#337)', () => {
 
     it('runs whatever the needed jobs did, and never carries the `RUN_REMOTE_CI` gate', () => {
         expect(ci).toContain('    name: CI\n')
-        expect(ci).toContain('    if: always()\n')
+        expect(ci).toContain("    if: always() && github.event_name != 'schedule'\n")
         expect(ci).not.toContain('RUN_REMOTE_CI')
     })
 
