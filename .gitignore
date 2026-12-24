@@ -140,6 +140,9 @@ yarn-error.log
 # uams-web/aether-wordpress-migration-redirects published assets (#2200)
 /public/vendor/aether-wordpress-migration-redirects
 
+# uams-web/aether-frontend-users published assets (#2333)
+/public/vendor/aether-frontend-users
+
 # Where those add-ons published before their rename (#435); an existing checkout still has them
 /public/vendor/statamic-alpine-csp-forms
 /public/vendor/statamic-multisite-forms
