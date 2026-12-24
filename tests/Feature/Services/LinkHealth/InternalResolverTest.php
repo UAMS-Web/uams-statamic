@@ -758,3 +758,70 @@ it('reads the redirect rules once per site', function (): void {
 
     expect($second->state)->toBe($first->state);
 });
+
+/**
+ * An occurrence read from a redirect rule's `target_url` in the `redirects` global.
+ *
+ * @param  list<string|int>  $path  Segments below the `redirects` field, ending in `target_url`.
+ */
+function irRedirectTargetOccurrence(string $value, array $path = [0, 'redirect', 'target_url']): LinkOccurrence
+{
+    return new LinkOccurrence(
+        ContentItemType::Global,
+        'redirects',
+        'redirects',
+        'default',
+        'redirects',
+        $path,
+        $value,
+        LinkKind::Internal,
+        false,
+    );
+}
+
+// A rule's target can be a pattern filled in from the matched request when the rule is served,
+// so no entry or route carries it literally and resolving it as a path always reported it
+// missing (UAMS-Web/uams-statamic#2257).
+it('does not check a redirect rule target written as a pattern', function (string $target): void {
+    expect(irResolver()->resolve(irRedirectTargetOccurrence($target))->state)
+        ->toBe(ResolutionState::NotChecked);
+})->with([
+    'a numbered capture reference' => '/ir/section/$1',
+    'two capture references' => '/ir/area/$1$2',
+    'a braced capture reference' => '/ir/section/${1}',
+    'a backslash capture reference' => '/ir/section/\1',
+    'a trailing wildcard' => '/ir/section/*',
+]);
+
+it('reads a flat rule row the same way as one nested in a set', function (): void {
+    expect(irResolver()->resolve(irRedirectTargetOccurrence('/ir/section/$1', [0, 'target_url']))->state)
+        ->toBe(ResolutionState::NotChecked);
+});
+
+// A fixed target is a real path, and one that resolves to nothing is still a broken rule.
+it('still reports a redirect rule target with no pattern as missing when nothing serves it', function (string $target): void {
+    expect(irResolver()->resolve(irRedirectTargetOccurrence($target))->state)
+        ->toBe(ResolutionState::Missing);
+})->with([
+    'a fixed path' => '/ir/nowhere',
+    // The redirects package treats only a FINAL `*` as the wildcard; an earlier one is literal.
+    'a star before the end' => '/ir/a*b',
+    'a dollar sign with no digit' => '/ir/$price',
+]);
+
+it('still resolves a fixed redirect rule target that is served', function (): void {
+    irMakeEntry('ir-live', 'live', true);
+
+    expect(irResolver()->resolve(irRedirectTargetOccurrence('/ir/live'))->state)
+        ->toBe(ResolutionState::Ok);
+});
+
+// The exemption belongs to redirect targets only. The same text in page content is an ordinary
+// link, and nothing will fill it in.
+it('still reports a pattern-shaped path in other content as missing', function (LinkOccurrence $occurrence): void {
+    expect(irResolver()->resolve($occurrence)->state)->toBe(ResolutionState::Missing);
+})->with([
+    'an entry body' => fn (): LinkOccurrence => irOccurrence('/ir/section/$1', LinkKind::Internal),
+    'another global set' => fn (): LinkOccurrence => new LinkOccurrence(ContentItemType::Global, 'footer', 'footer', 'default', 'links', [0, 'target_url'], '/ir/section/$1', LinkKind::Internal, false),
+    'a redirect rule source' => fn (): LinkOccurrence => irRedirectTargetOccurrence('/ir/section/$1', [0, 'redirect', 'source']),
+]);

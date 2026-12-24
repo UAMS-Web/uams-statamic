@@ -17,6 +17,7 @@ use Statamic\Facades\Term;
 use Statamic\Filesystem\FlysystemAdapter;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Taxonomies\LocalizedTerm;
+use UAMSWeb\Aether\Redirects\Support\RedirectPattern;
 use UAMSWeb\Aether\Redirects\Support\RedirectRuleMatcher;
 use UAMSWeb\Aether\Redirects\Support\RedirectSource;
 
@@ -200,6 +201,12 @@ final class InternalResolver
      */
     private function resolveInternalUrl(LinkOccurrence $occurrence): Resolution
     {
+        // A redirect rule's target can be a pattern filled in from the matched request, so no
+        // entry or route carries it as a literal path (UAMS-Web/uams-statamic#2257).
+        if ($this->isRedirectTargetPattern($occurrence)) {
+            return new Resolution(ResolutionState::NotChecked);
+        }
+
         $path = $this->pathOf($occurrence->value);
 
         if ($path === null) {
@@ -228,6 +235,32 @@ final class InternalResolver
         }
 
         return new Resolution(ResolutionState::Missing, $path);
+    }
+
+    /**
+     * Whether an occurrence is a redirect rule's target written as a pattern.
+     *
+     * The rule matcher passes a regex rule's target to `preg_replace()` as its replacement, so
+     * `$1`, `${1}` and `\1` are each filled in from the matched source; and a target ending in `*`
+     * takes the rest of the request path. Either way the stored value is not a path anything is
+     * served at, so resolving it literally would always report it missing. A target with neither
+     * is a fixed path and is resolved like any other link.
+     *
+     * @param  LinkOccurrence  $occurrence  The occurrence being resolved.
+     * @return bool True for a `target_url` in the `redirects` global that carries a capture
+     *              reference or ends in the wildcard.
+     */
+    private function isRedirectTargetPattern(LinkOccurrence $occurrence): bool
+    {
+        if ($occurrence->itemType !== ContentItemType::Global
+            || $occurrence->container !== 'redirects'
+            || $occurrence->path === []
+            || $occurrence->path[array_key_last($occurrence->path)] !== 'target_url') {
+            return false;
+        }
+
+        return RedirectPattern::isWildcard($occurrence->value)
+            || preg_match('/\$\d|\$\{\d+\}|\\\\\d/', $occurrence->value) === 1;
     }
 
     /**
