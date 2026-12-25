@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "196cb6ed2b7df79c2b0e64d9ce4822ed",
+    "content-hash": "93d2e3b258782e29808f8a9d456ad15b",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -11909,16 +11909,16 @@
         },
         {
             "name": "uams-web/aether-campus",
-            "version": "v0.3.0",
+            "version": "v0.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-campus.git",
-                "reference": "9a0ba09913940ce33678b54eca23f9859f5842df"
+                "reference": "aafa979a2895afd67507d447fd6fe3efc7caa8e6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-campus/zipball/9a0ba09913940ce33678b54eca23f9859f5842df",
-                "reference": "9a0ba09913940ce33678b54eca23f9859f5842df",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-campus/zipball/aafa979a2895afd67507d447fd6fe3efc7caa8e6",
+                "reference": "aafa979a2895afd67507d447fd6fe3efc7caa8e6",
                 "shasum": ""
             },
             "require": {
@@ -11939,6 +11939,9 @@
                 "rector/rector": "^2.7",
                 "uams-web/patches-orchestra-testbench-core": "^1.3.0",
                 "uams-web/patches-pest-plugin-mutate": "^1.4.0"
+            },
+            "suggest": {
+                "uams-web/aether-campus-wayfinding": "A campus map, place directory and routes built on the points_of_interest collection."
             },
             "type": "statamic-addon",
             "extra": {
@@ -11981,7 +11984,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-campus/issues",
                 "source": "https://github.com/UAMS-Web/aether-campus"
             },
-            "time": "2026-12-20T19:55:45+00:00"
+            "time": "2026-12-25T01:50:08+00:00",
+            "published-time": "2026-12-25T02:55:26+00:00"
         },
         {
             "name": "uams-web/aether-classifieds",
@@ -12061,16 +12065,16 @@
         },
         {
             "name": "uams-web/aether-clinical",
-            "version": "v0.18.0",
+            "version": "v0.19.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-clinical.git",
-                "reference": "3ac8b77cc3f038c317cfa8b55f16310781ba9251"
+                "reference": "c0230d057da03131fcf34c58730c4163541e044e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/3ac8b77cc3f038c317cfa8b55f16310781ba9251",
-                "reference": "3ac8b77cc3f038c317cfa8b55f16310781ba9251",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/c0230d057da03131fcf34c58730c4163541e044e",
+                "reference": "c0230d057da03131fcf34c58730c4163541e044e",
                 "shasum": ""
             },
             "require": {
@@ -12083,6 +12087,7 @@
                 "uams-web/aether-people": ">=0.18 <1.0",
                 "uams-web/aether-schema": ">=0.1 <1.0",
                 "uams-web/aether-search": ">=0.1 <1.0",
+                "uams-web/aether-seo": ">=0.3 <1.0",
                 "uams-web/aether-shared": ">=0.14 <1.0"
             },
             "require-dev": {
@@ -12141,7 +12146,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-clinical/issues",
                 "source": "https://github.com/UAMS-Web/aether-clinical"
             },
-            "time": "2026-12-20T20:19:58+00:00"
+            "time": "2026-12-25T15:38:24+00:00",
+            "published-time": "2026-12-25T16:01:26+00:00"
         },
         {
             "name": "uams-web/aether-digital-governance",
@@ -14326,16 +14332,16 @@
         },
         {
             "name": "uams-web/aether-wordpress-importer",
-            "version": "v0.51.0",
+            "version": "v0.53.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-wordpress-importer.git",
-                "reference": "7c735ac060d869a5e5ece100b1478265d4016c66"
+                "reference": "06d8bc3dcf93b44bc07a8dfa78b7cd5b4757fb23"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/7c735ac060d869a5e5ece100b1478265d4016c66",
-                "reference": "7c735ac060d869a5e5ece100b1478265d4016c66",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/06d8bc3dcf93b44bc07a8dfa78b7cd5b4757fb23",
+                "reference": "06d8bc3dcf93b44bc07a8dfa78b7cd5b4757fb23",
                 "shasum": ""
             },
             "require": {
@@ -14455,7 +14461,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-wordpress-importer/issues",
                 "source": "https://github.com/UAMS-Web/aether-wordpress-importer"
             },
-            "time": "2026-12-23T14:43:06+00:00"
+            "time": "2026-12-25T20:18:09+00:00"
         },
         {
             "name": "uams-web/aether-wordpress-importer-cleanup",
