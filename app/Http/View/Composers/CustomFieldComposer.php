@@ -50,7 +50,7 @@ use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
  *
  * In `ValidationServiceProvider::boot()`:
  *   ```php
- *   $this->registerCustomRule('rss_feed_url', RssFeedUrl::class, 'RSS Feed URL');
+ *   $this->registerCustomRule('npi', Npi::class, 'National Provider Identifier (NPI)');
  *   $this->registerCustomRule('tri_profile_url', TriProfileUrl::class, 'TriProfile URL');
  *   ```
  *

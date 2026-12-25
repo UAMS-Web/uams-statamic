@@ -32,18 +32,7 @@ uses(TestCase::class);
  */
 function siteLanguageDuplicateAllowList(): array
 {
-    return [
-        'validation.url_feed.atom.atom_namespace' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.url_feed.atom.not_accessible' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.url_feed.atom.required_elements' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.url_feed.atom.root_feed' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.url_feed.rss.channel_elements' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.url_feed.rss.not_accessible' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.url_feed.rss.root_rss' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.url_feed.rss.rss_1_0_elements' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.url_feed.valid' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.xml_valid' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
-    ];
+    return [];
 }
 
 /**

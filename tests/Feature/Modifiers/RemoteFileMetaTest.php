@@ -15,7 +15,7 @@ uses(TestCase::class);
  *
  * What the modifier reads from a HEAD response. Every URL uses a public IP literal, so the
  * outbound guard allows it without a DNS lookup, and every request is answered by Http::fake.
- * Refusing internal hosts is tests/Feature/Rules/FeedUrlSsrfTest.php.
+ * Refusing internal hosts is tests/Feature/Modifiers/RemoteFileMetaSsrfTest.php.
  *
  * @command  php artisan test --compact tests/Feature/Modifiers/RemoteFileMetaTest.php
  */

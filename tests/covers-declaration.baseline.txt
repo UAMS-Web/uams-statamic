@@ -398,7 +398,6 @@ tests/Feature/Rules/AssetMinimumDimensionsTest.php
 tests/Feature/Rules/AssetValidationSatisfiedRuleTest.php
 tests/Feature/Rules/CredentialTypeCertificationRuleTest.php
 tests/Feature/Rules/DepInDeclaredListRuleTest.php
-tests/Feature/Rules/FeedUrlSsrfTest.php
 tests/Feature/Rules/FieldRequiredHelperTest.php
 tests/Feature/Rules/FirstPartyUrlAliasTest.php
 tests/Feature/Rules/FirstPartyUrlRuleTest.php
@@ -635,7 +634,6 @@ tests/Feature/Tags/NewsSpringboardTagTest.php
 tests/Feature/Tags/PasscalEventsTagTest.php
 tests/Feature/Tags/PostsCategoryLinkUrlTagTest.php
 tests/Feature/Tags/ProviderLanguageFacetOptionsTest.php
-tests/Feature/Tags/RssFeedTest.php
 tests/Feature/Tags/SchemaAdministrativeAreasTest.php
 tests/Feature/Tags/SchemaAmenityFeaturesTest.php
 tests/Feature/Tags/SchemaGeoCoordinatesTest.php
