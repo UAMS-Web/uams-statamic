@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaLocationHours::class);
+
 // Pin "today" so the fixed future/past date literals below (and the UAMS-Web/uams-statamic-archive#1328
 // auto-expiry filter that reads `Carbon::today()`) are deterministic regardless
 // of the real calendar date — otherwise a fixture dated 2026-11-26 silently
@@ -654,7 +656,9 @@ it('emits neither hours output for a calendar-driven location (#2382)', function
         ->and(renderHoursWithAnswers(HOURS_SPECIAL_TAG, $answers))->toBe('');
 })->with([
     'boolean' => [true],
+    'integer' => [1],
     'string' => ['1'],
+    'word' => ['true'],
     'labeled value' => [new LabeledValue(true, 'Yes')],
     'wrapped value' => [new Value(true)],
 ]);
@@ -684,4 +688,7 @@ it('emits both hours outputs unless the hours both vary and are on a calendar (#
     'hours vary, no calendar' => [true, false],
     'calendar left Yes after the hours stopped varying' => [false, true],
     'calendar answer No as a labeled value' => [true, new LabeledValue(false, 'No')],
+    'calendar answer 0' => [true, 0],
+    'calendar answer 2' => [true, 2],
+    'calendar answer of a word other than true' => [true, 'yes'],
 ]);
