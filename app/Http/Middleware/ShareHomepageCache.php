@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Services\SharedHomepageRender;
+use App\Support\Http\StatamicPreviewToken;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
+use Statamic\Contracts\Tokens\Token;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\StaticCaching\Cacher;
@@ -140,6 +142,6 @@ final class ShareHomepageCache extends Cache
             && ! $request->headers->has('Range')
             && ! $request->ajax()
             && ! $request->expectsJson()
-            && ! $request->statamicToken();
+            && ! StatamicPreviewToken::from($request) instanceof Token;
     }
 }

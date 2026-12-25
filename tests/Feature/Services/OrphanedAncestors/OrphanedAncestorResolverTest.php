@@ -15,9 +15,9 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(OrphanedAncestorResolver::class);
+
 /**
- * @covers \App\Services\OrphanedAncestors\OrphanedAncestorResolver
- *
  * UAMS-Web/uams-statamic-archive#1429: collection-agnostic detection of a published entry orphaned by an
  * unpublished structural ancestor. `resolve()` walks the structure tree and,
  * when any ancestor is unpublished, targets the nearest LIVE ancestor (the
@@ -25,9 +25,8 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * redirects), else the collection mount root, else the site root. Pure Mockery
  * doubles, so no content/ submodule is required.
  *
- * One mutant is annotated in the class as equivalent: the
- * `$nearest === null || $topmost === null` guard, whose two values are always
- * set together, so `||` and `&&` agree. The doubles below reach the defensive
+ * The `$nearest === null` guard checks one of two values that are always set
+ * together, so it checks only one (#1890). The doubles below reach the defensive
  * guards on Statamic's untyped getters (`sites()`, `site()`, `locale()`), the
  * strict `in_array()` flag and the exact Blink memoization key (#914).
  *
