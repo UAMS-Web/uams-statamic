@@ -117,7 +117,15 @@ it('registers no site fieldtype under a handle an installed add-on owns', functi
     $siteFiles = glob(app_path('Fieldtypes/*.php')) ?: [];
     expect($siteFiles)->not->toBeEmpty();
 
+    // A clash the site keeps only until its removal ticket deletes the site's class. Each entry
+    // must still clash, so the exception cannot outlive the class it excuses
+    $pendingRemoval = [
+        // UAMS-Web/uams-statamic#2315 deletes App\Fieldtypes\ChildSites
+        'child_sites',
+    ];
+
     $clashes = [];
+    $excused = [];
 
     foreach ($siteFiles as $file) {
         $class = 'App\\Fieldtypes\\'.basename($file, '.php');
@@ -126,12 +134,19 @@ it('registers no site fieldtype under a handle an installed add-on owns', functi
             $handle = $class::handle();
 
             if (\is_string($handle) && isset($addonHandles[$handle])) {
+                if (\in_array($handle, $pendingRemoval, true)) {
+                    $excused[] = $handle;
+
+                    continue;
+                }
+
                 $clashes[] = $handle.' ('.$class.' and '.$addonHandles[$handle].')';
             }
         }
     }
 
-    expect($clashes)->toBe([]);
+    expect($clashes)->toBe([])
+        ->and($excused)->toBe($pendingRemoval);
 });
 
 it('hands the schema type enum generator the enums add-on\'s alias cache warmer', function (): void {

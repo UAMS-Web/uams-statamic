@@ -636,7 +636,6 @@ tests/Feature/Tags/SchemaGeoCoordinatesTest.php
 tests/Feature/Tags/SchemaLanguageTest.php
 tests/Feature/Tags/SchemaLanguagesTest.php
 tests/Feature/Tags/SchemaLocationContactPointsTest.php
-tests/Feature/Tags/SchemaLocationHoursTest.php
 tests/Feature/Tags/SchemaLocationIdentifiersTest.php
 tests/Feature/Tags/SchemaObjectTest.php
 tests/Feature/Tags/SchemaOrgTermUrisTest.php
@@ -732,7 +731,6 @@ tests/Feature/Views/KbTopicBoxRankingTest.php
 tests/Feature/Views/LayoutBodyTemplateClassTest.php
 tests/Feature/Views/LayoutFindADocStylesheetTest.php
 tests/Feature/Views/LayoutMarkupAttributesTest.php
-tests/Feature/Views/LearnDashFocusVisibleTest.php
 tests/Feature/Views/LocalizeDatesInModifiersAntlersTest.php
 tests/Feature/Views/LocationCardClassTest.php
 tests/Feature/Views/LogoListBlockRenderTest.php

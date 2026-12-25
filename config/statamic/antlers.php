@@ -111,6 +111,17 @@ return [
         // Served by uams-web/aether-schema, whose own content-tag list omits it (#2129)
         'schema_subject_matter_keywords',
         'schema_subject_matter_keywords:*',
+        // Served by uams-web/aether-multisite-identities since #2313
+        'footer_logo',
+        'footer_logo:*',
+        'get_global',
+        'get_global:*',
+        'get_schema_logo_urls',
+        'get_schema_logo_urls:*',
+        'global_origin',
+        'global_origin:*',
+        'logo_raster_fallback',
+        'logo_raster_fallback:*',
     ],
 
     /*
