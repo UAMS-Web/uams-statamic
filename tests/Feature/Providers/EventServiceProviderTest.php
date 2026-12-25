@@ -7,7 +7,6 @@ use App\Listeners\AppendPublishDependencyBanner;
 use App\Listeners\CaptureRedirectOnEntryDelete;
 use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
-use App\Listeners\ForgetSiteTree;
 use App\Listeners\HashVisibilityPassword;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
@@ -30,13 +29,9 @@ use Statamic\Events\EntryDeleting;
 use Statamic\Events\EntrySaved;
 use Statamic\Events\EntrySaving;
 use Statamic\Events\FormSubmitted;
-use Statamic\Events\GlobalSetDeleted;
 use Statamic\Events\GlobalSetSaved;
-use Statamic\Events\GlobalVariablesDeleted;
 use Statamic\Events\GlobalVariablesSaved;
 use Statamic\Events\ResponseCreated;
-use Statamic\Events\StacheCleared;
-use Statamic\Events\StacheWarmed;
 use Statamic\Events\TermSaved;
 use Statamic\Events\TermSaving;
 use Tests\TestCase;
@@ -183,24 +178,6 @@ it('maps each event to its listeners in the order they run', function (): void {
         ],
         EntryDeleting::class => [
             PreventDeletingMounts::class,
-        ],
-        GlobalSetSaved::class => [
-            ForgetSiteTree::class,
-        ],
-        GlobalSetDeleted::class => [
-            ForgetSiteTree::class,
-        ],
-        GlobalVariablesSaved::class => [
-            ForgetSiteTree::class,
-        ],
-        GlobalVariablesDeleted::class => [
-            ForgetSiteTree::class,
-        ],
-        StacheCleared::class => [
-            ForgetSiteTree::class,
-        ],
-        StacheWarmed::class => [
-            ForgetSiteTree::class,
         ],
         TermSaving::class => [
             PreserveGoogleBusinessProfileCategoryGcid::class,
