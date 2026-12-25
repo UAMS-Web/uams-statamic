@@ -118,7 +118,14 @@ final class ReportPageCacheMode
 
         // The application cacher also keeps 404s; the file cacher only 200s
         $statuses = $cacher instanceof ApplicationCacher ? [200, 404] : [200];
-        if (! \in_array($response->getStatusCode(), $statuses, true) || \in_array($response->getContent(), ['', false], true)) {
+        // The status code is always an integer, so a loose comparison would agree
+        // @pest-mutate-ignore: TrueToFalse
+        if (! \in_array($response->getStatusCode(), $statuses, true)) {
+            return false;
+        }
+
+        // An empty body is never stored, and a streamed response's content reads false
+        if (\in_array($response->getContent(), ['', false], true)) {
             return false;
         }
 
