@@ -103,8 +103,9 @@ import { registerReplicatorField, registerReplicatorSet } from '../../vendor/uam
 import { registerGalleryLightbox } from './gallery-lightbox.js';
 
 // Lite-YouTube facade for the video Bard set (UAMS-Web/uams-statamic-archive#224): a lightweight thumbnail +
-// accessible play trigger that swaps in the real player iframe on activation.
-import { registerLiteVideo } from './lite-video.js';
+// accessible play trigger that swaps in the real player iframe on activation. Shipped by
+// uams-web/aether-media-embeds (#2328).
+import { registerLiteVideo } from '../../vendor/uams-web/aether-media-embeds/resources/frontend/lite-video.js';
 
 // Public-form calculation engine. Mirrors the CP's `calculation_*` Vue
 // reactivity for public forms, importing the same pure math/text/format
