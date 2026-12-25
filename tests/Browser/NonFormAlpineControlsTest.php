@@ -409,6 +409,126 @@ it('binds each calculator variable handle to the calculator component itself', f
     assertNoAppJavaScriptErrors($page);
 });
 
+it('pages the find-a-doc provider table, with every row in the HTML first', function (): void {
+    // ---
+    // `fadTablePager` arrived with aether-clinical v0.14.0 (#2187). Unlike the components
+    // above it is registered by the add-on's own nonce-carrying inline script, not by this
+    // site's bundle, so what is under test is that script registering the component under
+    // the CSP build of Alpine and the component binding to the shipped table.
+    //
+    // Seven rows at three a page make three pages, the last one short, so a page change
+    // that showed the wrong slice or miscounted the last page would read differently.
+    // ---
+    $crew = ['James Kirk', 'Spock', 'Leonard McCoy', 'Montgomery Scott', 'Nyota Uhura', 'Hikaru Sulu', 'Pavel Chekov'];
+
+    $items = array_map(static fn (string $name): array => [
+        'url' => '/providers/'.str_replace(' ', '-', strtolower($name)),
+        'display_name_full_with_clinical_credentials' => ['text' => $name],
+        'clinical_title' => 'Officer',
+    ], $crew);
+
+    $views = base_path('vendor/uams-web/aether-clinical/resources/views/page_builder/components/');
+
+    $table = (string) Antlers::parse(File::get($views.'_fad_provider_table.antlers.html'), [
+        'fad_table_items' => $items,
+        'fad_table_caption' => 'Enterprise crew',
+        'fad_table_paginate' => true,
+        'fad_table_per_page' => 3,
+        'fad_table_namespace' => 'enterprise-crew',
+    ]);
+
+    // The registration script is also rendered from its own partial, so the fixture carries
+    // it whether or not `Antlers::parse` over raw file contents resolves the table's
+    // `{{ partial:... }}` tag. A second copy registers nothing twice: the script checks a
+    // flag first.
+    $script = (string) Antlers::parse(File::get($views.'_fad_table_pager_script.antlers.html'), []);
+
+    expect($table)->toContain('x-data="fadTablePager"')
+        ->toContain('data-per-page="3"')
+        ->and($script)->toContain("Alpine.data('fadTablePager'");
+
+    // ---
+    // Every row is in the HTML before the script runs, none of them hidden, and the
+    // controls' `nav` starts hidden. This is the markup the fixture serves, so it is what
+    // a crawler or a reader with no scripting receives.
+    // ---
+    // Rows are counted as `tr` tags, because the table may carry the script, whose
+    // `tr[data-fad-row]` selector would add one to a count of the bare attribute.
+    expect(preg_match_all('/<tr\b[^>]*\bdata-fad-row\b/', $table))->toBe(7)
+        ->and(preg_match('/<tr[^>]*data-fad-row[^>]*hidden/', $table))->toBe(0);
+
+    foreach ($crew as $name) {
+        expect($table)->toContain($name);
+    }
+
+    expect(preg_match('/<nav[^>]*id="enterprise-crew-pager"[^>]*hidden/', $table))->toBe(1);
+
+    writeNonFormControlsFixture($table.$script);
+    $page = visit('/__non_form_alpine_controls_fixture.html');
+
+    $state = fn (string $expr): string => readComponentState($page, '[x-data="fadTablePager"]', $expr);
+
+    // The names of the rows the component is showing, in order.
+    $visible = fn (): string => mustBeString($page->script(
+        '(() => Array.from(document.querySelectorAll("tr[data-fad-row]"))'
+        .'.filter(r => !r.hidden).map(r => r.querySelector("th").textContent.trim()).join("|"))()'
+    ), 'the visible rows');
+
+    // The labels of the page buttons carrying `aria-current="page"`.
+    $current = fn (): string => mustBeString($page->script(
+        '(() => Array.from(document.querySelectorAll("#enterprise-crew-pager [aria-current=page]"))'
+        .'.map(b => b.getAttribute("aria-label")).join("|"))()'
+    ), 'the current page button');
+
+    $status = fn (): string => mustBeString($page->script(
+        '(() => document.querySelector("[data-fad-pager-status]").textContent)()'
+    ), 'the status message');
+
+    $click = function (string $label) use ($page): void {
+        $page->script('(() => { const b = Array.from(document.querySelectorAll("#enterprise-crew-pager button"))'
+            .'.find(x => x.getAttribute("aria-label") === '.json_encode($label).' || x.textContent === '.json_encode($label).');'
+            .' if (b) { b.click(); } return 1; })()');
+    };
+
+    // The component builds its controls when Alpine starts, which is after the load event
+    for ($waited = 0.0; $waited <= 15.0; $waited += 0.2) {
+        if ($page->script('(() => !document.querySelector("#enterprise-crew-pager").hidden)()') === true) {
+            break;
+        }
+
+        $page->wait(0.2);
+    }
+
+    // The controls appear: Previous, one button per page, Next
+    expect(mustBeString($page->script(
+        '(() => Array.from(document.querySelectorAll("#enterprise-crew-pager button")).map(b => b.textContent).join("|"))()'
+    ), 'the page controls'))->toBe('Previous|1|2|3|Next');
+
+    expect($state('d.pages'))->toBe('3')
+        ->and($state('d.page'))->toBe('1')
+        ->and($visible())->toBe('James Kirk|Spock|Leonard McCoy')
+        ->and($current())->toBe('Page 1')
+        ->and($status())->toBe('');
+
+    // Choosing the last page shows its one row, and the current marker and the status follow
+    $click('Page 3');
+
+    expect($state('d.page'))->toBe('3')
+        ->and($visible())->toBe('Pavel Chekov')
+        ->and($current())->toBe('Page 3')
+        ->and($status())->toBe('Showing 7 to 7 of 7');
+
+    // Previous steps back one page
+    $click('Previous');
+
+    expect($state('d.page'))->toBe('2')
+        ->and($visible())->toBe('Montgomery Scott|Nyota Uhura|Hikaru Sulu')
+        ->and($current())->toBe('Page 2')
+        ->and($status())->toBe('Showing 4 to 6 of 7');
+
+    assertNoAppJavaScriptErrors($page);
+});
+
 it('binds the site-search type-ahead to the /search input, keyboard included', function (): void {
     // The shipped /search view, rendered with no query. `fetch` is stubbed on the page
     // before anything is typed, so the suggestions come from the stub rather than an
