@@ -13693,16 +13693,16 @@
         },
         {
             "name": "uams-web/aether-schema",
-            "version": "v0.4.0",
+            "version": "v0.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-schema.git",
-                "reference": "8cc320b96091282a1035404b22ea47c7aee7f0af"
+                "reference": "14a22cbae568ad1b97ffcf62eac3aa5a54609dab"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/8cc320b96091282a1035404b22ea47c7aee7f0af",
-                "reference": "8cc320b96091282a1035404b22ea47c7aee7f0af",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/14a22cbae568ad1b97ffcf62eac3aa5a54609dab",
+                "reference": "14a22cbae568ad1b97ffcf62eac3aa5a54609dab",
                 "shasum": ""
             },
             "require": {
@@ -13768,7 +13768,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-schema/issues",
                 "source": "https://github.com/UAMS-Web/aether-schema"
             },
-            "time": "2026-12-17T15:44:59+00:00"
+            "time": "2026-12-24T21:24:52+00:00",
+            "published-time": "2026-12-24T21:39:30+00:00"
         },
         {
             "name": "uams-web/aether-search",
