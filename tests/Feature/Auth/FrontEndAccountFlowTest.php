@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\User;
 use Tests\TestCase;
+use UAMSWeb\Aether\FrontendUsers\Http\Controllers\ShowResetPasswordForm;
 
 uses(TestCase::class);
 
@@ -175,18 +176,16 @@ it('shows a sign-in prompt on the profile page when signed out', function (): vo
 /*
  * The emailed reset link must reach the front-end page rather than the Control Panel.
  *
- * The override is registered from AppServiceProvider's `booted()` callback, NOT from
- * routes/web.php: Laravel's RouteCollection keys on method+URI and the last registration
- * wins, and Statamic registers this URI after the app's route file loads. An override
- * there is replaced silently — measured during #206, the route was absent from all 2,662
- * registered routes while the Statamic handler was still listed, with no error either way.
- * This asserts the survivor, so a future move back into routes/web.php cannot pass.
+ * `uams-web/aether-frontend-users` serves it since #2334: it re-registers Statamic's
+ * `statamic.password.reset` address from a `booted()` callback, so its handler is the one
+ * Laravel keeps, and this site supplies only the view it renders. This asserts the
+ * survivor is the add-on's handler, not Statamic's Control Panel controller.
  */
 it('routes the emailed reset link to the front end, not the control panel', function (): void {
     $route = mustBe(Illuminate\Routing\Route::class, Route::getRoutes()->getByName('statamic.password.reset'), 'the reset route');
 
     expect($route->uri())->toBe('!/auth/password/reset/{token}')
-        ->and($route->getActionName())->toBe('Closure');
+        ->and($route->getActionName())->toBe(ShowResetPasswordForm::class);
 });
 
 it('keeps the throttle on the overridden reset route', function (): void {

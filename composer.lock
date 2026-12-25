@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3716dbb66ff22236085237010250507b",
+    "content-hash": "78bd87478baed63eb16a4bd4f8795764",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12451,16 +12451,16 @@
         },
         {
             "name": "uams-web/aether-frontend-users",
-            "version": "v0.1.0",
+            "version": "v0.3.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-frontend-users.git",
-                "reference": "23fe696192d2065a1f8d8b532d0ae0b04a1ee654"
+                "reference": "38f626a56efc06bea36aa9c65b6f9c14a1cba6ed"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-frontend-users/zipball/23fe696192d2065a1f8d8b532d0ae0b04a1ee654",
-                "reference": "23fe696192d2065a1f8d8b532d0ae0b04a1ee654",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-frontend-users/zipball/38f626a56efc06bea36aa9c65b6f9c14a1cba6ed",
+                "reference": "38f626a56efc06bea36aa9c65b6f9c14a1cba6ed",
                 "shasum": ""
             },
             "require": {
@@ -12499,6 +12499,9 @@
                 }
             },
             "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
             "authors": [
                 {
                     "name": "UAMS Web Services"
@@ -12520,8 +12523,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-frontend-users/issues",
                 "source": "https://github.com/UAMS-Web/aether-frontend-users"
             },
-            "time": "2026-12-24T03:00:09+00:00",
-            "published-time": "2026-12-24T03:05:27+00:00"
+            "time": "2026-12-25T00:06:50+00:00",
+            "published-time": "2026-12-25T00:10:19+00:00"
         },
         {
             "name": "uams-web/aether-geography",
