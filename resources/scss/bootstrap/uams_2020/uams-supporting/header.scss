@@ -261,7 +261,7 @@ $header-health-logo-clear-space: $header-logo-clear-space;
             right: $spacer * 2;
         }
 
-        // The account links (layout/header/account) sit in this bar so they share its
+        // The account links (aether-frontend-users::account_menu) sit in this bar so they share its
         // row instead of being drawn under it (#1210). At `sm` (768px to 991px in this
         // theme's breakpoints) the bar also carries the text resource links, and the row
         // no longer fits beside the logo, so there the account links drop to a line of

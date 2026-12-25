@@ -24,7 +24,7 @@
 		positioned in the header's right-hand slot and a second right-aligned sibling is drawn
 		underneath it (#1210). Only when the bar is not rendered at all do they stand alone. #}}
 	{{ if $hide_resource_nav && $hide_primary_nav }}
-		{{ partial:layout/header/account }}
+		{{ partial:aether-frontend-users::account_menu }}
 	{{ /if }}
 </header>
 {{ unless $hide_primary_nav }}
