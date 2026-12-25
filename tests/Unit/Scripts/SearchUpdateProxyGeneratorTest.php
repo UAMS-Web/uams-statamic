@@ -263,9 +263,9 @@ it('copies the content tree without the generated collections entries, trees or 
 
     expect($copied)->toBe(5)
         ->and($files)->toBe([
+            'collections/pages.yaml',
             'collections/points_of_interest.yaml',
             'collections/points_of_interest/default/main.md',
-            'collections/pages.yaml',
             'taxonomies/tags.yaml',
             'trees/collections/default/points_of_interest.yaml',
         ]);
