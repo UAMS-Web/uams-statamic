@@ -437,9 +437,10 @@ it('pages the find-a-doc provider table, with every row in the HTML first', func
         'fad_table_namespace' => 'enterprise-crew',
     ]);
 
-    // The registration script is rendered from its own partial, because `Antlers::parse`
-    // over raw file contents does not resolve the table's `{{ partial:... }}` tag. A
-    // second copy, if it did, registers nothing twice: the script checks a flag first.
+    // The registration script is also rendered from its own partial, so the fixture carries
+    // it whether or not `Antlers::parse` over raw file contents resolves the table's
+    // `{{ partial:... }}` tag. A second copy registers nothing twice: the script checks a
+    // flag first.
     $script = (string) Antlers::parse(File::get($views.'_fad_table_pager_script.antlers.html'), []);
 
     expect($table)->toContain('x-data="fadTablePager"')
@@ -451,7 +452,9 @@ it('pages the find-a-doc provider table, with every row in the HTML first', func
     // controls' `nav` starts hidden. This is the markup the fixture serves, so it is what
     // a crawler or a reader with no scripting receives.
     // ---
-    expect(substr_count($table, 'data-fad-row'))->toBe(7)
+    // Rows are counted as `tr` tags, because the table may carry the script, whose
+    // `tr[data-fad-row]` selector would add one to a count of the bare attribute.
+    expect(preg_match_all('/<tr\b[^>]*\bdata-fad-row\b/', $table))->toBe(7)
         ->and(preg_match('/<tr[^>]*data-fad-row[^>]*hidden/', $table))->toBe(0);
 
     foreach ($crew as $name) {
