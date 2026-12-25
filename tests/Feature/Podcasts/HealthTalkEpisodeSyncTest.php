@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Jobs\SyncHealthTalkEpisodes;
 use App\Services\Podcasts\HealthTalk\HealthTalkEpisodeSync;
 use App\Services\Podcasts\HealthTalk\HealthTalkSpeakerMappings;
 use App\Services\Podcasts\HealthTalk\HealthTalkSyncReport;
@@ -42,6 +41,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\Doubles\HealthTalkFakeSource;
 use Tests\Support\Doubles\HealthTalkRecordingLogger;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\MediaEmbeds\Jobs\SyncHealthTalkEpisodes;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\post;
@@ -831,11 +831,13 @@ it('lifts the execution time limit for the console run', function (): void {
     }
 });
 
-it('is registered on the schedule, daily, from its configured cron', function (): void {
+it('is registered on the schedule once, daily, from its configured cron', function (): void {
+    // Any Health Talk sync job, the host's or the add-on's: the two must never both be scheduled (#2325)
     $events = collect(app(Schedule::class)->events())
-        ->filter(static fn (Event $event): bool => $event->description === SyncHealthTalkEpisodes::class);
+        ->filter(static fn (Event $event): bool => \is_string($event->description) && str_ends_with($event->description, '\\SyncHealthTalkEpisodes'));
 
     expect($events)->toHaveCount(1)
+        ->and($events->first()?->description)->toBe(SyncHealthTalkEpisodes::class)
         ->and($events->first()?->expression)->toBe(config()->string('uams_health_talk.schedule.cron'))
         ->and(config('uams_health_talk.schedule.cron'))->toBe('30 4 * * *');
 });
@@ -911,6 +913,7 @@ it('starts the same sync job from the Control Panel action', function (): void {
     Assert::assertIsString($url);
     post($url)->assertRedirect();
 
+    // The add-on's route of the same name answers the button since #2325
     Bus::assertDispatchedAfterResponse(SyncHealthTalkEpisodes::class);
 });
 

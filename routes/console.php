@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Jobs\ScanLinkHealth;
-use App\Jobs\SyncHealthTalkEpisodes;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -40,9 +39,5 @@ if (config('link_health.schedule.enabled')) {
 // Publishing and unpublishing on `publish_at` / `unpublish_at` is scheduled by
 // `uams-web/aether-publishing`, for `people` and `pages` (#2003).
 
-// Reconcile the UAMS Health Talk episodes with the DoctorPodcasting feed (UAMS-Web/uams-statamic-archive#1803): new
-// episodes are created, changed ones updated, withdrawn ones unpublished and returned ones
-// re-published. Daily, so a withdrawn clinician's episode comes down within a day.
-if (config('uams_health_talk.schedule.enabled')) {
-    Schedule::job(new SyncHealthTalkEpisodes)->cron(config()->string('uams_health_talk.schedule.cron'));
-}
+// The UAMS Health Talk episode sync (UAMS-Web/uams-statamic-archive#1803) is scheduled by
+// `uams-web/aether-media-embeds`, from the same `uams_health_talk.schedule` settings (#2325).
