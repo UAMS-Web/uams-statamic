@@ -22,6 +22,7 @@ use Statamic\Sites\Site;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\TestCase;
 use UAMSWeb\Aether\Forms\Settings\Contracts\SubmissionSite;
+use UAMSWeb\Aether\FrontendUsers\Http\Controllers\ShowResetPasswordForm;
 
 uses(TestCase::class);
 
@@ -99,13 +100,20 @@ it('keeps one brand-logo rasterizer, caching under the public web root', functio
         ]);
 });
 
-it('answers the emailed password-reset link with the front-end form, throttled', function (): void {
+it('answers the emailed password-reset link with the add-on front-end form, throttled', function (): void {
+    // `uams-web/aether-frontend-users` registers this route since #2334; this site's
+    // provider no longer overrides it, so exactly one handler answers the address
     $route = Route::getRoutes()->getByName('statamic.password.reset');
 
     expect($route)->not->toBeNull()
         ->and($route?->uri())->toBe('!/auth/password/reset/{token}')
         ->and($route?->gatherMiddleware())->toContain('throttle:statamic.password-reset-form')
-        ->and($route?->getActionName())->toBe('Closure');
+        ->and($route?->getActionName())->toBe(ShowResetPasswordForm::class);
+
+    expect(collect(Route::getRoutes()->getRoutes())
+        ->filter(fn (Illuminate\Routing\Route $candidate): bool => $candidate->uri() === '!/auth/password/reset/{token}'
+            && in_array('GET', $candidate->methods(), true))
+        ->count())->toBe(1);
 });
 
 it('hands the reset token to the front-end form', function (): void {
@@ -119,7 +127,7 @@ it('hands the reset token to the front-end form', function (): void {
 
     /** @var View $view */
     expect($view->name())->toBe('account.reset_password')
-        ->and($view->getData())->toBe(['token' => 'reset-token-1']);
+        ->and($view->getData())->toHaveKey('token', 'reset-token-1');
 });
 
 it('registers the field-trigger permission in its own group', function (): void {
