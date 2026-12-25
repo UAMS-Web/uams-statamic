@@ -50,11 +50,6 @@ function nonFormAlpineSurfaces(): array
         ],
         'calculator' => ['vendor/uams-web/aether-page-builder/resources/views/sets/_calculator.antlers.html'],
         'siteSearchTypeahead' => ['vendor/uams-web/aether-search/resources/views/index.antlers.html'],
-        // Registered by the add-on's own nonce-carrying inline script, not this site's bundle (#2187)
-        'fadTablePager' => [
-            'vendor/uams-web/aether-clinical/resources/views/page_builder/components/_fad_location_table.antlers.html',
-            'vendor/uams-web/aether-clinical/resources/views/page_builder/components/_fad_provider_table.antlers.html',
-        ],
     ];
 }
 
