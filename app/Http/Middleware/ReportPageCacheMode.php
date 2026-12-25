@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\Http\StatamicPreviewToken;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
+use Statamic\Contracts\Tokens\Token;
 use Statamic\StaticCaching\Cacher;
 use Statamic\StaticCaching\Cachers\AbstractCacher;
 use Statamic\StaticCaching\Cachers\ApplicationCacher;
@@ -116,12 +118,19 @@ final class ReportPageCacheMode
 
         // The application cacher also keeps 404s; the file cacher only 200s
         $statuses = $cacher instanceof ApplicationCacher ? [200, 404] : [200];
-        if (! \in_array($response->getStatusCode(), $statuses, true) || \in_array($response->getContent(), ['', false], true)) {
+        // The status code is always an integer, so a loose comparison would agree
+        // @pest-mutate-ignore: TrueToFalse
+        if (! \in_array($response->getStatusCode(), $statuses, true)) {
+            return false;
+        }
+
+        // An empty body is never stored, and a streamed response's content reads false
+        if (\in_array($response->getContent(), ['', false], true)) {
             return false;
         }
 
         // A preview token renders unpublished changes, which are never stored
-        if ($request->statamicToken() !== null) {
+        if (StatamicPreviewToken::from($request) instanceof Token) {
             return false;
         }
 
