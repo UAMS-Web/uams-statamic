@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\CP\Podcasts\HealthTalkSyncController;
 use App\Providers\HealthTalkServiceProvider;
 use App\Services\Podcasts\HealthTalk\HealthTalkClient;
 use App\Services\Podcasts\HealthTalk\HealthTalkEpisodeSync;
@@ -15,6 +14,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Statamic\Facades\Permission;
 use Tests\TestCase;
+use UAMSWeb\Aether\MediaEmbeds\Http\Controllers\CP\HealthTalkSyncController;
 
 uses(TestCase::class);
 
@@ -160,5 +160,6 @@ it('adds the Control Panel route the widget posts to', function (): void {
 
     expect($route->uri())->toBe(config()->string('statamic.cp.route').'/podcasts/health-talk/sync')
         ->and($route->methods())->toBe(['POST'])
+        // `uams-web/aether-media-embeds` registers the same route name, and its route answers since #2325
         ->and($route->getActionName())->toBe(HealthTalkSyncController::class);
 });
