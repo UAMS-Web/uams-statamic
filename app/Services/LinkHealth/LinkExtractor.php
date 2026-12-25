@@ -32,6 +32,15 @@ use Statamic\Taxonomies\LocalizedTerm;
  * This slice performs no network I/O and resolves nothing: running it with the network unavailable
  * produces identical output.
  *
+ * ## Mutation cost
+ *
+ * Each mutant of this class runs its covering tests on a Stache-isolated test case, 15.5 s to 26.2 s
+ * a mutant, so the class's roughly 270 mutants need a mutation phase of 3,264 s to about 7,100 s
+ * (118 minutes) on a pull request (UAMS-Web/uams-statamic#2269). A pull request that changes this
+ * file therefore relies on the 180-minute `mutate-timeout-minutes` in `.github/workflows/ci.yml`;
+ * the chain's default of 45 minutes, and the 120 minutes set before, cannot finish it. A change
+ * that adds covering tests or mutable lines moves that figure.
+ *
  * ## Surviving mutants, and why three classes of them cannot be killed
  *
  * Under the "no unexplained survivors" criterion (UAMS-Web/uams-statamic-archive#2265) every survivor is killed, deleted, or
