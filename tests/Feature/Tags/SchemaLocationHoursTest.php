@@ -659,13 +659,29 @@ it('emits neither hours output for a calendar-driven location (#2382)', function
     'wrapped value' => [new Value(true)],
 ]);
 
-it('emits both hours outputs unless the hours both vary and are on a calendar (#2382)', function (array $answers): void {
+/**
+ * The location's two hours answers, leaving out any given as null so a test
+ * can model an entry that never answered (#2382).
+ *
+ * @return array<string, mixed>
+ */
+function hoursAnswers(mixed $variable, mixed $calendar): array
+{
+    return array_filter(
+        ['hours_variable_query' => $variable, 'hours_calendar_query' => $calendar],
+        static fn (mixed $answer): bool => $answer !== null
+    );
+}
+
+it('emits both hours outputs unless the hours both vary and are on a calendar (#2382)', function (mixed $variable, mixed $calendar): void {
+    $answers = hoursAnswers($variable, $calendar);
+
     expect(json_decode(renderHoursWithAnswers(HOURS_REGULAR_TAG, $answers), true))->toHaveCount(1)
         ->and(json_decode(renderHoursWithAnswers(HOURS_SPECIAL_TAG, $answers), true))->toHaveCount(1);
 })->with([
-    'no answers' => [[]],
-    'hours do not vary' => [['hours_variable_query' => false, 'hours_calendar_query' => false]],
-    'hours vary, no calendar' => [['hours_variable_query' => true, 'hours_calendar_query' => false]],
-    'calendar left Yes after the hours stopped varying' => [['hours_variable_query' => false, 'hours_calendar_query' => true]],
-    'calendar answer No as a labeled value' => [['hours_variable_query' => true, 'hours_calendar_query' => new LabeledValue(false, 'No')]],
+    'no answers' => [null, null],
+    'hours do not vary' => [false, false],
+    'hours vary, no calendar' => [true, false],
+    'calendar left Yes after the hours stopped varying' => [false, true],
+    'calendar answer No as a labeled value' => [true, new LabeledValue(false, 'No')],
 ]);

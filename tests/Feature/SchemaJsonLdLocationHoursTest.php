@@ -283,13 +283,20 @@ it('omits both hours properties for a calendar-driven location (#2382)', functio
         ->not->toHaveKey('specialOpeningHoursSpecification');
 });
 
-it('keeps both hours properties for a location with hours rules or variable hours without a calendar (#2382)', function (array $answers): void {
+it('keeps both hours properties for a location with hours rules or variable hours without a calendar (#2382)', function (bool $variable, ?bool $calendar): void {
+    $answers = ['hours_variable_query' => $variable];
+
+    // Leave the calendar answer out when the question was never shown
+    if ($calendar !== null) {
+        $answers['hours_calendar_query'] = $calendar;
+    }
+
     $node = buildLocationNodeWithHoursAnswers($answers);
 
     expect($node)->toBeArray()
         ->toHaveKey('openingHoursSpecification')
         ->toHaveKey('specialOpeningHoursSpecification');
 })->with([
-    'hours rules' => [['hours_variable_query' => false]],
-    'hours vary, calendar No' => [['hours_variable_query' => true, 'hours_calendar_query' => false]],
+    'hours rules' => [false, null],
+    'hours vary, calendar No' => [true, false],
 ]);
