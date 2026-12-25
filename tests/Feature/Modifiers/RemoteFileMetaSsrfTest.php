@@ -3,60 +3,31 @@
 declare(strict_types=1);
 
 use App\Modifiers\RemoteFileMeta;
-use App\Rules\AtomFeedUrl;
-use App\Rules\RssFeedUrl;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 uses(TestCase::class);
 
+covers(RemoteFileMeta::class);
+
 /**
  * Wiring tests proving the SSRF egress guard (UAMSWeb\Aether\Shared\Http\OutboundUrlGuard)
- * is applied at each editor-controlled outbound fetch: the RSS/Atom feed-URL
- * validation rules and the RemoteFileMeta modifier short-circuit
- * internal/loopback/link-local/private targets BEFORE any HTTP request, and a
+ * is applied at the RemoteFileMeta modifier's outbound HEAD request: an
+ * internal/loopback/link-local/private target is refused BEFORE any HTTP request, and a
  * DNS name that resolves only to an internal address (including an IPv6 AAAA-only
- * record — UAMS-Web/uams-statamic-archive#1013 F1) is likewise refused before connecting.
+ * record, UAMS-Web/uams-statamic-archive#1013 F1) is likewise refused before connecting.
  *
- * Scope: this is a focused SSRF-wiring test (the only test exercising these three
- * classes). The guard's own allow/deny + pinning logic is covered by the
- * aether-shared add-on's tests/Integration/Http/OutboundUrlGuard*Test. Resolution is injected
- * (OutboundUrlGuard::setResolver) so the DNS-name cases stay offline.
+ * These cases moved here from the feed URL rules' SSRF test when those rules moved to
+ * `uams-web/aether-media-embeds` (#2327). The guard's own allow/deny and pinning logic is
+ * covered by the aether-shared add-on's tests/Integration/Http/OutboundUrlGuard*Test.
+ * Resolution is injected (OutboundUrlGuard::setResolver) so the DNS-name cases stay offline.
  *
- * @command  php artisan test --compact tests/Feature/Rules/FeedUrlSsrfTest.php
+ * @command  php artisan test --compact tests/Feature/Modifiers/RemoteFileMetaSsrfTest.php
  */
 afterEach(function () {
     // Restore the real A + AAAA resolver so injected state never leaks.
     OutboundUrlGuard::setResolver(null);
-});
-
-it('rejects an internal host for the RSS feed rule without fetching', function () {
-    Http::fake();
-
-    expect((new RssFeedUrl)->isValid('http://169.254.169.254/latest/meta-data/'))->toBeFalse();
-
-    // The guard short-circuits before any HTTP request is attempted.
-    Http::assertNothingSent();
-});
-
-it('rejects an internal host for the Atom feed rule without fetching', function () {
-    Http::fake();
-
-    expect((new AtomFeedUrl)->isValid('http://127.0.0.1:6379/'))->toBeFalse();
-
-    Http::assertNothingSent();
-});
-
-it('rejects an AAAA-only internal DNS name for the RSS feed rule without fetching (F1)', function () {
-    // gethostbynamel (A-only) would have seen no record and wrongly allowed this;
-    // the dual-family resolver sees the internal AAAA and refuses it.
-    OutboundUrlGuard::setResolver(fn (string $host): array => ['fd00::1']);
-    Http::fake();
-
-    expect((new RssFeedUrl)->isValid('http://aaaa-only.internal/feed'))->toBeFalse();
-
-    Http::assertNothingSent();
 });
 
 it('skips the HEAD request in RemoteFileMeta for an internal host', function () {
@@ -131,20 +102,16 @@ it('still requests a public AAAA DNS host in RemoteFileMeta (no regression)', fu
     expect($meta['mime_type'])->toBe('application/pdf');
 });
 
-// UAMS-Web/uams-statamic-archive#1768. The link checker may reach a configured intranet host in private space. These callers
-// must not: with `inside.uams.edu` listed in config and resolving to its on-network address,
-// each still refuses it before any request.
-it('keeps refusing a configured intranet host for every editor-facing fetch', function (Closure $check) {
+// UAMS-Web/uams-statamic-archive#1768. The link checker may reach a configured intranet host in
+// private space. The modifier must not: with `inside.uams.edu` listed in config and resolving to
+// its on-network address, it still refuses it before any request.
+it('keeps refusing a configured intranet host', function () {
     config(['link_health.intranet_hosts' => ['inside.uams.edu']]);
     OutboundUrlGuard::setResolver(fn (string $host): array => ['10.1.2.3']);
-    Http::fake(['*' => Http::response('<rss><channel></channel></rss>', 200)]);
+    Http::fake(['*' => Http::response('', 200)]);
 
-    $check();
+    expect((new RemoteFileMeta)->index('https://inside.uams.edu/file.pdf', [], []))
+        ->toMatchArray(['size' => null, 'mime_type' => null, 'url' => 'https://inside.uams.edu/file.pdf']);
 
     Http::assertNothingSent();
-})->with([
-    'RSS feed rule' => [fn () => expect((new RssFeedUrl)->isValid('https://inside.uams.edu/feed'))->toBeFalse()],
-    'Atom feed rule' => [fn () => expect((new AtomFeedUrl)->isValid('https://inside.uams.edu/feed'))->toBeFalse()],
-    'remote_file_meta modifier' => [fn () => expect((new RemoteFileMeta)->index('https://inside.uams.edu/file.pdf', [], []))
-        ->toMatchArray(['size' => null, 'mime_type' => null, 'url' => 'https://inside.uams.edu/file.pdf'])],
-]);
+});
