@@ -735,7 +735,6 @@ tests/Feature/Views/KbTopicBoxRankingTest.php
 tests/Feature/Views/LayoutBodyTemplateClassTest.php
 tests/Feature/Views/LayoutFindADocStylesheetTest.php
 tests/Feature/Views/LayoutMarkupAttributesTest.php
-tests/Feature/Views/LearnDashFocusVisibleTest.php
 tests/Feature/Views/LocalizeDatesInModifiersAntlersTest.php
 tests/Feature/Views/LocationCardClassTest.php
 tests/Feature/Views/LogoListBlockRenderTest.php
