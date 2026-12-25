@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
 use Statamic\Auth\File\User as FileUser;
+use Statamic\Entries\Entry as ConcreteEntry;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Taxonomy;
@@ -154,9 +155,12 @@ function vocabularyWiringSeed(string $handle, string $kind, ?string $index): str
 
     $collection->save();
 
-    Entry::make()->collection($probe)->locale('default')->slug('quasar-lantern')
-        ->data(['title' => VOCABULARY_WIRING_TITLE])
-        ->save();
+    $entry = mustBe(ConcreteEntry::class, Entry::make(), 'a concrete entry');
+    $entry->collection($probe);
+    $entry->locale('default');
+    $entry->slug('quasar-lantern');
+    $entry->data(['title' => VOCABULARY_WIRING_TITLE]);
+    $entry->save();
 
     return $probe;
 }
@@ -204,7 +208,7 @@ function vocabularyWiringTitles(TestResponse $response): array
     /** @var list<array{title?: mixed}> $rows */
     $rows = $response->json('data') ?? [];
 
-    return array_values(array_map(static fn (array $row): string => (string) ($row['title'] ?? ''), $rows));
+    return array_map(static fn (array $row): string => is_string($row['title'] ?? null) ? $row['title'] : '', $rows);
 }
 
 beforeEach(function (): void {
