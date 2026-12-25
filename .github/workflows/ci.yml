@@ -2120,8 +2120,10 @@ jobs:
       mutate-shards: 15
       # A pull request's mutate job, which mutates every changed PHP file, is held to this many
       # minutes (the chain's default is 45). `LinkExtractor.php` needs a mutation phase of 3,264 s
-      # to 4,201 s (runs 50824022629 and 50836753371), which the default cannot hold (#2269).
-      mutate-timeout-minutes: 120
+      # to 4,201 s (runs 50824022629 and 50836753371), which the default cannot hold, and 6,822 s
+      # for 260 of its 270 mutants on #2367 (run 51685521586), about 118 minutes for all of them
+      # before setup, which 120 cannot hold either (#2269).
+      mutate-timeout-minutes: 180
       # The values the `pest` job above gives the suite.
       mutate-php-ini-values: zend.assertions=1, pcre.jit=0
       # The seconds one run of the covering tests takes, rounded up, which sizes each mutant's
