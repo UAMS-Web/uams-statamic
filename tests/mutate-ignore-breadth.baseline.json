@@ -37,12 +37,6 @@
             "detail": "BooleanAndToBooleanOr=1, CoalesceRemoveLeft=1, IfNegated=2, NotIdenticalToIdentical=3, RemoveArrayItem=2, RemoveMethodCall=4, TernaryNegated=2, TrueToFalse=1"
         },
         {
-            "path": "app/Providers/HealthTalkServiceProvider.php",
-            "marker": "// @pest-mutate-ignore: RemoveMethodCall",
-            "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "RemoveMethodCall=4"
-        },
-        {
             "path": "app/Providers/PeopleCollectionServiceProvider.php",
             "marker": "// @pest-mutate-ignore: CoalesceEqualToEqual, ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall",
             "finding": "removes MORE than one mutant of a named mutator",
