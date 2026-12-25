@@ -17,6 +17,8 @@ use Statamic\Entries\Entry;
 use Statamic\Events\EntrySaved;
 use Statamic\Facades\Site;
 use Statamic\Facades\StaticCache;
+use Statamic\Facades\Token;
+use Statamic\Http\Controllers\FrontendController;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\StaticCaching\Cacher;
 use Statamic\StaticCaching\Cachers\ApplicationCacher;
@@ -278,6 +280,25 @@ it('reserves a pending guest page for ordinary GET requests', function (): void 
     }
     expect($count)->toBe(7)
         ->and(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 1');
+});
+
+it('gives a preview its own render, even with a reserved guest page', function (): void {
+    $count = 0;
+    $render = pendingHomepageRender($count);
+    $token = Token::make('uhura'.bin2hex(random_bytes(8)), FrontendController::class);
+    $token->save();
+
+    try {
+        expect(homepageCacheRequest($render, path: '/about')->getContent())->toContain('Build 1');
+
+        // A preview renders unsaved changes, so it never takes the shared guest copy
+        $preview = homepageCacheRequest($render, path: '/about', server: ['HTTP_X_STATAMIC_TOKEN' => $token->token()]);
+
+        expect($preview->getContent())->toContain('Build 2')
+            ->and(homepageCacheRequest($render, path: '/about', server: ['HTTP_X_STATAMIC_TOKEN' => 'no-such-token'])->getContent())->toContain('Build 1');
+    } finally {
+        $token->delete();
+    }
 });
 
 it('honors cache exclusions even after the shortcut has a guest copy', function (): void {

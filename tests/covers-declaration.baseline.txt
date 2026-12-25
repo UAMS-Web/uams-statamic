@@ -519,7 +519,6 @@ tests/Feature/Services/NewsRelease/NewsReleasePdfLifecycleTest.php
 tests/Feature/Services/NewsRelease/NewsReleasePdfRelativePathTest.php
 tests/Feature/Services/OnetWebServices/OnetOccupationOverviewServiceTest.php
 tests/Feature/Services/OrphanedAncestors/KnowledgeBasesUniversalFoldTest.php
-tests/Feature/Services/OrphanedAncestors/OrphanedAncestorResolverTest.php
 tests/Feature/Services/People/PeopleMergeCrossSiteRedirectTest.php
 tests/Feature/Services/People/PeopleMergeServiceTest.php
 tests/Feature/Services/PhoneUtilTest.php
