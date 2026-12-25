@@ -12,9 +12,9 @@ use Statamic\Facades\Antlers;
  | UAMS-Web/uams-statamic-archive#2060 which fixed this class on public forms only.
  |
  | What these add, and it is narrower than "test the components": the component
- | LOGIC is already covered in jsdom by resources/js/{gallery-lightbox,lite-video,
- | fad-filter}.test.js. What no test reaches is the BINDING — whether the CSP build
- | actually wires `@click="show($el)"` on a real page to the registered component.
+ | LOGIC is already covered in jsdom by resources/js/{gallery-lightbox,fad-filter}.test.js
+ | and, for lite-video, by uams-web/aether-media-embeds. What no test reaches is the
+ | BINDING — whether the CSP build actually wires `@click="show($el)"` on a real page to the registered component.
  |
  | That is the gap UAMS-Web/uams-statamic-archive#2056 fell through: the replicator's `addSet('<type>')` was a
  | correct expression the CSP parser rejected, producing NO console error and no

@@ -11,7 +11,7 @@ uses(TestCase::class);
 /**
  * Coverage for UAMS-Web/uams-statamic-archive#224: a YouTube video renders as a lite facade (thumbnail + an
  * accessible play trigger) with a <noscript> iframe fallback; Vimeo/Box are
- * unchanged. The facade behavior is covered by resources/js/lite-video.test.js.
+ * unchanged. The facade script and its tests ship with uams-web/aether-media-embeds (#2328).
  *
  * @command  php artisan test --compact tests/Feature/LiteVideoFacadeTest.php
  */
@@ -74,7 +74,7 @@ it('registers the lite-video component before Alpine starts', function (): void 
     $siteJs = File::get(resource_path('js/site.js'));
 
     expect($siteJs)
-        ->toContain("import { registerLiteVideo } from './lite-video.js'")
+        ->toContain("import { registerLiteVideo } from '../../vendor/uams-web/aether-media-embeds/resources/frontend/lite-video.js'")
         ->toContain('registerLiteVideo(Alpine)');
 
     expect(strpos($siteJs, 'registerLiteVideo(Alpine)'))
