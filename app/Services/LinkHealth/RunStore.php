@@ -15,16 +15,21 @@ use Illuminate\Support\Facades\DB;
 final class RunStore
 {
     /**
-     * How many runs are kept. Older ones are pruned as new ones land.
+     * How many runs are kept for each scope. Older ones of that scope are pruned as new ones land.
      *
-     * The diff needs exactly one prior run, so this is a history for a human reading trends
-     * rather than a working set. Unbounded, it would grow by every occurrence of every scan
-     * forever, on a table nobody looks at until it is large.
+     * The diff needs exactly one prior run of the same scope, so this is a history for a human
+     * reading trends rather than a working set. Unbounded, it would grow by every occurrence of
+     * every scan forever, on a table nobody looks at until it is large.
+     *
+     * Counted per scope rather than across all runs (#2215): every on-publish scan records a run
+     * scoped to its site and collection, so a shared count let ten saves push the last full scan
+     * out, and the next full scan then had nothing to diff against. The table stays bounded by
+     * this many runs times the number of scopes, which the sites and collections bound.
      */
     public const int RETAINED_RUNS = 10;
 
     /**
-     * Record one run and prune history to {@see RETAINED_RUNS}.
+     * Record one run and prune its scope's history to {@see RETAINED_RUNS}.
      *
      * @param  array<string, ProbeOutcome|ResolutionState>  $outcomes  Outcome by occurrence key.
      * @param  array<string, string>  $values  The stored value by occurrence key.
@@ -72,7 +77,7 @@ final class RunStore
             DB::table('link_health_occurrences')->insert($chunk);
         }
 
-        $this->prune();
+        $this->prune($site, $collection);
 
         return $runId;
     }
@@ -128,14 +133,18 @@ final class RunStore
     }
 
     /**
-     * Drop the oldest runs beyond the retention bound.
+     * Drop the oldest runs of one scope beyond the retention bound.
      *
-     * Occurrences go with them through the cascade on the foreign key, so pruning cannot leave
-     * orphaned rows behind — which is the failure that makes a "bounded" table grow anyway.
+     * Only the scope just recorded can have grown, so only it is pruned, and a run of any other
+     * scope is never touched. Occurrences go with the pruned runs through the cascade on the
+     * foreign key, so pruning cannot leave orphaned rows behind, which is the failure that makes a
+     * "bounded" table grow anyway.
      */
-    private function prune(): void
+    private function prune(?string $site, ?string $collection): void
     {
         $keep = DB::table('link_health_runs')
+            ->where('scope_site', $site)
+            ->where('scope_collection', $collection)
             ->orderByDesc('id')
             ->limit(self::RETAINED_RUNS)
             ->pluck('id')
@@ -145,6 +154,10 @@ final class RunStore
             return;
         }
 
-        DB::table('link_health_runs')->whereNotIn('id', $keep)->delete();
+        DB::table('link_health_runs')
+            ->where('scope_site', $site)
+            ->where('scope_collection', $collection)
+            ->whereNotIn('id', $keep)
+            ->delete();
     }
 }

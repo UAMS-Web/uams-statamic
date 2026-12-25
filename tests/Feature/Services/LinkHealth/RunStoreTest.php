@@ -140,6 +140,47 @@ it('drops a pruned run occurrences with it', function (): void {
     expect(DB::table('link_health_occurrences')->where('run_id', $first)->count())->toBe(0);
 });
 
+// #2215: every on-publish scan records a run scoped to its site and collection. Pruned across
+// all scopes, eleven of them pushed the last full run out, and the next full run then had
+// nothing to diff against, so it could not say which links were newly broken.
+it('keeps the last full run when more than ten one-entry runs follow it', function (): void {
+    $store = new RunStore;
+
+    $full = $store->record(['entry:a:body.0' => ProbeOutcome::Healthy]);
+
+    for ($i = 0; $i < 11; $i++) {
+        $store->record(['entry:b:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages');
+    }
+
+    $next = $store->record(['entry:a:body.0' => ProbeOutcome::Broken]);
+
+    expect(DB::table('link_health_runs')->where('id', $full)->exists())->toBeTrue()
+        ->and($store->previousOutcomes($next))->toBe(['entry:a:body.0' => 'healthy']);
+});
+
+it('bounds each scope to the ten most recent runs of that scope', function (): void {
+    $store = new RunStore;
+
+    $full = [];
+    $scoped = [];
+
+    for ($i = 0; $i < 12; $i++) {
+        $full[] = $store->record(['entry:a:body.0' => ProbeOutcome::Healthy]);
+        $scoped[] = $store->record(['entry:b:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages');
+    }
+
+    $kept = static fn (?string $site, ?string $collection): array => DB::table('link_health_runs')
+        ->where('scope_site', $site)
+        ->where('scope_collection', $collection)
+        ->orderBy('id')
+        ->pluck('id')
+        ->all();
+
+    expect($store->runCount())->toBe(20)
+        ->and($kept(null, null))->toBe(array_slice($full, 2))
+        ->and($kept('default', 'pages'))->toBe(array_slice($scoped, 2));
+});
+
 it('stores the reason a target was not reached, and null where there is none', function (): void {
     // UAMS-Web/uams-statamic-archive#1768. An `unverifiable` outcome does not say whether the guard refused the host or it never
     // answered; the stored reason does, for a report that reads the run later.
