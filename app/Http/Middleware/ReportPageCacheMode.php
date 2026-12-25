@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\Http\StatamicPreviewToken;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Config;
+use Statamic\Contracts\Tokens\Token;
 use Statamic\StaticCaching\Cacher;
 use Statamic\StaticCaching\Cachers\AbstractCacher;
 use Statamic\StaticCaching\Cachers\ApplicationCacher;
@@ -121,7 +123,7 @@ final class ReportPageCacheMode
         }
 
         // A preview token renders unpublished changes, which are never stored
-        if ($request->statamicToken() !== null) {
+        if (StatamicPreviewToken::from($request) instanceof Token) {
             return false;
         }
 

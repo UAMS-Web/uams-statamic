@@ -64,7 +64,6 @@ return RectorConfig::configure()
         codingStyle: true,
         typeDeclarations: true,
         privatization: true,
-        earlyReturn: true,
     )
     ->withPhpSets()
     // Laravel-specific rules. `withComposerBased(laravel:, phpunit:)` activates

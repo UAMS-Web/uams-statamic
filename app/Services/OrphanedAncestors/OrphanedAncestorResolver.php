@@ -150,9 +150,8 @@ class OrphanedAncestorResolver
             }
         }
 
-        // Both are set in the same branch, so `||` and `&&` agree; the pair narrows both for the analyser
-        // @pest-mutate-ignore: BooleanOrToBooleanAnd
-        if ($nearestUnpublished === null || $topmostUnpublishedIndex === null) {
+        // Both are set in the same branch, so checking one covers both
+        if ($nearestUnpublished === null) {
             return null;
         }
 
