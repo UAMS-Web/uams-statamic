@@ -836,7 +836,6 @@ tests/Unit/Services/Podcasts/HealthTalkClientTest.php
 tests/Unit/Services/Podcasts/HealthTalkParsersTest.php
 tests/Unit/Services/Podcasts/HealthTalkSyncReportTest.php
 tests/Unit/StatamicAddonChangelogNullLicenseTest.php
-tests/Unit/Support/BoxSharedStaticDirectUrlTest.php
 tests/Unit/Support/Classifieds/ClassifiedExpiryTest.php
 tests/Unit/Support/ContentMirrorBandLockDefaultPathTest.php
 tests/Unit/Support/ContentMirrorBandLockTest.php

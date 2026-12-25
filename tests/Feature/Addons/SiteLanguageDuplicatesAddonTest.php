@@ -33,9 +33,6 @@ uses(TestCase::class);
 function siteLanguageDuplicateAllowList(): array
 {
     return [
-        'validation.url_box_shared_static.audio' => "Kept until #2326 removes the host's video and Box rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.url_box_shared_static.base' => "Kept until #2326 removes the host's video and Box rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.url_box_shared_static.video' => "Kept until #2326 removes the host's video and Box rules and their language lines; the add-on (#2325) ships the same key.",
         'validation.url_feed.atom.atom_namespace' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
         'validation.url_feed.atom.not_accessible' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
         'validation.url_feed.atom.required_elements' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
@@ -45,9 +42,6 @@ function siteLanguageDuplicateAllowList(): array
         'validation.url_feed.rss.root_rss' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
         'validation.url_feed.rss.rss_1_0_elements' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
         'validation.url_feed.valid' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.url_video.uams' => "Kept until #2326 removes the host's video and Box rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.url_video.vimeo' => "Kept until #2326 removes the host's video and Box rules and their language lines; the add-on (#2325) ships the same key.",
-        'validation.url_video.youtube' => "Kept until #2326 removes the host's video and Box rules and their language lines; the add-on (#2325) ships the same key.",
         'validation.xml_valid' => "Kept until #2327 removes the host's feed rules and their language lines; the add-on (#2325) ships the same key.",
     ];
 }
