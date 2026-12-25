@@ -615,11 +615,9 @@ tests/Feature/Tags/EnumCaseTagTest.php
 tests/Feature/Tags/FooterLogoTest.php
 tests/Feature/Tags/FormDataTagTest.php
 tests/Feature/Tags/GetConfigTagTest.php
-tests/Feature/Tags/GetGlobalTagTest.php
 tests/Feature/Tags/GetParamTagTest.php
 tests/Feature/Tags/GetSchemaLogoUrlsTagTest.php
 tests/Feature/Tags/GetSiteTagTest.php
-tests/Feature/Tags/GlobalOriginTagTest.php
 tests/Feature/Tags/JumpLinksTagTest.php
 tests/Feature/Tags/KnowledgeBaseMountRedirectTagTest.php
 tests/Feature/Tags/LocationModifiedHoursNoticeMarkupTest.php
