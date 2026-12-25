@@ -409,6 +409,292 @@ it('binds each calculator variable handle to the calculator component itself', f
     assertNoAppJavaScriptErrors($page);
 });
 
+it('pages the find-a-doc provider table, with every row in the HTML first', function (): void {
+    // ---
+    // `fadTablePager` arrived with aether-clinical v0.14.0 (#2187). Unlike the components
+    // above it is registered by the add-on's own nonce-carrying inline script, not by this
+    // site's bundle, so what is under test is that script registering the component under
+    // the CSP build of Alpine and the component binding to the shipped table.
+    //
+    // Seven rows at three a page make three pages, the last one short, so a page change
+    // that showed the wrong slice or miscounted the last page would read differently.
+    // ---
+    $crew = ['James Kirk', 'Spock', 'Leonard McCoy', 'Montgomery Scott', 'Nyota Uhura', 'Hikaru Sulu', 'Pavel Chekov'];
+
+    $items = array_map(static fn (string $name): array => [
+        'url' => '/providers/'.str_replace(' ', '-', strtolower($name)),
+        'display_name_full_with_clinical_credentials' => ['text' => $name],
+        'clinical_title' => 'Officer',
+    ], $crew);
+
+    $views = base_path('vendor/uams-web/aether-clinical/resources/views/page_builder/components/');
+
+    $table = (string) Antlers::parse(File::get($views.'_fad_provider_table.antlers.html'), [
+        'fad_table_items' => $items,
+        'fad_table_caption' => 'Enterprise crew',
+        'fad_table_paginate' => true,
+        'fad_table_per_page' => 3,
+        'fad_table_namespace' => 'enterprise-crew',
+    ]);
+
+    // The registration script is also rendered from its own partial, so the fixture carries
+    // it whether or not `Antlers::parse` over raw file contents resolves the table's
+    // `{{ partial:... }}` tag. A second copy registers nothing twice: the script checks a
+    // flag first.
+    $script = (string) Antlers::parse(File::get($views.'_fad_table_pager_script.antlers.html'), []);
+
+    expect($table)->toContain('x-data="fadTablePager"')
+        ->toContain('data-per-page="3"')
+        ->and($script)->toContain("Alpine.data('fadTablePager'");
+
+    // ---
+    // Every row is in the HTML before the script runs, none of them hidden, and the
+    // controls' `nav` starts hidden. This is the markup the fixture serves, so it is what
+    // a crawler or a reader with no scripting receives.
+    // ---
+    // Rows are counted as `tr` tags, because the table may carry the script, whose
+    // `tr[data-fad-row]` selector would add one to a count of the bare attribute.
+    expect(preg_match_all('/<tr\b[^>]*\bdata-fad-row\b/', $table))->toBe(7)
+        ->and(preg_match('/<tr[^>]*data-fad-row[^>]*hidden/', $table))->toBe(0);
+
+    foreach ($crew as $name) {
+        expect($table)->toContain($name);
+    }
+
+    expect(preg_match('/<nav[^>]*id="enterprise-crew-pager"[^>]*hidden/', $table))->toBe(1);
+
+    writeNonFormControlsFixture($table.$script);
+    $page = visit('/__non_form_alpine_controls_fixture.html');
+
+    $state = fn (string $expr): string => readComponentState($page, '[x-data="fadTablePager"]', $expr);
+
+    // The names of the rows the component is showing, in order.
+    $visible = fn (): string => mustBeString($page->script(
+        '(() => Array.from(document.querySelectorAll("tr[data-fad-row]"))'
+        .'.filter(r => !r.hidden).map(r => r.querySelector("th").textContent.trim()).join("|"))()'
+    ), 'the visible rows');
+
+    // The labels of the page buttons carrying `aria-current="page"`.
+    $current = fn (): string => mustBeString($page->script(
+        '(() => Array.from(document.querySelectorAll("#enterprise-crew-pager [aria-current=page]"))'
+        .'.map(b => b.getAttribute("aria-label")).join("|"))()'
+    ), 'the current page button');
+
+    $status = fn (): string => mustBeString($page->script(
+        '(() => document.querySelector("[data-fad-pager-status]").textContent)()'
+    ), 'the status message');
+
+    $click = function (string $label) use ($page): void {
+        $page->script('(() => { const b = Array.from(document.querySelectorAll("#enterprise-crew-pager button"))'
+            .'.find(x => x.getAttribute("aria-label") === '.json_encode($label).' || x.textContent === '.json_encode($label).');'
+            .' if (b) { b.click(); } return 1; })()');
+    };
+
+    // The component builds its controls when Alpine starts, which is after the load event
+    for ($waited = 0.0; $waited <= 15.0; $waited += 0.2) {
+        if ($page->script('(() => !document.querySelector("#enterprise-crew-pager").hidden)()') === true) {
+            break;
+        }
+
+        $page->wait(0.2);
+    }
+
+    // The controls appear: Previous, one button per page, Next
+    expect(mustBeString($page->script(
+        '(() => Array.from(document.querySelectorAll("#enterprise-crew-pager button")).map(b => b.textContent).join("|"))()'
+    ), 'the page controls'))->toBe('Previous|1|2|3|Next');
+
+    expect($state('d.pages'))->toBe('3')
+        ->and($state('d.page'))->toBe('1')
+        ->and($visible())->toBe('James Kirk|Spock|Leonard McCoy')
+        ->and($current())->toBe('Page 1')
+        ->and($status())->toBe('');
+
+    // Choosing the last page shows its one row, and the current marker and the status follow
+    $click('Page 3');
+
+    expect($state('d.page'))->toBe('3')
+        ->and($visible())->toBe('Pavel Chekov')
+        ->and($current())->toBe('Page 3')
+        ->and($status())->toBe('Showing 7 to 7 of 7');
+
+    // Previous steps back one page
+    $click('Previous');
+
+    expect($state('d.page'))->toBe('2')
+        ->and($visible())->toBe('Montgomery Scott|Nyota Uhura|Hikaru Sulu')
+        ->and($current())->toBe('Page 2')
+        ->and($status())->toBe('Showing 4 to 6 of 7');
+
+    assertNoAppJavaScriptErrors($page);
+});
+
+it('filters and pages the provider directory, with the shipped listing and filters', function (): void {
+    // ---
+    // `fadProviderDirectory` is the component the `/providers` directory declares in
+    // aether-clinical's `people/provider/_listing.antlers.html` (#2371). The fixture is
+    // that view's own directory markup, from its `x-data` root to the end of the
+    // directory, with the two things `Antlers::parse` over raw file contents cannot
+    // supply put in: the shipped filters partial, rendered, in place of its partial
+    // tag, and the shipped provider cards, rendered, in place of the `providers` loop
+    // over the `people` collection. Everything else (the count, the empty state, the
+    // pager and its `x-for`) is the view's own markup.
+    //
+    // Fourteen providers at the listing's own page size of 12 make two pages. Three of
+    // them are women, so the gender filter, whose options the partial writes out rather
+    // than reading from content, narrows the list to one page of three.
+    // ---
+    $crew = [
+        ['Christopher', 'Pike', 'Male'],
+        ['James', 'Kirk', 'Male'],
+        ['Leonard', 'McCoy', 'Male'],
+        ['Montgomery', 'Scott', 'Male'],
+        ['Nyota', 'Uhura', 'Female'],
+        ['Hikaru', 'Sulu', 'Male'],
+        ['Pavel', 'Chekov', 'Male'],
+        ['Christine', 'Chapel', 'Female'],
+        ['Janice', 'Rand', 'Female'],
+        ['John', 'Kyle', 'Male'],
+        ['Kevin', 'Riley', 'Male'],
+        ['Eddie', 'Leslie', 'Male'],
+        ['Lee', 'Kelso', 'Male'],
+        ['Gary', 'Mitchell', 'Male'],
+    ];
+
+    $clinical = base_path('vendor/uams-web/aether-clinical/resources/views/');
+
+    $card = File::get($clinical.'page_builder/components/_fad_provider_card.antlers.html');
+
+    $cards = implode("\n", array_map(static fn (array $member): string => (string) Antlers::parse($card, [
+        'fad_facet' => true,
+        'fad_directory' => true,
+        'card_class' => 'provider-card',
+        'url' => '/provider/'.strtolower($member[1]),
+        'profile_url' => '/provider/'.strtolower($member[1]),
+        'gender' => $member[2],
+        'person_name' => [
+            'first_name' => ['text' => $member[0]],
+            'last_name' => ['text' => $member[1]],
+        ],
+        'display_name_full_with_clinical_credentials' => ['text' => $member[0].' '.$member[1]],
+    ]), $crew));
+
+    $filters = (string) Antlers::parse(File::get($clinical.'people/provider/_directory_filters.antlers.html'), []);
+
+    // The directory markup, from the component's root to the line before the view's
+    // closing `{{ /if }}`
+    $listing = File::get($clinical.'people/provider/_listing.antlers.html');
+    $start = strpos($listing, '<div x-data="fadProviderDirectory"');
+    $end = strrpos($listing, '{{ /if }}');
+
+    if ($start === false || $end === false) {
+        throw new RuntimeException('The listing view no longer declares the fadProviderDirectory root or its closing {{ /if }}.');
+    }
+
+    expect($start)->toBeLessThan($end);
+
+    $directory = substr($listing, $start, $end - $start);
+
+    expect(substr_count($directory, '{{ partial:people/provider/directory_filters }}'))->toBe(1)
+        ->and(preg_match_all('/\{\{ providers \}\}.*?\{\{ \/providers \}\}/s', $directory))->toBe(1);
+
+    // Placeholders keep the rendered partials out of the second parse
+    $directory = str_replace('{{ partial:people/provider/directory_filters }}', '@@FILTERS@@', $directory);
+    $directory = (string) preg_replace('/\{\{ providers \}\}.*?\{\{ \/providers \}\}/s', '@@CARDS@@', $directory);
+    $directory = str_replace(
+        ['@@FILTERS@@', '@@CARDS@@'],
+        [$filters, $cards],
+        (string) Antlers::parse($directory, ['total_results' => count($crew)])
+    );
+
+    expect($directory)->toContain('data-fad-page-size="12"')
+        ->and(substr_count($directory, 'data-fad-card'))->toBe(14)
+        ->and($directory)->toContain('data-fad-facet="gender"')
+        ->toContain('<option value="female">Female</option>')
+        ->toContain('x-for="number in pageWindow"');
+
+    writeNonFormControlsFixture($directory);
+
+    $page = visit('/__non_form_alpine_controls_fixture.html');
+
+    $state = fn (string $expr): string => readComponentState($page, '.provider-directory', $expr);
+
+    // The display names of the cards the component is showing, in order
+    $visible = fn (): string => mustBeString($page->script(
+        '(() => Array.from(document.querySelectorAll("[data-fad-card]"))'
+        .'.filter(c => !c.hidden).map(c => c.getAttribute("data-name")).join("|"))()'
+    ), 'the visible cards');
+
+    // The page buttons the pager's `x-for` rendered, and the one marked current
+    $pageButtons = fn (): string => mustBeString($page->script(
+        '(() => Array.from(document.querySelectorAll(".provider-directory-pager button"))'
+        .'.map(b => b.textContent.trim() + (b.getAttribute("aria-current") === "page" ? "*" : "")).join("|"))()'
+    ), 'the page buttons');
+
+    $pagerShown = fn (): bool => $page->script(
+        '(() => getComputedStyle(document.querySelector(".provider-directory-pager")).display !== "none")()'
+    ) === true;
+
+    // Alpine starts after the load event, so wait for the pager it reveals
+    for ($waited = 0.0; $waited <= 15.0; $waited += 0.2) {
+        if ($pagerShown()) {
+            break;
+        }
+
+        $page->wait(0.2);
+    }
+
+    // Page 1: the first twelve cards, two pages, the count reads fourteen
+    expect($state('d.visibleCount'))->toBe('14')
+        ->and($state('d.totalPages'))->toBe('2')
+        ->and($state('d.page'))->toBe('1')
+        ->and($pagerShown())->toBeTrue()
+        ->and($pageButtons())->toBe('Previous|1*|2|Next')
+        ->and($visible())->toBe(
+            'christopher pike|james kirk|leonard mccoy|montgomery scott|nyota uhura|hikaru sulu'
+            .'|pavel chekov|christine chapel|janice rand|john kyle|kevin riley|eddie leslie'
+        );
+
+    // Next shows the last two
+    $page->script('(() => { const b = Array.from(document.querySelectorAll(".provider-directory-pager button"))'
+        .'.find(x => x.textContent.trim() === "Next"); if (b) { b.click(); } return 1; })()');
+
+    expect($state('d.page'))->toBe('2')
+        ->and($pageButtons())->toBe('Previous|1|2*|Next')
+        ->and($visible())->toBe('lee kelso|gary mitchell');
+
+    // Choosing Female narrows the cards to the three women, back on page 1, and the
+    // pager goes away with the second page
+    $page->script('(() => { const s = document.querySelector("[data-fad-facet=gender]");'
+        .' if (s) { s.value = "female"; s.dispatchEvent(new Event("change", { bubbles: true })); } return 1; })()');
+
+    expect($state('d.filters.gender'))->toBe('female')
+        ->and($state('d.visibleCount'))->toBe('3')
+        ->and($state('d.totalPages'))->toBe('1')
+        ->and($state('d.page'))->toBe('1')
+        ->and($visible())->toBe('nyota uhura|christine chapel|janice rand');
+
+    // Alpine hides an `x-show` element after the state that drives it has changed, so
+    // give the pager the same bounded wait its appearance had
+    for ($waited = 0.0; $waited <= 5.0 && $pagerShown(); $waited += 0.2) {
+        $page->wait(0.2);
+    }
+
+    // Report what is showing it, should it still show: the inline style Alpine sets, the
+    // computed display, and the component's own view of the page count
+    expect($pagerShown() ? mustBeString($page->script(
+        '(() => { const n = document.querySelector(".provider-directory-pager");'
+        .' return "style=" + n.getAttribute("style") + " display=" + getComputedStyle(n).display'
+        .' + " isShown=" + n._x_isShown + " totalPages=" + window.Alpine.$data(n).totalPages; })()'
+    ), 'the pager state') : 'hidden')->toBe('hidden');
+
+    expect(mustBeString($page->script(
+        '(() => document.querySelector(".provider-directory-count").textContent.replace(/\s+/g, " ").trim())()'
+    ), 'the result count'))->toBe('3 providers');
+
+    assertNoAppJavaScriptErrors($page);
+});
+
 it('binds the site-search type-ahead to the /search input, keyboard included', function (): void {
     // The shipped /search view, rendered with no query. `fetch` is stubbed on the page
     // before anything is typed, so the suggestions come from the stub rather than an

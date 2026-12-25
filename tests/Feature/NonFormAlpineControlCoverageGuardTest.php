@@ -50,7 +50,49 @@ function nonFormAlpineSurfaces(): array
         ],
         'calculator' => ['vendor/uams-web/aether-page-builder/resources/views/sets/_calculator.antlers.html'],
         'siteSearchTypeahead' => ['vendor/uams-web/aether-search/resources/views/index.antlers.html'],
+        // Registered by the add-on's own nonce-carrying inline script, not this site's bundle (#2187)
+        'fadTablePager' => [
+            'vendor/uams-web/aether-clinical/resources/views/page_builder/components/_fad_location_table.antlers.html',
+            'vendor/uams-web/aether-clinical/resources/views/page_builder/components/_fad_provider_table.antlers.html',
+        ],
+        'fadProviderDirectory' => [
+            'vendor/uams-web/aether-clinical/resources/views/people/provider/_listing.antlers.html',
+        ],
     ];
+}
+
+/**
+ * Alpine components a served view declares that the browser suite does not exercise yet, each
+ * mapped to the ticket that adds the exercise. A component listed here is exempt from the map
+ * above and from the browser-suite check, and from nothing else: the check below still fails
+ * when it stops being declared, so the list cannot outlive the component.
+ *
+ * @return array<string, string> Component => the ticket that moves it into the map.
+ */
+function nonFormAlpineSurfacesAwaitingCoverage(): array
+{
+    return [];
+}
+
+/**
+ * The names of the Alpine components `$source` declares by name, ignoring any Antlers comment.
+ *
+ * Only a named component counts: `x-data="fadFilter"`, `x-data="fadFilter([...])"` and the same
+ * in single quotes. An inline object literal (`x-data="{ ... }"`) names nothing, and the last
+ * test in this file forbids it anyway.
+ *
+ * @return list<string> Sorted, without duplicates.
+ */
+function alpineComponentsDeclaredIn(string $source): array
+{
+    $withoutComments = preg_replace('/\{\{#.*?#\}\}/s', '', $source) ?? $source;
+
+    preg_match_all('/x-data\s*=\s*["\']\s*([A-Za-z_$][A-Za-z0-9_$]*)/', $withoutComments, $matches);
+
+    $names = array_values(array_unique($matches[1]));
+    sort($names);
+
+    return $names;
 }
 
 /**
@@ -173,6 +215,54 @@ it('lists every view declaring a guarded component, and no view that does not', 
 
         expect(viewsDeclaringAlpineComponent($component))->toBe($expected);
     }
+});
+
+it('reads the names of the components a view declares, and none from a comment or a literal', function (): void {
+    // ---
+    // The PERFORMED control for the check below. A scanner that cannot see returns
+    // an empty list, which would read as a tree declaring nothing unmapped.
+    // ---
+    expect(alpineComponentsDeclaredIn(implode("\n", [
+        '<div x-data="fadTablePager" data-per-page="12">',
+        "<div x-data=\"fadFilter(['specialty'], 'provider')\">",
+        "<div x-data='liteVideo'>",
+        '<div x-data="fadFilter">',
+        '{{# describes x-data="galleryLightbox" in prose #}}',
+        '<div x-data="{ open: false }">',
+    ])))->toBe(['fadFilter', 'fadTablePager', 'liteVideo']);
+
+    expect(alpineComponentsDeclaredIn('<div class="plain"></div>'))->toBe([]);
+});
+
+it('names every Alpine component a served view declares, in the map or awaiting coverage', function (): void {
+    // ---
+    // The map above is checked only for the components it already names, so a
+    // component that arrives with an add-on release passed this guard unnoticed:
+    // `fadTablePager` came with aether-clinical v0.14.0 that way (#2187). This
+    // compares every named component the served views declare against the map plus
+    // the awaiting-coverage list, in both directions.
+    // ---
+    $declared = [];
+
+    foreach (viewsServedByThisApplication() as $file) {
+        /** @var SplFileInfo $file */
+        $declared = [...$declared, ...alpineComponentsDeclaredIn($file->getContents())];
+    }
+
+    $declared = array_values(array_unique($declared));
+    sort($declared);
+
+    $named = [...array_keys(nonFormAlpineSurfaces()), ...array_keys(nonFormAlpineSurfacesAwaitingCoverage())];
+    sort($named);
+
+    expect($declared)->toBe($named);
+});
+
+it('keeps a component out of the map while it awaits coverage', function (): void {
+    expect(array_intersect(
+        array_keys(nonFormAlpineSurfaces()),
+        array_keys(nonFormAlpineSurfacesAwaitingCoverage())
+    ))->toBe([]);
 });
 
 it('exercises every non-form Alpine component in the browser suite', function (): void {

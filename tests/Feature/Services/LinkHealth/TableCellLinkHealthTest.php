@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Services\LinkHealth\FieldTreeWalker;
 use App\Services\LinkHealth\InternalResolver;
 use App\Services\LinkHealth\LinkClassifier;
 use App\Services\LinkHealth\LinkExtractor;
 use App\Services\LinkHealth\LinkKind;
 use App\Services\LinkHealth\LinkOccurrence;
+use App\Services\LinkHealth\LinkSourceWalker;
+use App\Services\LinkHealth\LinkValueCollector;
 use App\Services\LinkHealth\ResolutionState;
 use Statamic\Entries\Collection;
 use Statamic\Facades\Blueprint;
@@ -27,7 +30,7 @@ use UAMSWeb\Aether\Redirects\Support\RedirectRuleMatcher;
  */
 uses(StacheIsolatedTestCase::class);
 
-covers(LinkExtractor::class);
+covers(LinkExtractor::class, LinkSourceWalker::class, FieldTreeWalker::class, LinkValueCollector::class);
 
 const TC_COLLECTION = 'tc_pages';
 

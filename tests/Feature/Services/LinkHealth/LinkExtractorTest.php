@@ -3,10 +3,13 @@
 declare(strict_types=1);
 
 use App\Services\LinkHealth\ContentItemType;
+use App\Services\LinkHealth\FieldTreeWalker;
 use App\Services\LinkHealth\LinkClassifier;
 use App\Services\LinkHealth\LinkExtractor;
 use App\Services\LinkHealth\LinkKind;
 use App\Services\LinkHealth\LinkOccurrence;
+use App\Services\LinkHealth\LinkSourceWalker;
+use App\Services\LinkHealth\LinkValueCollector;
 use Statamic\Entries\Collection;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
@@ -31,7 +34,7 @@ use Tests\Support\StacheIsolatedTestCase;
  */
 uses(StacheIsolatedTestCase::class);
 
-covers(LinkExtractor::class);
+covers(LinkExtractor::class, LinkSourceWalker::class, FieldTreeWalker::class, LinkValueCollector::class);
 
 const LX_COLLECTION = 'lx_pages';
 const LX_TAXONOMY = 'lx_topics';
