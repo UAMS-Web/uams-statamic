@@ -33,7 +33,6 @@
         "Tests\\Feature\\Blueprints\\PostsReverseReferenceFieldsTest": 0.0881,
         "Tests\\Feature\\Blueprints\\SpecialInterestsFieldTest": 1.4414,
         "Tests\\Feature\\Blueprints\\TreatmentSchemaTypeConsolidationTest": 0.7414,
-        "Tests\\Feature\\Blueprints\\UamsMultisiteSettingsBlueprintTest": 0.5497,
         "Tests\\Feature\\BoilerplateSelectorTest": 0.9251,
         "Tests\\Feature\\BreadcrumbTitleXssTest": 0.4265,
         "Tests\\Feature\\BreadcrumbUrlXssTest": 0.3722,
