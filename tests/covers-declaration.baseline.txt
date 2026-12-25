@@ -829,7 +829,6 @@ tests/Unit/Services/BardContentSanitizerTest.php
 tests/Unit/Services/KnowledgeBase/CrawlerDetectorTest.php
 tests/Unit/Services/People/MergeValueObjectsTest.php
 tests/Unit/StatamicAddonChangelogNullLicenseTest.php
-tests/Unit/Support/BoxSharedStaticDirectUrlTest.php
 tests/Unit/Support/Classifieds/ClassifiedExpiryTest.php
 tests/Unit/Support/ContentMirrorBandLockDefaultPathTest.php
 tests/Unit/Support/ContentMirrorBandLockTest.php
