@@ -8,6 +8,7 @@ use App\Services\SchemaTemplates\SchemaObjectFragmentBuilder;
 use Illuminate\Support\Collection;
 use Statamic\Fields\LabeledValue;
 use Statamic\Fields\Value;
+use Statamic\Fields\Values;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
 
@@ -15,8 +16,10 @@ use Statamic\Tags\Tags;
  * Antlers tag: emit taxonomy terms as JSON-LD `AdministrativeArea` nodes for
  * `areaServed`.
  *
- * Backs the location's `service_areas` list (the places a mobile unit serves,
- * as plain strings) with its `regions` field (an Arkansas-region `terms`
+ * Backs the location's `service_areas` grid (the places a mobile unit serves,
+ * one row per place with `name`, `place_id` and `place_id_checked` columns,
+ * since UAMS-Web/aether-clinical#314; plain strings saved before the grid still
+ * resolve) with its `regions` field (an Arkansas-region `terms`
  * taxonomy field) as the fallback (#2119, deciding UAMS-Web/aether-clinical#230).
  * A terms field augments to a single `Term` (when `max_items: 1`) or a list of
  * terms; each term's title, or each list entry, becomes an `AdministrativeArea`
@@ -24,9 +27,10 @@ use Statamic\Tags\Tags;
  * from coordinates; this is the manual interim.)
  *
  * Parameters:
- *   - areas: bound value of the primary field (a list of strings, a single
- *     term, a list of terms, or the augmented `{title,...}` / `LabeledValue` /
- *     string shapes).
+ *   - areas: bound value of the primary field (a list of grid rows, raw or
+ *     augmented, a list of strings, a single term, a list of terms, or the
+ *     augmented `{title,...}` / `LabeledValue` / string shapes). Only a row's
+ *     `name` is read: its place ID and checked date are never emitted (#2380).
  *   - fallback: optional bound value of the same shapes, read only when `areas`
  *     resolves no name, so the two are never emitted together.
  *
@@ -239,10 +243,17 @@ class SchemaAdministrativeAreas extends Tags
             return $this->cleanName($element);
         }
 
-        // An augmented row exposes the name under `title`, then `label`/`value`
+        // An augmented grid row is read as its raw columns (#2380)
+        if ($element instanceof Values) {
+            // Read the row's stored column values
+            $element = $element->toRawArray();
+        }
+
+        // An augmented row exposes the name under `title`, then `label`/`value`,
+        // and a service-area grid row under `name` (#2380)
         if (\is_array($element)) {
             // Read the first available name-like key
-            $name = $element['title'] ?? $element['label'] ?? $element['value'] ?? null;
+            $name = $element['title'] ?? $element['label'] ?? $element['value'] ?? $element['name'] ?? null;
 
             // Clean a string name when present
             return \is_string($name) ? $this->cleanName($name) : null;
