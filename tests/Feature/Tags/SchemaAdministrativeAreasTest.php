@@ -302,7 +302,9 @@ function augmentedServiceAreaRows(array $rows): mixed
         ],
     ]);
 
-    return $field->setValue($rows)->augment()->value();
+    $stored = mustBe(Field::class, $field->setValue($rows), 'the service_areas field with its rows');
+
+    return mustBe(Field::class, $stored->augment(), 'the augmented service_areas field')->value();
 }
 
 /**
@@ -335,17 +337,35 @@ it('reads the name of a raw grid row (#2380)', function (): void {
         ->toBe(areaNodes(['Pine Bluff', 'Stuttgart']));
 });
 
-it('skips a grid row with an empty name (#2380)', function (array $empty): void {
-    $rows = augmentedServiceAreaRows([serviceAreaRow('Pine Bluff', 'ChIJ-place-pine-bluff'), $empty]);
+/**
+ * A stored service-area grid row with no usable name: the name given, or no
+ * `name` column at all when null.
+ *
+ * @return array<string, mixed>
+ */
+function emptyNameServiceAreaRow(?string $name): array
+{
+    $row = ['id' => 'empty-'.($name ?? 'none'), 'place_id' => 'ChIJ-place-empty', 'place_id_checked' => '2026-12-01'];
+
+    // Leave the name column out entirely when no name is given
+    if ($name !== null) {
+        $row['name'] = $name;
+    }
+
+    return $row;
+}
+
+it('skips a grid row with an empty name (#2380)', function (?string $name): void {
+    $rows = augmentedServiceAreaRows([serviceAreaRow('Pine Bluff', 'ChIJ-place-pine-bluff'), emptyNameServiceAreaRow($name)]);
 
     $output = renderServedAreas($rows, areaTerm('Southeast Arkansas'));
 
     expect(json_decode($output, true))->toBe(areaNodes(['Pine Bluff']))
         ->and($output)->not->toContain('ChIJ-place-empty');
 })->with([
-    'empty string' => [['id' => 'e1', 'name' => '', 'place_id' => 'ChIJ-place-empty', 'place_id_checked' => '2026-12-01']],
-    'whitespace' => [['id' => 'e2', 'name' => '   ', 'place_id' => 'ChIJ-place-empty', 'place_id_checked' => '2026-12-01']],
-    'no name column' => [['id' => 'e3', 'place_id' => 'ChIJ-place-empty', 'place_id_checked' => '2026-12-01']],
+    'empty string' => [''],
+    'whitespace' => ['   '],
+    'no name column' => [null],
 ]);
 
 it('falls back to the region when every grid row has an empty name (#2380)', function (): void {
