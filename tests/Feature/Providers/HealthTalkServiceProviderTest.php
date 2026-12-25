@@ -3,31 +3,35 @@
 declare(strict_types=1);
 
 use App\Providers\HealthTalkServiceProvider;
-use App\Services\Podcasts\HealthTalk\HealthTalkClient;
-use App\Services\Podcasts\HealthTalk\HealthTalkEpisodeSync;
-use App\Services\Podcasts\HealthTalk\HealthTalkFeedParser;
-use App\Services\Podcasts\HealthTalk\HealthTalkItemPageParser;
-use App\Services\Podcasts\HealthTalk\HealthTalkSpeakerMappings;
-use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Routing\Route;
-use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
+use Illuminate\Support\Facades\Artisan;
+use Statamic\Facades\Blueprint;
 use Statamic\Facades\Permission;
+use Statamic\Fields\Blueprint as StatamicBlueprint;
+use Statamic\Fields\Field;
+use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
+use UAMSWeb\Aether\MediaEmbeds\Console\Commands\SyncHealthTalkEpisodes as SyncHealthTalkEpisodesCommand;
 use UAMSWeb\Aether\MediaEmbeds\Http\Controllers\CP\HealthTalkSyncController;
+use UAMSWeb\Aether\MediaEmbeds\Jobs\SyncHealthTalkEpisodes;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkClient;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkFeedParser;
 
 uses(TestCase::class);
 
 covers(HealthTalkServiceProvider::class);
 
 /**
- * `HealthTalkServiceProvider` builds the Health Talk sync's services from
- * `config/uams_health_talk.php`, registers the permission that runs the sync,
- * and adds the Control Panel route the dashboard widget posts to
+ * `HealthTalkServiceProvider` registers the permission that runs the Health Talk
+ * sync and the Control Panel route the dashboard widget posts to
  * (UAMS-Web/uams-statamic#871, UAMS-Web/uams-statamic-archive#1803).
  *
- * Every configuration value is set to a distinct marker, so a binding that reads
- * the wrong key, or passes its arguments in the wrong order, is visible.
+ * The sync itself, its command, job, schedule and speaker-mappings blueprint, are
+ * `uams-web/aether-media-embeds`'s since #2329. The site keeps only the source
+ * addresses in `config/uams_health_talk.php`, and the tests below pin that those
+ * reach the add-on and that its command and schedule are the ones that run.
  *
  * @command  php artisan test --compact tests/Feature/Providers/HealthTalkServiceProviderTest.php
  */
@@ -41,20 +45,6 @@ function healthTalkProviderProperty(object $service, string $property): mixed
 }
 
 /**
- * A collaborator property of a built service, which must hold an object.
- */
-function healthTalkProviderCollaborator(object $service, string $property): object
-{
-    $value = healthTalkProviderProperty($service, $property);
-
-    if (! is_object($value)) {
-        throw new RuntimeException($property.' does not hold an object');
-    }
-
-    return $value;
-}
-
-/**
  * The named route, failing the test when it is not registered.
  */
 function healthTalkProviderRoute(string $name): Route
@@ -63,85 +53,38 @@ function healthTalkProviderRoute(string $name): Route
         ?? throw new RuntimeException('No route is named '.$name);
 }
 
-beforeEach(function (): void {
-    config([
-        'uams_health_talk.source.feed_url' => 'https://feed.test/marker-feed',
-        'uams_health_talk.source.item_url' => 'https://item.test/%s/marker-item',
-        'uams_health_talk.source.timeout' => 17,
-        'uams_health_talk.source.pause_ms' => 23,
-        'uams_health_talk.source.audio_url_prefix' => 'https://audio.test/marker-prefix/',
-        'uams_health_talk.speaker_mappings.global' => 'marker_global',
-        'uams_health_talk.speaker_mappings.site' => 'marker_site',
-        'uams_health_talk.destination.collection' => 'marker_collection',
-        'uams_health_talk.destination.blueprint' => 'marker_blueprint',
-        'uams_health_talk.destination.site' => 'marker_destination_site',
-        'uams_health_talk.destination.series' => 'marker_series',
-        'uams_health_talk.max_unpublish_per_run' => 29,
-    ]);
+it('hands the site\'s DoctorPodcasting addresses to the add-on\'s sync', function (): void {
+    $client = app(HealthTalkClient::class);
+    $parser = app(HealthTalkFeedParser::class);
+
+    // The add-on's own defaults are empty, and an empty feed would schedule nothing
+    expect(healthTalkProviderProperty($client, 'feedUrl'))->toBe('https://support.doctorpodcasting.com/podcastfeed/287')
+        ->and(healthTalkProviderProperty($client, 'itemUrlPattern'))->toBe('https://support.doctorpodcasting.com/client/uams/item/%s')
+        ->and(healthTalkProviderProperty($client, 'timeout'))->toBe(30)
+        ->and(healthTalkProviderProperty($parser, 'audioUrlPrefix'))->toBe('https://support.doctorpodcasting.com/')
+        ->and(config('uams_health_talk.source.pause_ms'))->toBe(500)
+        // The groups the site no longer sets still come from the add-on
+        ->and(config('uams_health_talk.speaker_mappings'))->toBe(['global' => 'podcast_speaker_mappings', 'site' => 'default'])
+        ->and(config('uams_health_talk.destination.collection'))->toBe('clinical_resources');
 });
 
-it('builds the client from the source configuration and the container HTTP factory', function (): void {
-    $http = new HttpFactory;
-    $this->app->instance(HttpFactory::class, $http);
+it('runs the add-on\'s console command and schedules its job once, daily', function (): void {
+    $events = collect(app(Schedule::class)->events())
+        ->filter(static fn (Event $event): bool => \is_string($event->description) && str_ends_with($event->description, '\\SyncHealthTalkEpisodes'));
 
-    $client = $this->app->make(HealthTalkClient::class);
-
-    expect(healthTalkProviderProperty($client, 'http'))->toBe($http)
-        ->and(healthTalkProviderProperty($client, 'feedUrl'))->toBe('https://feed.test/marker-feed')
-        ->and(healthTalkProviderProperty($client, 'itemUrlPattern'))->toBe('https://item.test/%s/marker-item')
-        ->and(healthTalkProviderProperty($client, 'timeout'))->toBe(17);
+    expect(Artisan::all()['podcasts:sync-health-talk'] ?? null)->toBeInstanceOf(SyncHealthTalkEpisodesCommand::class)
+        ->and($events)->toHaveCount(1)
+        ->and($events->first()?->description)->toBe(SyncHealthTalkEpisodes::class)
+        ->and($events->first()?->expression)->toBe('30 4 * * *');
 });
 
-it('builds the feed parser with the configured audio URL prefix', function (): void {
-    $parser = $this->app->make(HealthTalkFeedParser::class);
+it('reads the speaker mappings global set through the add-on\'s blueprint, unchanged', function (): void {
+    $blueprint = mustBe(StatamicBlueprint::class, Blueprint::find('globals.podcast_speaker_mappings'), 'the speaker mappings blueprint');
 
-    expect(healthTalkProviderProperty($parser, 'audioUrlPrefix'))->toBe('https://audio.test/marker-prefix/');
+    // The fields the stored mappings were saved against, identical to the host copy #2329 removed
+    expect($blueprint->contents())->toBe(Yaml::parseFile(base_path('vendor/uams-web/aether-media-embeds/resources/blueprints/globals/podcast_speaker_mappings.yaml')))
+        ->and(mustBe(Field::class, $blueprint->field('mappings'), 'the mappings field')->type())->toBe('replicator');
 });
-
-it('builds the speaker mappings from the configured global set and site', function (): void {
-    $mappings = $this->app->make(HealthTalkSpeakerMappings::class);
-
-    expect(healthTalkProviderProperty($mappings, 'globalHandle'))->toBe('marker_global')
-        ->and(healthTalkProviderProperty($mappings, 'site'))->toBe('marker_site');
-});
-
-it('builds the sync from the bound collaborators, the destination and the run limits', function (): void {
-    $logger = new NullLogger;
-    $this->app->instance(LoggerInterface::class, $logger);
-
-    $sync = $this->app->make(HealthTalkEpisodeSync::class);
-
-    $client = healthTalkProviderCollaborator($sync, 'client');
-    $feedParser = healthTalkProviderCollaborator($sync, 'feedParser');
-    $mappings = healthTalkProviderCollaborator($sync, 'mappings');
-
-    expect($client)->toBeInstanceOf(HealthTalkClient::class)
-        ->and(healthTalkProviderProperty($client, 'feedUrl'))->toBe('https://feed.test/marker-feed')
-        ->and($feedParser)->toBeInstanceOf(HealthTalkFeedParser::class)
-        ->and(healthTalkProviderProperty($feedParser, 'audioUrlPrefix'))->toBe('https://audio.test/marker-prefix/')
-        ->and(healthTalkProviderProperty($sync, 'pageParser'))->toBeInstanceOf(HealthTalkItemPageParser::class)
-        ->and($mappings)->toBeInstanceOf(HealthTalkSpeakerMappings::class)
-        ->and(healthTalkProviderProperty($mappings, 'globalHandle'))->toBe('marker_global')
-        ->and(healthTalkProviderProperty($sync, 'log'))->toBe($logger)
-        ->and(healthTalkProviderProperty($sync, 'destination'))->toBe([
-            'collection' => 'marker_collection',
-            'blueprint' => 'marker_blueprint',
-            'site' => 'marker_destination_site',
-            'series' => 'marker_series',
-        ])
-        ->and(healthTalkProviderProperty($sync, 'maxUnpublishPerRun'))->toBe(29)
-        ->and(healthTalkProviderProperty($sync, 'pauseMs'))->toBe(23);
-});
-
-it('refuses a configuration value of the wrong type rather than casting it', function (string $key, mixed $value, string $service): void {
-    config(['uams_health_talk.'.$key => $value]);
-
-    expect(fn (): mixed => $this->app->make($service))->toThrow(InvalidArgumentException::class);
-})->with([
-    'a numeric-string timeout' => ['source.timeout', '17', HealthTalkClient::class],
-    'an integer feed URL' => ['source.feed_url', 42, HealthTalkClient::class],
-    'a numeric-string unpublish limit' => ['max_unpublish_per_run', '29', HealthTalkEpisodeSync::class],
-]);
 
 it('registers the run-sync permission, labeled, in the Podcasts group', function (): void {
     $permission = Permission::get(HealthTalkServiceProvider::PERMISSION);

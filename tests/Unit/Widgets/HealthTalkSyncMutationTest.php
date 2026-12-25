@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Providers\HealthTalkServiceProvider;
-use App\Services\Podcasts\HealthTalk\HealthTalkEpisodeSync;
 use App\Widgets\HealthTalkSync;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
@@ -11,6 +10,7 @@ use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Auth\User;
 use Statamic\Facades\User as UserFacade;
 use Tests\TestCase;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkEpisodeSync;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 

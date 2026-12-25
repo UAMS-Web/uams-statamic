@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\CP\Podcasts;
 
-use App\Jobs\SyncHealthTalkEpisodes;
 use App\Providers\HealthTalkServiceProvider;
 use Illuminate\Http\RedirectResponse;
 use Statamic\Http\Controllers\CP\CpController;
+use UAMSWeb\Aether\MediaEmbeds\Jobs\SyncHealthTalkEpisodes;
 
 /**
  * The dashboard widget's "Run sync now" button (UAMS-Web/uams-statamic-archive#1803).
