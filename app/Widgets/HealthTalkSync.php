@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Widgets;
 
 use App\Providers\HealthTalkServiceProvider;
-use App\Services\Podcasts\HealthTalk\HealthTalkEpisodeSync;
-use App\Services\Podcasts\HealthTalk\HealthTalkSpeakerMappings;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 use Statamic\Auth\User;
 use Statamic\Facades\User as UserFacade;
 use Statamic\Widgets\Widget;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkEpisodeSync;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkSpeakerMappings;
 
 /**
  * CP dashboard widget surfacing the UAMS Health Talk speaker-mapping backlog (UAMS-Web/uams-statamic-archive#1803).

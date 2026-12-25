@@ -273,7 +273,6 @@ tests/Feature/Http/TrustedHostsTest.php
 tests/Feature/ImageSetCropTest.php
 tests/Feature/ImagickPlatformRequirementTest.php
 tests/Feature/Jobs/ScanLinkHealthJobTest.php
-tests/Feature/Jobs/SyncHealthTalkEpisodesJobTest.php
 tests/Feature/Jobs/UniqueJobLockExpiryTest.php
 tests/Feature/Jobs/WarmPubMedSummariesTest.php
 tests/Feature/KnowledgeBase/KbSubtreeImportedContentTest.php
@@ -347,10 +346,7 @@ tests/Feature/PestShardConfigTest.php
 tests/Feature/PhpstanTmpDirTest.php
 tests/Feature/PintDeclareStrictTypesEnforcementTest.php
 tests/Feature/PodcastEpisodeBlueprintTest.php
-tests/Feature/Podcasts/HealthTalkEntryFieldsTest.php
 tests/Feature/Podcasts/HealthTalkEntryRenderTest.php
-tests/Feature/Podcasts/HealthTalkEpisodeSyncTest.php
-tests/Feature/Podcasts/HealthTalkSpeakerMappingsTest.php
 tests/Feature/Policies/CustomUserPolicyTest.php
 tests/Feature/PostCategoriesCollectionConfigTest.php
 tests/Feature/PostCategoriesCollectionTest.php
@@ -832,9 +828,6 @@ tests/Unit/Seo/SitemapInclusionTest.php
 tests/Unit/Services/BardContentSanitizerTest.php
 tests/Unit/Services/KnowledgeBase/CrawlerDetectorTest.php
 tests/Unit/Services/People/MergeValueObjectsTest.php
-tests/Unit/Services/Podcasts/HealthTalkClientTest.php
-tests/Unit/Services/Podcasts/HealthTalkParsersTest.php
-tests/Unit/Services/Podcasts/HealthTalkSyncReportTest.php
 tests/Unit/StatamicAddonChangelogNullLicenseTest.php
 tests/Unit/Support/BoxSharedStaticDirectUrlTest.php
 tests/Unit/Support/Classifieds/ClassifiedExpiryTest.php
