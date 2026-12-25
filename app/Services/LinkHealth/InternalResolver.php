@@ -49,6 +49,13 @@ final class InternalResolver
     private array $routableKeys = [];
 
     /**
+     * Site-relative path keys per site, built alongside {@see $routableKeys}.
+     *
+     * @var array<string, array<string, true>>
+     */
+    private array $siteRelativeKeys = [];
+
+    /**
      * Redirect rules per site, read once per site and reused.
      *
      * @var array<string, array<int, array<string, mixed>>>
@@ -213,7 +220,18 @@ final class InternalResolver
             return new Resolution(ResolutionState::NotChecked);
         }
 
-        if (isset($this->routableUrlKeys($occurrence->site)[RedirectSource::collisionKey($path)])) {
+        $key = RedirectSource::collisionKey($path);
+
+        if (isset($this->routableUrlKeys($occurrence->site)[$key])) {
+            return new Resolution(ResolutionState::Ok);
+        }
+
+        // A redirect rule's source and target are site-relative: the redirect tag matches a source
+        // against the site-relative `current_uri`. On a site whose URL carries a path prefix an
+        // entry's `url()` carries the prefix too, so a rule path is also compared with the entry's
+        // site-relative `uri()` (UAMS-Web/uams-statamic#2391). A link written in content is served
+        // as written, so it is compared with `url()` alone.
+        if ($this->isRedirectRulePath($occurrence) && isset($this->siteRelativeKeys($occurrence->site)[$key])) {
             return new Resolution(ResolutionState::Ok);
         }
 
@@ -252,15 +270,42 @@ final class InternalResolver
      */
     private function isRedirectTargetPattern(LinkOccurrence $occurrence): bool
     {
-        if ($occurrence->itemType !== ContentItemType::Global
-            || $occurrence->container !== 'redirects'
-            || $occurrence->path === []
-            || $occurrence->path[array_key_last($occurrence->path)] !== 'target_url') {
+        if ($this->redirectRuleField($occurrence) !== 'target_url') {
             return false;
         }
 
         return RedirectPattern::isWildcard($occurrence->value)
             || preg_match('/\$\d|\$\{\d+\}|\\\\\d/', $occurrence->value) === 1;
+    }
+
+    /**
+     * Whether an occurrence is a redirect rule's `source` or `target_url`.
+     *
+     * @param  LinkOccurrence  $occurrence  The occurrence being resolved.
+     * @return bool True for either field of a rule in the `redirects` global.
+     */
+    private function isRedirectRulePath(LinkOccurrence $occurrence): bool
+    {
+        $field = $this->redirectRuleField($occurrence);
+
+        return $field === 'source' || $field === 'target_url';
+    }
+
+    /**
+     * The field an occurrence was read from when it is in the `redirects` global, or null.
+     *
+     * @param  LinkOccurrence  $occurrence  The occurrence being resolved.
+     * @return string|int|null The last path segment, or null outside the `redirects` global.
+     */
+    private function redirectRuleField(LinkOccurrence $occurrence): string|int|null
+    {
+        if ($occurrence->itemType !== ContentItemType::Global
+            || $occurrence->container !== 'redirects'
+            || $occurrence->path === []) {
+            return null;
+        }
+
+        return $occurrence->path[array_key_last($occurrence->path)];
     }
 
     /**
@@ -325,6 +370,7 @@ final class InternalResolver
         }
 
         $keys = [];
+        $siteRelative = [];
 
         /** @var iterable<mixed> $handles */
         $handles = CollectionFacade::handles();
@@ -383,10 +429,37 @@ final class InternalResolver
                     // @pest-mutate-ignore: TrueToFalse
                     $keys[RedirectSource::collisionKey($url)] = true;
                 }
+
+                $uri = $entry->uri();
+
+                // `uri()` is null exactly when `url()` is: an entry in a collection with no route.
+                if (\is_string($uri)) {
+                    // The same reason as the TrueToFalse note above: only membership is read.
+                    // @pest-mutate-ignore: TrueToFalse
+                    $siteRelative[RedirectSource::collisionKey($uri)] = true;
+                }
             }
         }
 
+        $this->siteRelativeKeys[$site] = $siteRelative;
+
         return $this->routableKeys[$site] = $keys;
+    }
+
+    /**
+     * Every routable entry path on one site relative to the site's own URL, keyed like
+     * {@see routableUrlKeys()}.
+     *
+     * The two differ only on a site whose URL carries a path prefix, where `url()` includes the
+     * prefix and `uri()` does not.
+     *
+     * @return array<string, true>
+     */
+    private function siteRelativeKeys(string $site): array
+    {
+        $this->routableUrlKeys($site);
+
+        return $this->siteRelativeKeys[$site];
     }
 
     /**

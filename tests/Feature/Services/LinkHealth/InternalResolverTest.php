@@ -718,13 +718,14 @@ it('skips an entry that has no URL when building the routable index', function (
 });
 
 /**
- * A published entry stand-in that reports only its URL.
+ * A published entry stand-in that reports only its URL, as both `url()` and `uri()`.
  */
 function irRoutableStub(string $url): Statamic\Entries\Entry
 {
     $entry = Mockery::mock(Statamic\Entries\Entry::class);
     $entry->shouldReceive('published')->andReturn(true);
     $entry->shouldReceive('url')->andReturn($url);
+    $entry->shouldReceive('uri')->andReturn($url);
 
     return $entry;
 }
@@ -763,14 +764,15 @@ it('reads the redirect rules once per site', function (): void {
  * An occurrence read from a redirect rule's `target_url` in the `redirects` global.
  *
  * @param  list<string|int>  $path  Segments below the `redirects` field, ending in `target_url`.
+ * @param  string  $site  The site the rule applies on.
  */
-function irRedirectTargetOccurrence(string $value, array $path = [0, 'redirect', 'target_url']): LinkOccurrence
+function irRedirectTargetOccurrence(string $value, array $path = [0, 'redirect', 'target_url'], string $site = 'default'): LinkOccurrence
 {
     return new LinkOccurrence(
         ContentItemType::Global,
         'redirects',
         'redirects',
-        'default',
+        $site,
         'redirects',
         $path,
         $value,
@@ -824,4 +826,92 @@ it('still reports a pattern-shaped path in other content as missing', function (
     'an entry body' => fn (): LinkOccurrence => irOccurrence('/ir/section/$1', LinkKind::Internal),
     'another global set' => fn (): LinkOccurrence => new LinkOccurrence(ContentItemType::Global, 'footer', 'footer', 'default', 'links', [0, 'target_url'], '/ir/section/$1', LinkKind::Internal, false),
     'a redirect rule source' => fn (): LinkOccurrence => irRedirectTargetOccurrence('/ir/section/$1', [0, 'redirect', 'source']),
+]);
+
+// --- a site whose URL carries a path prefix ------------------------------------
+//
+// The `health` site is served under `/health/`, so an entry there has a `url()` carrying the
+// prefix and a site-relative `uri()` without it. A redirect rule's source and target are written
+// site-relative, and a rule that names a live entry that way was reported missing
+// (UAMS-Web/uams-statamic#2391).
+
+it('reads an entry on a prefixed site with a prefixed url and a site-relative uri', function (): void {
+    irMakeEntry('ir-health', 'live', true, 'health');
+
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = Entry::find('ir-health');
+
+    // The premise every case below rests on: the two forms differ by the prefix alone.
+    expect($entry->url())->toBe('/health/ir/live')
+        ->and($entry->uri())->toBe('/ir/live');
+});
+
+it('resolves a redirect rule path on a prefixed site against the site-relative path', function (string $field): void {
+    irMakeEntry('ir-health', 'live', true, 'health');
+
+    expect(irResolver()->resolve(irRedirectTargetOccurrence('/ir/live', [0, 'redirect', $field], 'health'))->state)
+        ->toBe(ResolutionState::Ok);
+})->with([
+    'a source' => ['source'],
+    'a target' => ['target_url'],
+]);
+
+it('still resolves a redirect rule path written with the site prefix', function (): void {
+    irMakeEntry('ir-health', 'live', true, 'health');
+
+    expect(irResolver()->resolve(irRedirectTargetOccurrence('/health/ir/live', site: 'health'))->state)
+        ->toBe(ResolutionState::Ok);
+});
+
+it('resolves a redirect rule path naming the root of a prefixed site', function (): void {
+    /** @var Collection $root */
+    $root = CollectionFacade::make('ir_root');
+    /** @var Collection $root */
+    $root = $root->title('IR Root');
+    /** @var Collection $root */
+    $root = $root->routes('/');
+    $root->save();
+
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = Entry::make();
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->collection('ir_root');
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->id('ir-health-root');
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->slug('home');
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->published(true);
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = $entry->locale('health');
+    $entry->saveQuietly();
+
+    expect(irResolver()->resolve(irRedirectTargetOccurrence('/', site: 'health'))->state)
+        ->toBe(ResolutionState::Ok);
+});
+
+it('still reports a redirect rule path on a prefixed site as missing when nothing serves it', function (bool $published): void {
+    irMakeEntry('ir-health', 'live', $published, 'health');
+
+    // A path with no entry, and the path of an entry that is not published.
+    expect(irResolver()->resolve(irRedirectTargetOccurrence('/ir/nowhere', site: 'health'))->state)
+        ->toBe(ResolutionState::Missing)
+        ->and(irResolver()->resolve(irRedirectTargetOccurrence('/ir/live', site: 'health'))->state)
+        ->toBe($published ? ResolutionState::Ok : ResolutionState::Missing);
+})->with([
+    'published' => [true],
+    'unpublished' => [false],
+]);
+
+// A link written in content is followed as written, so on a prefixed site only the prefixed path
+// reaches the entry. The site-relative comparison belongs to redirect rules alone.
+it('resolves a link in content on a prefixed site as the front end serves it', function (LinkOccurrence $occurrence, ResolutionState $expected): void {
+    irMakeEntry('ir-health', 'live', true, 'health');
+
+    expect(irResolver()->resolve($occurrence)->state)->toBe($expected);
+})->with([
+    'the prefixed path in an entry' => [fn (): LinkOccurrence => irOccurrence('/health/ir/live', LinkKind::Internal, 'health'), ResolutionState::Ok],
+    'the site-relative path in an entry' => [fn (): LinkOccurrence => irOccurrence('/ir/live', LinkKind::Internal, 'health'), ResolutionState::Missing],
+    'the site-relative path in another field of the redirects global' => [fn (): LinkOccurrence => irRedirectTargetOccurrence('/ir/live', [0, 'redirect', 'message'], 'health'), ResolutionState::Missing],
+    'the site-relative path in another global set' => [fn (): LinkOccurrence => new LinkOccurrence(ContentItemType::Global, 'footer', 'footer', 'health', 'links', [0, 'source'], '/ir/live', LinkKind::Internal, false), ResolutionState::Missing],
 ]);
