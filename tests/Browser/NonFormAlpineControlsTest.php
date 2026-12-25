@@ -672,8 +672,21 @@ it('filters and pages the provider directory, with the shipped listing and filte
         ->and($state('d.visibleCount'))->toBe('3')
         ->and($state('d.totalPages'))->toBe('1')
         ->and($state('d.page'))->toBe('1')
-        ->and($visible())->toBe('nyota uhura|christine chapel|janice rand')
-        ->and($pagerShown())->toBeFalse();
+        ->and($visible())->toBe('nyota uhura|christine chapel|janice rand');
+
+    // Alpine hides an `x-show` element after the state that drives it has changed, so
+    // give the pager the same bounded wait its appearance had
+    for ($waited = 0.0; $waited <= 5.0 && $pagerShown(); $waited += 0.2) {
+        $page->wait(0.2);
+    }
+
+    // Report what is showing it, should it still show: the inline style Alpine sets, the
+    // computed display, and the component's own view of the page count
+    expect($pagerShown() ? mustBeString($page->script(
+        '(() => { const n = document.querySelector(".provider-directory-pager");'
+        .' return "style=" + n.getAttribute("style") + " display=" + getComputedStyle(n).display'
+        .' + " isShown=" + n._x_isShown + " totalPages=" + window.Alpine.$data(n).totalPages; })()'
+    ), 'the pager state') : 'hidden')->toBe('hidden');
 
     expect(mustBeString($page->script(
         '(() => document.querySelector(".provider-directory-count").textContent.replace(/\s+/g, " ").trim())()'
