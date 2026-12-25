@@ -957,7 +957,6 @@
         "Tests\\Unit\\Tags\\Schema\\SchemaPropertyValidatorTest": 0.0649,
         "Tests\\Unit\\Tags\\UamsAlertSiteKeyMutationTest": 0.2052,
         "Tests\\Unit\\Widgets\\GoogleBusinessProfileCategoryCheckMutationTest": 0.272,
-        "Tests\\Unit\\Widgets\\HealthTalkSyncMutationTest": 0.4217,
         "Tests\\Unit\\WordPressImportMigrationApiConfigTest": 0.0018,
         "Tests\\Unit\\WordPressImport\\BardParserScriptStrippingTest": 0.0231,
         "Tests\\Unit\\WordPressImport\\BardParserSetAttributePassthroughTest": 0.0095

@@ -9,7 +9,6 @@ use App\Providers\ComputedPropertiesProvider;
 use App\Providers\CustomEntryServiceProvider;
 use App\Providers\CustomFieldComposerServiceProvider;
 use App\Providers\EventServiceProvider;
-use App\Providers\HealthTalkServiceProvider;
 use App\Providers\KnowledgeBaseServiceProvider;
 use App\Providers\ListingsManagementServiceProvider;
 use App\Providers\MapsServiceProvider;
@@ -36,7 +35,6 @@ return [
     MapsServiceProvider::class,
     ValidationServiceProvider::class,
     CustomFieldComposerServiceProvider::class,
-    HealthTalkServiceProvider::class,
     SchemaServiceProvider::class,
     SearchServiceProvider::class,
     StillatRelationshipsServiceProvider::class,
