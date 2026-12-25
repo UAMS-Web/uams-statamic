@@ -317,9 +317,9 @@ function serviceAreaRow(string $name, string $placeId): array
 
 it('emits one node per augmented grid row, named from name, in the order entered (#2380)', function (): void {
     $rows = augmentedServiceAreaRows([
-        serviceAreaRow('Pine Bluff', 'ChIJplaceidpinebluff'),
-        serviceAreaRow('Jefferson County', 'ChIJplaceidjefferson'),
-        serviceAreaRow('Stuttgart', 'ChIJplaceidstuttgart'),
+        serviceAreaRow('Pine Bluff', 'ChIJ-place-pine-bluff'),
+        serviceAreaRow('Jefferson County', 'ChIJ-place-jefferson'),
+        serviceAreaRow('Stuttgart', 'ChIJ-place-stuttgart'),
     ]);
 
     $output = renderServedAreas($rows, areaTerm('Southeast Arkansas'));
@@ -331,31 +331,31 @@ it('emits one node per augmented grid row, named from name, in the order entered
 });
 
 it('reads the name of a raw grid row (#2380)', function (): void {
-    expect(renderAreas([serviceAreaRow('Pine Bluff', 'ChIJplaceidpinebluff'), serviceAreaRow('Stuttgart', 'ChIJplaceidstuttgart')]))
+    expect(renderAreas([serviceAreaRow('Pine Bluff', 'ChIJ-place-pine-bluff'), serviceAreaRow('Stuttgart', 'ChIJ-place-stuttgart')]))
         ->toBe(areaNodes(['Pine Bluff', 'Stuttgart']));
 });
 
 it('skips a grid row with an empty name (#2380)', function (array $empty): void {
-    $rows = augmentedServiceAreaRows([serviceAreaRow('Pine Bluff', 'ChIJplaceidpinebluff'), $empty]);
+    $rows = augmentedServiceAreaRows([serviceAreaRow('Pine Bluff', 'ChIJ-place-pine-bluff'), $empty]);
 
     $output = renderServedAreas($rows, areaTerm('Southeast Arkansas'));
 
     expect(json_decode($output, true))->toBe(areaNodes(['Pine Bluff']))
-        ->and($output)->not->toContain('ChIJplaceidempty');
+        ->and($output)->not->toContain('ChIJ-place-empty');
 })->with([
-    'empty string' => [['id' => 'e1', 'name' => '', 'place_id' => 'ChIJplaceidempty', 'place_id_checked' => '2026-12-01']],
-    'whitespace' => [['id' => 'e2', 'name' => '   ', 'place_id' => 'ChIJplaceidempty', 'place_id_checked' => '2026-12-01']],
-    'no name column' => [['id' => 'e3', 'place_id' => 'ChIJplaceidempty', 'place_id_checked' => '2026-12-01']],
+    'empty string' => [['id' => 'e1', 'name' => '', 'place_id' => 'ChIJ-place-empty', 'place_id_checked' => '2026-12-01']],
+    'whitespace' => [['id' => 'e2', 'name' => '   ', 'place_id' => 'ChIJ-place-empty', 'place_id_checked' => '2026-12-01']],
+    'no name column' => [['id' => 'e3', 'place_id' => 'ChIJ-place-empty', 'place_id_checked' => '2026-12-01']],
 ]);
 
 it('falls back to the region when every grid row has an empty name (#2380)', function (): void {
-    $rows = augmentedServiceAreaRows([['id' => 'e1', 'name' => '', 'place_id' => 'ChIJplaceidempty', 'place_id_checked' => '2026-12-01']]);
+    $rows = augmentedServiceAreaRows([['id' => 'e1', 'name' => '', 'place_id' => 'ChIJ-place-empty', 'place_id_checked' => '2026-12-01']]);
 
     expect(json_decode(renderServedAreas($rows, areaTerm('Central Arkansas')), true))->toBe(areaNodes(['Central Arkansas']));
 });
 
 it('reads a plain string saved before the grid beside a grid row (#2380)', function (): void {
-    expect(renderAreas(['Pine Bluff', serviceAreaRow('Stuttgart', 'ChIJplaceidstuttgart')]))
+    expect(renderAreas(['Pine Bluff', serviceAreaRow('Stuttgart', 'ChIJ-place-stuttgart')]))
         ->toBe(areaNodes(['Pine Bluff', 'Stuttgart']));
 });
 
