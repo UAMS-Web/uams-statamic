@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Support\Http\StatamicPreviewToken;
 use Illuminate\Http\Request;
 use Statamic\Contracts\Tokens\Token as TokenContract;
+use Statamic\Contracts\Tokens\TokenRepository;
 use Statamic\Facades\Token;
 use Statamic\Http\Controllers\FrontendController;
 use Tests\TestCase;
@@ -72,6 +73,14 @@ it('reads no token for a name that is not stored', function (?string $tokenValue
     'header' => [null, 'spock0000000000000000'],
     'empty query value' => ['', null],
 ]);
+
+it('does not look up an empty token value', function (): void {
+    // A repository that would answer any name, so only the empty-value guard can return null
+    $this->mock(TokenRepository::class)->shouldNotReceive('find');
+
+    expect(StatamicPreviewToken::from(previewTokenRequest('')))->toBeNull()
+        ->and(StatamicPreviewToken::from(previewTokenRequest(header: '')))->toBeNull();
+});
 
 it('reads a stored token from the token value or the header, as the macro does', function (string $source): void {
     $name = $this->storedToken->token();
