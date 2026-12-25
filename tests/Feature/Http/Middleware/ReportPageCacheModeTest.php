@@ -7,10 +7,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Events\ResponsePrepared;
 use Illuminate\Support\Facades\Cache;
+use Statamic\Facades\Token;
+use Statamic\Http\Controllers\FrontendController;
 use Statamic\StaticCaching\Cacher;
 use Statamic\StaticCaching\Cachers\ApplicationCacher;
+use Statamic\StaticCaching\Cachers\NullCacher;
 use Statamic\StaticCaching\Middleware\Cache as StaticCacheMiddleware;
+use Statamic\StaticCaching\ResponseStatus;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\TestCase;
 
 // cspell:ignore Cachers (Statamic's cache implementation namespace).
@@ -142,4 +147,60 @@ it('reports bypassed for an excluded URL', function (): void {
 
     expect(pageCacheModeRequest('/engine-room')->headers->get(ReportPageCacheMode::HEADER))->toBe('bypassed')
         ->and(app(Cacher::class)->hasCachedPage(Request::create('http://localhost/engine-room')))->toBeFalse();
+});
+
+/**
+ * The mode reported for a page the next middleware returns as given, with no page cache middleware in between.
+ */
+function pageCacheModeOf(SymfonyResponse $page, ?Request $request = null): ?string
+{
+    $request ??= Request::create('http://localhost/bridge');
+    app()->instance('request', $request);
+
+    return app(ReportPageCacheMode::class)->handle($request, fn (): SymfonyResponse => $page)->headers->get(ReportPageCacheMode::HEADER);
+}
+
+it('reports on for a page served from the cache, even for a request Statamic would not store', function (): void {
+    $served = new Response('<p>Mr. Scott</p>');
+    $served->setStaticCacheResponseStatus(ResponseStatus::HIT);
+
+    expect(pageCacheModeOf($served, Request::create('http://localhost/bridge', 'POST')))->toBe('on');
+});
+
+it('reads a response that is not a Laravel response', function (): void {
+    expect(pageCacheModeOf(new SymfonyResponse('<p>Lieutenant Uhura</p>')))->toBe('on');
+});
+
+it('keeps only a 200 under a cacher other than the application cacher', function (int $status, string $mode): void {
+    $this->app->instance(Cacher::class, new NullCacher);
+
+    expect(pageCacheModeOf(new Response('<p>Ensign Chekov</p>', $status)))->toBe($mode);
+})->with([
+    'a 200 is stored' => [200, 'on'],
+    'a 404 is not' => [404, 'bypassed'],
+]);
+
+it('stores a page only when it has a body', function (string $body, string $mode): void {
+    // A streamed response's content reads false
+    $page = $body === 'streamed' ? new StreamedResponse(static function (): void {}) : new Response($body);
+
+    expect(pageCacheModeOf($page))->toBe($mode);
+})->with([
+    'an empty body' => ['', 'bypassed'],
+    'a body of 0' => ['0', 'on'],
+    'a streamed body' => ['streamed', 'bypassed'],
+]);
+
+it('reports bypassed for a preview, which renders unpublished changes', function (): void {
+    $token = Token::make('spock'.bin2hex(random_bytes(8)), FrontendController::class);
+    $token->save();
+
+    try {
+        $preview = Request::create('http://localhost/bridge', 'GET', ['token' => $token->token()]);
+
+        expect(pageCacheModeOf(new Response('<p>Mr. Spock</p>'), $preview))->toBe('bypassed')
+            ->and(pageCacheModeOf(new Response('<p>Mr. Spock</p>')))->toBe('on');
+    } finally {
+        $token->delete();
+    }
 });

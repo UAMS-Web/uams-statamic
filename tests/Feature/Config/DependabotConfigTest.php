@@ -96,22 +96,17 @@ it('names no registry, relying on the organization-level grant for the private i
     expect($config)->toBeArray()->not->toHaveKey('registries');
 });
 
-it('holds PHPStan, Larastan and Rector below the 2.4 line together (#1890)', function (): void {
+it('no longer holds PHPStan, Larastan or Rector (#1890)', function (): void {
     $composer = array_values(array_filter(dependabotUpdates(), fn (array $update): bool => ($update['package-ecosystem'] ?? null) === 'composer'));
-    $ignore = $composer[0]['ignore'] ?? null;
+    $ignore = $composer[0]['ignore'] ?? [];
 
     expect($ignore)->toBeArray();
 
     /** @var list<array<mixed>> $ignore */
-    $held = [];
-    foreach ($ignore as $entry) {
-        $held[mustBeString($entry['dependency-name'] ?? null, 'an ignore entry name')] = $entry['versions'] ?? null;
-    }
+    $names = array_map(static fn (array $entry): mixed => $entry['dependency-name'] ?? null, $ignore);
 
-    // Larastan 3.16.0 and Rector 2.9.3 require phpstan ^2.4, so all three move together or not at all
-    expect($held)->toMatchArray([
-        'phpstan/phpstan' => ['>= 2.4.0'],
-        'larastan/larastan' => ['>= 3.16.0'],
-        'rector/rector' => ['>= 2.9.3'],
-    ]);
+    // PHPStan 2.4.1 fixed the out-of-memory crash, so the three move with Dependabot again
+    expect($names)->not->toContain('phpstan/phpstan')
+        ->and($names)->not->toContain('larastan/larastan')
+        ->and($names)->not->toContain('rector/rector');
 });
