@@ -25,6 +25,13 @@ use UAMSWeb\Aether\Redirects\Services\NotFoundRedirectResolver;
  * `RedirectServingTest`). The subject is the add-on's class, not one in `app/`, so each case
  * declares `coversNothing()`.
  *
+ * These cases pin the add-on's behavior today, a known gap: a site-relative source does not match
+ * and a site-relative target leaves the site. #2393 decided the add-on is where that is fixed, so
+ * when `UAMS-Web/aether-redirects#328` ships, the site-relative cases invert: the source matches,
+ * and the target lands under the site URL.
+ *
+ * @invertsOn UAMS-Web/aether-redirects#328
+ *
  * @command  php artisan test --compact tests/Feature/Redirects/PrefixedSiteRedirectServingTest.php
  */
 uses(StacheIsolatedTestCase::class);
