@@ -55,6 +55,9 @@ function nonFormAlpineSurfaces(): array
             'vendor/uams-web/aether-clinical/resources/views/page_builder/components/_fad_location_table.antlers.html',
             'vendor/uams-web/aether-clinical/resources/views/page_builder/components/_fad_provider_table.antlers.html',
         ],
+        'fadProviderDirectory' => [
+            'vendor/uams-web/aether-clinical/resources/views/people/provider/_listing.antlers.html',
+        ],
     ];
 }
 
@@ -68,9 +71,7 @@ function nonFormAlpineSurfaces(): array
  */
 function nonFormAlpineSurfacesAwaitingCoverage(): array
 {
-    return [
-        'fadProviderDirectory' => 'UAMS-Web/uams-statamic#2371',
-    ];
+    return [];
 }
 
 /**
