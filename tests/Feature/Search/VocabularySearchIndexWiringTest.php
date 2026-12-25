@@ -10,6 +10,8 @@ use Statamic\Facades\Entry;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Statamic\Facades\User;
+use Statamic\Taxonomies\Taxonomy as ConcreteTaxonomy;
+use Statamic\Taxonomies\Term as TaxonomyTerm;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Yaml\Yaml;
 use Tests\Support\StacheIsolatedTestCase;
@@ -29,9 +31,10 @@ use function Pest\Laravel\getJson;
  * Control Panel route with the index's real configuration, finds a record by
  * its words in reverse order, which a title `like` search cannot.
  *
- * The listing runs in an isolated Stache with the source rebuilt from the
- * stored `search_index` value, so the probe record never reaches `content/`,
- * and the local driver writes its index files under a throwaway directory.
+ * The listing runs in an isolated Stache against a probe source searched by a
+ * copy of the stored index's configuration, so the probe record never reaches
+ * `content/` or a real handle, and the local driver writes its index files
+ * under a throwaway directory.
  *
  * @command  php artisan test --compact tests/Feature/Search/VocabularySearchIndexWiringTest.php
  */
@@ -98,30 +101,64 @@ function vocabularyWiringStoredIndex(string $handle, string $kind): mixed
 }
 
 /**
- * Rebuild the source in the isolated Stache with the stored index, and save
- * one probe record into it.
+ * Stand up a probe source in the isolated Stache searched by a probe copy of
+ * the stored index, and save one probe record into it.
+ *
+ * The probe copy keeps the real index's driver, fields and transformers and
+ * points its searchables at the probe source, so the listing search runs the
+ * real index configuration without saving a record under a real handle.
  *
  * @param  string  $handle  The taxonomy or collection handle
  * @param  string  $kind  `taxonomy` or `collection`
- * @param  string  $index  The index the stored YAML names
+ * @param  string|null  $index  The index the stored YAML names, or null for none
+ * @return string The probe source's handle
  */
-function vocabularyWiringSeed(string $handle, string $kind, string $index): void
+function vocabularyWiringSeed(string $handle, string $kind, ?string $index): string
 {
-    if ($kind === 'taxonomy') {
-        Taxonomy::make($handle)->title('Probe')->sites(['default'])->searchIndex($index)->save();
+    $probe = $handle.'_wiring_probe';
 
-        Term::make()->taxonomy($handle)->slug('quasar-lantern')
-            ->dataForLocale('default', ['title' => VOCABULARY_WIRING_TITLE])
-            ->save();
+    if ($index !== null) {
+        $config = config("statamic.search.indexes.{$index}");
+        expect($config)->toBeArray("the {$index} index is configured");
 
-        return;
+        /** @var array<string, mixed> $config */
+        $config['searchables'] = "{$kind}:{$probe}";
+        config()->set("statamic.search.indexes.{$probe}", $config);
     }
 
-    Collection::make($handle)->title('Probe')->sites(['default'])->searchIndex($index)->save();
+    if ($kind === 'taxonomy') {
+        $taxonomy = mustBe(ConcreteTaxonomy::class, Taxonomy::make($probe), 'the probe taxonomy');
+        $taxonomy->title('Vocabulary Wiring Probe');
 
-    Entry::make()->collection($handle)->locale('default')->slug('quasar-lantern')
+        if ($index !== null) {
+            $taxonomy->searchIndex($probe);
+        }
+
+        $taxonomy->save();
+
+        $term = mustBe(TaxonomyTerm::class, Term::make(), 'a concrete term');
+        $term->taxonomy($probe);
+        $term->slug('quasar-lantern');
+        $term->set('title', VOCABULARY_WIRING_TITLE);
+        $term->save();
+
+        return $probe;
+    }
+
+    $collection = Collection::make($probe);
+    $collection->title('Vocabulary Wiring Probe');
+
+    if ($index !== null) {
+        $collection->searchIndex($probe);
+    }
+
+    $collection->save();
+
+    Entry::make()->collection($probe)->locale('default')->slug('quasar-lantern')
         ->data(['title' => VOCABULARY_WIRING_TITLE])
         ->save();
+
+    return $probe;
 }
 
 /**
@@ -181,17 +218,17 @@ it('names the index of the same name as the source\'s search index', function (s
 })->with(vocabularyWiringSources())->coversNothing();
 
 it('finds a record through the index that a title like search does not', function (string $handle, string $kind): void {
-    vocabularyWiringSeed($handle, $kind, mustBeString(vocabularyWiringStoredIndex($handle, $kind), 'the stored search_index'));
+    $probe = vocabularyWiringSeed($handle, $kind, mustBeString(vocabularyWiringStoredIndex($handle, $kind), 'the stored search_index'));
     vocabularyWiringSignIn();
 
-    expect(vocabularyWiringTitles(vocabularyWiringListingSearch($handle, $kind, VOCABULARY_WIRING_QUERY)))->toBe([VOCABULARY_WIRING_TITLE])
+    expect(vocabularyWiringTitles(vocabularyWiringListingSearch($probe, $kind, VOCABULARY_WIRING_QUERY)))->toBe([VOCABULARY_WIRING_TITLE])
         ->and(str_contains(strtolower(VOCABULARY_WIRING_TITLE), strtolower(VOCABULARY_WIRING_QUERY)))->toBeFalse();
 })->with(vocabularyWiringSources())->coversNothing();
 
 it('finds nothing for the reversed words when the source names no index, so the hit above is the index', function (string $handle, string $kind): void {
-    vocabularyWiringSeed($handle, $kind, '');
+    $probe = vocabularyWiringSeed($handle, $kind, null);
     vocabularyWiringSignIn();
 
-    expect(vocabularyWiringTitles(vocabularyWiringListingSearch($handle, $kind, VOCABULARY_WIRING_QUERY)))->toBe([])
-        ->and(vocabularyWiringTitles(vocabularyWiringListingSearch($handle, $kind, 'Quasar')))->toBe([VOCABULARY_WIRING_TITLE]);
+    expect(vocabularyWiringTitles(vocabularyWiringListingSearch($probe, $kind, VOCABULARY_WIRING_QUERY)))->toBe([])
+        ->and(vocabularyWiringTitles(vocabularyWiringListingSearch($probe, $kind, 'Quasar')))->toBe([VOCABULARY_WIRING_TITLE]);
 })->with(vocabularyWiringSources())->coversNothing();
