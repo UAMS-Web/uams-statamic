@@ -67,6 +67,7 @@
         "uams-web/aether-logo-list": ">=0.4.0 <1.0",
         "uams-web/aether-media-embeds": ">=0.2.0 <1.0",
         "uams-web/aether-multisite-forms": ">=0.10.1 <1.0",
+        "uams-web/aether-multisite-identities": ">=0.1.0 <1.0",
         "uams-web/aether-page-builder": ">=0.9.1 <1.0",
         "uams-web/aether-pages": ">=0.3.1 <1.0",
         "uams-web/aether-passcal": ">=0.2.0 <1.0",
