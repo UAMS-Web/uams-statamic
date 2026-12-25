@@ -227,9 +227,11 @@ it('rate limits repeated failed sign-ins', function (): void {
  * organizations or facilities page the chrome would have shown that entry's name where the
  * member's belongs — on every page, since this partial is global. Found by adversarial
  * review, reproduced, then locked here.
+ * The partial is the add-on's since #2335; this keeps the check on what the header renders.
  */
 it('shows the member name in the chrome, not a colliding entry name', function (): void {
-    $template = (string) file_get_contents(resource_path('views/layout/header/_account.antlers.html'));
+    // The header includes `uams-web/aether-frontend-users`'s account menu since #2335
+    $template = (string) file_get_contents(base_path('vendor/uams-web/aether-frontend-users/resources/views/account_menu.antlers.html'));
     $body = str($template)->after('{{ if logged_in }}')->before('{{ else }}')->toString();
 
     $out = (string) Antlers::parse($body, [
