@@ -122,20 +122,18 @@ class OrphanedAncestorResolver
 
         /** @var list<Entry> $ancestors Nearest-first ancestor chain (excludes the structural root). */
         $ancestors = [];
-        $currentPage = $page;
 
-        while (! $currentPage->isRoot()) {
-            $parentPage = $currentPage->parent();
-            if (! $parentPage instanceof Page || $parentPage->isRoot()) {
-                break;
-            }
+        // Each step reads the next parent, so the walk always moves toward the root,
+        // and a root page has no parent to start from
+        $parentPage = $page->parent();
 
+        while ($parentPage instanceof Page && ! $parentPage->isRoot()) {
             $parentEntry = EntryFacade::find($parentPage->id());
             if ($parentEntry instanceof Entry) {
                 $ancestors[] = $parentEntry;
             }
 
-            $currentPage = $parentPage;
+            $parentPage = $parentPage->parent();
         }
 
         // Find the nearest unpublished ancestor (named in the banner) and the
