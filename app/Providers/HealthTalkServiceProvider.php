@@ -11,7 +11,7 @@ use Statamic\Facades\Permission;
 use Statamic\Statamic;
 
 // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
-// @pest-mutate-ignore: ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides, RemoveArrayItem, RemoveMethodCall
+// @pest-mutate-ignore: RemoveMethodCall
 /**
  * Registers the permission to run the UAMS Health Talk sync (UAMS-Web/uams-statamic-archive#1803)
  * on demand, and the Control Panel route the dashboard widget's "Run sync now"

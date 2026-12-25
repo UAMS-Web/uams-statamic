@@ -38,9 +38,9 @@
         },
         {
             "path": "app/Providers/HealthTalkServiceProvider.php",
-            "marker": "// @pest-mutate-ignore: ConcatRemoveLeft, ConcatRemoveRight, ConcatSwitchSides, RemoveArrayItem, RemoveMethodCall",
+            "marker": "// @pest-mutate-ignore: RemoveMethodCall",
             "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "ConcatRemoveLeft=2, ConcatRemoveRight=2, ConcatSwitchSides=2, RemoveArrayItem=4, RemoveMethodCall=8"
+            "detail": "RemoveMethodCall=4"
         },
         {
             "path": "app/Providers/PeopleCollectionServiceProvider.php",
