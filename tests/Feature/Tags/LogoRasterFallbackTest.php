@@ -13,6 +13,13 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+// With uams-web/aether-multisite-identities installed, the add-on's tag claims the
+// `logo_raster_fallback` handle; register the site's class again so these tests keep covering it
+// until UAMS-Web/uams-statamic#2317 removes it
+beforeEach(function (): void {
+    LogoRasterFallback::register();
+});
+
 /**
  * Wiring coverage for the `{{ logo_raster_fallback }}` tag (UAMS-Web/uams-statamic-archive#50): it auto-
  * registers, resolves the `:asset` param to a single Asset, parses `height`,
