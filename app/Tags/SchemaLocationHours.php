@@ -45,6 +45,12 @@ use UAMSWeb\Aether\Clinical\Support\Locations\ResolvesSpecialHoursValues;
  * {@see SystemLocationClosures}), so a system-wide closure fans out to every
  * in-scope location while the location's own rules still win per date.
  *
+ * A location whose hours are shown on a calendar (`hours_variable_query` and
+ * `hours_calendar_query` both Yes, UAMS-Web/aether-clinical#293) stores no
+ * hours rules, so both outputs are empty for it, the org-wide closures
+ * included (#2382). Both answers are read from the render context, as
+ * `system_closures` is.
+ *
  * Example:
  *   {{ schema_location_hours :regular_hours="regular_hours" }}
  *   {{ schema_location_hours output="special" :special_hours="special_hours" }}
@@ -91,6 +97,12 @@ class SchemaLocationHours extends Tags
      */
     public function index(): string
     {
+        // A calendar-driven location has no hours rules to describe (#2382)
+        if ($this->isCalendarDriven()) {
+            // Return an empty string to omit the property
+            return '';
+        }
+
         // The OpeningHoursSpecification type URI every node carries
         $specType = self::SPEC_TYPE;
 
@@ -110,6 +122,49 @@ class SchemaLocationHours extends Tags
 
         // Return the JSON array, or an empty string when encoding fails
         return $json === false ? '' : $json;
+    }
+
+    /**
+     * Whether the location's hours are shown on a calendar: its hours vary
+     * (`hours_variable_query`) and are represented on a calendar
+     * (`hours_calendar_query`), both Yes (#2382).
+     *
+     * A calendar answer left Yes after the hours stop varying does not count,
+     * since the calendar question is shown only while they vary.
+     */
+    private function isCalendarDriven(): bool
+    {
+        /** @var Context $context */
+        $context = $this->context;
+
+        // Both answers must be Yes
+        return $this->isYes($context->get('hours_variable_query'))
+            && $this->isYes($context->get('hours_calendar_query'));
+    }
+
+    /**
+     * Whether a stored or augmented Yes/No answer is Yes.
+     *
+     * Accepts the raw boolean the `true_false` fieldtype stores, the
+     * `LabeledValue` it augments to, either wrapped in a `Value`, and the string
+     * and integer forms a hand-edited or imported entry can carry.
+     */
+    private function isYes(mixed $answer): bool
+    {
+        // Unwrap a Statamic field value
+        if ($answer instanceof Value) {
+            // Read the inner value
+            $answer = $answer->value();
+        }
+
+        // Read the stored value of an augmented option
+        if ($answer instanceof LabeledValue) {
+            // Use the option's stored value
+            $answer = $answer->value();
+        }
+
+        // Accept true and its stored string and integer forms
+        return \in_array($answer, [true, 1, '1', 'true'], true);
     }
 
     /**

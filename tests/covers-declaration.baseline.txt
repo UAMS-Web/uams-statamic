@@ -640,7 +640,6 @@ tests/Feature/Tags/SchemaGeoCoordinatesTest.php
 tests/Feature/Tags/SchemaLanguageTest.php
 tests/Feature/Tags/SchemaLanguagesTest.php
 tests/Feature/Tags/SchemaLocationContactPointsTest.php
-tests/Feature/Tags/SchemaLocationHoursTest.php
 tests/Feature/Tags/SchemaLocationIdentifiersTest.php
 tests/Feature/Tags/SchemaObjectTest.php
 tests/Feature/Tags/SchemaOrgTermUrisTest.php
