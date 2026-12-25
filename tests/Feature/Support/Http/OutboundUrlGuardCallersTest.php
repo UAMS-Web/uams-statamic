@@ -165,10 +165,11 @@ it('does not count a call that passes no list', function () {
 
 it('finds the guard call sites it is meant to police', function () {
     // The positive control on the real tree: an instrument that found none would pass vacuously.
-    // Six since the region geocoder, one of the callers, moved to `aether-clinical` (#2027).
+    // Three since the feed URL rules and the `rss_feed` tag moved to `aether-media-embeds` (#2327),
+    // leaving `RemoteFileMeta`, the link checker's `ExternalProber` and `OutboundUrlEgressGuard`.
     $report = outboundGuardTreeReport();
 
-    expect(array_sum(array_column($report, 'sites')))->toBeGreaterThanOrEqual(6)
+    expect(array_sum(array_column($report, 'sites')))->toBeGreaterThanOrEqual(3)
         ->and($report['app/Services/LinkHealth/ExternalProber.php']['sites'] ?? 0)->toBe(1);
 });
 
