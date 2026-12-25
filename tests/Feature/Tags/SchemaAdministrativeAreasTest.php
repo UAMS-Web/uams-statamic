@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Services\SchemaTemplates\SchemaObjectFragmentBuilder;
 use App\Tags\SchemaAdministrativeAreas;
 use Statamic\Facades\Antlers;
+use Statamic\Fields\Field;
 use Statamic\Fields\LabeledValue;
 use Statamic\Fields\Value;
 use Statamic\Tags\Parameters;
@@ -281,4 +282,84 @@ it('reads the fallback only when the primary source resolves no name', function 
         ->toBe('[{"@type":"https://schema.org/AdministrativeArea","name":"Central Arkansas"}]')
         ->and(areasFromParams(['areas' => ['Pine Bluff'], 'fallback' => ['Central Arkansas']]))
         ->toBe('[{"@type":"https://schema.org/AdministrativeArea","name":"Pine Bluff"}]');
+});
+
+/**
+ * Augment service-area grid rows through a real `grid` field with the
+ * location blueprint's three columns, as the location template receives them
+ * since UAMS-Web/aether-clinical#314 (#2380).
+ *
+ * @param  list<array<string, mixed>>  $rows  The stored grid rows
+ */
+function augmentedServiceAreaRows(array $rows): mixed
+{
+    $field = new Field('service_areas', [
+        'type' => 'grid',
+        'fields' => [
+            ['handle' => 'name', 'field' => ['type' => 'text']],
+            ['handle' => 'place_id', 'field' => ['type' => 'text']],
+            ['handle' => 'place_id_checked', 'field' => ['type' => 'date']],
+        ],
+    ]);
+
+    return $field->setValue($rows)->augment()->value();
+}
+
+/**
+ * A stored service-area grid row.
+ *
+ * @return array{id: string, name: string, place_id: string, place_id_checked: string}
+ */
+function serviceAreaRow(string $name, string $placeId): array
+{
+    return ['id' => md5($name.$placeId), 'name' => $name, 'place_id' => $placeId, 'place_id_checked' => '2026-12-01'];
+}
+
+it('emits one node per augmented grid row, named from name, in the order entered (#2380)', function (): void {
+    $rows = augmentedServiceAreaRows([
+        serviceAreaRow('Pine Bluff', 'ChIJplaceidpinebluff'),
+        serviceAreaRow('Jefferson County', 'ChIJplaceidjefferson'),
+        serviceAreaRow('Stuttgart', 'ChIJplaceidstuttgart'),
+    ]);
+
+    $output = renderServedAreas($rows, areaTerm('Southeast Arkansas'));
+
+    expect(json_decode($output, true))->toBe(areaNodes(['Pine Bluff', 'Jefferson County', 'Stuttgart']))
+        ->and($output)->not->toContain('ChIJ')
+        ->and($output)->not->toContain('2026-12-01')
+        ->and($output)->not->toContain('place_id');
+});
+
+it('reads the name of a raw grid row (#2380)', function (): void {
+    expect(renderAreas([serviceAreaRow('Pine Bluff', 'ChIJplaceidpinebluff'), serviceAreaRow('Stuttgart', 'ChIJplaceidstuttgart')]))
+        ->toBe(areaNodes(['Pine Bluff', 'Stuttgart']));
+});
+
+it('skips a grid row with an empty name (#2380)', function (array $empty): void {
+    $rows = augmentedServiceAreaRows([serviceAreaRow('Pine Bluff', 'ChIJplaceidpinebluff'), $empty]);
+
+    $output = renderServedAreas($rows, areaTerm('Southeast Arkansas'));
+
+    expect(json_decode($output, true))->toBe(areaNodes(['Pine Bluff']))
+        ->and($output)->not->toContain('ChIJplaceidempty');
+})->with([
+    'empty string' => [['id' => 'e1', 'name' => '', 'place_id' => 'ChIJplaceidempty', 'place_id_checked' => '2026-12-01']],
+    'whitespace' => [['id' => 'e2', 'name' => '   ', 'place_id' => 'ChIJplaceidempty', 'place_id_checked' => '2026-12-01']],
+    'no name column' => [['id' => 'e3', 'place_id' => 'ChIJplaceidempty', 'place_id_checked' => '2026-12-01']],
+]);
+
+it('falls back to the region when every grid row has an empty name (#2380)', function (): void {
+    $rows = augmentedServiceAreaRows([['id' => 'e1', 'name' => '', 'place_id' => 'ChIJplaceidempty', 'place_id_checked' => '2026-12-01']]);
+
+    expect(json_decode(renderServedAreas($rows, areaTerm('Central Arkansas')), true))->toBe(areaNodes(['Central Arkansas']));
+});
+
+it('reads a plain string saved before the grid beside a grid row (#2380)', function (): void {
+    expect(renderAreas(['Pine Bluff', serviceAreaRow('Stuttgart', 'ChIJplaceidstuttgart')]))
+        ->toBe(areaNodes(['Pine Bluff', 'Stuttgart']));
+});
+
+it('prefers title, label and value over name in a row that carries both (#2380)', function (): void {
+    expect(renderAreas([['title' => 'From Title', 'name' => 'From Name'], ['value' => 'From Value', 'name' => 'Other Name']]))
+        ->toBe(areaNodes(['From Title', 'From Value']));
 });
