@@ -192,6 +192,13 @@ it('labels extension rules with custom names and title fallbacks', function (): 
         'value' => 'international_phone',
     ]);
 
+    // The site's own label: no add-on registers `npi`, so dropping the site's names from the
+    // merge would fall back to "Npi" (since #2326 moved `youtube_url` to the registry)
+    expect($byValue->get('npi'))->toMatchArray([
+        'label' => 'National Provider Identifier (NPI)',
+        'value' => 'npi',
+    ]);
+
     // An add-on's label comes from the shared registry: aether-clinical names this rule (#2027)
     expect($byValue->get('cms_specialty_code'))->toMatchArray([
         'label' => 'Centers for Medicare & Medicaid Services (CMS) Specialty Code',
