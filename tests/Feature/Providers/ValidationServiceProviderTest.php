@@ -6,7 +6,6 @@ use App\Providers\ValidationServiceProvider;
 use App\Rules\Ahaid;
 use App\Rules\AsciiIdentifier;
 use App\Rules\AssetValidationSatisfied;
-use App\Rules\AtomFeedUrl;
 use App\Rules\BoardCertificationTerm;
 use App\Rules\CageCode;
 use App\Rules\CredentialTypeCertification;
@@ -14,7 +13,6 @@ use App\Rules\CssSelectorSyntax;
 use App\Rules\DepInDeclaredList;
 use App\Rules\DunsNumber;
 use App\Rules\EpicDepId;
-use App\Rules\FeedUrl;
 use App\Rules\FirstPartyUrl;
 use App\Rules\GlobalLocationNumber;
 use App\Rules\GoogleCid;
@@ -40,7 +38,6 @@ use App\Rules\Pmid;
 use App\Rules\ProfessionalDevelopmentActivitiesTerm;
 use App\Rules\PubmedAuthorId;
 use App\Rules\ResearcherId;
-use App\Rules\RssFeedUrl;
 use App\Rules\RxCui;
 use App\Rules\ScopusAuthorId;
 use App\Rules\SubfieldsAll;
@@ -141,9 +138,6 @@ function validationProviderRegistrations(): array
         'lat_lng' => [LatLng::class, 'Latitude and Longitude', [], []],
         'longitude' => [Longitude::class, null, [], []],
         'name' => [Name::class, null, [], []],
-        'atom_feed_url' => [AtomFeedUrl::class, 'Atom Feed URL', [], []],
-        'feed_url' => [FeedUrl::class, 'Feed URL (Atom or RSS)', [], []],
-        'rss_feed_url' => [RssFeedUrl::class, 'RSS Feed URL', [], []],
         'tri_profile_url' => [TriProfileUrl::class, 'UAMS Translational Research Institute (TRI) Profile URL', [], []],
         'first_party_url' => [FirstPartyUrl::class, 'First-party URL (must be a UAMS-owned domain)', [], [true]],
         'non_first_party_url' => [FirstPartyUrl::class, 'External URL (must not be a UAMS-owned domain)', [], [false]],
@@ -243,7 +237,7 @@ it('registers every rule with its class, parameter map and baked constructor arg
         validationProviderRegistrations()
     );
 
-    expect(validationProviderRegistrations())->toHaveCount(64)
+    expect(validationProviderRegistrations())->toHaveCount(61)
         ->and($registered)->toBe($expected);
 });
 
@@ -314,7 +308,7 @@ it('stores the display names boot() gives, on the provider and statically', func
 
     expect($provider->getCustomDisplayNames())->toBe($expected)
         ->and(ValidationServiceProvider::getStaticCustomDisplayNames())->toBe($expected)
-        ->and($expected)->toHaveCount(58);
+        ->and($expected)->toHaveCount(55);
 });
 
 it('keeps a display name only when the third argument is a string', function (): void {

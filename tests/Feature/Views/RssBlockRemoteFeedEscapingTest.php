@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Tags\RssFeed;
 use Illuminate\Support\Facades\Http;
 use Statamic\Facades\Antlers;
 use Tests\TestCase;
+use UAMSWeb\Aether\MediaEmbeds\Tags\RssFeed;
 use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
 uses(TestCase::class);
@@ -26,7 +26,7 @@ uses(TestCase::class);
  */
 beforeEach(function (): void {
     // The feed fetch resolves the host through OutboundUrlGuard; pin it to a public
-    // address so the faked request is reached (as RssFeedTest does).
+    // address so the faked request is reached.
     OutboundUrlGuard::setResolver(fn (string $host): array => ['93.184.216.34']);
 
     // Parsed items are cached per URL across the suite's shared file cache.
