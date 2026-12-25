@@ -3,12 +3,20 @@
 declare(strict_types=1);
 
 use App\Support\Footer\FooterLogoResolver;
+use App\Tags\FooterLogo;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Site;
 use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
+
+// With uams-web/aether-multisite-identities installed, the add-on's tag claims the
+// `footer_logo` handle; register the site's class again so these tests keep covering it
+// until UAMS-Web/uams-statamic#2317 removes it
+beforeEach(function (): void {
+    FooterLogo::register();
+});
 
 /**
  * Wiring coverage for the `{{ footer_logo }}` tag (UAMS-Web/uams-statamic-archive#46): it resolves the owner
