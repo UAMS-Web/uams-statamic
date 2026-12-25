@@ -22,6 +22,8 @@ declare(strict_types=1);
 |
 */
 
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\RateLimiter;
 use Pest\Browser\Api\ArrayablePendingAwaitablePage;
 use Pest\Browser\Api\AwaitableWebpage;
 use Pest\Browser\Api\PendingAwaitablePage;
@@ -92,6 +94,22 @@ function cpLicensingAlertSnoozeScript(): string
 }
 
 /**
+ * Lift Statamic's Control Panel login throttle for the rest of this test.
+ *
+ * Statamic sends `POST /cp/auth/login` through `throttle:statamic.cp.auth`, which allows four
+ * attempts a minute from one IP address. Every browser test logs in from 127.0.0.1, and the
+ * limiter's counter lives in the file cache the tests share, so a shard that logs in more than
+ * four times in a minute (retries included) gets `ThrottleRequestsException: Too Many Attempts.`
+ * from whichever test logs in next (#2262). Redefining the named limiter as unlimited removes
+ * that dependence on timing. The test application is rebuilt for every test, so the change
+ * lasts only for the test that calls this. No browser test exercises the throttle itself.
+ */
+function liftCpLoginThrottle(): void
+{
+    RateLimiter::for('statamic.cp.auth', static fn (): Limit => Limit::none());
+}
+
+/**
  * Drive the real CP login form and land on the dashboard. Returns the page so
  * the caller can navigate on to the surface under test.
  *
@@ -137,6 +155,9 @@ function cpLicensingAlertSnoozeScript(): string
  */
 function loginToCp(string $email, string $password): PendingAwaitablePage
 {
+    // Keep the shard's earlier logins from throttling this one (#2262)
+    liftCpLoginThrottle();
+
     $page = visit('/cp/auth/login');
 
     // Snooze the licensing alert before any Control Panel page mounts it (#507)
