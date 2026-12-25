@@ -50,8 +50,8 @@ use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
  *
  * In `ValidationServiceProvider::boot()`:
  *   ```php
- *   $this->registerCustomRule('youtube_url', YouTubeUrl::class, 'YouTube Url');
- *   $this->registerCustomRule('uams_video_url', UamsVideoUrl::class, 'UAMS Video Url');
+ *   $this->registerCustomRule('rss_feed_url', RssFeedUrl::class, 'RSS Feed URL');
+ *   $this->registerCustomRule('tri_profile_url', TriProfileUrl::class, 'TriProfile URL');
  *   ```
  *
  * This will display as "YouTube Url `youtube_url`" and
