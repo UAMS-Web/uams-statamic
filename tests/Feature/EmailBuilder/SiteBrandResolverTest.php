@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\EmailBuilder\SiteBrandResolver;
 use Illuminate\Support\Facades\File;
 use Statamic\Assets\AssetContainer as ConcreteAssetContainer;
 use Statamic\Facades\AssetContainer;
@@ -28,6 +29,7 @@ use UAMSWeb\Aether\MultisiteIdentities\Support\IdentityGlobalSet;
  * @command php artisan test --compact tests/Feature/EmailBuilder/SiteBrandResolverTest.php
  */
 uses(StacheIsolatedTestCase::class);
+covers(SiteBrandResolver::class);
 
 const EMAIL_BRAND_CONTAINER = 'email_brand_logos_probe';
 const EMAIL_BRAND_DISK = 'email_brand_logos_probe_disk';
