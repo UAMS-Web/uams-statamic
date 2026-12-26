@@ -86,7 +86,6 @@ return {
         optimizeDeps: {
             include: [
                 '@alpinejs/csp', // CSP build of Alpine — the specifier the front-end entries import (UAMS-Web/uams-statamic-archive#1859)
-                'leaflet', // front-end map viewer (resources/js/map-viewer.js)
                 'dompurify', // alert-banner feed sanitization (resources/js/uams_2020/uamsalert.js)
             ],
         },

@@ -210,20 +210,6 @@ Alpine.start();
 import './conditions.js';
 
 // ---
-// Front-end map viewer (progressive enhancement for the `partials/map`
-// partial). Leaflet and its CSS are dynamically imported only when a
-// `[data-map-viewer]` element is present, so pages without a map pay no
-// JS/CSS cost.
-// ---
-function initFrontendMapViewers() {
-    if (!document.querySelector('[data-map-viewer]')) {
-        return;
-    }
-
-    import('./map-viewer.js').then((module) => module.initMapViewers());
-}
-
-// ---
 // Knowledge base article engagement (UAMS-Web/uams-statamic-archive#286 ratings, UAMS-Web/uams-statamic-archive#287 views). The module is
 // dynamically imported only on a knowledge base article page (which carries the
 // `article.knowledge_bases` element), so every other page pays no JS cost. It
@@ -238,9 +224,7 @@ function initKbArticleEngagement() {
 }
 
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initFrontendMapViewers);
     document.addEventListener('DOMContentLoaded', initKbArticleEngagement);
 } else {
-    initFrontendMapViewers();
     initKbArticleEngagement();
 }

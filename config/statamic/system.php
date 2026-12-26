@@ -299,14 +299,10 @@ return [
     | variable. `@default` expands to Statamic's built-in allowlist; the
     | additional keys make app config available to the front end.
     |
-    | `maps.viewer` lets the `partials/map` viewer read its tile provider,
-    | attribution, max zoom, and default zoom from config/maps.php.
-    |
     */
 
     'view_config_allowlist' => [
         '@default',
-        'maps.viewer',
     ],
 
 ];
