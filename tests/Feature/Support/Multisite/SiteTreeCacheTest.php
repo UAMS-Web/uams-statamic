@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Support\Multisite\SiteTreeCache;
-use App\Support\Multisite\SiteTreeSnapshot;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Cache;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -21,6 +19,8 @@ use Statamic\Sites\Site as SiteObject;
 use Statamic\Stache\Stores\Store;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\MultisiteIdentities\Support\SiteTreeCache;
+use UAMSWeb\Aether\MultisiteIdentities\Support\SiteTreeSnapshot;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
