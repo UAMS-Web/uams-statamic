@@ -236,10 +236,10 @@ it('copies the content tree without the generated collections entries, trees or 
         '.git',
         'collections/pages.yaml',
         'collections/pages/default/about.md',
-        'collections/facilities.yaml',
-        'collections/facilities/default/main.md',
+        'collections/points_of_interest.yaml',
+        'collections/points_of_interest/default/main.md',
         'trees/collections/default/pages.yaml',
-        'trees/collections/default/facilities.yaml',
+        'trees/collections/default/points_of_interest.yaml',
         'taxonomies/tags.yaml',
     ] as $path) {
         if (! is_dir(dirname($source.'/'.$path))) {
@@ -263,11 +263,11 @@ it('copies the content tree without the generated collections entries, trees or 
 
     expect($copied)->toBe(5)
         ->and($files)->toBe([
-            'collections/facilities.yaml',
-            'collections/facilities/default/main.md',
             'collections/pages.yaml',
+            'collections/points_of_interest.yaml',
+            'collections/points_of_interest/default/main.md',
             'taxonomies/tags.yaml',
-            'trees/collections/default/facilities.yaml',
+            'trees/collections/default/points_of_interest.yaml',
         ]);
 });
 
@@ -279,6 +279,6 @@ it('leaves the same paths out whichever separator a platform returns', function 
     'entry' => ['collections/pages/default/about.md', true],
     'tree' => ['trees/collections/default/pages.yaml', true],
     'collection config' => ['collections/pages.yaml', false],
-    'other entry' => ['collections/facilities/default/main.md', false],
-    'other tree' => ['trees/collections/default/facilities.yaml', false],
+    'other entry' => ['collections/points_of_interest/default/main.md', false],
+    'other tree' => ['trees/collections/default/points_of_interest.yaml', false],
 ]);

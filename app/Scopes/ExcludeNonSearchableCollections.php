@@ -17,7 +17,7 @@ use Statamic\Query\Scopes\Scope;
  * infrastructure or building blocks rather than pages a visitor would search for —
  * reusable content blocks, schema.org objects, table data, logo-list items — plus
  * the content-type collections surfaced through their own directories rather than
- * site search (calculators, clinical conditions and services, facilities,
+ * site search (calculators, clinical conditions and services, points of interest,
  * organizations, post categories).
  *
  * It also applies the per-entry `searchable` gate (UAMS-Web/uams-statamic-archive#1060/UAMS-Web/uams-statamic-archive#1438) via
@@ -50,7 +50,6 @@ final class ExcludeNonSearchableCollections extends Scope
         'clinical_conditions',
         'clinical_specializations',
         'clinical_services',
-        'facilities',
         'faq_categories',
         'geographic_locations',
         'knowledge_base_tags',
@@ -60,6 +59,7 @@ final class ExcludeNonSearchableCollections extends Scope
         'organizations',
         'patient_types',
         'people_groups',
+        'points_of_interest',
         'post_categories',
         'post_tags',
         'redirect_domains',

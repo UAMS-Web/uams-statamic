@@ -106,7 +106,7 @@ it('ignores unknown blueprint suffixes', function () {
 });
 
 it('derives exactly the opt-in collections blueprints, excluding content pages', function () {
-    // The recognized set is derived from the `facilities` + `clinical_expertise`
+    // The recognized set is derived from the `points_of_interest` + `clinical_expertise`
     // blueprints on disk (minus the shared content pages), not a literal — so a
     // regression that let `basic_page` / `landing_page` through would fail here.
     expect(EntriesByBlueprint::recognizedBlueprints())->toEqualCanonicalizing([
@@ -115,6 +115,7 @@ it('derives exactly the opt-in collections blueprints, excluding content pages',
         'building_division',
         'parking_facility',
         'parking_division',
+        'point_of_interest',
         'clinical_expertise',
     ]);
 });
@@ -145,7 +146,7 @@ function entriesByBlueprintStub(?string $handle): FieldsBlueprint
 
 it('derives the recognized set past a handleless or content-page blueprint, once per handle', function () {
     Blueprint::shouldReceive('in')
-        ->with('collections/facilities')
+        ->with('collections/points_of_interest')
         ->andReturn(collect([
             entriesByBlueprintStub(null),
             entriesByBlueprintStub('building'),

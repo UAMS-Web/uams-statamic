@@ -80,8 +80,8 @@ final class LinkHealthScan extends Command
 
         // Read the predecessor BEFORE recording this run, so the run being written is never its
         // own baseline.
-        $runId = $store->record($outcomes, $values, $site, $collection, $this->reasonsFor($values, $prober));
-        $previousRaw = $store->previousOutcomes($runId, $site, $collection);
+        $runId = $store->record($outcomes, $values, $site, $collection, $this->reasonsFor($values, $prober), $entryId);
+        $previousRaw = $store->previousOutcomes($runId, $site, $collection, $entryId);
 
         $newly = NewlyBrokenDiff::between($this->rehydrate($previousRaw), $outcomes);
 

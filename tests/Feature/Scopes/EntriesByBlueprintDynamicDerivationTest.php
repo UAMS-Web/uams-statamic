@@ -32,7 +32,7 @@ it('picks up a newly added blueprint in an opt-in collection with no scope edit'
     expect(EntriesByBlueprint::recognizedBlueprints())->not->toContain('warp_core');
 
     $blueprint = Blueprint::make('warp_core');
-    $blueprint->setNamespace('collections.facilities');
+    $blueprint->setNamespace('collections.points_of_interest');
     $blueprint->setContents([
         'tabs' => ['main' => ['sections' => [['fields' => [
             ['handle' => 'title', 'field' => ['type' => 'text']],

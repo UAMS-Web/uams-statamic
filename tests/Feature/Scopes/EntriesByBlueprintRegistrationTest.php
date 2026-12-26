@@ -34,6 +34,8 @@ use Tests\TestCase;
  */
 uses(TestCase::class);
 
+covers(EntriesByBlueprint::class);
+
 /**
  * Hand the callback a fresh application that has not booted, with an empty
  * Statamic extension registry, restoring the test application's container

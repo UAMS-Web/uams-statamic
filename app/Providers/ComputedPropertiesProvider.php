@@ -65,7 +65,7 @@ class ComputedPropertiesProvider extends ServiceProvider
         // The clinical computeds (the Area of Expertise chrome, the implied ontology, the special-interest
         // inverse, the clinical_locations inherited address, parking and gallery, the structure parents and
         // the provider spotlight) are registered by uams-web/aether-clinical (UAMS-Web/uams-statamic#1612).
-        // The facilities address, parking and reverse-reference computeds are registered by
+        // The points_of_interest address, parking and reverse-reference computeds are registered by
         // uams-web/aether-campus (UAMS-Web/uams-statamic#1613). The recognition list series terms, and the
         // `organizations` title, reverse-reference and department people-zone computeds, are registered
         // by uams-web/aether-people (UAMS-Web/aether-people#183)
