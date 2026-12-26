@@ -168,7 +168,6 @@ tests/Feature/Fieldtypes/AssetsFieldtypeTest.php
 tests/Feature/Fieldtypes/AssetsMinDimensionsValidationTest.php
 tests/Feature/Fieldtypes/AssetsMinimumDimensionsEnforcementTest.php
 tests/Feature/Fieldtypes/AudioFieldtypeTest.php
-tests/Feature/Fieldtypes/ChildSitesFieldtypeTest.php
 tests/Feature/Fieldtypes/ChoiceFieldtypeRenderDataTest.php
 tests/Feature/Fieldtypes/ConsentFieldtypeTest.php
 tests/Feature/Fieldtypes/CssSelectorFieldtypeTest.php
