@@ -110,68 +110,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Front-end map viewer
-    |--------------------------------------------------------------------------
-    |
-    | Tile source for the public-facing map viewer (the `partials/map` Antlers
-    | partial), kept separate from the Control Panel picker above so the public
-    | map can point at a properly-licensed provider without changing the
-    | low-volume CP picker.
-    |
-    | This is fully provider-agnostic and env-swappable. The default `xyz`
-    | adapter renders any standard {z}/{x}/{y} raster tile service — change
-    | `tile_url` to switch between OpenStreetMap, MapTiler, Mapbox,
-    | Thunderforest, or a self-hosted tile server, embedding a keyed provider's
-    | API key directly in the URL's query string (e.g. `...?key=...`,
-    | `...?access_token=...`). Quadkey / JS-API providers (Bing, Google) are
-    | reserved `provider` values whose tile-layer adapters slot into
-    | `resources/js/map-viewer.js`.
-    |
-    | Defaults to OpenStreetMap so the viewer works out of the box. The OSM Tile
-    | Usage Policy (https://operations.osmfoundation.org/policies/tiles/)
-    | prohibits heavy / bulk use of `tile.openstreetmap.org`, so a high-traffic
-    | public site must point `MAP_VIEWER_TILE_URL` at a licensed or self-hosted
-    | provider. Leaving `tile_url` empty disables the interactive map, and the
-    | partial degrades to its accessible, non-interactive fallback link.
-    |
-    | Note: `tile_subdomains` is only needed for providers whose URL uses the
-    | `{s}` placeholder; the OSM single-host URL needs none.
-    |
-    */
-
-    'viewer' => [
-
-        'provider' => env('MAP_VIEWER_PROVIDER', 'xyz'),
-
-        'tile_url' => env('MAP_VIEWER_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
-
-        'tile_attribution' => env(
-            'MAP_VIEWER_TILE_ATTRIBUTION',
-            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        ),
-
-        'tile_max_zoom' => (int) env('MAP_VIEWER_TILE_MAX_ZOOM', 19),
-
-        'tile_subdomains' => env('MAP_VIEWER_TILE_SUBDOMAINS', ''),
-
-        // Street-level fallback zoom for framing a single known location when the stored
-        // coordinate omits its own zoom
-        'default_zoom' => (int) env('MAP_VIEWER_DEFAULT_ZOOM', 16),
-
-        // No-JS static-image fallback (the `partials/map` <noscript> slot, UAMS-Web/uams-statamic-archive#993). A URL
-        // template with `{lat}` / `{lng}` / `{zoom}` placeholders that resolve to a flat
-        // raster map image of the coordinate — substituted server-side by the
-        // `static_map_url` tag (Antlers' `replace` cannot interpolate a variable). Empty by
-        // default, so the fallback is off until a source is configured: no image is
-        // rendered and no key leaks. Its concrete shape depends on the chosen provider
-        // (UAMS-Web/uams-statamic-archive#994's self-hosted generator, or any keyed static-map service whose API key is
-        // embedded directly in the template's query string).
-        'static_url' => env('MAP_VIEWER_STATIC_URL', ''),
-
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
     | Census county reverse-geocoding (location regions)
     |--------------------------------------------------------------------------
     |
