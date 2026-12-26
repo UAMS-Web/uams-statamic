@@ -14021,6 +14021,70 @@
             "published-time": "2026-12-24T21:39:30+00:00"
         },
         {
+            "name": "uams-web/aether-scss-importer",
+            "version": "v0.1.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-scss-importer.git",
+                "reference": "2b08d2728c99e722b3d780101e5f9450619b2bb4"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-scss-importer/zipball/2b08d2728c99e722b3d780101e5f9450619b2bb4",
+                "reference": "2b08d2728c99e722b3d780101e5f9450619b2bb4",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.43.2"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "rector/rector": "^2.7",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0"
+            },
+            "type": "library",
+            "extra": {
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\ScssImporter\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "Sass importer that adds the general SCSS of installed Statamic add-ons to a host Vite build.",
+            "homepage": "https://github.com/UAMS-Web/aether-scss-importer",
+            "keywords": [
+                "sass",
+                "scss",
+                "statamic",
+                "vite"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-scss-importer/issues",
+                "source": "https://github.com/UAMS-Web/aether-scss-importer"
+            },
+            "time": "2026-12-26T01:45:32+00:00",
+            "published-time": "2026-12-26T03:51:54+00:00"
+        },
+        {
             "name": "uams-web/aether-search",
             "version": "v0.5.0",
             "source": {
@@ -14176,16 +14240,16 @@
         },
         {
             "name": "uams-web/aether-shared",
-            "version": "v0.15.0",
+            "version": "v0.16.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-shared.git",
-                "reference": "ab6f121702195566d57678dd0521a7d52ce676a1"
+                "reference": "c1d5079a26d63f5c4529ceebdb5f944e368ab066"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/ab6f121702195566d57678dd0521a7d52ce676a1",
-                "reference": "ab6f121702195566d57678dd0521a7d52ce676a1",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/c1d5079a26d63f5c4529ceebdb5f944e368ab066",
+                "reference": "c1d5079a26d63f5c4529ceebdb5f944e368ab066",
                 "shasum": ""
             },
             "require": {
@@ -14193,7 +14257,8 @@
                 "statamic/cms": "^6.43.2",
                 "uams-web/aether-enums": ">=0.1 <1.0",
                 "uams-web/aether-fieldtypes": ">=0.3 <1.0",
-                "uams-web/aether-geography": ">=0.1 <1.0"
+                "uams-web/aether-geography": ">=0.1 <1.0",
+                "uams-web/aether-scss-importer": ">=0.1.1 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -14249,7 +14314,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-shared/issues",
                 "source": "https://github.com/UAMS-Web/aether-shared"
             },
-            "time": "2026-12-15T01:20:54+00:00"
+            "time": "2026-12-26T04:08:50+00:00",
+            "published-time": "2026-12-26T05:06:17+00:00"
         },
         {
             "name": "uams-web/aether-tables",
