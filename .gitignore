@@ -214,3 +214,6 @@ __pycache__/
 
 # Thread-specific orb portal registrations.
 /.amp/portals/*
+
+# Statamic's default, published again by `statamic:install`; single sign-on comes from the add-on (#2320)
+/config/statamic/oauth.php
