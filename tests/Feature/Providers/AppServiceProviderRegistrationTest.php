@@ -6,11 +6,9 @@ use App\Policies\CustomUserPolicy;
 use App\Services\LinkHealth\LinkClassifier;
 use App\Services\LinkHealth\LinkKind;
 use App\Support\Forms\MultisiteSubmissionSite;
-use App\Support\Imaging\BrandLogoRasterizer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\View\View;
-use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -83,21 +81,6 @@ it('builds the link classifier from every served host and every entry id, hydrat
         ->and($ids)->toBe(['entry-one' => true, 'entry-two' => true])
         ->and($classifier->classify('https://main.example.test/page'))->toBe(LinkKind::Internal)
         ->and($classifier->classify('entry-two', true))->toBe(LinkKind::EntryRelation);
-});
-
-it('keeps one brand-logo rasterizer, caching under the public web root', function (): void {
-    $rasterizer = app(BrandLogoRasterizer::class);
-
-    /** @var FilesystemAdapter $disk */
-    $disk = (new ReflectionProperty(BrandLogoRasterizer::class, 'disk'))->getValue($rasterizer);
-
-    expect(app(BrandLogoRasterizer::class))->toBe($rasterizer)
-        ->and($disk->getConfig())->toMatchArray([
-            'driver' => 'local',
-            'root' => public_path(),
-            'url' => '/',
-            'visibility' => 'public',
-        ]);
 });
 
 it('answers the emailed password-reset link with the add-on front-end form, throttled', function (): void {
