@@ -4425,3 +4425,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Fetching only episodes with a missing or short transcript*: it misses a replaced long transcript and speaker changes. *A weekly full fetch on a second schedule*: one burst a week, and a second schedule to watch. *Overwriting only when the stored transcript is empty or shorter*: a correction to a long transcript would be lost. *Overwriting whenever the page differs, empty included*: a blank page would erase a good transcript.
 
 **Companion.** #221; `UAMS-Web/aether-media-embeds#49` (the build, in the add-on that now runs the sync). **Residual.** A change reaches the entry up to about a week late. The slice size and the daily request budget are set from the measured episode count in the build.
+
+## 2026-12-26: Single sign-on comes from `aether-sso`; the unused OAuth configuration is removed (#2320)
+
+**Decision.** Sign-in with a campus identity is provided by `uams-web/aether-sso`. The repository no longer tracks `config/statamic/oauth.php`, and `.env.example` lists the add-on's variables by name.
+
+**Why.** The published file was disabled, listed no provider and nothing in the site read it. A second, unused sign-in path is a place for a mistake.
+
+**Rejected.** *Keeping the file as a record that OAuth is off*: Statamic's own default already reads `STATAMIC_OAUTH_ENABLED` as false, so the tracked file changes nothing.
+
+**Companion.** #2320; #2319 (requires the add-on). **Residual.** `statamic:install`, which runs after a Composer install, publishes Statamic's default at that path again, so the path is ignored. That default still applies, so setting `STATAMIC_OAUTH_ENABLED` would turn its OAuth on, with no provider configured. The add-on does not sign anyone in until its protocol is decided (`UAMS-Web/aether-sso#15`), which is the open protocol decision.
