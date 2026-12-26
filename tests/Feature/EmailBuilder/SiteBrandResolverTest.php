@@ -187,6 +187,8 @@ function emailBrandCompile(string $site): string
 
 it('compiles a newsletter for each subject kind with its lockup, the postal address and the unsubscribe placeholder', function (string $site, ?string $logo, ?string $parent, ?string $parentLogo): void {
     $html = emailBrandCompile($site);
+    preg_match('/<a [^>]*>Unsubscribe<\/a>/', $html, $probe);
+    fwrite(STDERR, "\nLIBXML-PROBE ".PHP_OS_FAMILY.' libxml='.LIBXML_DOTTED_VERSION.' php='.PHP_VERSION.' link='.($probe[0] ?? 'NONE')."\n");
 
     // The site's own lockup, or its name alone as text
     if ($logo === null) {
