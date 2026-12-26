@@ -24,15 +24,16 @@ final class RunStore
      * Counted per scope rather than across all runs (#2215): every on-publish scan records a run
      * scoped to its site and collection, so a shared count let ten saves push the last full scan
      * out, and the next full scan then had nothing to diff against. The table stays bounded by
-     * this many runs times the number of scopes, which the sites and collections bound. A
-     * one-entry scope keeps {@see RETAINED_ENTRY_RUNS} instead.
+     * this many runs times the number of those scopes, which the sites and collections bound.
+     * A one-entry scope keeps {@see RETAINED_ENTRY_RUNS} instead, and their number grows with
+     * the entries scanned.
      */
     public const int RETAINED_RUNS = 10;
 
     /**
      * How many runs are kept for each entry scanned on its own: the run just recorded and the one
-     * it is diffed against (#2368). There is one such scope per entry, so a history for reading
-     * trends is not kept at this width.
+     * it is diffed against (#2368). There is such a scope for each entry and each site and
+     * collection it was scanned with, so a history for reading trends is not kept at this width.
      */
     public const int RETAINED_ENTRY_RUNS = 2;
 
