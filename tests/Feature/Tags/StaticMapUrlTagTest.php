@@ -9,10 +9,13 @@ uses(TestCase::class);
 
 /**
  * Invoke the {{ static_map_url }} tag with the given literal parameter string.
+ *
+ * Parsed as trusted, as the map partial runs it: `uams-web/aether-map-embeds` owns the handle,
+ * and an untrusted parse runs only the host's own tags.
  */
 function renderStaticMapUrlTag(string $params): string
 {
-    return (string) Antlers::parse('{{ static_map_url '.$params.' }}', []);
+    return (string) Antlers::parse('{{ static_map_url '.$params.' }}', [], true);
 }
 
 it('substitutes the coordinate and zoom into the configured template', function () {

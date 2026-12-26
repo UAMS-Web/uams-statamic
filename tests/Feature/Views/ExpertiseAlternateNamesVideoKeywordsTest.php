@@ -71,7 +71,7 @@ it('embeds the featured video, and nothing without one', function (): void {
 });
 
 it('emits meta keywords from the alternate names, each with its commas removed', function (): void {
-    $html = renderExpertisePartial('layout/header/seo_meta', [
+    $html = renderExpertisePartial('aether-seo::seo_meta', [
         'alternate_name' => expertiseAlternateNames(['Heart, Vascular', 'Cardio "CV"']),
     ]);
 
@@ -79,11 +79,11 @@ it('emits meta keywords from the alternate names, each with its commas removed',
 });
 
 it('emits no meta keywords without alternate names', function (): void {
-    expect(renderExpertisePartial('layout/header/seo_meta', []))->not->toContain('name="keywords"');
+    expect(renderExpertisePartial('aether-seo::seo_meta', []))->not->toContain('name="keywords"');
 });
 
 it('emits no meta keywords on another collection', function (): void {
-    $html = renderExpertisePartial('layout/header/seo_meta', [
+    $html = renderExpertisePartial('aether-seo::seo_meta', [
         'collection' => ['handle' => 'clinical_locations'],
         'alternate_name' => expertiseAlternateNames(['Heart Care']),
     ]);

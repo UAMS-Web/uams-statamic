@@ -4395,3 +4395,33 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Moving every index to `loupe` now*: the vocabulary indexes serve Control Panel pickers, and nothing has measured Loupe there; that is #2234's question.
 
 **Companion.** #2233; #2234 (the vocabulary indexes, and these two rebuilt over imported content). **Residual.** Both collections are empty in `content`, so rebuild time and size over real entries are not measured; #2234 carries them once an import has filled the collections.
+
+## 2026-12-26: A one-entry link scan is its own scope and keeps 2 runs (#2368)
+
+**Decision.** A link-health run restricted to one entry records that entry in `link_health_runs.scope_entry`. It is diffed only against the previous run with the same site, collection and entry, and a run without `--entry` only against a run with none. A one-entry scope keeps 2 runs; every other scope keeps 10, as before.
+
+**Why.** Every on-publish scan records a run scoped to its site and collection, so entry A was diffed against whatever entry was published last: a link in A that had broken was not reported as newly broken. A later site-and-collection scan was diffed against a one-entry run in the same way. Each entry has its own scope for each site and collection it is scanned with, and the diff needs only one earlier run, so 2 is what is kept.
+
+**Rejected.** *Keeping 10 runs for each entry*: the table would grow with the number of entries for a history nothing reads. *Deleting the runs recorded before the column existed*: a one-entry run recorded then cannot be told apart from a site-and-collection run, and deleting both would leave the next such scan with nothing to diff against.
+
+**Companion.** #2368; #2215 (retention counted per scope). **Residual.** A one-entry run recorded before the column existed reads as a site-and-collection run until newer runs of that scope replace it, so the first such scan after the migration may be diffed against it. A deleted entry's two runs stay.
+
+## 2026-12-26: A dedicated role holds the `clinical_locations` permissions (#2077)
+
+**Decision.** One role, `clinical_location_editor`, grants viewing and editing `clinical_locations` entries. No existing role is widened. Nobody receives the role until a clinic's user group is created with its `organizations` set and carries it; groups are added one clinic at a time as each clinic names its editors.
+
+**Why.** The organization editing scope from `UAMS-Web/aether-clinical#126` limits a member to the locations of the organizations their group names, and it had no one to apply to.
+
+**Rejected.** *Keeping locations with super users only*: it leaves the editing scope unused. *Adding the permissions to the `editor` role*: every location would be in reach of any editor not placed in a scoped group.
+
+**Companion.** #2360 and #2362 (the role); #2361 (the first clinic's group). **Residual.** Which clinics get a group, and who sits in each, is for the clinics to supply, and the scoped view has not been checked on the test deployment; #2361 carries both.
+
+## 2026-12-26: UAMS Health Talk item pages are revisited on a weekly rotation (#221)
+
+**Decision.** Each daily run of the UAMS Health Talk sync fetches again the item pages of a rotating slice of existing episodes whose feed fields have not changed: about one seventh of them, so every item page is seen about weekly. The same pause between requests applies. A transcript fetched on a revisit replaces the stored one when it differs and is not empty. An empty transcript, or a page that fails, never replaces a stored transcript. The revisit also applies speaker changes made on the item page, which the feed never shows.
+
+**Why.** The sync fetches an item page only when the episode's feed metadata changes. Transcripts and speakers come only from the item page, so a later change there never reached an existing entry.
+
+**Rejected.** *Fetching only episodes with a missing or short transcript*: it misses a replaced long transcript and speaker changes. *A weekly full fetch on a second schedule*: one burst a week, and a second schedule to watch. *Overwriting only when the stored transcript is empty or shorter*: a correction to a long transcript would be lost. *Overwriting whenever the page differs, empty included*: a blank page would erase a good transcript.
+
+**Companion.** #221; `UAMS-Web/aether-media-embeds#49` (the build, in the add-on that now runs the sync). **Residual.** A change reaches the entry up to about a week late. The slice size and the daily request budget are set from the measured episode count in the build.

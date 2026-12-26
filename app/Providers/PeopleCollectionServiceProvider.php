@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
 use App\Services\PubMed\PubMedEsummaryService;
 use App\Services\Seo\DocumentTitle;
 use App\Support\Collections\CollectionExtensions;
@@ -18,6 +17,8 @@ use UAMSWeb\Aether\People\Entries\PersonEntry;
 use UAMSWeb\Aether\People\Merge\RedirectsGlobalWriter;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
 use UAMSWeb\Aether\Publishing\ScheduledPublishingCollections;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusion;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
 
 // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
 // @pest-mutate-ignore: CoalesceEqualToEqual, ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall
@@ -54,7 +55,7 @@ use UAMSWeb\Aether\Publishing\ScheduledPublishingCollections;
  *
  * Collection behavior:
  *
- * - **Sitemap inclusion:** the shared status gate, plus exclusion of a person with no profile page (UAMS-Web/uams-statamic-archive#43).
+ * - **Sitemap inclusion:** `uams-web/aether-seo`'s status gate, plus exclusion of a person with no profile page (UAMS-Web/uams-statamic-archive#43), registered on the add-on's rule registry (UAMS-Web/uams-statamic#2324).
  * - **Document title:** Name | Primary Specialty | City, ST | UAMS Health (UAMS-Web/uams-statamic-archive#1329).
  * - **Scheduled publishing:** `people` is undated and its blueprints carry `publish_at` and `unpublish_at`.
  */
@@ -88,17 +89,13 @@ final class PeopleCollectionServiceProvider extends ServiceProvider
         $people = PeopleCollection::handle();
 
         // Exclude a person with no profile page from the sitemap
-        $extensions->sitemapInclusionRule(
+        $this->app->make(SitemapInclusionRules::class)->register(
             $people,
-            fn (Entry $entry, mixed $_stored): bool => SitemapInclusionComputedsRegistrar::shouldIncludePerson(
-                $entry->value('editors_only'),
-                $entry->value('password_protected'),
-                $entry->value(SitemapInclusionComputedsRegistrar::EDITOR_TOGGLE_HANDLE),
-                // Read the routability toggle with get() (raw own-data), matching
-                // PersonEntry::route() exactly so the sitemap mirrors actual URI
-                // resolution rather than diverging via origin inheritance.
-                $entry->get(PersonEntry::PROFILE_PAGE_FIELD),
-            ),
+            // Read the routability toggle with get() (raw own-data), matching
+            // PersonEntry::route() exactly so the sitemap mirrors actual URI
+            // resolution rather than diverging via origin inheritance.
+            static fn (Entry $entry, mixed $_stored): bool => $entry->get(PersonEntry::PROFILE_PAGE_FIELD) !== false
+                && SitemapInclusion::statusGate($entry),
         );
 
         // Resolved on first use rather than here, because its dependencies are not all registered yet

@@ -30,19 +30,19 @@ function renderAudioSet(array $data): string
 it('registers the Audio Bard set against the shared segment fieldset', function (): void {
     // The set fieldset imports the Audio Post segment fields (no drift).
     /** @var array{fields: list<array<string, mixed>>} $fieldset */
-    $fieldset = Yaml::parseFile(base_path('vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_audio.yaml'));
+    $fieldset = Yaml::parseFile(base_path('vendor/uams-web/aether-media-embeds/resources/fieldsets/uamsweb_set_audio.yaml'));
     expect(collect($fieldset['fields'])->pluck('import')->all())
         ->toContain('aether-shared::uamsweb_audio_segment_local_file');
 
     // The set is registered on the content Bard, whose `article_with_sets` field reads the
-    // page builder's set registry since the field moved to `aether-page-builder` (#1703).
+    // page builder's set registry, where `aether-media-embeds` registers the set (#2402).
     $sets = [];
     foreach (app(BlockRegistry::class)->grouped(BlockRegistry::SET) as $group) {
         $sets += mustBeArray($group['sets'] ?? [], 'a set group');
     }
     $audio = mustBeArray($sets['audio'] ?? null, 'the audio set');
     expect($audio['display'] ?? null)->toBe('Audio')
-        ->and($audio['fields'] ?? null)->toBe([['import' => 'aether-page-builder::uamsweb_set_audio']]);
+        ->and($audio['fields'] ?? null)->toBe([['import' => 'aether-media-embeds::uamsweb_set_audio']]);
 });
 
 it('renders an audio player with MP3 + OGG sources and the override title/caption', function (): void {

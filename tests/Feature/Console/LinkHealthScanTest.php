@@ -489,3 +489,33 @@ it('reports the same outcome for one entry under --entry as under a full scan', 
     // An id no entry carries is not recognized as a reference at all, as before this change.
     'a related entry id that does not exist' => ['related', ['lhs-nowhere'], 0, 0],
 ]);
+
+// --- #2368: a one-entry run is its own scope --------------------------------------------------------
+
+it('reports a link that broke since the same entry was last scanned, past another entry\'s scan', function (): void {
+    lhsMakeEntry('lhs-target', []);
+    lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/lhs-target']);
+    lhsMakeEntry('lhs-b', ['cta_url' => '/lhs/lhs-target']);
+
+    $options = ['--site' => 'default', '--collection' => LHS_COLLECTION, '--skip-external' => true];
+
+    lhsScanOutput(['--entry' => 'lhs-a', ...$options]);
+    lhsScanOutput(['--entry' => 'lhs-b', ...$options]);
+    lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/nowhere']);
+
+    expect(lhsScanOutput(['--entry' => 'lhs-a', ...$options]))->toContain('Newly broken:  1');
+});
+
+it('diffs a site and collection scan against the last one, not against a newer one-entry scan', function (): void {
+    lhsMakeEntry('lhs-target', []);
+    lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/lhs-target']);
+    lhsMakeEntry('lhs-b', ['cta_url' => '/lhs/lhs-target']);
+
+    $options = ['--site' => 'default', '--collection' => LHS_COLLECTION, '--skip-external' => true];
+
+    lhsScanOutput($options);
+    lhsScanOutput(['--entry' => 'lhs-b', ...$options]);
+    lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/nowhere']);
+
+    expect(lhsScanOutput($options))->toContain('Newly broken:  1');
+});

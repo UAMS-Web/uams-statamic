@@ -79,9 +79,10 @@ function recFilterMatchedSlugs(string $recognitionParam): Collection
 it('wires the recognition_list_membership scope into the provider block query', function () {
     $partial = File::get(servedResourcePath('views/page_builder/_uamsweb_block_fad_providers.antlers.html'));
 
-    // The block composes the recognition filter with the expertise pre-filter as a
-    // pipe-listed second scope, passing the block's selected ids.
-    expect($partial)->toContain('ontology_overlap_expertise|recognition_list_membership');
+    // The block composes the recognition filter with the block's choice filters (picked
+    // providers, locations, regions and expertise) as a pipe-listed second scope, passing
+    // the block's selected ids.
+    expect($partial)->toContain('fad_block_choices|recognition_list_membership');
     expect($partial)->toContain("recognition_lists=\"{{ recognition_lists | pluck:'id' | implode:',' }}\"");
 });
 

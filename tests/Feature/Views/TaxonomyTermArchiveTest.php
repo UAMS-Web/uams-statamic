@@ -240,24 +240,17 @@ it('wires the shared heading and the post_tags show template to its taxonomy and
 });
 
 /**
- * Mirror of the layout `<title>` branch (resources/views/layout.antlers.html),
- * rendered in isolation. The full layout pulls in vite/schema/admin-bar tags that
- * cannot render headlessly, so — following LayoutMarkupAttributesTest — the branch
- * logic is mirrored here and guarded against the real source below. The four-way
- * branch: a term page (`taxonomy` in scope) → the descriptive term heading; a
- * `post_categories` collection entry → the category heading; a `post_tags`
- * collection entry → the tag heading (UAMS-Web/uams-statamic-archive#2532); every other page → the entry title,
- * escaped.
+ * Render the `uams-web/aether-seo` title partial the layout includes (UAMS-Web/uams-statamic#2323), in
+ * isolation, since the full layout pulls in vite, schema and admin-bar tags that cannot render
+ * headlessly. It takes the descriptive term heading on a term page (`taxonomy` in scope) and on a
+ * `post_categories` or `post_tags` collection entry (UAMS-Web/uams-statamic-archive#2532), and the
+ * escaped entry title everywhere else.
  *
  * @param  array<string, mixed>  $scope
  */
 function renderLayoutTitle(array $scope): string
 {
-    $branch = <<<'ANT'
-{{ if taxonomy }}{{ $h = {partial:taxonomies/term_heading} /}}<title>{{ $h | trim }} | {{ site:name }}</title>{{ elseif collection:handle == 'post_categories' }}{{ $c = {partial:taxonomies/term_heading taxonomy="post_categories"} /}}<title>{{ $c | trim }} | {{ site:name }}</title>{{ elseif collection:handle == 'post_tags' }}{{ $t = {partial:taxonomies/term_heading taxonomy="post_tags"} /}}<title>{{ $t | trim }} | {{ site:name }}</title>{{ else }}<title>{{ ( document_title ?? title ?? site:name ) | strip_tags | entities }}</title>{{ /if }}
-ANT;
-
-    return trim((string) Antlers::parse($branch, $scope, true));
+    return trim((string) Antlers::parse('{{ partial:aether-seo::title }}', $scope, true));
 }
 
 it('renders a normal page title on the non-term branch, escaping editor input (regression)', function (): void {
@@ -288,15 +281,8 @@ it('renders a normal page title on the non-term branch, escaping editor input (r
     expect($hostile)->not->toContain('<script>alert(1)</script>');
     expect($hostile)->not->toContain('</title><script>');
 
-    // Guard the mirror against the real layout: the term-only `{{ if taxonomy }}`
-    // gate and the escaped entry-title else branch must still be wired in source, so
-    // a divergence between this mirror and the layout is caught.
-    $layout = File::get(resource_path('views/layout.antlers.html'));
-    expect($layout)
-        ->toContain('{{ if taxonomy }}')
-        ->toContain("{{ elseif collection:handle == 'post_tags' }}")
-        ->toContain('{partial:taxonomies/term_heading taxonomy="post_tags"}')
-        ->toContain('( document_title ?? title ?? site:name ) | strip_tags | entities');
+    // The layout renders the same partial
+    expect(File::get(resource_path('views/layout.antlers.html')))->toContain('{{ partial:aether-seo::title }}');
 });
 
 it('renders the tag heading as the title of a post_tags entry page, escaping its title', function (): void {

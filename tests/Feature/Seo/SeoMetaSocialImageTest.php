@@ -26,7 +26,7 @@ uses(StacheIsolatedTestCase::class);
  * git-ignored and copied per-slot at provisioning time. A fix for a live 500 must not be
  * gated on ambient checkout state, so this builds the asset it needs.
  *
- * What is under test: `_seo_meta.antlers.html` assigns the image through a fallback chain,
+ * What is under test: the `aether-seo::seo_meta` partial assigns the image through a fallback chain,
  * and that Antlers assignment reduces the augmented Asset to its `toAugmentedArray()`.
  * Passing that array to `{{ glide }}` reaches `Path::extension()` -> `Str::before()` ->
  * `strstr()`, which throws a `TypeError` — an `\Error`, so glide's `catch (\Exception)` does
@@ -109,7 +109,7 @@ function seoSocialFixtureImage(): array
 function renderSeoMetaWithSocialImage(array $context): string
 {
     return (string) Antlers::parse(
-        (string) file_get_contents(resource_path('views/layout/header/_seo_meta.antlers.html')),
+        '{{ partial:aether-seo::seo_meta }}',
         $context,
         true
     );

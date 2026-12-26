@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Search;
 
-use App\Support\Multisite\SiteTreeCache;
+use UAMSWeb\Aether\MultisiteIdentities\Support\SiteTreeCache;
 use UAMSWeb\Aether\Search\Contracts\SiteTree;
 
 /**

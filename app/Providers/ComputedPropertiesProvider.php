@@ -12,7 +12,6 @@ use App\Services\ComputedFields\Registration\PeopleOnlyCollectionComputedsRegist
 use App\Services\ComputedFields\Registration\PeopleReverseReferenceComputedsRegistrar;
 use App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar;
 use App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar;
-use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SubsiteContentPageHubComputedsRegistrar;
 use Illuminate\Support\ServiceProvider;
 
@@ -55,17 +54,13 @@ class ComputedPropertiesProvider extends ServiceProvider
         // Register people-only collection computeds
         $this->app->make(PeopleOnlyCollectionComputedsRegistrar::class)->register();
 
-        // Register the sitemap-inclusion computeds so non-public entries (private /
-        // password-protected, non-routable people) are excluded from the public XML
-        // sitemap (security). The knowledge_bases orphan gate is registered by
-        // KnowledgeBaseServiceProvider as a collection-extension rule, which sources the
-        // orphaned-ancestor signal from the universal OrphanedAncestorResolver (UAMS-Web/uams-statamic-archive#1455).
-        $this->app->make(SitemapInclusionComputedsRegistrar::class)->register();
+        // The sitemap inclusion computeds are registered by uams-web/aether-seo, with the people and
+        // knowledge_bases rules from their providers (UAMS-Web/uams-statamic#2324).
 
         // The clinical computeds (the Area of Expertise chrome, the implied ontology, the special-interest
         // inverse, the clinical_locations inherited address, parking and gallery, the structure parents and
         // the provider spotlight) are registered by uams-web/aether-clinical (UAMS-Web/uams-statamic#1612).
-        // The facilities address, parking and reverse-reference computeds are registered by
+        // The points_of_interest address, parking and reverse-reference computeds are registered by
         // uams-web/aether-campus (UAMS-Web/uams-statamic#1613). The recognition list series terms, and the
         // `organizations` title, reverse-reference and department people-zone computeds, are registered
         // by uams-web/aether-people (UAMS-Web/aether-people#183)

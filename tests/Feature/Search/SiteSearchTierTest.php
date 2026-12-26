@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use App\Search\SubjectSiteTree;
-use App\Support\Multisite\SiteTreeCache;
-use App\Support\Multisite\SiteTreeSnapshot;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Search;
 use Statamic\Facades\Site;
@@ -14,6 +12,8 @@ use Statamic\Search\QueryBuilder as SearchQueryBuilder;
 use Statamic\Sites\Site as SiteObject;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\MultisiteIdentities\Support\SiteTreeCache;
+use UAMSWeb\Aether\MultisiteIdentities\Support\SiteTreeSnapshot;
 use UAMSWeb\Aether\Search\Contracts\SiteTree;
 
 // cspell:ignore anesthesiology

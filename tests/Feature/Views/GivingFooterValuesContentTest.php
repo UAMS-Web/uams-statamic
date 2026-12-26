@@ -33,7 +33,7 @@ uses(TestCase::class);
 function multisiteSettingsForSite(string $site): Variables
 {
     // `GlobalSet::find()?->in()` is untyped in the vendor contract; narrow it to the
-    // concrete Variables the same way App\Tags\GlobalOrigin does.
+    // concrete Variables the same way the `global_origin` tag does.
     /** @var Variables|null $variables */
     $variables = GlobalSet::find('uams_multisite_settings')?->in($site);
 

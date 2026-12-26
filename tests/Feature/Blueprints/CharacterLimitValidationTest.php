@@ -91,7 +91,7 @@ const CHARACTER_LIMIT_HINT_ONLY = [
  */
 const CHARACTER_LIMIT_KNOWN_RULE_DROPS = [
     // NARROWED TO ONE PROVIDER. `uams_video_url` is literally
-    // `YouTubeUrl || VimeoUrl || BoxSharedStaticVideoUrl` (see App\Rules\UamsVideoUrl),
+    // `YouTubeUrl || VimeoUrl || BoxSharedStaticVideoUrl` (see the add-on's `UamsVideoUrl` rule),
     // and each of these overrides names exactly the one arm its set accepts. A URL
     // passing `vimeo_url` necessarily passes `uams_video_url`, so restating the
     // inherited rule beside them is a proven no-op. UAMS-Web/uams-statamic-archive#1904's table calls these "a
@@ -109,8 +109,6 @@ const CHARACTER_LIMIT_KNOWN_RULE_DROPS = [
     'vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_expertise/clinical_expertise.yaml#title_options drops `required` from uamsweb_header_selector_landing.title_options',
 
     // NARROWED TO ONE PROVIDER, as above, in the page builder's own video sets.
-    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_video_box.yaml#url drops `uams_video_url` from aether-shared::uamsweb_common_video.video_url',
-    'vendor/uams-web/aether-page-builder/resources/fieldsets/uamsweb_set_video_vimeo.yaml#url drops `uams_video_url` from aether-shared::uamsweb_common_video.video_url',
 
     // TAXONOMY REPOINTED, so the inherited term-type rule no longer applies. Each
     // of these three overrides the field onto a different taxonomy than the one

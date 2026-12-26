@@ -6,15 +6,13 @@ namespace App\Providers;
 
 use App\Policies\CustomUserPolicy;
 use App\Services\LinkHealth\LinkClassifier;
+use App\Services\Seo\SyndicationCanonical;
 use App\Support\Forms\MultisiteSubmissionSite;
-use App\Support\Imaging\BrandLogoRasterizer;
-use App\Support\Imaging\SvgRasterizer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable; // Added by studio1902/statamic-peak
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Permission;
@@ -25,6 +23,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Statamic;
 use UAMSWeb\Aether\Forms\Settings\Contracts\SubmissionSite;
 use UAMSWeb\Aether\Publishing\ScheduledPublishingCollections;
+use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
 
 // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
 // @pest-mutate-ignore: BooleanAndToBooleanOr, DecrementInteger, ForeachEmptyIterable, IfNegated, IncrementInteger, NotIdenticalToIdentical, RemoveArrayItem, RemoveMethodCall, RemoveNullSafeOperator, TernaryNegated, TrueToFalse, UnwrapArrayKeys, UnwrapStrtolower
@@ -116,19 +115,6 @@ class AppServiceProvider extends ServiceProvider
 
             return new LinkClassifier(array_keys($hosts), $ids);
         });
-
-        // Brand-logo SVG→PNG raster fallback (UAMS-Web/uams-statamic-archive#50). Caches generated PNGs under
-        // the web root (mirroring Glide's `public/img` cache) so no storage:link
-        // symlink is required, and rasterizes via Imagick (the configured driver).
-        $this->app->singleton(BrandLogoRasterizer::class, fn (): BrandLogoRasterizer => new BrandLogoRasterizer(
-            SvgRasterizer::imagick(),
-            Storage::build([
-                'driver' => 'local',
-                'root' => public_path(),
-                'url' => '/',
-                'visibility' => 'public',
-            ]),
-        ));
     }
 
     /**
@@ -155,6 +141,9 @@ class AppServiceProvider extends ServiceProvider
         // Register the resource permission gating the field-trigger activate
         // endpoint (UAMS-Web/uams-statamic-archive#863)
         $this->bootPermissions();
+
+        // A syndicated clinical resource's canonical URL is its external source (UAMS-Web/uams-statamic#2323)
+        $this->app->make(CanonicalUrl::class)->register(new SyndicationCanonical);
     }
 
     /**

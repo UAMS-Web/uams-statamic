@@ -311,9 +311,9 @@ return [
             ],
         ],
 
-        'facilities' => [
+        'points_of_interest' => [
             'driver' => 'local',
-            'searchables' => 'collection:facilities',
+            'searchables' => 'collection:points_of_interest',
             'fields' => [
                 'title',
                 'name',

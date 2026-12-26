@@ -31,7 +31,7 @@ So neither setting can be imported; each is decided on the Statamic side and doc
 ## Current state
 
 - **No outbound syndication feed exists in the Statamic app.** There is no feed route, no collection `feed_url`, and Statamic v6 ships no native feed feature (no core `Feeds` component).
-- The existing `{{ rss_feed }}` tag (`app/Tags/RssFeed.php`) and the RSS page-builder block **consume external feeds** for on-page display; they do not publish the site's own feed.
+- The existing `{{ rss_feed }}` tag (from `uams-web/aether-media-embeds`) and the RSS page-builder block **consume external feeds** for on-page display; they do not publish the site's own feed.
 
 ## Application (when an outbound feed is built)
 

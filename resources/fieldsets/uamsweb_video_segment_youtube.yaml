@@ -16,6 +16,6 @@ fields:
       validate:
         - required
   -
-    import: aether-shared::uamsweb_post_video_segment
+    import: aether-media-embeds::uamsweb_post_video_segment
   -
-    import: aether-shared::uamsweb_post_creator_video
+    import: aether-media-embeds::uamsweb_post_creator_video

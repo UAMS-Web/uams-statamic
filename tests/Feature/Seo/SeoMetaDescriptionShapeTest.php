@@ -11,7 +11,7 @@ uses(TestCase::class);
  * Regression guard for UAMS-Web/uams-statamic-archive#1883: the shared SEO partial must not fatal on a
  * description source that is not plain text.
  *
- * `resources/views/layout/header/_seo_meta.antlers.html` picks the description
+ * The `aether-seo::seo_meta` partial (`uams-web/aether-seo`) picks the description
  * from `excerpt`, then `bio_short`, then `spotlight_auto_excerpt`, and pipes it
  * through `strip_tags`. All three are `textarea` fields by design — every
  * "short" biography on `person.yaml` is `uamsweb_common.excerpt`, while only the
@@ -40,7 +40,7 @@ $bardShapedBio = [
 
 it('does not fatal when the description source is a rich-text document', function () use ($bardShapedBio): void {
     $html = (string) Antlers::parse(
-        '{{ partial:layout/header/seo_meta }}',
+        '{{ partial:aether-seo::seo_meta }}',
         ['title' => 'Andrea Peel', 'bio_short' => $bardShapedBio]
     );
 
@@ -53,7 +53,7 @@ it('does not fatal when the description source is a rich-text document', functio
 
 it('still emits a description when the source is plain text', function (): void {
     $html = (string) Antlers::parse(
-        '{{ partial:layout/header/seo_meta }}',
+        '{{ partial:aether-seo::seo_meta }}',
         ['title' => 'Josh Daugherty', 'bio_short' => 'Leads the web team.']
     );
 
@@ -65,7 +65,7 @@ it('does not fatal when the title is a rich-text document', function () use ($ba
     // `$seo_title` runs through the same `strip_tags` and would fatal the same
     // way; `site:name` is the string fallback the guard falls back to.
     $html = (string) Antlers::parse(
-        '{{ partial:layout/header/seo_meta }}',
+        '{{ partial:aether-seo::seo_meta }}',
         ['title' => $bardShapedBio]
     );
 

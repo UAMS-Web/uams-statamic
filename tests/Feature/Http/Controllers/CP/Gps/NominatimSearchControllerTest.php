@@ -28,7 +28,7 @@ use function Pest\Laravel\getJson;
  * the outbound fetch through the site's SSRF egress guard; and degrades to an empty
  * result set on upstream failure. The external service and DNS resolution are both
  * stubbed so the test stays offline (Http::fake + OutboundUrlGuard::setResolver,
- * mirroring tests/Feature/Rules/FeedUrlSsrfTest).
+ * mirroring tests/Feature/Modifiers/RemoteFileMetaSsrfTest).
  *
  * @command  php artisan test --compact tests/Feature/Http/Controllers/CP/Gps/NominatimSearchControllerTest.php
  */

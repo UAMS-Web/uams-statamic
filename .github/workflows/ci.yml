@@ -374,9 +374,8 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          # imagick: SvgRasterizerTest self-skips without it, and the app runs
-          # IMAGE_MANIPULATION_DRIVER=imagick — so without it CI both misses that
-          # coverage and skips 2 more than tests/skip-baseline.json records (UAMS-Web/uams-statamic-archive#1744).
+          # imagick: the app runs IMAGE_MANIPULATION_DRIVER=imagick, and the brand logo
+          # rasterizer in uams-web/aether-multisite-identities needs it (UAMS-Web/uams-statamic-archive#1744).
           extensions: intl, mbstring, sqlite3, pdo_sqlite, dom, gd, fileinfo, bcmath, imagick, zip, exif, sockets
           coverage: none
           tools: composer:v2
@@ -397,38 +396,6 @@ jobs:
           # local counterpart, so a change to them alone also asks for a matching change.
           ini-values: opcache.enable_cli=${{ runner.os == 'Windows' && 'off' || 'on' }}, opcache.jit_buffer_size=64M, opcache.jit=tracing, zend.assertions=1, pcre.jit=0
           # PARITY-END
-
-      # cspell:ignore typemap MAGICK fontconfig Freetype
-      # The ImageMagick that setup-php installs on macOS is built without fontconfig, so
-      # it finds a font only through a type.xml on MAGICK_CONFIGURE_PATH. Under 7.1.2-36
-      # none is configured, and SVG `<text>` then fails in RenderFreetype with "unable to
-      # read font ''", which SvgRasterizerTest surfaces as an ImageDecoderException (#1059).
-      # A type.xml naming a font the macOS runner ships gives it a default whichever
-      # ImageMagick build the job draws. The report before it records what that build had.
-      - name: Report the ImageMagick build (macOS)
-        if: runner.os == 'macOS'
-        run: >-
-          php -r 'echo "ImageMagick: ", Imagick::getVersion()["versionString"], PHP_EOL,
-          "SVG formats: ", implode(",", Imagick::queryFormats("*SVG*")), PHP_EOL,
-          "Fonts before the default: ", count(Imagick::queryFonts()), PHP_EOL;'
-
-      # PARITY: mirrored by scripts/gate-pest.mjs, only where ImageMagick lists no font (#1522).
-      - name: Give ImageMagick a default font (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          font=/System/Library/Fonts/Supplemental/Arial.ttf
-          test -f "$font" || { echo "::error::$font is not on this runner"; exit 1; }
-          dir="$RUNNER_TEMP/imagemagick-default-font"
-          mkdir -p "$dir"
-          printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<typemap>' \
-            "  <type name=\"Arial\" fullname=\"Arial\" family=\"Arial\" style=\"Normal\" stretch=\"Normal\" weight=\"400\" format=\"truetype\" glyphs=\"$font\"/>" \
-            '</typemap>' > "$dir/type.xml"
-          echo "MAGICK_CONFIGURE_PATH=$dir${MAGICK_CONFIGURE_PATH:+:$MAGICK_CONFIGURE_PATH}" >> "$GITHUB_ENV"
-
-      - name: Confirm ImageMagick has a font (macOS)
-        if: runner.os == 'macOS'
-        run: >-
-          php -r '$n = count(Imagick::queryFonts()); echo "Fonts after the default: ", $n, PHP_EOL; exit($n > 0 ? 0 : 1);'
 
       - name: Determine Composer cache directory
         id: composer-cache
@@ -803,9 +770,8 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          # imagick: SvgRasterizerTest self-skips without it, and the app runs
-          # IMAGE_MANIPULATION_DRIVER=imagick — so without it CI both misses that
-          # coverage and skips 2 more than tests/skip-baseline.json records (UAMS-Web/uams-statamic-archive#1744).
+          # imagick: the app runs IMAGE_MANIPULATION_DRIVER=imagick, and the brand logo
+          # rasterizer in uams-web/aether-multisite-identities needs it (UAMS-Web/uams-statamic-archive#1744).
           extensions: intl, mbstring, sqlite3, pdo_sqlite, dom, gd, fileinfo, bcmath, imagick, zip, exif, sockets
           coverage: none
           tools: composer:v2
@@ -826,38 +792,6 @@ jobs:
           # local counterpart, so a change to them alone also asks for a matching change.
           ini-values: opcache.enable_cli=${{ runner.os == 'Windows' && 'off' || 'on' }}, opcache.jit_buffer_size=64M, opcache.jit=tracing, zend.assertions=1, pcre.jit=0
           # PARITY-END
-
-      # cspell:ignore typemap MAGICK fontconfig Freetype
-      # The ImageMagick that setup-php installs on macOS is built without fontconfig, so
-      # it finds a font only through a type.xml on MAGICK_CONFIGURE_PATH. Under 7.1.2-36
-      # none is configured, and SVG `<text>` then fails in RenderFreetype with "unable to
-      # read font ''", which SvgRasterizerTest surfaces as an ImageDecoderException (#1059).
-      # A type.xml naming a font the macOS runner ships gives it a default whichever
-      # ImageMagick build the job draws. The report before it records what that build had.
-      - name: Report the ImageMagick build (macOS)
-        if: runner.os == 'macOS'
-        run: >-
-          php -r 'echo "ImageMagick: ", Imagick::getVersion()["versionString"], PHP_EOL,
-          "SVG formats: ", implode(",", Imagick::queryFormats("*SVG*")), PHP_EOL,
-          "Fonts before the default: ", count(Imagick::queryFonts()), PHP_EOL;'
-
-      # PARITY: mirrored by scripts/gate-pest.mjs, only where ImageMagick lists no font (#1522).
-      - name: Give ImageMagick a default font (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          font=/System/Library/Fonts/Supplemental/Arial.ttf
-          test -f "$font" || { echo "::error::$font is not on this runner"; exit 1; }
-          dir="$RUNNER_TEMP/imagemagick-default-font"
-          mkdir -p "$dir"
-          printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<typemap>' \
-            "  <type name=\"Arial\" fullname=\"Arial\" family=\"Arial\" style=\"Normal\" stretch=\"Normal\" weight=\"400\" format=\"truetype\" glyphs=\"$font\"/>" \
-            '</typemap>' > "$dir/type.xml"
-          echo "MAGICK_CONFIGURE_PATH=$dir${MAGICK_CONFIGURE_PATH:+:$MAGICK_CONFIGURE_PATH}" >> "$GITHUB_ENV"
-
-      - name: Confirm ImageMagick has a font (macOS)
-        if: runner.os == 'macOS'
-        run: >-
-          php -r '$n = count(Imagick::queryFonts()); echo "Fonts after the default: ", $n, PHP_EOL; exit($n > 0 ? 0 : 1);'
 
       - name: Determine Composer cache directory
         id: composer-cache
@@ -2095,12 +2029,12 @@ jobs:
   # base branch's source and reports per file; it never gates. It is limited to
   # `tests/Unit`, the directory that runs without the private submodules the chain
   # cannot check out: measured on a tree with none initialized, 2922 of its 2924
-  # tests pass, one skips, and `HealthTalkSyncMutationTest` fails for the missing
-  # submodules. `tests/Feature` was not measured that way.
+  # tests pass, one skips, and one widget test (since removed in #2330) failed for
+  # the missing submodules. `tests/Feature` was not measured that way.
   checks:
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
     if: vars.RUN_REMOTE_CI != 'false'
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.37.0
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.39.0
     # PARITY: mirrored by the changed-tests job in local-ci.json, with the same
     # directory, so a local run reports what this job reports. The region opens
     # below the `uses:` pin, so a pin move alone stays outside it (#1682).

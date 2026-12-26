@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaLocationHours::class);
+
 // Pin "today" so the fixed future/past date literals below (and the UAMS-Web/uams-statamic-archive#1328
 // auto-expiry filter that reads `Carbon::today()`) are deterministic regardless
 // of the real calendar date — otherwise a fixture dated 2026-11-26 silently
@@ -623,3 +625,70 @@ it('trims a padded option key before matching it to a day', function (): void {
         ['@type' => SPEC_TYPE, 'dayOfWeek' => 'https://schema.org/Friday', 'opens' => '00:00', 'closes' => '23:59'],
     ]);
 });
+
+/**
+ * Render one output of the tag with the location's two hours answers in the
+ * context, as the location schema template does (#2382).
+ *
+ * @param  array<string, mixed>  $answers  `hours_variable_query` / `hours_calendar_query`
+ */
+function renderHoursWithAnswers(string $template, array $answers): string
+{
+    return trim((string) Antlers::parse(
+        $template,
+        [
+            'regular_hours' => [regularRule(['monday'], 'open', [['open' => '08:00', 'close' => '17:00']])],
+            'special_hours' => [[
+                'type' => 'holiday',
+                'title' => 'Thanksgiving',
+                'rules' => [['date' => '2026-11-26', 'through' => null, 'service_mode' => 'in_person', 'status' => 'closed']],
+            ]],
+            ...$answers,
+        ],
+        true
+    ));
+}
+
+it('emits neither hours output for a calendar-driven location (#2382)', function (mixed $yes): void {
+    $answers = ['hours_variable_query' => $yes, 'hours_calendar_query' => $yes];
+
+    expect(renderHoursWithAnswers(HOURS_REGULAR_TAG, $answers))->toBe('')
+        ->and(renderHoursWithAnswers(HOURS_SPECIAL_TAG, $answers))->toBe('');
+})->with([
+    'boolean' => [true],
+    'integer' => [1],
+    'string' => ['1'],
+    'word' => ['true'],
+    'labeled value' => [new LabeledValue(true, 'Yes')],
+    'wrapped value' => [new Value(true)],
+]);
+
+/**
+ * The location's two hours answers, leaving out any given as null so a test
+ * can model an entry that never answered (#2382).
+ *
+ * @return array<string, mixed>
+ */
+function hoursAnswers(mixed $variable, mixed $calendar): array
+{
+    return array_filter(
+        ['hours_variable_query' => $variable, 'hours_calendar_query' => $calendar],
+        static fn (mixed $answer): bool => $answer !== null
+    );
+}
+
+it('emits both hours outputs unless the hours both vary and are on a calendar (#2382)', function (mixed $variable, mixed $calendar): void {
+    $answers = hoursAnswers($variable, $calendar);
+
+    expect(json_decode(renderHoursWithAnswers(HOURS_REGULAR_TAG, $answers), true))->toHaveCount(1)
+        ->and(json_decode(renderHoursWithAnswers(HOURS_SPECIAL_TAG, $answers), true))->toHaveCount(1);
+})->with([
+    'no answers' => [null, null],
+    'hours do not vary' => [false, false],
+    'hours vary, no calendar' => [true, false],
+    'calendar left Yes after the hours stopped varying' => [false, true],
+    'calendar answer No as a labeled value' => [true, new LabeledValue(false, 'No')],
+    'calendar answer 0' => [true, 0],
+    'calendar answer 2' => [true, 2],
+    'calendar answer of a word other than true' => [true, 'yes'],
+]);

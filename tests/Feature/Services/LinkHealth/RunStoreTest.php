@@ -207,3 +207,49 @@ it('stores the reason a target was not reached, and null where there is none', f
         'entry:a:body.1' => null,
     ]);
 });
+
+// #2368: a one-entry run carries its entry in its scope. Without it, publishing entry B between
+// two publishes of entry A made A's baseline B's run.
+it('diffs a one-entry run only against the previous run of the same entry', function (): void {
+    $store = new RunStore;
+
+    $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages', entry: 'a');
+    $store->record(['entry:b:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages', entry: 'b');
+    $next = $store->record(['entry:a:body.0' => ProbeOutcome::Broken], site: 'default', collection: 'pages', entry: 'a');
+
+    expect($store->previousOutcomes($next, 'default', 'pages', 'a'))->toBe(['entry:a:body.0' => 'healthy']);
+});
+
+it('never diffs a site and collection run against a one-entry run', function (): void {
+    $store = new RunStore;
+
+    $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages');
+    $store->record(['entry:b:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages', entry: 'b');
+    $next = $store->record(['entry:a:body.0' => ProbeOutcome::Broken], site: 'default', collection: 'pages');
+
+    expect($store->previousOutcomes($next, 'default', 'pages'))->toBe(['entry:a:body.0' => 'healthy']);
+});
+
+it('keeps the two most recent runs of each entry and leaves other scopes alone', function (): void {
+    $store = new RunStore;
+
+    $collection = [];
+    $first = [];
+    $second = [];
+
+    for ($i = 0; $i < 3; $i++) {
+        $collection[] = $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages');
+        $first[] = $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages', entry: 'a');
+        $second[] = $store->record(['entry:b:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages', entry: 'b');
+    }
+
+    $kept = static fn (?string $entry): array => DB::table('link_health_runs')
+        ->where('scope_entry', $entry)
+        ->orderBy('id')
+        ->pluck('id')
+        ->all();
+
+    expect($kept('a'))->toBe(array_slice($first, 1))
+        ->and($kept('b'))->toBe(array_slice($second, 1))
+        ->and($kept(null))->toBe($collection);
+});
