@@ -7,45 +7,14 @@
 		{{# Google Tag Manager (UAMS-Web/uams-statamic-archive#83) — placed high in the head per Google's install;
 			per-site container ID from uams_multisite_settings. #}}
 		{{ partial:layout/header/google_tag_manager }}
-		{{# Taxonomy term-archive pages — and the migrated `post_categories` category
-			and `post_tags` tag *collection* archives (UAMS-Web/uams-statamic-archive#1434, UAMS-Web/uams-statamic-archive#2532) — get a descriptive, term-named title
-			(UAMS-Web/uams-statamic-archive#1171/UAMS-Web/uams-statamic-archive#1172); provider/location profiles get the computed `document_title`
-			formula (UAMS-Web/uams-statamic-archive#1329/UAMS-Web/uams-statamic-archive#1330); every other page falls back to its entry title, then
-			the site name. `taxonomy` is only in scope on a term page, so it cleanly
-			distinguishes the term-archive case. #}}
-		{{ if taxonomy }}
-			{{ $term_heading = {partial:taxonomies/term_heading} /}}
-			<title>{{ $term_heading | trim }} | {{ site:name }}</title>
-		{{ elseif collection:handle == 'post_categories' }}
-			{{# The migrated category archive is a collection entry (no `taxonomy`
-				cascade var, so it misses the branch above), but UAMS-Web/uams-statamic-archive#1434 reuses UAMS-Web/uams-statamic-archive#1171's
-				descriptive term-archive title. Render the same shared heading —
-				"Posts in Category X" — with `taxonomy` passed explicitly; the partial
-				strip_tags + entity-encodes the editor/importer title itself. #}}
-			{{ $category_heading = {partial:taxonomies/term_heading taxonomy="post_categories"} /}}
-			<title>{{ $category_heading | trim }} | {{ site:name }}</title>
-		{{ elseif collection:handle == 'post_tags' }}
-			{{# The tag archive became a collection entry too (UAMS-Web/uams-statamic-archive#2532), so it gets the same
-				treatment: "Posts Tagged with X", with `taxonomy` passed explicitly. #}}
-			{{ $tag_heading = {partial:taxonomies/term_heading taxonomy="post_tags"} /}}
-			<title>{{ $tag_heading | trim }} | {{ site:name }}</title>
-		{{ else }}
-			{{# Antlers is raw-by-default and `title` is editor/importer input, so strip +
-				entity-encode the resolved title before it lands in <title>. `document_title`
-				(a computed formula) and `site:name` are trusted, but escaping them too is
-				inert and harmless. #}}
-			<title>{{ ( document_title ?? title ?? site:name ) | strip_tags | entities }}</title>
-		{{ /if }}
-		{{# Per-site "discourage search engine indexing" toggle (UAMS-Web/uams-statamic-archive#187): emit a
-			site-wide robots noindex/nofollow when an editor opts this site out of
-			indexing. Default off, so public production sites emit nothing. #}}
-		{{ if uams_multisite_settings:discourage_indexing }}
-			<meta name="robots" content="noindex, nofollow">
-		{{ /if }}
-		{{# Bespoke meta description + Open Graph / Twitter card tags (UAMS-Web/uams-statamic-archive#628). #}}
-		{{ partial:layout/header/seo_meta }}
-		{{# Canonical URL — origin-or-self per the entry's canonical_from_origin (UAMS-Web/uams-statamic-archive#189). #}}
-		{{ partial:layout/header/canonical }}
+		{{# The document title, robots, description and social tags, and canonical link come from
+			`uams-web/aether-seo` (UAMS-Web/uams-statamic#2323). `config/aether-seo.php` in the add-on
+			names this site's fields; the provider and location titles and the syndication canonical
+			are registered through its extension points. #}}
+		{{ partial:aether-seo::title }}
+		{{ partial:aether-seo::robots }}
+		{{ partial:aether-seo::seo_meta }}
+		{{ partial:aether-seo::canonical }}
 		{{# Preload critical font weights so they fetch in parallel with the CSS bundle, eliminating the font-swap flash on first paint #}}
 		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Light-latin.woff2" }}" as="font" type="font/woff2" crossorigin>
 		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Medium-latin.woff2" }}" as="font" type="font/woff2" crossorigin>

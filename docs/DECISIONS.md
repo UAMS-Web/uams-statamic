@@ -4405,3 +4405,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Keeping 10 runs for each entry*: the table would grow with the number of entries for a history nothing reads. *Deleting the runs recorded before the column existed*: a one-entry run recorded then cannot be told apart from a site-and-collection run, and deleting both would leave the next such scan with nothing to diff against.
 
 **Companion.** #2368; #2215 (retention counted per scope). **Residual.** A one-entry run recorded before the column existed reads as a site-and-collection run until newer runs of that scope replace it, so the first such scan after the migration may be diffed against it. A deleted entry's two runs stay.
+
+## 2026-12-26: A dedicated role holds the `clinical_locations` permissions (#2077)
+
+**Decision.** One role, `clinical_location_editor`, grants viewing and editing `clinical_locations` entries. No existing role is widened. Nobody receives the role until a clinic's user group is created with its `organizations` set and carries it; groups are added one clinic at a time as each clinic names its editors.
+
+**Why.** The organization editing scope from `UAMS-Web/aether-clinical#126` limits a member to the locations of the organizations their group names, and it had no one to apply to.
+
+**Rejected.** *Keeping locations with super users only*: it leaves the editing scope unused. *Adding the permissions to the `editor` role*: every location would be in reach of any editor not placed in a scoped group.
+
+**Companion.** #2360 and #2362 (the role); #2361 (the first clinic's group). **Residual.** Which clinics get a group, and who sits in each, is for the clinics to supply, and the scoped view has not been checked on the test deployment; #2361 carries both.

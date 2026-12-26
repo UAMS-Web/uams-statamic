@@ -2,11 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Seo\RobotsController;
-use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
 use Illuminate\Support\Facades\File;
-use Mockery\MockInterface;
-use PHPUnit\Framework\Assert;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
@@ -16,16 +12,19 @@ use Statamic\Globals\Variables;
 use Statamic\Sites\Site as SiteObject;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapamicDefaults;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusion;
 
 use function Pest\Laravel\get;
 
 /**
- * Feature tests for the app-owned SEO routes that replace studio1902/statamic-peak-seo.
+ * Feature tests for the SEO routes this site serves through `uams-web/aether-seo`
+ * (UAMS-Web/uams-statamic#2324), which replaced studio1902/statamic-peak-seo.
  *
- * `/robots.txt` (App\Http\Controllers\Seo\RobotsController) renders the `seo`
- * global's `robots` field and appends the `Sitemap:` pointer; `/sitemaps.xml`
- * (App\Http\Controllers\Seo\SitemapIndexController) is the multisite index
- * listing each site's mitydigital/sitemapamic-served `sitemap.xml`. The index
+ * `/robots.txt` renders the `seo` global's `robots` field and appends the
+ * `Sitemap:` pointer; `/sitemaps.xml` is the multisite index listing each
+ * site's mitydigital/sitemapamic-served `sitemap.xml`. The add-on's own tests
+ * pin its controllers; these fetch the routes through this site's config. The index
  * and the robots Sitemap-line are hermetic (they read only the sites config);
  * the stored-rules and per-site sitemap cases need the content submodule and
  * skip gracefully without it (UAMS-Web/uams-statamic-archive#856).
@@ -46,25 +45,6 @@ function makePagesEntry(array $data): Statamic\Entries\Entry
 
     return $entry;
 }
-
-/**
- * The pure body-composition seam is fully hermetic — assert both branches so
- * mutations to the rules/Sitemap-line logic are killed without content.
- */
-it('composes the robots body with rules then a trailing Sitemap directive', function (): void {
-    $body = RobotsController::buildBody(
-        "User-agent: *\nDisallow:",
-        'https://example.test/sitemaps.xml'
-    );
-
-    expect($body)->toBe("User-agent: *\nDisallow:\n\nSitemap: https://example.test/sitemaps.xml\n");
-});
-
-it('composes a robots body of only the Sitemap directive when no rules are stored', function (): void {
-    $body = RobotsController::buildBody('   ', 'https://example.test/sitemaps.xml');
-
-    expect($body)->toBe("Sitemap: https://example.test/sitemaps.xml\n");
-});
 
 it('serves /robots.txt as text/plain with the sitemap index pointer', function (): void {
     $response = get('/robots.txt');
@@ -193,7 +173,7 @@ it('excludes private and password-protected pages from the sitemap (security)', 
     // non-public pages: a `private` entry is published (so Sitemapamic's own
     // published() gate passes it) but 404s for anonymous visitors, and a
     // password-protected entry is gated — neither URL may be advertised.
-    $handle = SitemapInclusionComputedsRegistrar::INCLUDE_HANDLE;
+    $handle = SitemapamicDefaults::INCLUDE_HANDLE;
 
     $private = makePagesEntry(['editors_only' => true]);
     $protected = makePagesEntry(['password_protected' => true]);
@@ -212,8 +192,8 @@ it('honors the per-entry include_in_xml_sitemap editor toggle', function (): voi
     // The editor toggle (UAMS-Web/uams-statamic-archive#1345) feeds the same computed via its distinct handle:
     // a public page opted out is dropped; a page with the toggle explicitly on,
     // or with no toggle value at all (absent → included), is kept.
-    $includeHandle = SitemapInclusionComputedsRegistrar::INCLUDE_HANDLE;
-    $toggleHandle = SitemapInclusionComputedsRegistrar::EDITOR_TOGGLE_HANDLE;
+    $includeHandle = SitemapamicDefaults::INCLUDE_HANDLE;
+    $toggleHandle = SitemapInclusion::EDITOR_TOGGLE_HANDLE;
 
     $optedOut = makePagesEntry([$toggleHandle => false]);
     $optedIn = makePagesEntry([$toggleHandle => true]);
@@ -231,8 +211,8 @@ it('lets the automatic gate win over an editor include=true (a private page opte
 
     // An editor cannot advertise a non-public URL: a `private` page with the
     // sitemap toggle explicitly on must still be excluded by the computed.
-    $includeHandle = SitemapInclusionComputedsRegistrar::INCLUDE_HANDLE;
-    $toggleHandle = SitemapInclusionComputedsRegistrar::EDITOR_TOGGLE_HANDLE;
+    $includeHandle = SitemapamicDefaults::INCLUDE_HANDLE;
+    $toggleHandle = SitemapInclusion::EDITOR_TOGGLE_HANDLE;
 
     $privateOptedIn = makePagesEntry(['editors_only' => true, $toggleHandle => true]);
 
@@ -280,7 +260,7 @@ it('imports the sitemap fieldset into the pages blueprints and defines the toggl
     $fieldset = YAML::parse(File::get(resource_path('fieldsets/uamsweb_entry_sitemap.yaml')));
     /** @var array{field: array<string, mixed>} $field */
     $field = collect($fieldset['fields'])
-        ->firstWhere('handle', SitemapInclusionComputedsRegistrar::EDITOR_TOGGLE_HANDLE);
+        ->firstWhere('handle', SitemapInclusion::EDITOR_TOGGLE_HANDLE);
 
     // The toggle defaults to included and is per-site overridable; a `false`
     // default would silently drop untouched pages, and a non-localizable field
@@ -289,61 +269,4 @@ it('imports the sitemap fieldset into the pages blueprints and defines the toggl
     expect($field['field']['type'])->toBe('toggle');
     expect($field['field']['default'])->toBeTrue();
     expect($field['field']['localizable'])->toBeTrue();
-});
-
-// --- RobotsController fallbacks (mutation) ------------------------------------
-//
-// The controller is invoked directly, so the facades it reads can be stubbed
-// without a request reaching the rest of the site.
-
-/**
- * Invoke the robots controller and return its body.
- */
-function robotsBodyFromController(): string
-{
-    $body = app(RobotsController::class)()->getContent();
-
-    expect($body)->toBeString();
-
-    return is_string($body) ? $body : '';
-}
-
-/**
- * Stub a site whose absolute URL is the given value.
- */
-function robotsSiteWithAbsoluteUrl(?string $url): SiteObject
-{
-    /** @var SiteObject&MockInterface $site */
-    $site = Mockery::mock(SiteObject::class);
-    $site->shouldReceive('absoluteUrl')->andReturn($url);
-
-    return $site;
-}
-
-it('serves only the Sitemap directive when the seo global is absent', function (): void {
-    GlobalSet::shouldReceive('findByHandle')->with('seo')->andReturnNull();
-    Site::shouldReceive('default')->andReturn(robotsSiteWithAbsoluteUrl('https://example.test'));
-
-    expect(robotsBodyFromController())->toBe("Sitemap: https://example.test/sitemaps.xml\n");
-});
-
-it('points the Sitemap directive at the root when there is no default site', function (): void {
-    GlobalSet::shouldReceive('findByHandle')->with('seo')->andReturnNull();
-    Site::shouldReceive('default')->andReturnNull();
-
-    expect(robotsBodyFromController())->toBe("Sitemap: /sitemaps.xml\n");
-});
-
-it('points the Sitemap directive at the root when the site URL is not a string', function (): void {
-    GlobalSet::shouldReceive('findByHandle')->with('seo')->andReturnNull();
-    Site::shouldReceive('default')->andReturn(robotsSiteWithAbsoluteUrl(null));
-
-    expect(robotsBodyFromController())->toBe("Sitemap: /sitemaps.xml\n");
-});
-
-it('drops a trailing slash from the site URL in the Sitemap directive', function (): void {
-    GlobalSet::shouldReceive('findByHandle')->with('seo')->andReturnNull();
-    Site::shouldReceive('default')->andReturn(robotsSiteWithAbsoluteUrl('https://example.test/'));
-
-    expect(robotsBodyFromController())->toBe("Sitemap: https://example.test/sitemaps.xml\n");
 });

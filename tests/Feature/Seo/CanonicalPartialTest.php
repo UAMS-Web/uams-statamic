@@ -30,7 +30,7 @@ uses(TestCase::class);
 function renderCanonical(array $context): string
 {
     return trim((string) Antlers::parse(
-        (string) file_get_contents(resource_path('views/layout/header/_canonical.antlers.html')),
+        '{{ partial:aether-seo::canonical }}',
         $context,
         true
     ));

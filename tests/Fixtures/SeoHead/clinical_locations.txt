@@ -1,0 +1,8 @@
+<title>Sickbay Clinic | Little Rock, AR | UAMS Health</title>
+<meta property="og:site_name" content="University of Arkansas for Medical Sciences">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sickbay Clinic">
+<meta property="og:url" content="https://site.test/clinical_locations/seo-head-clinical-locations">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Sickbay Clinic">
+<link rel="canonical" href="https://site.test/clinical_locations/seo-head-clinical-locations">

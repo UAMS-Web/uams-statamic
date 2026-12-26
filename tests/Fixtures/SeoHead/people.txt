@@ -1,0 +1,11 @@
+<title>Nyota Uhura | UAMS Health</title>
+<meta name="description" content="Communications officer.">
+<meta property="og:site_name" content="University of Arkansas for Medical Sciences">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Nyota Uhura">
+<meta property="og:description" content="Communications officer.">
+<meta property="og:url" content="https://site.test/people/seo-head-people">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Nyota Uhura">
+<meta name="twitter:description" content="Communications officer.">
+<link rel="canonical" href="https://site.test/people/seo-head-people">
