@@ -42,7 +42,7 @@ class OrphanedAncestorResolver
     /**
      * Whether the collection is routable (produces front-end URLs) and
      * hierarchical (has a structure tree). Non-routable structured collections
-     * (`points_of_interest`, `organizations`, `schema_objects`) and flat collections are
+     * (`facilities`, `organizations`, `schema_objects`) and flat collections are
      * excluded by construction.
      */
     public function isRoutableAndHierarchical(Collection $collection, ?string $site = null): bool
