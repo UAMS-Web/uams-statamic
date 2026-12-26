@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Policies\CustomUserPolicy;
+use App\Services\EmailBuilder\SiteBrandResolver;
 use App\Services\LinkHealth\LinkClassifier;
 use App\Services\Seo\SyndicationCanonical;
 use App\Support\Forms\MultisiteSubmissionSite;
@@ -21,6 +22,7 @@ use Statamic\Policies\UserPolicy;
 use Statamic\Sites\Site;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Statamic;
+use UAMSWeb\Aether\EmailBuilder\Brand\BrandResolver;
 use UAMSWeb\Aether\Forms\Settings\Contracts\SubmissionSite;
 use UAMSWeb\Aether\Publishing\ScheduledPublishingCollections;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
@@ -68,6 +70,10 @@ class AppServiceProvider extends ServiceProvider
             SubmissionSite::class,
             MultisiteSubmissionSite::class
         );
+
+        // Campaign emails take each site's lockup and postal address from its identity global,
+        // not from the email add-on's config (#2341)
+        $this->app->bind(BrandResolver::class, SiteBrandResolver::class);
 
         // Schedule `pages` on `publish_at` and `unpublish_at`. No add-on registers it with the job
         // (UAMS-Web/uams-statamic-archive#2564, #2003); `people` is registered by

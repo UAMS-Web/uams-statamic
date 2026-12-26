@@ -158,6 +158,10 @@ yarn-error.log
 /public/vendor/aether-map-embeds
 /public/vendor/aether-sso
 
+# uams-web/aether-email-builder published assets, and the template blueprints it writes (#2341)
+/public/vendor/aether-email-builder
+/storage/framework/aether-email-builder
+
 # Where those add-ons published before their rename (#435); an existing checkout still has them
 /public/vendor/statamic-alpine-csp-forms
 /public/vendor/statamic-multisite-forms
