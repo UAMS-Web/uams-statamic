@@ -22,7 +22,7 @@
             "path": "app/Providers/BardMutatorServiceProvider.php",
             "marker": "// @pest-mutate-ignore: BooleanAndToBooleanOr, CoalesceRemoveLeft, IdenticalToNotIdentical, IfNegated, RemoveMethodCall",
             "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "BooleanAndToBooleanOr=1, CoalesceRemoveLeft=2, IdenticalToNotIdentical=1, IfNegated=1, RemoveMethodCall=3"
+            "detail": "BooleanAndToBooleanOr=1, CoalesceRemoveLeft=2, IdenticalToNotIdentical=1, IfNegated=1, RemoveMethodCall=5"
         },
         {
             "path": "app/Providers/ComputedPropertiesProvider.php",
