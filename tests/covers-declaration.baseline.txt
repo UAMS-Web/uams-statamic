@@ -39,7 +39,6 @@ tests/Feature/Blueprints/PostSubjectMatterFieldsTest.php
 tests/Feature/Blueprints/PostsReverseReferenceFieldsTest.php
 tests/Feature/Blueprints/SpecialInterestsFieldTest.php
 tests/Feature/Blueprints/TreatmentSchemaTypeConsolidationTest.php
-tests/Feature/Blueprints/UamsMultisiteSettingsBlueprintTest.php
 tests/Feature/BoilerplateSelectorTest.php
 tests/Feature/BreadcrumbTitleXssTest.php
 tests/Feature/BreadcrumbUrlXssTest.php

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Assert;
-use Symfony\Component\Yaml\Yaml;
+use Statamic\Facades\Blueprint;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -64,7 +64,8 @@ function postsPageField(mixed $blueprint, string $handle): ?array
 }
 
 it('designates the site news page with a single per-site global field', function (): void {
-    $global = Yaml::parseFile(resource_path('blueprints/globals/uams_multisite_settings.yaml'));
+    // The blueprint Statamic loads for the set, which `uams-web/aether-multisite-identities` serves
+    $global = Blueprint::find('globals.uams_multisite_settings')?->contents();
     $field = postsPageField($global, 'department_hub_page');
 
     Assert::assertIsArray($field, 'department_hub_page is not defined on the multisite global.');
