@@ -302,7 +302,6 @@ tests/Feature/LiteVideoFacadeTest.php
 tests/Feature/LogoListSvgTest.php
 tests/Feature/LogosItemLabelsCollectionTest.php
 tests/Feature/MapBlockAndSetTest.php
-tests/Feature/MapViewerPartialTest.php
 tests/Feature/MediaSetStylesTest.php
 tests/Feature/MembershipLevelTest.php
 tests/Feature/MergeShardReportsTest.php
@@ -634,7 +633,6 @@ tests/Feature/Tags/SchemaPronounceableTextTest.php
 tests/Feature/Tags/SchemaPronounsTest.php
 tests/Feature/Tags/SchemaThingRefsTest.php
 tests/Feature/Tags/ServerRequestTagsOutputTest.php
-tests/Feature/Tags/StaticMapUrlTagTest.php
 tests/Feature/Tags/SubsectionTagTest.php
 tests/Feature/Tags/UamsAlertSiteKeyTest.php
 tests/Feature/Tags/UamsNewsTest.php

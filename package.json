@@ -51,7 +51,6 @@
         "cva": "^1.0.0-beta.3",
         "dompurify": "^3.5.0",
         "laravel-precognition-alpine": "^0.6.1",
-        "leaflet": "^1.9.4",
         "libphonenumber-js": "^1.12.10",
         "marked": "^16.1.2",
         "mathjs": "^15.2.0",
