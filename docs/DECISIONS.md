@@ -4395,3 +4395,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Moving every index to `loupe` now*: the vocabulary indexes serve Control Panel pickers, and nothing has measured Loupe there; that is #2234's question.
 
 **Companion.** #2233; #2234 (the vocabulary indexes, and these two rebuilt over imported content). **Residual.** Both collections are empty in `content`, so rebuild time and size over real entries are not measured; #2234 carries them once an import has filled the collections.
+
+## 2026-12-26: A one-entry link scan is its own scope and keeps 2 runs (#2368)
+
+**Decision.** A link-health run restricted to one entry records that entry in `link_health_runs.scope_entry`. It is diffed only against the previous run with the same site, collection and entry, and a run without `--entry` only against a run with none. A one-entry scope keeps 2 runs; every other scope keeps 10, as before.
+
+**Why.** Every on-publish scan records a run scoped to its site and collection, so entry A was diffed against whatever entry was published last: a link in A that had broken was not reported as newly broken. A later site-and-collection scan was diffed against a one-entry run in the same way. There is one scope per entry, and the diff needs only one earlier run, so 2 is what is kept.
+
+**Rejected.** *Keeping 10 runs for each entry*: the table would grow with the number of entries for a history nothing reads. *Deleting the runs recorded before the column existed*: a one-entry run recorded then cannot be told apart from a site-and-collection run, and deleting both would leave the next such scan with nothing to diff against.
+
+**Companion.** #2368; #2215 (retention counted per scope). **Residual.** A one-entry run recorded before the column existed reads as a site-and-collection run until newer runs of that scope replace it, so the first such scan after the migration may be diffed against it. A deleted entry's two runs stay.
