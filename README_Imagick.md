@@ -5,7 +5,7 @@
 > check on a machine without it rather than deferring to a boot-time fatal in an
 > unrelated Artisan command (UAMS-Web/uams-statamic-archive#1830). Two independent things need it: the
 > configured manipulation driver (`IMAGE_MANIPULATION_DRIVER=imagick`, constructed
-> eagerly at boot) and `App\Support\Imaging\SvgRasterizer`, which backs the
+> eagerly at boot) and the `SvgRasterizer` in `uams-web/aether-multisite-identities`, which backs the
 > brand-logo SVG→PNG fallback — GD cannot rasterize SVG, so switching the driver
 > would move the failure rather than remove it. CI provisions the extension via
 > `setup-php`; on a developer machine, install it by hand with the guide below.

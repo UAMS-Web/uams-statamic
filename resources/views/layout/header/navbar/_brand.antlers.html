@@ -138,7 +138,7 @@
 				{{# SVG-capable browsers get the SVG via the <source>s above; the <img>
 						fallback is an auto-generated 50px-tall PNG rasterized from the SVG
 						(or the asset's own URL when it is already raster) — see UAMS-Web/uams-statamic-archive#50,
-						App\Tags\LogoRasterFallback. #}}
+						the `uams-web/aether-multisite-identities` LogoRasterFallback tag. #}}
 				<img src="{{ logo_raster_fallback :asset="$logo_asset_group:horizontal:dark" height="50" }}" alt="">
 			</picture>
 			<span class="sr-only">{{ $logo_link_text }}</span>

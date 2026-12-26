@@ -66,8 +66,10 @@ it('renders the index listing categories aggregated across the microsites', func
 
     /** @var Statamic\Entries\Entry|null $category */
     $category = $entries->first(function ($e) {
+        // A structured entry's parent comes from the tree, never its data, so
+        // `value('parent')` is null for every category and cannot tell a root apart
         /** @var Statamic\Entries\Entry $e */
-        return empty($e->value('parent'));
+        return $e->parent() === null;
     });
 
     if ($category === null) {
