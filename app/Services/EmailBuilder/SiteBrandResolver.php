@@ -134,7 +134,10 @@ final readonly class SiteBrandResolver implements BrandResolver
         $asset = $path === null ? null : AssetFacade::find(LogoSettings::container().'::'.$path);
         $url = $this->rasterizer->fallbackUrl($asset, self::LOGO_HEIGHT);
 
-        return $url === null ? null : EmailBrandFormat::absoluteUrl($url, (string) EmailBrandFormat::text($site->absoluteUrl()));
+        // Make it absolute against the site's own address
+        $siteUrl = $site->absoluteUrl();
+
+        return $url === null || ! \is_string($siteUrl) ? null : EmailBrandFormat::absoluteUrl($url, $siteUrl);
     }
 
     /**
