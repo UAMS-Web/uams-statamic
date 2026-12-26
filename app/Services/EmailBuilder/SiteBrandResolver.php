@@ -82,7 +82,7 @@ final readonly class SiteBrandResolver implements BrandResolver
             logoAlt: $siteName,
             parentName: $parent['name'] ?? null,
             parentLogoUrl: $parent['logo_url'] ?? null,
-            postalAddress: self::postalAddress($variables->get('mailing_address')),
+            postalAddress: self::postalAddress($variables->get('mailing_address') ?: $variables->origin()?->get('mailing_address')),
             postalAddressSource: self::POSTAL_ADDRESS_SOURCE,
         );
     }
