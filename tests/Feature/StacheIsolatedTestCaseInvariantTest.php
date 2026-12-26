@@ -7,6 +7,7 @@ use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\EmailBuilder\ServiceProvider as EmailBuilderServiceProvider;
 
 /**
  * Regression guard for UAMS-Web/uams-statamic-archive#1851. `StacheIsolatedTestCase` re-roots every Stache store
@@ -42,10 +43,10 @@ it('never reports a collection handle it cannot resolve', function (): void {
 
 it('starts from an empty Stache rather than the real content submodule', function (): void {
     // The base promises a throwaway directory. Real `content/` carries 19
-    // collections, so anything non-empty here means the isolation leaked — and
-    // a *stale memo* is exactly what would make this non-empty while the store
-    // itself is empty.
-    expect(CollectionFacade::handles()->all())->toBe([]);
+    // collections, so anything beyond the collections the email add-on ships on
+    // every site means the isolation leaked — and a *stale memo* is exactly what
+    // would add them while the store itself is empty.
+    expect(CollectionFacade::handles()->all())->toBe([EmailBuilderServiceProvider::campaignCollection(), EmailBuilderServiceProvider::listCollection()]);
 });
 
 it('runs a status-filtered entry query without fataling', function (): void {

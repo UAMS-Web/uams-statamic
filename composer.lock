@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0f4bad61ca8009f39dd4c883992ee75a",
+    "content-hash": "ab551b710c412b86fa8b36f5dc5d5893",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12300,6 +12300,86 @@
             "time": "2026-12-15T17:02:34+00:00"
         },
         {
+            "name": "uams-web/aether-email-builder",
+            "version": "v0.4.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-email-builder.git",
+                "reference": "b684d12edef7e57da314d6138b5499c5e09d3232"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-email-builder/zipball/b684d12edef7e57da314d6138b5499c5e09d3232",
+                "reference": "b684d12edef7e57da314d6138b5499c5e09d3232",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.43.2",
+                "tijsverkoyen/css-to-inline-styles": "^2.2.5",
+                "uams-web/aether-page-builder": ">=0.9 <1.0"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.3.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0",
+                "uams-web/patches-statamic-cms": "~1.5.0"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWeb\\Aether\\EmailBuilder\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "Aether Email Builder",
+                    "description": "Build email-safe HTML campaigns from page builder blocks, with preflight checks, preview and test sends."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\EmailBuilder\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "Email campaigns for Statamic: email-safe HTML built from page builder blocks, with preflight checks, preview and test sends.",
+            "homepage": "https://github.com/UAMS-Web/aether-email-builder",
+            "keywords": [
+                "email",
+                "newsletter",
+                "statamic",
+                "statamic-addon"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-email-builder/issues",
+                "source": "https://github.com/UAMS-Web/aether-email-builder"
+            },
+            "time": "2026-12-26T21:29:41+00:00",
+            "published-time": "2026-12-26T21:33:44+00:00"
+        },
+        {
             "name": "uams-web/aether-enums",
             "version": "v0.3.1",
             "source": {
@@ -13160,16 +13240,16 @@
         },
         {
             "name": "uams-web/aether-media-embeds",
-            "version": "v0.3.0",
+            "version": "v0.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-media-embeds.git",
-                "reference": "fbe1f72375ec596bd07d9ba3faad1e379e8845e7"
+                "reference": "b9ac2246162381eadbd6d0d06e9ca0f00d922da5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-media-embeds/zipball/fbe1f72375ec596bd07d9ba3faad1e379e8845e7",
-                "reference": "fbe1f72375ec596bd07d9ba3faad1e379e8845e7",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-media-embeds/zipball/b9ac2246162381eadbd6d0d06e9ca0f00d922da5",
+                "reference": "b9ac2246162381eadbd6d0d06e9ca0f00d922da5",
                 "shasum": ""
             },
             "require": {
@@ -13234,8 +13314,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-media-embeds/issues",
                 "source": "https://github.com/UAMS-Web/aether-media-embeds"
             },
-            "time": "2026-12-26T03:47:04+00:00",
-            "published-time": "2026-12-26T03:52:10+00:00"
+            "time": "2026-12-26T11:22:39+00:00",
+            "published-time": "2026-12-26T14:06:35+00:00"
         },
         {
             "name": "uams-web/aether-multisite-forms",

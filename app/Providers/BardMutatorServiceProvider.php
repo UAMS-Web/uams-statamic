@@ -7,6 +7,7 @@ namespace App\Providers;
 use Closure;
 use Illuminate\Support\ServiceProvider;
 use JackSleight\StatamicBardMutator\Facades\Mutator;
+use UAMSWeb\Aether\EmailBuilder\Fieldtypes\EmailContent;
 use UAMSWeb\Aether\PageBuilder\Fieldtypes\ArticleWithSets;
 
 // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
@@ -37,11 +38,15 @@ class BardMutatorServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Statamic keys fieldtype hooks by the exact class, so the Bard Mutator's hooks on
-        // Bard never run for aether-page-builder's Bard subclass; register the same two here
+        // Bard never run for a Bard subclass: aether-page-builder's and aether-email-builder's
+        // campaign content. Register the same two on each, or a campaign paragraph reaches the
+        // plugin below with no node info and compiling the campaign fails (#2341)
         // (not static: Statamic binds each hook closure to the fieldtype instance)
         $injectRoot = fn (mixed $value, Closure $next): mixed => $next(Mutator::injectRoot($value));
         ArticleWithSets::hook('augment', $injectRoot);
         ArticleWithSets::hook('pre-process-index', $injectRoot);
+        EmailContent::hook('augment', $injectRoot);
+        EmailContent::hook('pre-process-index', $injectRoot);
 
         // Register paragraph HTML plugin so we can strip <p> only inside list items
         Mutator::html(
