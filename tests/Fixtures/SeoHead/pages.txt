@@ -1,0 +1,11 @@
+<title>Starfleet Medical &amp; Research</title>
+<meta name="description" content="Leonard McCoy leads sickbay aboard the Enterprise.">
+<meta property="og:site_name" content="University of Arkansas for Medical Sciences">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Starfleet Medical &amp; Research">
+<meta property="og:description" content="Leonard McCoy leads sickbay aboard the Enterprise.">
+<meta property="og:url" content="https://site.test/pages/seo-head-pages">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Starfleet Medical &amp; Research">
+<meta name="twitter:description" content="Leonard McCoy leads sickbay aboard the Enterprise.">
+<link rel="canonical" href="https://site.test/pages/seo-head-pages">

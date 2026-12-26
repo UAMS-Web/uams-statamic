@@ -40,7 +40,7 @@ $bardShapedBio = [
 
 it('does not fatal when the description source is a rich-text document', function () use ($bardShapedBio): void {
     $html = (string) Antlers::parse(
-        '{{ partial:layout/header/seo_meta }}',
+        '{{ partial:aether-seo::seo_meta }}',
         ['title' => 'Andrea Peel', 'bio_short' => $bardShapedBio]
     );
 
@@ -53,7 +53,7 @@ it('does not fatal when the description source is a rich-text document', functio
 
 it('still emits a description when the source is plain text', function (): void {
     $html = (string) Antlers::parse(
-        '{{ partial:layout/header/seo_meta }}',
+        '{{ partial:aether-seo::seo_meta }}',
         ['title' => 'Josh Daugherty', 'bio_short' => 'Leads the web team.']
     );
 
@@ -65,7 +65,7 @@ it('does not fatal when the title is a rich-text document', function () use ($ba
     // `$seo_title` runs through the same `strip_tags` and would fatal the same
     // way; `site:name` is the string fallback the guard falls back to.
     $html = (string) Antlers::parse(
-        '{{ partial:layout/header/seo_meta }}',
+        '{{ partial:aether-seo::seo_meta }}',
         ['title' => $bardShapedBio]
     );
 

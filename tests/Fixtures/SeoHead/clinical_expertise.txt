@@ -1,0 +1,12 @@
+<title>Xenobiology</title>
+<meta name="description" content="Care for patients from every known species.">
+<meta name="keywords" content="Exobiology, Alien Medicine">
+<meta property="og:site_name" content="University of Arkansas for Medical Sciences">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Xenobiology">
+<meta property="og:description" content="Care for patients from every known species.">
+<meta property="og:url" content="https://site.test/clinical_expertise/seo-head-clinical-expertise">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Xenobiology">
+<meta name="twitter:description" content="Care for patients from every known species.">
+<link rel="canonical" href="https://site.test/clinical_expertise/seo-head-clinical-expertise">

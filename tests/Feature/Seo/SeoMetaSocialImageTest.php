@@ -109,7 +109,7 @@ function seoSocialFixtureImage(): array
 function renderSeoMetaWithSocialImage(array $context): string
 {
     return (string) Antlers::parse(
-        (string) file_get_contents(resource_path('views/layout/header/_seo_meta.antlers.html')),
+        '{{ partial:aether-seo::seo_meta }}',
         $context,
         true
     );
