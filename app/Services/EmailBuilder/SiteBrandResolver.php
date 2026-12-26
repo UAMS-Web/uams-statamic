@@ -32,8 +32,9 @@ use UAMSWeb\Aether\MultisiteIdentities\Support\LogoSettings;
  * background, sent as a PNG because mail clients do not show SVG. A logo is used only
  * where the site sets it itself: an inherited logo belongs to an ancestor.
  *
- * The postal address is the first row of the site's physical addresses, the address the
- * web footer shows, inherited from the nearest ancestor that sets one.
+ * The postal address is the site's own Mailing Address (`mailing_address`), never an
+ * ancestor's and never another address field. A site without one gets no address, and the
+ * add-on's preflight blocks its campaigns, naming where to set it.
  */
 final readonly class SiteBrandResolver implements BrandResolver
 {
@@ -46,7 +47,7 @@ final readonly class SiteBrandResolver implements BrandResolver
     /**
      * Where a site's postal address is kept, named so an editor can fix a missing one.
      */
-    private const string POSTAL_ADDRESS_SOURCE = "the site's UAMS Multisite Settings global, Contact Information, Additional Physical Addresses";
+    private const string POSTAL_ADDRESS_SOURCE = "the Mailing Address in the site's UAMS Multisite Settings global (Contact Information)";
 
     /**
      * Hold the rasterizer that turns an SVG lockup into a PNG.
@@ -81,7 +82,7 @@ final readonly class SiteBrandResolver implements BrandResolver
             logoAlt: $siteName,
             parentName: $parent['name'] ?? null,
             parentLogoUrl: $parent['logo_url'] ?? null,
-            postalAddress: self::postalAddress($variables),
+            postalAddress: self::postalAddress($variables->get('mailing_address')),
             postalAddressSource: self::POSTAL_ADDRESS_SOURCE,
         );
     }
@@ -144,24 +145,25 @@ final readonly class SiteBrandResolver implements BrandResolver
     }
 
     /**
-     * The first physical address's lines, inherited from the nearest site that sets one.
+     * The lines of the site's own mailing address, or none.
      *
-     * @param  Variables  $variables  The site's identity variables.
+     * @param  mixed  $address  The `mailing_address` value, as the address fieldtype stores it.
      * @return list<string>
      */
-    private static function postalAddress(Variables $variables): array
+    private static function postalAddress(mixed $address): array
     {
-        $rows = $variables->value('physical_address');
-        $first = \is_array($rows) ? reset($rows) : false;
-        $address = \is_array($first) && \is_array($first['address_group'] ?? null) ? $first['address_group'] : [];
+        $address = \is_array($address) ? $address : [];
+        $value = fn (string $key): ?string => self::text($address[$key] ?? null);
 
-        // Street, then "City, ST 00000", then the country where it is not the United States
-        $street = implode(', ', array_filter([self::text($address['street_address_1'] ?? null), self::text($address['street_address_2'] ?? null)]));
-        $region = trim(implode(' ', array_filter([self::text($address['state'] ?? null), self::text($address['zip'] ?? null)])));
-        $locality = implode(', ', array_filter([self::text($address['city'] ?? null), $region === '' ? null : $region]));
-        $country = self::text($address['country'] ?? null);
+        // Street and second line, then "City, ST 00000", then a country other than the United States
+        $street = implode(', ', array_filter([$value('street_address'), $value('address_line_2')]));
+        $state = $value('state_province_region_american') ?? $value('state_province_region_canadian') ?? $value('state_province_region_international');
+        $region = implode(' ', array_filter([$state, $value('postal_code')]));
+        $locality = implode(', ', array_filter([$value('city'), $region === '' ? null : $region]));
+        $country = $value('country');
+        $lines = [$street, $locality, \in_array($country, ['US', 'USA'], true) ? null : $country];
 
-        return array_values(array_filter([$street, $locality, $country === 'US' ? null : $country], fn (?string $line): bool => $line !== null && $line !== ''));
+        return array_values(array_filter($lines, fn (?string $line): bool => $line !== null && $line !== ''));
     }
 
     /**

@@ -22,7 +22,7 @@ use UAMSWeb\Aether\MultisiteIdentities\Support\IdentityGlobalSet;
 /**
  * Campaign emails carry each site's lockup and postal address from its identity global
  * (#2341): a newsletter compiled for a site of each `subject` kind shows that site's own
- * lockup, a sub-entity's parent lockup, the inherited postal address and the unsubscribe
+ * lockup, a sub-entity's parent lockup, the site's own mailing address and the unsubscribe
  * placeholder.
  *
  * @command php artisan test --compact tests/Feature/EmailBuilder/SiteBrandResolverTest.php
@@ -98,17 +98,11 @@ beforeEach(function (): void {
         'kirk' => [
             'subject' => 'root',
             'global_header_logo' => emailBrandLogo('kirk.png'),
-            'physical_address' => [[
-                'id' => 'kirk1',
-                'type' => 'physical_address',
-                'enabled' => true,
-                'title' => 'Street Address',
-                'address_group' => ['street_address_1' => '4301 W. Markham St.', 'city' => 'Little Rock', 'state' => 'AR', 'zip' => '72205', 'country' => 'US'],
-            ]],
+            'mailing_address' => emailBrandAddress(),
         ],
-        'spock' => ['subject' => 'major_entity', 'global_footer_logo' => emailBrandLogo('spock.png')],
-        'uhura' => ['subject' => 'sub_entity', 'global_footer_logo' => emailBrandLogo('uhura.png')],
-        'sulu' => ['subject' => 'non_entity'],
+        'spock' => ['subject' => 'major_entity', 'global_footer_logo' => emailBrandLogo('spock.png'), 'mailing_address' => emailBrandAddress()],
+        'uhura' => ['subject' => 'sub_entity', 'global_footer_logo' => emailBrandLogo('uhura.png'), 'mailing_address' => emailBrandAddress()],
+        'sulu' => ['subject' => 'non_entity', 'mailing_address' => emailBrandAddress()],
     ];
     foreach ($data as $handle => $values) {
         $variables = $set->makeLocalization($handle);
@@ -139,6 +133,16 @@ afterEach(function (): void {
     }
     File::deleteDirectory(emailBrandDiskRoot());
 });
+
+/**
+ * A mailing address as the address fieldtype stores it.
+ *
+ * @return array<string, string>
+ */
+function emailBrandAddress(): array
+{
+    return ['street_address' => '4301 W. Markham St.', 'address_line_2' => 'Slot 600', 'city' => 'Little Rock', 'state_province_region_american' => 'AR', 'postal_code' => '72205', 'country' => 'US', 'preset' => 'american'];
+}
 
 /**
  * The add-on's newsletter template.
@@ -197,8 +201,8 @@ it('compiles a newsletter for each subject kind with its lockup, the postal addr
             ->toContain('src="'.EMAIL_BRAND_URL.'/'.$parentLogo.'" alt="'.$parent.'"');
     }
 
-    // The postal address inherited from the root brand, and the unsubscribe placeholder
-    expect($html)->toContain('4301 W. Markham St.')
+    // The site's own mailing address, and the unsubscribe placeholder
+    expect($html)->toContain('4301 W. Markham St., Slot 600')
         ->toContain('Little Rock, AR 72205')
         ->toContain('[unsubscribe]');
 })->with([
@@ -208,18 +212,20 @@ it('compiles a newsletter for each subject kind with its lockup, the postal addr
     'non-entity' => ['sulu', null, null, null],
 ]);
 
-it('leaves the postal address out, naming where to set it, when no site in the chain has one', function (): void {
-    $variables = GlobalSet::findByHandle(IdentityGlobalSet::handle())?->in('kirk');
+it('leaves the postal address out, naming where to set it, when the site has no mailing address of its own', function (): void {
+    $variables = GlobalSet::findByHandle(IdentityGlobalSet::handle())?->in('uhura');
     if (! $variables instanceof Variables) {
-        throw new RuntimeException('The root site has no identity variables.');
+        throw new RuntimeException('The sub-entity site has no identity variables.');
     }
 
-    $variables->remove('physical_address');
+    $variables->remove('mailing_address');
     $variables->save();
 
     $brand = emailBrandFor('uhura');
 
+    // No ancestor's address stands in for it, though every ancestor has one
     expect($brand->hasPostalAddress())->toBeFalse()
-        ->and($brand->postalAddressSource)->toContain('Additional Physical Addresses')
-        ->and(emailBrandCompile('uhura'))->not->toContain('Markham');
+        ->and($brand->postalAddressSource)->toContain('Mailing Address')
+        ->and(emailBrandCompile('uhura'))->not->toContain('Markham')
+        ->and(emailBrandFor('spock')->hasPostalAddress())->toBeTrue();
 });
