@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Assert;
-use Symfony\Component\Yaml\Yaml;
+use Statamic\Facades\Blueprint;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -99,7 +99,8 @@ it('defines a department_hub blueprint with the hub template and curated fields'
 it('adds the one-per-site department_hub_page designation to the multisite global', function (): void {
     // Parse the YAML and assert on the field's OWN config — a bare `max_items: 1`
     // string match would pass on any of the ten other single-entry fields in this file.
-    $global = Yaml::parse(deptHubFile('blueprints/globals/uams_multisite_settings.yaml'));
+    // The blueprint Statamic loads for the set, which `uams-web/aether-multisite-identities` serves
+    $global = Blueprint::find('globals.uams_multisite_settings')?->contents();
     Assert::assertIsArray($global);
 
     $field = null;
