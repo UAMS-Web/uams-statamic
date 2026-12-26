@@ -20,6 +20,7 @@ use Statamic\Taxonomies\LocalizedTerm;
 use UAMSWeb\Aether\Redirects\Support\RedirectPattern;
 use UAMSWeb\Aether\Redirects\Support\RedirectRuleMatcher;
 use UAMSWeb\Aether\Redirects\Support\RedirectSource;
+use UAMSWeb\Aether\Redirects\Support\SitePath;
 
 /**
  * Resolve every internal target in-process, without a single HTTP request (UAMS-Web/uams-statamic-archive#1765).
@@ -47,6 +48,13 @@ final class InternalResolver
      * @var array<string, array<string, true>>
      */
     private array $routableKeys = [];
+
+    /**
+     * Site-relative path keys per site, built alongside {@see $routableKeys}.
+     *
+     * @var array<string, array<string, true>>
+     */
+    private array $siteRelativeKeys = [];
 
     /**
      * Redirect rules per site, read once per site and reused.
@@ -213,8 +221,26 @@ final class InternalResolver
             return new Resolution(ResolutionState::NotChecked);
         }
 
-        if (isset($this->routableUrlKeys($occurrence->site)[RedirectSource::collisionKey($path)])) {
+        $key = RedirectSource::collisionKey($path);
+        $isRulePath = $this->isRedirectRulePath($occurrence);
+
+        // A redirect rule's source and target are written relative to its site, and the redirects
+        // add-on serves them that way (UAMS-Web/aether-redirects#328), so a rule path is compared
+        // with each entry's site-relative `uri()`. A link written in content is served as written
+        // from the host root, so it is compared with `url()`, which carries a site's path prefix
+        // (UAMS-Web/uams-statamic#2391). The two agree on a site at the host root.
+        $routable = $isRulePath ? $this->siteRelativeKeys($occurrence->site) : $this->routableUrlKeys($occurrence->site);
+
+        if (isset($routable[$key])) {
             return new Resolution(ResolutionState::Ok);
+        }
+
+        // A rule matches a request by its site-relative path, so a link written in content is moved
+        // into its site before it is matched, and one outside the site matches no rule.
+        $subject = $isRulePath ? $path : SitePath::relative($path, $this->siteUrl($occurrence->site));
+
+        if ($subject === null) {
+            return new Resolution(ResolutionState::Missing, $path);
         }
 
         // The query is empty because there is no request behind a resolver — it matches a stored
@@ -223,7 +249,7 @@ final class InternalResolver
         // mean writing a rule whose source contains the mutator's substituted string, which is not
         // knowable from here.
         // @pest-mutate-ignore: EmptyStringToNotEmpty
-        $matched = $this->matcher->match($this->rulesFor($occurrence->site), $path, '');
+        $matched = $this->matcher->match($this->rulesFor($occurrence->site), $subject, '');
 
         if ($matched !== []) {
             $target = $matched[0]['target_url'] ?? null;
@@ -252,15 +278,42 @@ final class InternalResolver
      */
     private function isRedirectTargetPattern(LinkOccurrence $occurrence): bool
     {
-        if ($occurrence->itemType !== ContentItemType::Global
-            || $occurrence->container !== 'redirects'
-            || $occurrence->path === []
-            || $occurrence->path[array_key_last($occurrence->path)] !== 'target_url') {
+        if ($this->redirectRuleField($occurrence) !== 'target_url') {
             return false;
         }
 
         return RedirectPattern::isWildcard($occurrence->value)
             || preg_match('/\$\d|\$\{\d+\}|\\\\\d/', $occurrence->value) === 1;
+    }
+
+    /**
+     * Whether an occurrence is a redirect rule's `source` or `target_url`.
+     *
+     * @param  LinkOccurrence  $occurrence  The occurrence being resolved.
+     * @return bool True for either field of a rule in the `redirects` global.
+     */
+    private function isRedirectRulePath(LinkOccurrence $occurrence): bool
+    {
+        $field = $this->redirectRuleField($occurrence);
+
+        return $field === 'source' || $field === 'target_url';
+    }
+
+    /**
+     * The field an occurrence was read from when it is in the `redirects` global, or null.
+     *
+     * @param  LinkOccurrence  $occurrence  The occurrence being resolved.
+     * @return string|int|null The last path segment, or null outside the `redirects` global.
+     */
+    private function redirectRuleField(LinkOccurrence $occurrence): string|int|null
+    {
+        if ($occurrence->itemType !== ContentItemType::Global
+            || $occurrence->container !== 'redirects'
+            || $occurrence->path === []) {
+            return null;
+        }
+
+        return $occurrence->path[array_key_last($occurrence->path)];
     }
 
     /**
@@ -325,6 +378,7 @@ final class InternalResolver
         }
 
         $keys = [];
+        $siteRelative = [];
 
         /** @var iterable<mixed> $handles */
         $handles = CollectionFacade::handles();
@@ -383,10 +437,53 @@ final class InternalResolver
                     // @pest-mutate-ignore: TrueToFalse
                     $keys[RedirectSource::collisionKey($url)] = true;
                 }
+
+                $uri = $entry->uri();
+
+                // `uri()` is null exactly when `url()` is: an entry in a collection with no route.
+                if (\is_string($uri)) {
+                    // The same reason as the TrueToFalse note above: only membership is read.
+                    // @pest-mutate-ignore: TrueToFalse
+                    $siteRelative[RedirectSource::collisionKey($uri)] = true;
+                }
             }
         }
 
+        $this->siteRelativeKeys[$site] = $siteRelative;
+
         return $this->routableKeys[$site] = $keys;
+    }
+
+    /**
+     * Every routable entry path on one site relative to the site's own URL, keyed like
+     * {@see routableUrlKeys()}.
+     *
+     * The two differ only on a site whose URL carries a path prefix, where `url()` includes the
+     * prefix and `uri()` does not.
+     *
+     * @return array<string, true>
+     */
+    private function siteRelativeKeys(string $site): array
+    {
+        $this->routableUrlKeys($site);
+
+        return $this->siteRelativeKeys[$site];
+    }
+
+    /**
+     * The URL of one site, or of the default site for an occurrence with no site.
+     *
+     * @param  string  $site  The site handle, or an empty string.
+     * @return string The site's URL, or an empty string when no site is found (read as the host root).
+     */
+    private function siteUrl(string $site): string
+    {
+        /** @var \Statamic\Sites\Site|null $resolved */
+        $resolved = $site === '' ? Site::default() : Site::get($site);
+
+        $url = $resolved?->url();
+
+        return \is_string($url) ? $url : '';
     }
 
     /**
