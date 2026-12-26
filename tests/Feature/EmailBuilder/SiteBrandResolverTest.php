@@ -6,6 +6,7 @@ use App\Services\EmailBuilder\SiteBrandResolver;
 use Illuminate\Support\Facades\File;
 use Statamic\Assets\AssetContainer as ConcreteAssetContainer;
 use Statamic\Contracts\Assets\Asset;
+use Statamic\Contracts\Entries\CollectionRepository;
 use Statamic\Entries\Entry as ConcreteEntry;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Collection;
@@ -321,7 +322,11 @@ it('gives a site with no identity global only its name', function (): void {
 });
 
 it('authors and previews a campaign on a site of each subject kind in the shipped collection', function (string $site, string $name, ?string $logo): void {
-    // The add-on ships the campaigns collection on every site; this site creates none
+    // The add-on ships the campaigns collection on every site; this site creates none. It makes
+    // the collection once, on first use, from the sites configured then; a site's sites are fixed
+    // at boot, but this test sets its own after boot, so it resolves the repository afresh
+    app()->forgetInstance(CollectionRepository::class);
+    Collection::clearResolvedInstance(CollectionRepository::class);
     $collection = Collection::findByHandle('campaigns');
     if (! $collection instanceof Statamic\Entries\Collection) {
         throw new RuntimeException('No campaigns collection.');
