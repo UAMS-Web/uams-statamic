@@ -35,4 +35,4 @@ When in doubt, leave it **off** — a customized page wrongly pointed at its ori
 ## Where it's implemented
 
 - Field: `canonical_from_origin` on the `uamsweb_entry_seo_meta` fieldset (SEO → Meta).
-- Output: [`resources/views/layout/header/_canonical.antlers.html`](../../resources/views/layout/header/_canonical.antlers.html) — emits `origin:permalink` when the entry has an origin **and** the toggle is on, otherwise the entry's own `permalink`.
+- Output: the `aether-seo::canonical` partial from the `uams-web/aether-seo` add-on, included by [`resources/views/layout.antlers.html`](../../resources/views/layout.antlers.html) (UAMS-Web/uams-statamic#2323) — emits `origin:permalink` when the entry has an origin **and** the toggle is on, otherwise the entry's own `permalink`.

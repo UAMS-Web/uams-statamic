@@ -1,11 +1,11 @@
-<title>Enterprise Returns to Spacedock</title>
+<title>Enterprise Returns to Earth</title>
 <meta name="description" content="Montgomery Scott reports the refit is complete.">
 <meta property="og:site_name" content="University of Arkansas for Medical Sciences">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Enterprise Returns to Spacedock">
+<meta property="og:title" content="Enterprise Returns to Earth">
 <meta property="og:description" content="Montgomery Scott reports the refit is complete.">
 <meta property="og:url" content="https://site.test/posts/seo-head-posts">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Enterprise Returns to Spacedock">
+<meta name="twitter:title" content="Enterprise Returns to Earth">
 <meta name="twitter:description" content="Montgomery Scott reports the refit is complete.">
 <link rel="canonical" href="https://site.test/posts/seo-head-posts">

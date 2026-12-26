@@ -11,7 +11,7 @@ uses(TestCase::class);
  * Regression guard for UAMS-Web/uams-statamic-archive#1883: the shared SEO partial must not fatal on a
  * description source that is not plain text.
  *
- * `resources/views/layout/header/_seo_meta.antlers.html` picks the description
+ * The `aether-seo::seo_meta` partial (`uams-web/aether-seo`) picks the description
  * from `excerpt`, then `bio_short`, then `spotlight_auto_excerpt`, and pipes it
  * through `strip_tags`. All three are `textarea` fields by design — every
  * "short" biography on `person.yaml` is `uamsweb_common.excerpt`, while only the

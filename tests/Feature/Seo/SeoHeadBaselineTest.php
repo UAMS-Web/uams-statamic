@@ -62,10 +62,10 @@ function seoHeadLayoutBlock(): string
     $start = strpos($layout, '{{ partial:layout/header/google_tag_manager }}');
     $end = strpos($layout, '{{# Preload critical font weights');
 
-    expect($start)->toBeInt()->and($end)->toBeInt();
+    if ($start === false || $end === false) {
+        throw new RuntimeException('The layout no longer has the markers that bound its head SEO block');
+    }
 
-    /** @var int $start */
-    /** @var int $end */
     $start += strlen('{{ partial:layout/header/google_tag_manager }}');
 
     return substr($layout, $start, $end - $start);
@@ -110,19 +110,24 @@ function seoHeadTags(string $html): array
 }
 
 it('renders the head SEO tags of a page of each collection as the baseline records', function (string $collection, array $data): void {
+    /** @var array<string, mixed> $data */
     $entry = seoHeadMakeEntry($collection, 'seo-head-'.str_replace('_', '-', $collection), $data);
 
     // The page's context as the layout sees it: the entry's values, the site and the URL
     /** @var Statamic\Sites\Site $site */
     $site = Site::default();
-    $context = array_merge($entry->toAugmentedArray(), [
+    /** @var array<string, mixed> $values */
+    $values = $entry->toAugmentedArray();
+    $context = array_merge($values, [
         'site' => $site,
         'current_url' => $entry->absoluteUrl(),
     ]);
 
     // Make the host part of every absolute URL stable across machines
+    /** @var string $appUrl */
+    $appUrl = config('app.url');
     $tags = array_map(
-        static fn (string $tag): string => str_replace(rtrim((string) config('app.url'), '/'), 'https://site.test', $tag),
+        static fn (string $tag): string => str_replace(rtrim($appUrl, '/'), 'https://site.test', $tag),
         seoHeadTags('<head>'.Antlers::parse(seoHeadLayoutBlock(), $context, true).'</head>')
     );
 
@@ -140,7 +145,7 @@ it('renders the head SEO tags of a page of each collection as the baseline recor
         'excerpt' => 'Leonard McCoy leads <em>sickbay</em> aboard the Enterprise.',
     ]],
     'a post' => ['posts', [
-        'title' => 'Enterprise Returns to Spacedock',
+        'title' => 'Enterprise Returns to Earth',
         'excerpt' => 'Montgomery Scott reports the refit is complete.',
     ]],
     'a person' => ['people', [
