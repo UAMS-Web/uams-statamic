@@ -188,9 +188,10 @@ function emailBrandCompile(string $site): string
 it('compiles a newsletter for each subject kind with its lockup, the postal address and the unsubscribe placeholder', function (string $site, ?string $logo, ?string $parent, ?string $parentLogo): void {
     $html = emailBrandCompile($site);
 
-    // The site's own lockup, or its name alone
+    // The site's own lockup, or its name alone as text
     if ($logo === null) {
-        expect($html)->not->toContain('class="aeb-logo"');
+        expect($html)->not->toContain('class="aeb-logo"')
+            ->toMatch('/class="aeb-site-name"[^>]*>Sulu Program<\/p>/');
     } else {
         expect($html)->toContain('src="'.EMAIL_BRAND_URL.'/'.$logo.'"');
     }
@@ -213,6 +214,23 @@ it('compiles a newsletter for each subject kind with its lockup, the postal addr
     'sub-entity' => ['uhura', 'uhura.png', 'Spock College', 'spock.png'],
     'non-entity' => ['sulu', null, null, null],
 ]);
+
+it('shows the site name as text, and still compiles, when the site sets no logo of its own', function (): void {
+    $variables = GlobalSet::findByHandle(IdentityGlobalSet::handle())?->in('spock');
+    if (! $variables instanceof Variables) {
+        throw new RuntimeException('The major-entity site has no identity variables.');
+    }
+
+    $variables->remove('global_footer_logo');
+    $variables->save();
+
+    $html = emailBrandCompile('spock');
+
+    // No inherited lockup stands in for it
+    expect(emailBrandFor('spock')->logoUrl)->toBeNull()
+        ->and($html)->not->toContain('class="aeb-logo"')
+        ->toMatch('/class="aeb-site-name"[^>]*>Spock College<\/p>/');
+});
 
 it('leaves the postal address out, naming where to set it, when the site has no mailing address of its own', function (): void {
     $variables = GlobalSet::findByHandle(IdentityGlobalSet::handle())?->in('uhura');
