@@ -463,6 +463,15 @@ it('treats a structured collection with no route as not routable', function () {
     expect((new OrphanedAncestorResolver)->isRoutableAndHierarchical($collection, 'health'))->toBeFalse();
 });
 
+it('leaves the non-routable points_of_interest collection unhandled without an opt-out', function () {
+    $collection = orphanCollection(handle: 'points_of_interest', route: null);
+    $resolver = new OrphanedAncestorResolver;
+
+    // Excluded by construction, not by `disabled_collections`
+    expect($resolver->isEnabledFor($collection))->toBeTrue()
+        ->and($resolver->handles($collection, 'health'))->toBeFalse();
+});
+
 it('treats a flat collection as not hierarchical', function () {
     $collection = Mockery::mock(Collection::class);
     $collection->shouldReceive('hasStructure')->andReturn(false);
