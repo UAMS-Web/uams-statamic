@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Services\EmailBuilder\SiteBrandResolver;
 use Illuminate\Support\Facades\File;
 use Statamic\Assets\AssetContainer as ConcreteAssetContainer;
+use Statamic\Contracts\Assets\Asset;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
@@ -19,6 +20,7 @@ use UAMSWeb\Aether\EmailBuilder\Compiler\CampaignCompiler;
 use UAMSWeb\Aether\EmailBuilder\Templates\EmailTemplate;
 use UAMSWeb\Aether\EmailBuilder\Templates\EmailTemplateRegistry;
 use UAMSWeb\Aether\MultisiteIdentities\Support\IdentityGlobalSet;
+use UAMSWeb\Aether\MultisiteIdentities\Support\Imaging\BrandLogoRasterizer;
 
 /**
  * Campaign emails carry each site's lockup and postal address from its identity global
@@ -173,6 +175,25 @@ function emailBrandFor(string $site): BrandValues
 }
 
 /**
+ * Change identity values on one site's localization of the identity global.
+ *
+ * @param  array<string, mixed>  $values  Values to set; a null value removes the key.
+ */
+function emailBrandSet(string $site, array $values): void
+{
+    $variables = GlobalSet::findByHandle(IdentityGlobalSet::handle())?->in($site);
+    if (! $variables instanceof Variables) {
+        throw new RuntimeException("The site '{$site}' has no identity variables.");
+    }
+
+    foreach ($values as $key => $value) {
+        $value === null ? $variables->remove($key) : $variables->set($key, $value);
+    }
+
+    $variables->save();
+}
+
+/**
  * A one-heading newsletter compiled for a site.
  */
 function emailBrandCompile(string $site): string
@@ -248,4 +269,50 @@ it('leaves the postal address out, naming where to set it, when the site has no 
         ->and($brand->postalAddressSource)->toContain('Mailing Address')
         ->and(emailBrandCompile('uhura'))->not->toContain('Markham')
         ->and(emailBrandFor('spock')->hasPostalAddress())->toBeTrue();
+});
+
+it('names the root site as the parent when no major entity sits between', function (): void {
+    emailBrandSet('spock', ['subject' => 'sub_entity']);
+
+    $brand = emailBrandFor('uhura');
+
+    // The college is now a sub-entity too, so the walk passes it and stops at the root
+    expect($brand->parentName)->toBe('Kirk Health')
+        ->and($brand->parentLogoUrl)->toBe(EMAIL_BRAND_URL.'/kirk.png');
+});
+
+it('gives a sub-entity no parent when no ancestor is the root or a major entity', function (): void {
+    emailBrandSet('kirk', ['subject' => 'non_entity']);
+    emailBrandSet('spock', ['subject' => 'non_entity']);
+
+    $brand = emailBrandFor('uhura');
+
+    expect($brand->parentName)->toBeNull()
+        ->and($brand->parentLogoUrl)->toBeNull()
+        ->and($brand->logoUrl)->toBe(EMAIL_BRAND_URL.'/uhura.png');
+});
+
+it('rasterizes the lockup at the email height and makes a rooted address absolute', function (): void {
+    $this->mock(BrandLogoRasterizer::class)
+        ->shouldReceive('fallbackUrl')
+        ->once()
+        ->withArgs(fn (mixed $asset, mixed $height): bool => $asset instanceof Asset && $asset->basename() === 'kirk.png' && $height === 100)
+        ->andReturn('/raster/kirk.png');
+
+    expect(emailBrandFor('kirk')->logoUrl)->toBe('http://localhost/raster/kirk.png');
+});
+
+it('gives a site with no identity global only its name', function (): void {
+    $set = GlobalSet::findByHandle(IdentityGlobalSet::handle());
+    if ($set instanceof ConcreteGlobalSet) {
+        $set->delete();
+    }
+
+    $brand = emailBrandFor('spock');
+
+    expect($brand->siteName)->toBe('Spock College')
+        ->and($brand->logoUrl)->toBeNull()
+        ->and($brand->parentName)->toBeNull()
+        ->and($brand->hasPostalAddress())->toBeFalse()
+        ->and($brand->postalAddressSource)->toContain('Mailing Address');
 });

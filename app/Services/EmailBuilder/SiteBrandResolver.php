@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\EmailBuilder;
 
-use Statamic\Assets\Asset;
 use Statamic\Facades\Asset as AssetFacade;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site as SiteFacade;
@@ -66,14 +65,14 @@ final readonly class SiteBrandResolver implements BrandResolver
     public function resolve(Site $site, EmailTemplate $template): BrandValues
     {
         // Read the site's identity variables; without them the site has only its name
-        $siteName = self::text($site->name()) ?? self::text($site->handle()) ?? '';
-        $variables = GlobalSet::findByHandle(IdentityGlobalSet::handle())?->in(self::text($site->handle()) ?? '');
+        $siteName = self::nameOf($site);
+        $variables = GlobalSet::findByHandle(IdentityGlobalSet::handle())?->in($site->handle());
         if (! $variables instanceof Variables) {
             return new BrandValues(siteName: $siteName, postalAddressSource: self::POSTAL_ADDRESS_SOURCE);
         }
 
         // Pick the site's lockup and, for a sub-entity, its parent's
-        $subject = self::text($variables->value('subject'));
+        $subject = EmailBrandFormat::text($variables->value('subject'));
         $parent = $subject === 'sub_entity' ? $this->parentOf($variables) : null;
 
         return new BrandValues(
@@ -82,7 +81,7 @@ final readonly class SiteBrandResolver implements BrandResolver
             logoAlt: $siteName,
             parentName: $parent['name'] ?? null,
             parentLogoUrl: $parent['logo_url'] ?? null,
-            postalAddress: self::postalAddress($variables->get('mailing_address')),
+            postalAddress: EmailBrandFormat::addressLines($variables->get('mailing_address')),
             postalAddressSource: self::POSTAL_ADDRESS_SOURCE,
         );
     }
@@ -98,13 +97,14 @@ final readonly class SiteBrandResolver implements BrandResolver
         // Walk up the site chain to the first entity that a sub-entity sits under
         $ancestor = $variables->origin();
         while ($ancestor instanceof Variables) {
-            $subject = self::text($ancestor->value('subject'));
-            $site = SiteFacade::get(self::text($ancestor->locale()) ?? '');
+            $subject = EmailBrandFormat::text($ancestor->value('subject'));
+            $site = SiteFacade::get($ancestor->locale());
+
+            // Every localization of the identity global is keyed by a configured site, so the
+            // site always exists; the check narrows the type
+            // @pest-mutate-ignore: InstanceOfToTrue
             if (($subject === 'root' || $subject === 'major_entity') && $site instanceof Site) {
-                return [
-                    'name' => self::text($site->name()) ?? self::text($site->handle()) ?? '',
-                    'logo_url' => $this->lockupUrl($ancestor, $subject, $site),
-                ];
+                return ['name' => self::nameOf($site), 'logo_url' => $this->lockupUrl($ancestor, $subject, $site)];
             }
 
             $ancestor = $ancestor->origin();
@@ -122,76 +122,30 @@ final readonly class SiteBrandResolver implements BrandResolver
      */
     private function lockupUrl(Variables $variables, ?string $subject, Site $site): ?string
     {
+        // Only the site's own value: an inherited logo is an ancestor's lockup
         $field = match ($subject) {
             'root' => LogoSettings::headerLogoField(),
             'major_entity', 'sub_entity' => LogoSettings::footerLogoField(),
             default => null,
         };
-        if ($field === null) {
-            return null;
-        }
+        $path = $field === null ? null : EmailBrandFormat::text(data_get($variables->get($field), 'horizontal.dark'));
 
-        // Only the site's own value: an inherited logo is an ancestor's lockup
-        $group = $variables->get($field);
-        $path = \is_array($group) && \is_array($group['horizontal'] ?? null) ? self::text($group['horizontal']['dark'] ?? null) : null;
-        if ($path === null) {
-            return null;
-        }
+        // Rasterize the lockup to a PNG at the email's height
+        $asset = $path === null ? null : AssetFacade::find(LogoSettings::container().'::'.$path);
+        $url = $this->rasterizer->fallbackUrl($asset, self::LOGO_HEIGHT);
 
-        $asset = AssetFacade::find(LogoSettings::container().'::'.$path);
-        $url = $asset instanceof Asset ? $this->rasterizer->fallbackUrl($asset, self::LOGO_HEIGHT) : null;
-
-        return $url === null ? null : self::absolute($url, $site);
+        return $url === null ? null : EmailBrandFormat::absoluteUrl($url, (string) EmailBrandFormat::text($site->absoluteUrl()));
     }
 
     /**
-     * The lines of the site's own mailing address, or none.
+     * A site's name, which Statamic falls back to the site's handle.
      *
-     * @param  mixed  $address  The `mailing_address` value, as the address fieldtype stores it.
-     * @return list<string>
+     * @param  Site  $site  The site.
      */
-    private static function postalAddress(mixed $address): array
+    private static function nameOf(Site $site): string
     {
-        $address = \is_array($address) ? $address : [];
-        $value = fn (string $key): ?string => self::text($address[$key] ?? null);
-
-        // Street and second line, then "City, ST 00000", then a country other than the United States
-        $street = implode(', ', array_filter([$value('street_address'), $value('address_line_2')]));
-        $state = $value('state_province_region_american') ?? $value('state_province_region_canadian') ?? $value('state_province_region_international');
-        $region = implode(' ', array_filter([$state, $value('postal_code')]));
-        $locality = implode(', ', array_filter([$value('city'), $region === '' ? null : $region]));
-        $country = $value('country');
-        $lines = [$street, $locality, \in_array($country, ['US', 'USA'], true) ? null : $country];
-
-        return array_values(array_filter($lines, fn (?string $line): bool => $line !== null && $line !== ''));
-    }
-
-    /**
-     * An image address made absolute against the sending site's origin.
-     *
-     * @param  string  $url  An absolute address, or one rooted at the web root.
-     * @param  Site  $site  The sending site.
-     */
-    private static function absolute(string $url, Site $site): string
-    {
-        if (preg_match('#^https?://#i', $url) === 1) {
-            return $url;
-        }
-
-        // The raster cache sits at the web root, so join it to the scheme and host only
-        $parts = parse_url(self::text($site->absoluteUrl()) ?? '');
-        $origin = ($parts['scheme'] ?? 'https').'://'.($parts['host'] ?? '').(isset($parts['port']) ? ':'.$parts['port'] : '');
-
-        return $origin.'/'.ltrim($url, '/');
-    }
-
-    /**
-     * A trimmed text value, or null when it is absent, blank or not text.
-     *
-     * @param  mixed  $value  The value.
-     */
-    private static function text(mixed $value): ?string
-    {
-        return \is_string($value) && trim($value) !== '' ? trim($value) : null;
+        // A site always has a name or a handle, so the empty default is never used
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
+        return EmailBrandFormat::text($site->name()) ?? '';
     }
 }
