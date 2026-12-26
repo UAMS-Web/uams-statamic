@@ -4415,3 +4415,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Keeping locations with super users only*: it leaves the editing scope unused. *Adding the permissions to the `editor` role*: every location would be in reach of any editor not placed in a scoped group.
 
 **Companion.** #2360 and #2362 (the role); #2361 (the first clinic's group). **Residual.** Which clinics get a group, and who sits in each, is for the clinics to supply, and the scoped view has not been checked on the test deployment; #2361 carries both.
+
+## 2026-12-26: UAMS Health Talk item pages are revisited on a weekly rotation (#221)
+
+**Decision.** Each daily run of the UAMS Health Talk sync fetches again the item pages of a rotating slice of existing episodes whose feed fields have not changed: about one seventh of them, so every item page is seen about weekly. The same pause between requests applies. A transcript fetched on a revisit replaces the stored one when it differs and is not empty. An empty transcript, or a page that fails, never replaces a stored transcript. The revisit also applies speaker changes made on the item page, which the feed never shows.
+
+**Why.** The sync fetches an item page only when the episode's feed metadata changes. Transcripts and speakers come only from the item page, so a later change there never reached an existing entry.
+
+**Rejected.** *Fetching only episodes with a missing or short transcript*: it misses a replaced long transcript and speaker changes. *A weekly full fetch on a second schedule*: one burst a week, and a second schedule to watch. *Overwriting only when the stored transcript is empty or shorter*: a correction to a long transcript would be lost. *Overwriting whenever the page differs, empty included*: a blank page would erase a good transcript.
+
+**Companion.** #221; `UAMS-Web/aether-media-embeds#49` (the build, in the add-on that now runs the sync). **Residual.** A change reaches the entry up to about a week late. The slice size and the daily request budget are set from the measured episode count in the build.
