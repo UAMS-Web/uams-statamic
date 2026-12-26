@@ -30,7 +30,7 @@
 @import "bootstrap/scss/type";
 
 // General SCSS from installed add-ons: each one's `extra.aether.scss` files, in package-name
-// order (#2353; scripts/aether-scss-importer.mjs). Placed after the host and Bootstrap variables
+// order (#2353; the uams-web/aether-scss-importer package). Placed after the host and Bootstrap variables
 // and mixins so add-on files can use them, and before the host's own styles so host rules win
 // at equal specificity. With no add-on declaring SCSS this line emits nothing.
 @import "aether:general";

@@ -3,7 +3,7 @@ import path from 'path';
 import laravel from 'laravel-vite-plugin';
 import tailwindcss from '@tailwindcss/vite'; // Tailwind CSS for styling the control panel // Front end styling is handled by the UAMS 2020 theme CSS
 import statamic from '@statamic/cms/vite-plugin'; // // Critical for building fieldtypes // Statamic 6: Vue 3 CP build (replaces @vitejs/plugin-vue2)
-import { aetherScssImporter } from './scripts/aether-scss-importer.mjs'; // `aether:general`: general SCSS declared by installed add-ons (#2353)
+import { aetherScssImporter } from './vendor/uams-web/aether-scss-importer/src/aether-scss-importer.mjs'; // `aether:general`: general SCSS declared by installed add-ons (#2353), from the package uams-web/aether-shared requires
 
 /**
  * Original structure of `export default defineConfig() before studio1902/statamic-peak:
