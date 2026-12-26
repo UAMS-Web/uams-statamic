@@ -86,18 +86,13 @@ it('builds the link classifier from every served host and every entry id, hydrat
 it('answers the emailed password-reset link with the add-on front-end form, throttled', function (): void {
     // `uams-web/aether-frontend-users` registers this route since #2334; this site's
     // provider no longer overrides it
-    $route = Route::getRoutes()->getByName('statamic.password.reset');
-
-    expect($route)->not->toBeNull()
-        ->and($route?->uri())->toBe('!/auth/password/reset/{token}')
-        ->and($route?->gatherMiddleware())->toContain('throttle:statamic.password-reset-form')
-        ->and($route?->getActionName())->toBe(ShowResetPasswordForm::class);
-
-    // The handler a request to the address actually reaches, which is what the emailed
-    // link depends on; the collection can keep a replaced registration in its full list
+    // Read the route a request to the address reaches, which is what the emailed link
+    // depends on. The name lookup can still hold the registration this one replaced.
     $matched = Route::getRoutes()->match(Request::create('/!/auth/password/reset/reset-token-1'));
 
-    expect($matched->getActionName())->toBe(ShowResetPasswordForm::class)
+    expect($matched->uri())->toBe('!/auth/password/reset/{token}')
+        ->and($matched->gatherMiddleware())->toContain('throttle:statamic.password-reset-form')
+        ->and($matched->getActionName())->toBe(ShowResetPasswordForm::class)
         ->and($matched->getName())->toBe('statamic.password.reset');
 });
 

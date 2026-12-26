@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Statamic\Facades\Antlers;
 use Tests\TestCase;
@@ -28,9 +29,11 @@ uses(TestCase::class);
 it('wires in the front-end users add-on and its reset route', function (): void {
     expect(app()->getProvider(FrontendUsersServiceProvider::class))->toBeInstanceOf(FrontendUsersServiceProvider::class);
 
-    $route = mustBe(Illuminate\Routing\Route::class, Route::getRoutes()->getByName('statamic.password.reset'), 'the reset route');
+    // Read the route a request reaches: the name lookup can still hold the replaced registration
+    $route = Route::getRoutes()->match(Request::create('/!/auth/password/reset/reset-token-1'));
 
-    expect($route->uri())->toBe('!/auth/password/reset/{token}')
+    expect($route->getName())->toBe('statamic.password.reset')
+        ->and($route->uri())->toBe('!/auth/password/reset/{token}')
         ->and($route->getActionName())->toBe(ShowResetPasswordForm::class)
         ->and($route->gatherMiddleware())->toContain('throttle:statamic.password-reset-form');
 });

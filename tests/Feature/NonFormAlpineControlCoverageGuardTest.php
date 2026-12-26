@@ -42,7 +42,7 @@ function nonFormAlpineSurfaces(): array
 {
     return [
         'galleryLightbox' => ['vendor/uams-web/aether-page-builder/resources/views/sets/_gallery.antlers.html'],
-        'liteVideo' => ['vendor/uams-web/aether-page-builder/resources/views/sets/_video.antlers.html'],
+        'liteVideo' => ['vendor/uams-web/aether-media-embeds/resources/views/sets/_video.antlers.html'],
         'fadFilter' => [
             'vendor/uams-web/aether-clinical/resources/views/clinical_expertise/section.antlers.html',
             'vendor/uams-web/aether-clinical/resources/views/page_builder/_uamsweb_block_fad_clinical_resources.antlers.html',
@@ -113,8 +113,9 @@ function alpineComponentIsDeclaredIn(string $source, string $component): bool
 
 /**
  * Every view this application serves: its own, the search add-on's, the people
- * add-on's (#696), the page-builder add-on's (#1615), the posts add-on's (#1617),
- * the pages add-on's (#1623) and the clinical add-on's (#1612).
+ * add-on's (#696), the page-builder add-on's (#1615), the media embeds add-on's
+ * (#2402), the map embeds add-on's (#2337), the posts add-on's (#1617), the pages
+ * add-on's (#1623) and the clinical add-on's (#1612).
  *
  * @return list<SplFileInfo>
  */
@@ -125,6 +126,8 @@ function viewsServedByThisApplication(): array
         ...File::allFiles(base_path('vendor/uams-web/aether-search/resources/views')),
         ...File::allFiles(base_path('vendor/uams-web/aether-people/resources/views')),
         ...File::allFiles(base_path('vendor/uams-web/aether-page-builder/resources/views')),
+        ...File::allFiles(base_path('vendor/uams-web/aether-media-embeds/resources/views')),
+        ...File::allFiles(base_path('vendor/uams-web/aether-map-embeds/resources/views')),
         ...File::allFiles(base_path('vendor/uams-web/aether-posts/resources/views')),
         ...File::allFiles(base_path('vendor/uams-web/aether-pages/resources/views')),
         ...File::allFiles(base_path('vendor/uams-web/aether-clinical/resources/views')),
