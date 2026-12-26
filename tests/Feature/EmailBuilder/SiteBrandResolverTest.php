@@ -6,7 +6,10 @@ use App\Services\EmailBuilder\SiteBrandResolver;
 use Illuminate\Support\Facades\File;
 use Statamic\Assets\AssetContainer as ConcreteAssetContainer;
 use Statamic\Contracts\Assets\Asset;
+use Statamic\Entries\Entry as ConcreteEntry;
 use Statamic\Facades\AssetContainer;
+use Statamic\Facades\Collection;
+use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
 use Statamic\Globals\GlobalSet as ConcreteGlobalSet;
@@ -316,3 +319,47 @@ it('gives a site with no identity global only its name', function (): void {
         ->and($brand->hasPostalAddress())->toBeFalse()
         ->and($brand->postalAddressSource)->toContain('Mailing Address');
 });
+
+it('authors and previews a campaign on a site of each subject kind in the shipped collection', function (string $site, string $name, ?string $logo): void {
+    // The add-on ships the campaigns collection on every site; this site creates none
+    $collection = Collection::findByHandle('campaigns');
+    if (! $collection instanceof Statamic\Entries\Collection) {
+        throw new RuntimeException('No campaigns collection.');
+    }
+
+    expect($collection->sites())->toContain($site);
+
+    $entry = Entry::make();
+    if (! $entry instanceof ConcreteEntry) {
+        throw new RuntimeException('Statamic made no entry.');
+    }
+
+    $entry->id('email-brand-campaign-'.$site);
+    $entry->collection('campaigns');
+    $entry->blueprint('newsletter');
+    $entry->locale($site);
+    $entry->slug('bridge-report-'.$site);
+    $entry->data(['title' => 'Bridge report', 'subject' => 'Bridge report', 'email_builder' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'All decks report ready.']]]]]);
+    $entry->save();
+
+    // The saved campaign compiles with the site's own name, lockup and address
+    $saved = Entry::find($entry->id());
+    if (! $saved instanceof ConcreteEntry) {
+        throw new RuntimeException('The campaign was not saved.');
+    }
+
+    $html = app(CampaignCompiler::class)->compile($saved)->html->html;
+    expect($html)->toContain('All decks report ready.')
+        ->toMatch('/class="aeb-site-name"[^>]*>'.preg_quote($name, '/').'<\\/p>/')
+        ->toContain('4301 W. Markham St., Slot 600');
+    $logo === null
+        ? expect($html)->not->toContain('class="aeb-logo"')
+        : expect($html)->toContain('src="'.EMAIL_BRAND_URL.'/'.$logo.'"');
+
+    $saved->delete();
+})->with([
+    'root' => ['kirk', 'Kirk Health', 'kirk.png'],
+    'major entity' => ['spock', 'Spock College', 'spock.png'],
+    'sub-entity' => ['uhura', 'Uhura Department', 'uhura.png'],
+    'non-entity' => ['sulu', 'Sulu Program', null],
+]);
