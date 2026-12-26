@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Services\EmailBuilder\SiteBrandResolver;
 use Illuminate\Support\Facades\File;
 use Statamic\Assets\AssetContainer as ConcreteAssetContainer;
+use Statamic\Auth\File\User as ConcreteUser;
 use Statamic\Contracts\Assets\Asset;
 use Statamic\Contracts\Entries\CollectionRepository;
 use Statamic\Entries\Entry as ConcreteEntry;
@@ -13,6 +14,7 @@ use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
+use Statamic\Facades\User;
 use Statamic\Globals\GlobalSet as ConcreteGlobalSet;
 use Statamic\Globals\Variables;
 use Tests\Support\AssetReferenceSweep;
@@ -347,21 +349,27 @@ it('authors and previews a campaign on a site of each subject kind in the shippe
     $entry->data(['title' => 'Bridge report', 'subject' => 'Bridge report', 'email_builder' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'All decks report ready.']]]]]);
     $entry->save();
 
-    // The saved campaign compiles with the site's own name, lockup and address
-    $saved = Entry::find($entry->id());
-    if (! $saved instanceof ConcreteEntry) {
-        throw new RuntimeException('The campaign was not saved.');
+    // The Control Panel's preview of it shows the site's own name, lockup and address
+    $user = User::make();
+    if (! $user instanceof ConcreteUser) {
+        throw new RuntimeException('Statamic made no user.');
     }
 
-    $html = app(CampaignCompiler::class)->compile($saved)->html->html;
+    $user->id('email-brand-previewer');
+    $user->email('uhura@example.test');
+    $user->makeSuper();
+    $preview = cp_route('aether-email-builder.preview.email', ['id' => 'email-brand-campaign-'.$site]);
+    if (! is_string($preview)) {
+        throw new RuntimeException('There is no preview route.');
+    }
+
+    $html = (string) $this->actingAs($user)->get($preview)->assertOk()->getContent();
     expect($html)->toContain('All decks report ready.')
         ->toMatch('/class="aeb-site-name"[^>]*>'.preg_quote($name, '/').'<\\/p>/')
         ->toContain('4301 W. Markham St., Slot 600');
     $logo === null
         ? expect($html)->not->toContain('class="aeb-logo"')
         : expect($html)->toContain('src="'.EMAIL_BRAND_URL.'/'.$logo.'"');
-
-    $saved->delete();
 })->with([
     'root' => ['kirk', 'Kirk Health', 'kirk.png'],
     'major entity' => ['spock', 'Spock College', 'spock.png'],
