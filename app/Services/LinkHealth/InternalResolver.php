@@ -20,6 +20,7 @@ use Statamic\Taxonomies\LocalizedTerm;
 use UAMSWeb\Aether\Redirects\Support\RedirectPattern;
 use UAMSWeb\Aether\Redirects\Support\RedirectRuleMatcher;
 use UAMSWeb\Aether\Redirects\Support\RedirectSource;
+use UAMSWeb\Aether\Redirects\Support\SitePath;
 
 /**
  * Resolve every internal target in-process, without a single HTTP request (UAMS-Web/uams-statamic-archive#1765).
@@ -221,18 +222,25 @@ final class InternalResolver
         }
 
         $key = RedirectSource::collisionKey($path);
+        $isRulePath = $this->isRedirectRulePath($occurrence);
 
-        if (isset($this->routableUrlKeys($occurrence->site)[$key])) {
+        // A redirect rule's source and target are written relative to its site, and the redirects
+        // add-on serves them that way (UAMS-Web/aether-redirects#328), so a rule path is compared
+        // with each entry's site-relative `uri()`. A link written in content is served as written
+        // from the host root, so it is compared with `url()`, which carries a site's path prefix
+        // (UAMS-Web/uams-statamic#2391). The two agree on a site at the host root.
+        $routable = $isRulePath ? $this->siteRelativeKeys($occurrence->site) : $this->routableUrlKeys($occurrence->site);
+
+        if (isset($routable[$key])) {
             return new Resolution(ResolutionState::Ok);
         }
 
-        // A redirect rule's source and target are site-relative: the redirect tag matches a source
-        // against the site-relative `current_uri`. On a site whose URL carries a path prefix an
-        // entry's `url()` carries the prefix too, so a rule path is also compared with the entry's
-        // site-relative `uri()` (UAMS-Web/uams-statamic#2391). A link written in content is served
-        // as written, so it is compared with `url()` alone.
-        if ($this->isRedirectRulePath($occurrence) && isset($this->siteRelativeKeys($occurrence->site)[$key])) {
-            return new Resolution(ResolutionState::Ok);
+        // A rule matches a request by its site-relative path, so a link written in content is moved
+        // into its site before it is matched, and one outside the site matches no rule.
+        $subject = $isRulePath ? $path : SitePath::relative($path, $this->siteUrl($occurrence->site));
+
+        if ($subject === null) {
+            return new Resolution(ResolutionState::Missing, $path);
         }
 
         // The query is empty because there is no request behind a resolver — it matches a stored
@@ -241,7 +249,7 @@ final class InternalResolver
         // mean writing a rule whose source contains the mutator's substituted string, which is not
         // knowable from here.
         // @pest-mutate-ignore: EmptyStringToNotEmpty
-        $matched = $this->matcher->match($this->rulesFor($occurrence->site), $path, '');
+        $matched = $this->matcher->match($this->rulesFor($occurrence->site), $subject, '');
 
         if ($matched !== []) {
             $target = $matched[0]['target_url'] ?? null;
@@ -460,6 +468,22 @@ final class InternalResolver
         $this->routableUrlKeys($site);
 
         return $this->siteRelativeKeys[$site];
+    }
+
+    /**
+     * The URL of one site, or of the default site for an occurrence with no site.
+     *
+     * @param  string  $site  The site handle, or an empty string.
+     * @return string The site's URL, or an empty string when no site is found (read as the host root).
+     */
+    private function siteUrl(string $site): string
+    {
+        /** @var \Statamic\Sites\Site|null $resolved */
+        $resolved = $site === '' ? Site::default() : Site::get($site);
+
+        $url = $resolved?->url();
+
+        return \is_string($url) ? $url : '';
     }
 
     /**

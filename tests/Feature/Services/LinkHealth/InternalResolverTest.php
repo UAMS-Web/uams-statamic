@@ -664,8 +664,9 @@ it('reads a per-site redirect rule for the occurrence origin site', function ():
         [['source' => '/ir/health-only', 'target_url' => '/ir/b', 'enabled' => true, 'order' => 10]],
     );
 
-    // The per-site rule serves its own site.
-    expect(irResolver()->resolve(irOccurrence('/ir/health-only', LinkKind::Internal, 'health'))->state)
+    // The per-site rule serves its own site. A link in content is written from the host root, so
+    // on the `health` site it carries the site's `/health` prefix (UAMS-Web/aether-redirects#328).
+    expect(irResolver()->resolve(irOccurrence('/health/ir/health-only', LinkKind::Internal, 'health'))->state)
         ->toBe(ResolutionState::Redirected);
 
     // And does not leak onto the default site.
@@ -673,7 +674,7 @@ it('reads a per-site redirect rule for the occurrence origin site', function ():
         ->toBe(ResolutionState::Missing);
 
     // The default list still merges beneath, so it serves the non-default site too.
-    expect(irResolver()->resolve(irOccurrence('/ir/default-only', LinkKind::Internal, 'health'))->state)
+    expect(irResolver()->resolve(irOccurrence('/health/ir/default-only', LinkKind::Internal, 'health'))->state)
         ->toBe(ResolutionState::Redirected);
 });
 
@@ -828,6 +829,19 @@ it('still reports a pattern-shaped path in other content as missing', function (
     'a redirect rule source' => fn (): LinkOccurrence => irRedirectTargetOccurrence('/ir/section/$1', [0, 'redirect', 'source']),
 ]);
 
+/**
+ * Serve a collection on the prefixed `health` site as well as the default one, so its entries
+ * there have a URL.
+ */
+function irServeOnHealth(string $handle = IR_COLLECTION): void
+{
+    /** @var Collection $collection */
+    $collection = CollectionFacade::findByHandle($handle);
+    /** @var Collection $collection */
+    $collection = $collection->sites(['default', 'health']);
+    $collection->save();
+}
+
 // --- a site whose URL carries a path prefix ------------------------------------
 //
 // The `health` site is served under `/health/`, so an entry there has a `url()` carrying the
@@ -836,6 +850,7 @@ it('still reports a pattern-shaped path in other content as missing', function (
 // (UAMS-Web/uams-statamic#2391).
 
 it('reads an entry on a prefixed site with a prefixed url and a site-relative uri', function (): void {
+    irServeOnHealth();
     irMakeEntry('ir-health', 'live', true, 'health');
 
     /** @var Statamic\Entries\Entry $entry */
@@ -847,6 +862,7 @@ it('reads an entry on a prefixed site with a prefixed url and a site-relative ur
 });
 
 it('resolves a redirect rule path on a prefixed site against the site-relative path', function (string $field): void {
+    irServeOnHealth();
     irMakeEntry('ir-health', 'live', true, 'health');
 
     expect(irResolver()->resolve(irRedirectTargetOccurrence('/ir/live', [0, 'redirect', $field], 'health'))->state)
@@ -856,12 +872,19 @@ it('resolves a redirect rule path on a prefixed site against the site-relative p
     'a target' => ['target_url'],
 ]);
 
-it('still resolves a redirect rule path written with the site prefix', function (): void {
+// The add-on reads a rule path relative to its site (UAMS-Web/aether-redirects#328), so a path
+// written with the prefix is served under the site twice (`/health/health/ir/live`) and works no
+// longer: the scan reports it, which is what an editor needs to fix it.
+it('reports a redirect rule path written with the site prefix as missing', function (string $field): void {
+    irServeOnHealth();
     irMakeEntry('ir-health', 'live', true, 'health');
 
-    expect(irResolver()->resolve(irRedirectTargetOccurrence('/health/ir/live', site: 'health'))->state)
-        ->toBe(ResolutionState::Ok);
-});
+    expect(irResolver()->resolve(irRedirectTargetOccurrence('/health/ir/live', [0, 'redirect', $field], 'health'))->state)
+        ->toBe(ResolutionState::Missing);
+})->with([
+    'a source' => ['source'],
+    'a target' => ['target_url'],
+]);
 
 it('resolves a redirect rule path naming the root of a prefixed site', function (): void {
     /** @var Collection $root */
@@ -870,6 +893,8 @@ it('resolves a redirect rule path naming the root of a prefixed site', function 
     $root = $root->title('IR Root');
     /** @var Collection $root */
     $root = $root->routes('/');
+    /** @var Collection $root */
+    $root = $root->sites(['default', 'health']);
     $root->save();
 
     /** @var Statamic\Entries\Entry $entry */
@@ -891,6 +916,7 @@ it('resolves a redirect rule path naming the root of a prefixed site', function 
 });
 
 it('still reports a redirect rule path on a prefixed site as missing when nothing serves it', function (bool $published): void {
+    irServeOnHealth();
     irMakeEntry('ir-health', 'live', $published, 'health');
 
     // A path with no entry, and the path of an entry that is not published.
@@ -906,6 +932,7 @@ it('still reports a redirect rule path on a prefixed site as missing when nothin
 // A link written in content is followed as written, so on a prefixed site only the prefixed path
 // reaches the entry. The site-relative comparison belongs to redirect rules alone.
 it('resolves a link in content on a prefixed site as the front end serves it', function (LinkOccurrence $occurrence, ResolutionState $expected): void {
+    irServeOnHealth();
     irMakeEntry('ir-health', 'live', true, 'health');
 
     expect(irResolver()->resolve($occurrence)->state)->toBe($expected);
@@ -915,3 +942,29 @@ it('resolves a link in content on a prefixed site as the front end serves it', f
     'the site-relative path in another field of the redirects global' => [fn (): LinkOccurrence => irRedirectTargetOccurrence('/ir/live', [0, 'redirect', 'message'], 'health'), ResolutionState::Missing],
     'the site-relative path in another global set' => [fn (): LinkOccurrence => new LinkOccurrence(ContentItemType::Global, 'footer', 'footer', 'health', 'links', [0, 'source'], '/ir/live', LinkKind::Internal, false), ResolutionState::Missing],
 ]);
+
+// A rule matches a request by its path relative to the site, so a link in content, written from
+// the host root, reaches a rule on a prefixed site through the prefixed path only, and the bare
+// site-relative path lies outside the site and matches nothing (UAMS-Web/aether-redirects#328).
+it('matches a link in content on a prefixed site against the site-relative rules', function (string $link, ResolutionState $expected): void {
+    irMakeRedirects([], [
+        ['source' => '/ir/old-path', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
+    ]);
+
+    expect(irResolver()->resolve(irOccurrence($link, LinkKind::Internal, 'health'))->state)->toBe($expected);
+})->with([
+    'the prefixed path' => ['/health/ir/old-path', ResolutionState::Redirected],
+    'the site-relative path' => ['/ir/old-path', ResolutionState::Missing],
+    'a sibling path that only begins with the prefix' => ['/healthy/ir/old-path', ResolutionState::Missing],
+]);
+
+// The same rules, read as rule paths: a rule's target that another rule redirects resolves through
+// that rule without being moved into the site again.
+it('matches a redirect rule path on a prefixed site against the rules as written', function (): void {
+    irMakeRedirects([], [
+        ['source' => '/ir/old-path', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
+    ]);
+
+    expect(irResolver()->resolve(irRedirectTargetOccurrence('/ir/old-path', site: 'health'))->state)
+        ->toBe(ResolutionState::Redirected);
+});
