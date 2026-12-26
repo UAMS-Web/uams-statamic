@@ -22,10 +22,11 @@ use Statamic\Statamic;
  * - entries_by_blueprint_building_division
  * - entries_by_blueprint_parking_facility
  * - entries_by_blueprint_parking_division
+ * - entries_by_blueprint_point_of_interest
  * - entries_by_blueprint_clinical_expertise
  *
  * An `entries` fieldtype targets a collection, not a blueprint, so a
- * multi-blueprint collection (the `facilities` collection, or the
+ * multi-blueprint collection (the `points_of_interest` collection, or the
  * `clinical_expertise` collection) needs this to constrain a relationship
  * picker to one kind of entry: a location's `building` picker to Building /
  * Building Division entries, a facility's `parking` picker to Parking Facility
@@ -62,7 +63,7 @@ class EntriesByBlueprint extends Scope
      * @var array<int, string>
      */
     public const array COLLECTIONS = [
-        'facilities',
+        'points_of_interest',
         'clinical_expertise',
     ];
 
@@ -73,7 +74,7 @@ class EntriesByBlueprint extends Scope
      * entity — excluded from the derived set. This is what keeps the
      * `clinical_expertise` related-AoE picker offering the `clinical_expertise`
      * blueprint but not its `basic_page` / `landing_page` content pages (the
-     * `facilities` collection has no content-page blueprints).
+     * `points_of_interest` collection has no content-page blueprints).
      *
      * @var array<int, string>
      */
@@ -95,11 +96,11 @@ class EntriesByBlueprint extends Scope
      * to `booted()` reads the blueprints after every provider has registered;
      * when the application has already booted, the callback runs at once.
      *
-     * Since `uams-web/aether-campus` serves the `facilities` blueprints
+     * Since `uams-web/aether-campus` serves the `points_of_interest` blueprints
      * (UAMS-Web/uams-statamic#1613), that is not late enough on its own: an
      * add-on adds its blueprint namespace in `bootAddon()`, which Statamic runs
      * from its own booted callbacks, after this one. Reading then finds no
-     * `facilities` blueprint and Blink-caches the empty listing for the rest of
+     * `points_of_interest` blueprint and Blink-caches the empty listing for the rest of
      * the request, which drops the facility aliases and leaves a facility entry
      * with no blueprint. So while Statamic's booted callbacks are still to run,
      * the aliases wait for them; see {@see self::bindAliasesOnceStatamicBoots()}.

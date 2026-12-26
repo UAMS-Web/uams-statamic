@@ -177,7 +177,7 @@ it('collects distinct non-empty values from the linked locations, skipping non-e
 it('takes a contained location region from its facility, not from the stored field', function () {
     // The resolver, not the stored field, decides a location's region (UAMS-Web/uams-statamic-archive#2608): a location
     // inside a facility takes the facility's, whatever it stored itself.
-    $facility = providerPeopleRelated('facilities', ['regions' => 'central-arkansas']);
+    $facility = providerPeopleRelated('points_of_interest', ['regions' => 'central-arkansas']);
     EntryFacade::shouldReceive('find')->with('fac')->andReturn($facility);
 
     $repository = Mockery::mock(StacheEntryRepository::class);

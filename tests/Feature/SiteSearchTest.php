@@ -104,7 +104,6 @@ it('lists exactly the non-reader-facing collections it excludes from the default
         // classification names are not reader-facing search hits.
         'clinical_specializations',
         'clinical_services',
-        'facilities',
         // `faq_categories` became a structured collection in UAMS-Web/uams-statamic-archive#2535: category names
         // are not reader-facing search hits.
         'faq_categories',
@@ -129,6 +128,7 @@ it('lists exactly the non-reader-facing collections it excludes from the default
         // are filter options, not reader-facing search hits.
         'patient_types',
         'people_groups',
+        'points_of_interest',
         'post_categories',
         // `post_tags` followed as a structured collection in UAMS-Web/uams-statamic-archive#2532, for the same
         // reason: tag names are not reader-facing search hits.

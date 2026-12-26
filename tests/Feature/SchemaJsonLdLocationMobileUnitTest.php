@@ -57,7 +57,7 @@ function mobileUnitLocationData(string $locationType): array
 {
     /** @var StatamicEntry $building */
     $building = Entry::make();
-    $building->collection('facilities');
+    $building->collection('points_of_interest');
     $building->locale('health');
     $building->id('fixture-mobile-unit-building');
     $building->slug('fixture-mobile-unit-building');

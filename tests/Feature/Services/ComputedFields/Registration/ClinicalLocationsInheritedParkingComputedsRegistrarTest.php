@@ -23,7 +23,7 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  */
 
 /**
- * The six parking computed handles shared by `facilities` and `clinical_locations`.
+ * The six parking computed handles shared by `points_of_interest` and `clinical_locations`.
  *
  * @return list<string>
  */
@@ -64,9 +64,9 @@ function clinicalLocationParkingEntry(
     return $entry;
 }
 
-it('exposes the six parking computeds on clinical_locations and facilities once the app boots', function (): void {
-    // The site registers clinical_locations and the add-on registers facilities
-    foreach (['clinical_locations', 'facilities'] as $collection) {
+it('exposes the six parking computeds on clinical_locations and points_of_interest once the app boots', function (): void {
+    // The site registers clinical_locations and the add-on registers points_of_interest
+    foreach (['clinical_locations', 'points_of_interest'] as $collection) {
         $callbacks = Collection::getComputedCallbacks($collection);
 
         foreach (clinicalLocationParkingHandles() as $handle) {

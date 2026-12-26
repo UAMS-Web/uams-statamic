@@ -73,7 +73,9 @@ it('imports the sitemap toggle fieldset into every sitemapped blueprint', functi
         ->filter()
         ->all();
 
-    expect($imports)->toContain('uamsweb_entry_sitemap');
+    // A blueprint an add-on serves imports the copy `uams-web/aether-seo` ships, which defines
+    // the same `include_in_xml_sitemap` toggle under its namespace
+    expect(array_filter($imports, fn (mixed $import): bool => \in_array($import, ['uamsweb_entry_sitemap', 'aether-seo::uamsweb_entry_sitemap'], true)))->not->toBeEmpty();
 })->with(SITEMAP_TOGGLE_BLUEPRINTS);
 
 it('gates posts and clinical_expertise by private / password / editor toggle', function (string $collection): void {

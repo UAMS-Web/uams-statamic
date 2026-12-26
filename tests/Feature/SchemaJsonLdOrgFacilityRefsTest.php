@@ -10,7 +10,7 @@ use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
 
 /**
- * Schema JSON-LD coverage for the `organizations` (UAMS-Web/uams-statamic-archive#1123) and `facilities`
+ * Schema JSON-LD coverage for the `organizations` (UAMS-Web/uams-statamic-archive#1123) and `points_of_interest`
  * (UAMS-Web/uams-statamic-archive#1124) collection templates, and the `clinical_locations` `brand` /
  * `containedInPlace` refs they make resolvable.
  *
@@ -40,7 +40,7 @@ const ORGFAC_LOCATION_NODE = '0b9f1bee-6c0b-4ba5-9ddc-850794f08c8d';
 /** The reused `Organization` base wired as the organizations collection main_content_entry (UAMS-Web/uams-statamic-archive#1123). */
 const ORGFAC_ORGANIZATION_TEMPLATE = 'bf9f4263-e3eb-4c45-ab9d-126f769eda38';
 
-/** The `Place` base authored for the facilities collection (UAMS-Web/uams-statamic-archive#1124). */
+/** The `Place` base authored for the points_of_interest collection (UAMS-Web/uams-statamic-archive#1124). */
 const ORGFAC_FACILITY_TEMPLATE = '6e5cf3d7-e318-4517-82c8-5f9af79df71a';
 
 beforeEach(function (): void {
@@ -74,7 +74,7 @@ function orgFixture(array $data): Statamic\Entries\Entry
 }
 
 /**
- * Build an in-memory `facilities` fixture entry (building blueprint).
+ * Build an in-memory `points_of_interest` fixture entry (building blueprint).
  *
  * @param  array<string, mixed>  $data
  */
@@ -83,7 +83,7 @@ function facilityFixture(array $data): Statamic\Entries\Entry
     /** @var Statamic\Entries\Entry $entry */
     $entry = Entry::make();
     /** @var Statamic\Entries\Entry $entry */
-    $entry = $entry->collection('facilities');
+    $entry = $entry->collection('points_of_interest');
     /** @var Statamic\Entries\Entry $entry */
     $entry = $entry->blueprint('building');
     /** @var Statamic\Entries\Entry $entry */
@@ -191,12 +191,12 @@ it('emits a real Organization node from an organizations entry', function (): vo
 // UAMS-Web/uams-statamic-archive#1124 — facilities collection template
 // ---
 
-it('wires the Place base as the facilities collection main_content_entry for every facility blueprint', function (): void {
+it('wires the Place base as the points_of_interest collection main_content_entry for every facility blueprint', function (): void {
     expect(cascadeMainContentEntry(facilityFixture(['title' => 'Outpatient Center'])))
         ->toBe(ORGFAC_FACILITY_TEMPLATE);
 });
 
-it('emits a real Place node from a facilities entry', function (): void {
+it('emits a real Place node from a points_of_interest entry', function (): void {
     $facility = facilityFixture([
         'id' => 'fac-outpatient',
         'title' => 'Outpatient Center',
@@ -205,7 +205,7 @@ it('emits a real Place node from a facilities entry', function (): void {
         'google_business_profile_cid' => '12345678901234567',
         'globallocationnumber' => '0614141000012',
     ]);
-    // The facilities `resolved_street_address` computed walks the structure
+    // The points_of_interest `resolved_street_address` computed walks the structure
     // ancestors (Entry::findOrFail) when the entry has no own street address; the
     // in-memory fixture is not persisted, so make it findable for that walk.
     Entry::partialMock()->shouldReceive('find')->with('fac-outpatient')->andReturn($facility);
