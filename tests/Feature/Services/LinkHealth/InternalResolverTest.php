@@ -14,6 +14,7 @@ use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
+use Statamic\Facades\Site;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Statamic\Globals\Variables;
@@ -968,3 +969,31 @@ it('matches a redirect rule path on a prefixed site against the rules as written
     expect(irResolver()->resolve(irRedirectTargetOccurrence('/ir/old-path', site: 'health'))->state)
         ->toBe(ResolutionState::Redirected);
 });
+
+// The site whose URL a link in content is read against. An occurrence with no site reads the
+// default site's, and one whose site is not configured reads as the host root, so the default
+// site's rules (merged beneath every site's) still match it.
+it('reads a link with no site against the default site URL', function (): void {
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => '/main/', 'locale' => 'en_US'],
+        'health' => ['name' => 'Health', 'url' => '/health/', 'locale' => 'en_US'],
+    ]);
+    irMakeRedirects([
+        ['source' => '/ir/old-path', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
+    ]);
+
+    // Read under `/main/`, the link is the rule's source; read from the host root, it is not.
+    expect(irResolver()->resolve(irOccurrence('/main/ir/old-path', LinkKind::Internal, ''))->state)
+        ->toBe(ResolutionState::Redirected);
+});
+
+it('reads a link on a site that is not configured from the host root', function (string $link, ResolutionState $expected): void {
+    irMakeRedirects([
+        ['source' => '/ir/old-path', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
+    ]);
+
+    expect(irResolver()->resolve(irOccurrence($link, LinkKind::Internal, 'no_such_site'))->state)->toBe($expected);
+})->with([
+    'the rule source' => ['/ir/old-path', ResolutionState::Redirected],
+    'a path no rule names' => ['/ir/nowhere', ResolutionState::Missing],
+]);
