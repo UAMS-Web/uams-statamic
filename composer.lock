@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "99ca94390d5b83490108d473931bf7af",
+    "content-hash": "a5c6c6213aa1da446ddeb93129a00ad9",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12301,16 +12301,16 @@
         },
         {
             "name": "uams-web/aether-email-builder",
-            "version": "v0.2.0",
+            "version": "v0.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-email-builder.git",
-                "reference": "7f2bc65f98051ff5b3cf7323ebeeab41d147b9f9"
+                "reference": "5b465d1cac43c1468fff359cffac4af8509e0779"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-email-builder/zipball/7f2bc65f98051ff5b3cf7323ebeeab41d147b9f9",
-                "reference": "7f2bc65f98051ff5b3cf7323ebeeab41d147b9f9",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-email-builder/zipball/5b465d1cac43c1468fff359cffac4af8509e0779",
+                "reference": "5b465d1cac43c1468fff359cffac4af8509e0779",
                 "shasum": ""
             },
             "require": {
@@ -12376,8 +12376,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-email-builder/issues",
                 "source": "https://github.com/UAMS-Web/aether-email-builder"
             },
-            "time": "2026-12-26T06:42:15+00:00",
-            "published-time": "2026-12-26T08:25:47+00:00"
+            "time": "2026-12-26T17:09:41+00:00",
+            "published-time": "2026-12-26T17:13:35+00:00"
         },
         {
             "name": "uams-web/aether-enums",
