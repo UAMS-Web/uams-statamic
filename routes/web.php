@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use App\Events\TriggerActivated;
-use App\Http\Controllers\Seo\RobotsController;
-use App\Http\Controllers\Seo\SitemapIndexController;
 use App\Providers\AppServiceProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -27,12 +25,8 @@ use UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator;
 |
 */
 
-// App-owned SEO routes replacing studio1902/statamic-peak-seo (UAMS-Web/uams-statamic-archive#1326, unblocking
-// UAMS-Web/uams-statamic-archive#1117). robots.txt and the multisite sitemap index are single root-level
-// documents; the per-site sitemap.xml files themselves are served by
-// mitydigital/sitemapamic at {site}/sitemap.xml.
-Route::get('/robots.txt', RobotsController::class);
-Route::get('/sitemaps.xml', SitemapIndexController::class);
+// `uams-web/aether-seo` serves `/robots.txt` and the multisite sitemap index at `/sitemaps.xml`, and
+// mitydigital/sitemapamic serves each site's `{site}/sitemap.xml` (UAMS-Web/uams-statamic#2324)
 
 // `uams-web/aether-posts` serves the per-site posts feed at `{site}/feed.xml` (#1819)
 

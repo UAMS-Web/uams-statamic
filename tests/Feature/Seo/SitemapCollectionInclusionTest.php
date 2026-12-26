@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar as Inclusion;
 use Illuminate\Support\Facades\File;
 use MityDigital\Sitemapamic\Support\Configuration;
 use PHPUnit\Framework\Assert;
@@ -11,6 +10,8 @@ use Statamic\Facades\Entry;
 use Statamic\Facades\YAML;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapamicDefaults;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusion;
 
 uses(TestCase::class);
 
@@ -83,8 +84,8 @@ it('gates posts and clinical_expertise by private / password / editor toggle', f
         ContentSubmodule::reportMissing("the `{$collection}` collection");
     }
 
-    $include = Inclusion::INCLUDE_HANDLE;
-    $toggle = Inclusion::EDITOR_TOGGLE_HANDLE;
+    $include = SitemapamicDefaults::INCLUDE_HANDLE;
+    $toggle = SitemapInclusion::EDITOR_TOGGLE_HANDLE;
 
     /** @var Statamic\Entries\Entry $public */
     $public = Entry::make();
@@ -125,7 +126,7 @@ it('gates people additionally by profile routability', function (): void {
         ContentSubmodule::reportMissing('the `people` collection');
     }
 
-    $include = Inclusion::INCLUDE_HANDLE;
+    $include = SitemapamicDefaults::INCLUDE_HANDLE;
 
     /** @var Statamic\Entries\Entry $routable */
     $routable = Entry::make();
@@ -160,8 +161,8 @@ it('gates knowledge_bases by the editor toggle', function (): void {
         ContentSubmodule::reportMissing('the `knowledge_bases` collection');
     }
 
-    $include = Inclusion::INCLUDE_HANDLE;
-    $toggle = Inclusion::EDITOR_TOGGLE_HANDLE;
+    $include = SitemapamicDefaults::INCLUDE_HANDLE;
+    $toggle = SitemapInclusion::EDITOR_TOGGLE_HANDLE;
 
     // A standalone entry has no unpublished ancestor, so it is included by default;
     // opting out via the editor toggle excludes it. (The orphaned-ancestor gate is

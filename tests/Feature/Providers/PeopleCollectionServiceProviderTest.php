@@ -18,6 +18,7 @@ use UAMSWeb\Aether\People\Contracts\PublicationCitations;
 use UAMSWeb\Aether\People\Merge\RedirectsGlobalWriter;
 use UAMSWeb\Aether\People\Organizations\DepartmentHubPeopleRoster;
 use UAMSWeb\Aether\People\Organizations\OrganizationPublicLabelService;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
 
 uses(TestCase::class);
 
@@ -26,7 +27,8 @@ covers(PeopleCollectionServiceProvider::class);
 /**
  * `PeopleCollectionServiceProvider` binds the contracts `uams-web/aether-people`
  * declares to the site's implementations, and registers the `people` sitemap rule
- * and document title through {@see CollectionExtensions} (UAMS-Web/uams-statamic#872).
+ * and document title through {@see CollectionExtensions} (UAMS-Web/uams-statamic#872); the sitemap rule
+ * now goes to `aether-seo`'s `SitemapInclusionRules` (UAMS-Web/uams-statamic#2324).
  *
  * The scheduled publishing it also registers is pinned in `PublishingAddonWiringTest`. The
  * `people` entry class is the add-on's own registration (#1767), pinned in
@@ -40,8 +42,7 @@ covers(PeopleCollectionServiceProvider::class);
  */
 function peopleProviderRule(string $kind): Closure
 {
-    $extensions = app(CollectionExtensions::class);
-    $rules = $kind === 'sitemap' ? $extensions->sitemapInclusionRules() : $extensions->documentTitles();
+    $rules = $kind === 'sitemap' ? app(SitemapInclusionRules::class)->all() : app(CollectionExtensions::class)->documentTitles();
 
     return $rules['people'] ?? throw new RuntimeException('No '.$kind.' rule is registered for people');
 }

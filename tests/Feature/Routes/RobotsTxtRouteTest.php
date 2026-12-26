@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Seo\RobotsController;
 use PHPUnit\Framework\Assert;
 use Statamic\Facades\GlobalSet;
 use Statamic\Globals\Variables;
@@ -14,12 +13,12 @@ use function Pest\Laravel\get;
 /**
  * Feature test for the dynamic `robots.txt` route.
  *
- * `/robots.txt` is served by the app-owned {@see RobotsController}
- * (UAMS-Web/uams-statamic-archive#1326, replacing studio1902/statamic-peak-seo), which renders the `robots`
- * field on the `seo` global and appends the sitemap-index pointer. This guards
+ * `/robots.txt` is served by `uams-web/aether-seo` (UAMS-Web/uams-statamic#2324; before it, by a
+ * site controller from UAMS-Web/uams-statamic-archive#1326, replacing studio1902/statamic-peak-seo), which
+ * renders the `robots` field on the `seo` global and appends the sitemap-index pointer. This guards
  * that the route resolves `200` and serves the migrated crawler rules against
- * real content. The controller's hermetic body-composition and the sitemap
- * index are covered in tests/Feature/Seo/AppOwnedSeoRoutesTest.php.
+ * real content. The sitemap index is covered in
+ * tests/Feature/Seo/AppOwnedSeoRoutesTest.php.
  */
 uses(TestCase::class);
 
@@ -67,7 +66,7 @@ it('serves 200 with crawler rules', function (): void {
         false
     );
 
-    // Assert the sitemap reference appended by RobotsController::buildBody is present
+    // Assert the sitemap reference appended after the rules is present
     $response->assertSee(
         'Sitemap:',
         false

@@ -11,7 +11,6 @@ use App\Services\ComputedFields\Registration\PeopleOnlyCollectionComputedsRegist
 use App\Services\ComputedFields\Registration\PeopleReverseReferenceComputedsRegistrar;
 use App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar;
 use App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar;
-use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SubsiteContentPageHubComputedsRegistrar;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
@@ -141,7 +140,6 @@ it('registers every computed-field registrar, in order, when the provider boots 
         QuantitativeValueDurationComputedsRegistrar::class,
         IptcDigitalSourceCollectionComputedsRegistrar::class,
         PeopleOnlyCollectionComputedsRegistrar::class,
-        SitemapInclusionComputedsRegistrar::class,
         PeopleReverseReferenceComputedsRegistrar::class,
         ContentUsageComputedsRegistrar::class,
         DocumentTitleComputedsRegistrar::class,

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar as Inclusion;
 use Illuminate\Support\Collection;
 use MityDigital\Sitemapamic\Data\Source;
 use MityDigital\Sitemapamic\Models\SitemapamicUrl;
@@ -20,6 +19,7 @@ use Statamic\Structures\Tree;
 use Tests\Support\ContentSubmodule;
 use Tests\Support\EntriesTermsAndTreesIsolatedTestCase;
 use Tests\TestCase;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusion;
 
 // Entries, terms and trees isolated (#557): each test writes the collection's structure tree, and a tree
 // write needs a root no sibling worker shares.
@@ -129,9 +129,9 @@ beforeEach(fn () => tearDownSitemapOrphanFixtures());
 afterEach(fn () => tearDownSitemapOrphanFixtures());
 
 it('treats an entry with no indexed URI as unroutable', function (): void {
-    expect(Inclusion::shouldIncludeRoutedEntry(null))->toBeFalse()
-        ->and(Inclusion::shouldIncludeRoutedEntry(''))->toBeFalse()
-        ->and(Inclusion::shouldIncludeRoutedEntry('/post-tags/immunology'))->toBeTrue();
+    expect(SitemapInclusion::isRouted(null))->toBeFalse()
+        ->and(SitemapInclusion::isRouted(''))->toBeFalse()
+        ->and(SitemapInclusion::isRouted('/post-tags/immunology'))->toBeTrue();
 });
 
 it('keeps an unplaced entry out of the sitemap until the router serves it', function (string $handle, string $routePrefix): void {
