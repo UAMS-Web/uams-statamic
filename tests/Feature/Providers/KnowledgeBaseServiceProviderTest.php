@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 use App\Providers\KnowledgeBaseServiceProvider;
-use App\Services\ComputedFields\Registration\SitemapInclusionComputedsRegistrar;
 use App\Services\OrphanedAncestors\OrphanedAncestorResolver;
 use App\Services\OrphanedAncestors\OrphanedAncestorResult;
-use App\Support\Collections\CollectionExtensions;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Tests\TestCase;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusion;
+use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
 use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
 use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 use UAMSWebAetherKnowledgeBase\Services\KnowledgeBase\KnowledgeBaseMountUriRefresher;
@@ -46,8 +46,8 @@ it('gates the sitemap rule on the orphaned-ancestor redirect and the editor togg
     $resolver = Mockery::mock(OrphanedAncestorResolver::class);
     $this->app->instance(OrphanedAncestorResolver::class, $resolver);
 
-    $rule = $this->app->make(CollectionExtensions::class)->sitemapInclusionRules()[KnowledgeBaseServiceProvider::COLLECTION];
-    $toggle = SitemapInclusionComputedsRegistrar::EDITOR_TOGGLE_HANDLE;
+    $rule = $this->app->make(SitemapInclusionRules::class)->all()[KnowledgeBaseServiceProvider::COLLECTION];
+    $toggle = SitemapInclusion::EDITOR_TOGGLE_HANDLE;
 
     // Orphaned (non-null redirect result) is excluded, even with the toggle explicitly on
     $orphaned = Mockery::mock(Entry::class);

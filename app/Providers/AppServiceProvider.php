@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Policies\CustomUserPolicy;
 use App\Services\LinkHealth\LinkClassifier;
+use App\Services\Seo\SyndicationCanonical;
 use App\Support\Forms\MultisiteSubmissionSite;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable; // Added by studio1902/statamic-peak
@@ -22,6 +23,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Statamic;
 use UAMSWeb\Aether\Forms\Settings\Contracts\SubmissionSite;
 use UAMSWeb\Aether\Publishing\ScheduledPublishingCollections;
+use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
 
 // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
 // @pest-mutate-ignore: BooleanAndToBooleanOr, DecrementInteger, ForeachEmptyIterable, IfNegated, IncrementInteger, NotIdenticalToIdentical, RemoveArrayItem, RemoveMethodCall, RemoveNullSafeOperator, TernaryNegated, TrueToFalse, UnwrapArrayKeys, UnwrapStrtolower
@@ -139,6 +141,9 @@ class AppServiceProvider extends ServiceProvider
         // Register the resource permission gating the field-trigger activate
         // endpoint (UAMS-Web/uams-statamic-archive#863)
         $this->bootPermissions();
+
+        // A syndicated clinical resource's canonical URL is its external source (UAMS-Web/uams-statamic#2323)
+        $this->app->make(CanonicalUrl::class)->register(new SyndicationCanonical);
     }
 
     /**

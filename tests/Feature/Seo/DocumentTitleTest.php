@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Services\Seo\DocumentTitle;
 use Illuminate\Support\Facades\File;
+use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
@@ -109,13 +110,17 @@ function documentTitle(): DocumentTitle
 }
 
 it('reads the computed document_title in the layout head', function (): void {
-    // The formula only reaches the browser because the layout head prefers the
-    // computed title over the entry title and the site name. The resolved title is
-    // strip+entity-encoded (Antlers is raw-by-default and `title` is editor input);
-    // that is inert on the trusted `document_title` formula.
+    // The formula only reaches the browser because the layout head includes the
+    // `uams-web/aether-seo` title partial, which prefers the computed title over the
+    // entry title and the site name, stripped and entity-encoded (UAMS-Web/uams-statamic#2323)
     $layout = File::get(resource_path('views/layout.antlers.html'));
 
-    expect($layout)->toContain('( document_title ?? title ?? site:name ) | strip_tags | entities');
+    expect($layout)->toContain('{{ partial:aether-seo::title }}')
+        ->and(trim((string) Antlers::parse('{{ partial:aether-seo::title }}', [
+            'document_title' => 'Leonard McCoy | Cardiology | Little Rock, AR | UAMS Health',
+            'title' => 'Leonard McCoy',
+            'site' => ['name' => 'UAMS Health'],
+        ], true)))->toBe('<title>Leonard McCoy | Cardiology | Little Rock, AR | UAMS Health</title>');
 });
 
 it('composes name, primary specialty, city/state, and brand for a full provider', function (): void {

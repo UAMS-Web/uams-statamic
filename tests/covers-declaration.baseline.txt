@@ -808,7 +808,6 @@ tests/Unit/Scopes/KnowledgeBaseTopicOnlyScopeTest.php
 tests/Unit/Scopes/ProfessionalAndLeadershipDevelopmentActivitiesTermTypeTest.php
 tests/Unit/Scopes/ValidArticleParentScopeTest.php
 tests/Unit/Scripts/SearchUpdateProxyGeneratorTest.php
-tests/Unit/Seo/SitemapInclusionTest.php
 tests/Unit/Services/BardContentSanitizerTest.php
 tests/Unit/Services/KnowledgeBase/CrawlerDetectorTest.php
 tests/Unit/Services/People/MergeValueObjectsTest.php
