@@ -7,18 +7,13 @@ namespace App\Providers;
 use App\Rules\Ahaid;
 use App\Rules\AsciiIdentifier;
 use App\Rules\AssetValidationSatisfied;
-use App\Rules\AtomFeedUrl;
 use App\Rules\BoardCertificationTerm;
-use App\Rules\BoxSharedStaticAudioUrl;
-use App\Rules\BoxSharedStaticUrl;
-use App\Rules\BoxSharedStaticVideoUrl;
 use App\Rules\CageCode;
 use App\Rules\CredentialTypeCertification;
 use App\Rules\CssSelectorSyntax;
 use App\Rules\DepInDeclaredList;
 use App\Rules\DunsNumber;
 use App\Rules\EpicDepId;
-use App\Rules\FeedUrl;
 use App\Rules\FirstPartyUrl;
 use App\Rules\GlobalLocationNumber;
 use App\Rules\GoogleCid;
@@ -44,7 +39,6 @@ use App\Rules\Pmid;
 use App\Rules\ProfessionalDevelopmentActivitiesTerm;
 use App\Rules\PubmedAuthorId;
 use App\Rules\ResearcherId;
-use App\Rules\RssFeedUrl;
 use App\Rules\RxCui;
 use App\Rules\ScopusAuthorId;
 use App\Rules\SubfieldsAll;
@@ -54,16 +48,13 @@ use App\Rules\TaxpayerIdentificationNumber;
 use App\Rules\TermsSubsetOf;
 use App\Rules\TickerSymbol;
 use App\Rules\TriProfileUrl;
-use App\Rules\UamsVideoUrl;
 use App\Rules\Uei;
 use App\Rules\UniqueIdentifier;
 use App\Rules\UniqueIdentifierList;
 use App\Rules\VaStationId;
 use App\Rules\VaStationSubstationId;
 use App\Rules\VaSubstationId;
-use App\Rules\VimeoUrl;
 use App\Rules\XpathSyntax;
-use App\Rules\YouTubeUrl;
 use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\ValidatorAwareRule;
@@ -134,12 +125,12 @@ use UAMSWeb\Aether\People\Rules\OnetSocOccupationCode;
  *
  * To define a custom display name for a validation rule:
  *   ```php
- *   $this->registerCustomRule('youtube_url', \App\Rules\YouTubeUrl::class, 'YouTube URL');
- *   $this->registerCustomRule('uams_video_url', \App\Rules\UamsVideoUrl::class, 'UAMS Video URL');
+ *   $this->registerCustomRule('npi', \App\Rules\Npi::class, 'National Provider Identifier (NPI)');
+ *   $this->registerCustomRule('tri_profile_url', \App\Rules\TriProfileUrl::class, 'TriProfile URL');
  *   ```
  *
- * This will display as "YouTube URL `youtube_url`" and
- * "UAMS Video URL `uams_video_url`" in the Statamic Control Panel Rules field
+ * This will display as "National Provider Identifier (NPI) `npi`" and
+ * "TriProfile URL `tri_profile_url`" in the Statamic Control Panel Rules field
  * interface.
  *
  * ## Integration with Statamic Control Panel
@@ -399,36 +390,6 @@ class ValidationServiceProvider extends ServiceProvider
         // ---
 
         $this->registerCustomRule(
-            'atom_feed_url',
-            AtomFeedUrl::class,
-            'Atom Feed URL'
-        );
-        $this->registerCustomRule(
-            'box_shared_static_audio_url',
-            BoxSharedStaticAudioUrl::class,
-            'Box.com shared static audio URL'
-        );
-        $this->registerCustomRule(
-            'box_shared_static_url',
-            BoxSharedStaticUrl::class,
-            'Box.com shared static URL'
-        );
-        $this->registerCustomRule(
-            'box_shared_static_video_url',
-            BoxSharedStaticVideoUrl::class,
-            'Box.com shared static video URL'
-        );
-        $this->registerCustomRule(
-            'feed_url',
-            FeedUrl::class,
-            'Feed URL (Atom or RSS)'
-        );
-        $this->registerCustomRule(
-            'rss_feed_url',
-            RssFeedUrl::class,
-            'RSS Feed URL'
-        );
-        $this->registerCustomRule(
             'tri_profile_url',
             TriProfileUrl::class,
             'UAMS Translational Research Institute (TRI) Profile URL'
@@ -450,21 +411,6 @@ class ValidationServiceProvider extends ServiceProvider
             [
                 0 => false,
             ]
-        );
-        $this->registerCustomRule(
-            'uams_video_url',
-            UamsVideoUrl::class,
-            'UAMS Video URL (YouTube, Vimeo, or Box)'
-        );
-        $this->registerCustomRule(
-            'vimeo_url',
-            VimeoUrl::class,
-            'Vimeo URL'
-        );
-        $this->registerCustomRule(
-            'youtube_url',
-            YouTubeUrl::class,
-            'YouTube URL'
         );
 
         // ---

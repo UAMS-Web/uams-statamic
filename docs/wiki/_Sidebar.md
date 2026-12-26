@@ -21,6 +21,7 @@
 - [Page request cost](Page-request-cost.md)
 - [Continuous integration](Continuous-integration.md)
 - [Repository documentation](Repository-documentation.md)
+- [Roles](Roles.md)
 
 **Project**
 

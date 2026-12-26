@@ -15,7 +15,7 @@ uses(TestCase::class);
  *
  * Mutation: 100% on App\Tags\Log (16 mutants, --covered-only). Without --covered-only (#809),
  * 24 of 24 killed, run with `--path=app/Tags/Log.php`: `--class` matches by prefix, so a run
- * scoped to `app/Tags` also mutates LogoRasterFallback.
+ * scoped to `app/Tags` also mutated LogoRasterFallback until #2317 removed it.
  *
  * @command  php artisan test --compact tests/Feature/Tags/LogTagTest.php
  */

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Support\Multisite\SiteTreeSnapshot;
+use UAMSWeb\Aether\MultisiteIdentities\Support\SiteTreeSnapshot;
 
 /**
  * The search tiers a multisite tree yields (#480), on synthetic trees.

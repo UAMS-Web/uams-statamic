@@ -9,7 +9,6 @@ use App\Listeners\AppendPublishDependencyBanner;
 use App\Listeners\CaptureRedirectOnEntryDelete;
 use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
-use App\Listeners\ForgetSiteTree;
 use App\Listeners\HashVisibilityPassword;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
@@ -30,13 +29,7 @@ use Statamic\Events\EntryDeleted;
 use Statamic\Events\EntryDeleting;
 use Statamic\Events\EntrySaved;
 use Statamic\Events\EntrySaving;
-use Statamic\Events\GlobalSetDeleted;
-use Statamic\Events\GlobalSetSaved;
-use Statamic\Events\GlobalVariablesDeleted;
-use Statamic\Events\GlobalVariablesSaved;
 use Statamic\Events\ResponseCreated;
-use Statamic\Events\StacheCleared;
-use Statamic\Events\StacheWarmed;
 use Statamic\Events\TermSaving;
 
 /**
@@ -151,25 +144,8 @@ class EventServiceProvider extends BaseServiceProvider
             // restrictions gate and submission data listeners. A second registration
             // here ran the choice limits twice on every submission (#1972).
 
-            // Forget the multisite tree used by search when a global set, its variables, or the Stache changes (#480).
-            GlobalSetSaved::class => [
-                ForgetSiteTree::class,
-            ],
-            GlobalSetDeleted::class => [
-                ForgetSiteTree::class,
-            ],
-            GlobalVariablesSaved::class => [
-                ForgetSiteTree::class,
-            ],
-            GlobalVariablesDeleted::class => [
-                ForgetSiteTree::class,
-            ],
-            StacheCleared::class => [
-                ForgetSiteTree::class,
-            ],
-            StacheWarmed::class => [
-                ForgetSiteTree::class,
-            ],
+            // `uams-web/aether-multisite-identities` registers its own listener that forgets the
+            // multisite tree search reads when a global set, its variables, or the Stache changes (#480).
 
             // Keep a Google Business Profile category's `gcid` once it is set (UAMS-Web/uams-statamic-archive#2613)
             TermSaving::class => [

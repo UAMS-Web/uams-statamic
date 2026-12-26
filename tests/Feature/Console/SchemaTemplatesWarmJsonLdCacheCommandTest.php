@@ -81,6 +81,8 @@ function warmJsonLdHomeEntry(bool $published, string $absoluteUrl): EntryModel
     /** @var EntryModel&MockInterface $entry */
     $entry = Mockery::mock(EntryModel::class);
     $entry->shouldReceive('published')->andReturn($published);
+    $entry->shouldReceive('private')->andReturnFalse();
+    $entry->shouldReceive('value')->with('redirect')->andReturnNull();
     $entry->shouldReceive('isRedirect')->andReturnFalse();
     $entry->shouldReceive('collection')->andReturn($collection);
     $entry->shouldReceive('absoluteUrl')->andReturn($absoluteUrl);

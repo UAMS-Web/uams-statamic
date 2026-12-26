@@ -245,3 +245,58 @@ it('carries a multi-day holiday closure window from date + through (engine path)
         'validThrough' => '2026-12-26',
     ]);
 });
+
+/**
+ * A location with one weekday rule and one holiday closure, carrying the
+ * given hours answers (#2382).
+ *
+ * @param  array<string, mixed>  $answers
+ * @return array<string, mixed>|null
+ */
+function buildLocationNodeWithHoursAnswers(array $answers): ?array
+{
+    return buildLocationNode([
+        'title' => 'UAMS Family Medical Center',
+        ...$answers,
+        'regular_hours' => [[
+            'type' => 'weekday',
+            'days' => ['monday'],
+            'service_mode' => 'in_person',
+            'status' => 'open',
+            'time_span' => [['type' => 'new_set', 'open' => '08:00', 'close' => '17:00', 'enabled' => true]],
+            'enabled' => true,
+        ]],
+        'special_hours' => [[
+            'type' => 'holiday',
+            'title' => 'Thanksgiving',
+            'rules' => [['type' => 'rule', 'date' => '2026-11-26', 'service_mode' => 'in_person', 'status' => 'closed', 'enabled' => true]],
+            'enabled' => true,
+        ]],
+    ]);
+}
+
+it('omits both hours properties for a calendar-driven location (#2382)', function (): void {
+    $node = buildLocationNodeWithHoursAnswers(['hours_variable_query' => true, 'hours_calendar_query' => true]);
+
+    expect($node)->toBeArray()
+        ->not->toHaveKey('openingHoursSpecification')
+        ->not->toHaveKey('specialOpeningHoursSpecification');
+});
+
+it('keeps both hours properties for a location with hours rules or variable hours without a calendar (#2382)', function (bool $variable, ?bool $calendar): void {
+    $answers = ['hours_variable_query' => $variable];
+
+    // Leave the calendar answer out when the question was never shown
+    if ($calendar !== null) {
+        $answers['hours_calendar_query'] = $calendar;
+    }
+
+    $node = buildLocationNodeWithHoursAnswers($answers);
+
+    expect($node)->toBeArray()
+        ->toHaveKey('openingHoursSpecification')
+        ->toHaveKey('specialOpeningHoursSpecification');
+})->with([
+    'hours rules' => [false, null],
+    'hours vary, calendar No' => [true, false],
+]);

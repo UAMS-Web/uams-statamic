@@ -6,18 +6,13 @@ use App\Providers\ValidationServiceProvider;
 use App\Rules\Ahaid;
 use App\Rules\AsciiIdentifier;
 use App\Rules\AssetValidationSatisfied;
-use App\Rules\AtomFeedUrl;
 use App\Rules\BoardCertificationTerm;
-use App\Rules\BoxSharedStaticAudioUrl;
-use App\Rules\BoxSharedStaticUrl;
-use App\Rules\BoxSharedStaticVideoUrl;
 use App\Rules\CageCode;
 use App\Rules\CredentialTypeCertification;
 use App\Rules\CssSelectorSyntax;
 use App\Rules\DepInDeclaredList;
 use App\Rules\DunsNumber;
 use App\Rules\EpicDepId;
-use App\Rules\FeedUrl;
 use App\Rules\FirstPartyUrl;
 use App\Rules\GlobalLocationNumber;
 use App\Rules\GoogleCid;
@@ -43,7 +38,6 @@ use App\Rules\Pmid;
 use App\Rules\ProfessionalDevelopmentActivitiesTerm;
 use App\Rules\PubmedAuthorId;
 use App\Rules\ResearcherId;
-use App\Rules\RssFeedUrl;
 use App\Rules\RxCui;
 use App\Rules\ScopusAuthorId;
 use App\Rules\SubfieldsAll;
@@ -53,16 +47,13 @@ use App\Rules\TaxpayerIdentificationNumber;
 use App\Rules\TermsSubsetOf;
 use App\Rules\TickerSymbol;
 use App\Rules\TriProfileUrl;
-use App\Rules\UamsVideoUrl;
 use App\Rules\Uei;
 use App\Rules\UniqueIdentifier;
 use App\Rules\UniqueIdentifierList;
 use App\Rules\VaStationId;
 use App\Rules\VaStationSubstationId;
 use App\Rules\VaSubstationId;
-use App\Rules\VimeoUrl;
 use App\Rules\XpathSyntax;
-use App\Rules\YouTubeUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Tests\Support\LegacyRuleProbe;
@@ -147,18 +138,9 @@ function validationProviderRegistrations(): array
         'lat_lng' => [LatLng::class, 'Latitude and Longitude', [], []],
         'longitude' => [Longitude::class, null, [], []],
         'name' => [Name::class, null, [], []],
-        'atom_feed_url' => [AtomFeedUrl::class, 'Atom Feed URL', [], []],
-        'box_shared_static_audio_url' => [BoxSharedStaticAudioUrl::class, 'Box.com shared static audio URL', [], []],
-        'box_shared_static_url' => [BoxSharedStaticUrl::class, 'Box.com shared static URL', [], []],
-        'box_shared_static_video_url' => [BoxSharedStaticVideoUrl::class, 'Box.com shared static video URL', [], []],
-        'feed_url' => [FeedUrl::class, 'Feed URL (Atom or RSS)', [], []],
-        'rss_feed_url' => [RssFeedUrl::class, 'RSS Feed URL', [], []],
         'tri_profile_url' => [TriProfileUrl::class, 'UAMS Translational Research Institute (TRI) Profile URL', [], []],
         'first_party_url' => [FirstPartyUrl::class, 'First-party URL (must be a UAMS-owned domain)', [], [true]],
         'non_first_party_url' => [FirstPartyUrl::class, 'External URL (must not be a UAMS-owned domain)', [], [false]],
-        'uams_video_url' => [UamsVideoUrl::class, 'UAMS Video URL (YouTube, Vimeo, or Box)', [], []],
-        'vimeo_url' => [VimeoUrl::class, 'Vimeo URL', [], []],
-        'youtube_url' => [YouTubeUrl::class, 'YouTube URL', [], []],
         'ascii_identifier' => [AsciiIdentifier::class, 'ASCII identifier', [], []],
         'identifier_regex' => [IdentifierRegex::class, null, [], []],
         'subfields_all' => [SubfieldsAll::class, 'Subfields (All)', [], []],
@@ -255,7 +237,7 @@ it('registers every rule with its class, parameter map and baked constructor arg
         validationProviderRegistrations()
     );
 
-    expect(validationProviderRegistrations())->toHaveCount(70)
+    expect(validationProviderRegistrations())->toHaveCount(61)
         ->and($registered)->toBe($expected);
 });
 
@@ -326,7 +308,7 @@ it('stores the display names boot() gives, on the provider and statically', func
 
     expect($provider->getCustomDisplayNames())->toBe($expected)
         ->and(ValidationServiceProvider::getStaticCustomDisplayNames())->toBe($expected)
-        ->and($expected)->toHaveCount(64);
+        ->and($expected)->toHaveCount(55);
 });
 
 it('keeps a display name only when the third argument is a string', function (): void {

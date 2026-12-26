@@ -94,12 +94,12 @@ beforeEach(function (): void {
     $bard = ['type' => 'bard', 'buttons' => ['italic', 'unorderedlist', 'orderedlist']];
 
     // A parking facility holding Bard instructions and directions.
-    saveParkingCollection('facilities', 'parking_facility', [
+    saveParkingCollection('points_of_interest', 'parking_facility', [
         'title' => ['type' => 'text'],
         'parking_instructions' => $bard,
         'directions_from_parking' => $bard,
     ]);
-    saveParkingEntry('deck', 'facilities', 'parking_facility', [
+    saveParkingEntry('deck', 'points_of_interest', 'parking_facility', [
         'parking_instructions' => bardParkingParagraph('Park in Deck 3 INHERITED.'),
         'directions_from_parking' => [['type' => 'bulletList', 'content' => [
             ['type' => 'listItem', 'content' => bardParkingParagraph('Take the north elevator INHERITED.')],
@@ -110,7 +110,7 @@ beforeEach(function (): void {
     saveParkingCollection('clinical_locations', 'location', [
         'title' => ['type' => 'text'],
         'parking_query' => ['type' => 'toggle'],
-        'parking_facility' => ['type' => 'entries', 'collections' => ['facilities'], 'max_items' => 1],
+        'parking_facility' => ['type' => 'entries', 'collections' => ['points_of_interest'], 'max_items' => 1],
         'parking_instructions_inherit_query' => ['type' => 'toggle'],
         'parking_instructions' => $bard,
         'directions_from_parking_inherit_query' => ['type' => 'toggle'],

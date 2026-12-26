@@ -7,17 +7,11 @@ namespace App\Providers;
 use App\Policies\CustomUserPolicy;
 use App\Services\LinkHealth\LinkClassifier;
 use App\Support\Forms\MultisiteSubmissionSite;
-use App\Support\Imaging\BrandLogoRasterizer;
-use App\Support\Imaging\SvgRasterizer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable; // Added by studio1902/statamic-peak
-use Illuminate\Contracts\View\Factory; // Added by studio1902/statamic-peak
-use Illuminate\Contracts\View\View; // Added by studio1902/statamic-peak
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Route; // Added by studio1902/statamic-peak
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Permission;
@@ -119,19 +113,6 @@ class AppServiceProvider extends ServiceProvider
 
             return new LinkClassifier(array_keys($hosts), $ids);
         });
-
-        // Brand-logo SVG→PNG raster fallback (UAMS-Web/uams-statamic-archive#50). Caches generated PNGs under
-        // the web root (mirroring Glide's `public/img` cache) so no storage:link
-        // symlink is required, and rasterizes via Imagick (the configured driver).
-        $this->app->singleton(BrandLogoRasterizer::class, fn (): BrandLogoRasterizer => new BrandLogoRasterizer(
-            SvgRasterizer::imagick(),
-            Storage::build([
-                'driver' => 'local',
-                'root' => public_path(),
-                'url' => '/',
-                'visibility' => 'public',
-            ]),
-        ));
     }
 
     /**
@@ -139,38 +120,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // #206 — the emailed password-reset link must land on the front end, not the
-        // Control Panel.
-        //
-        // Statamic registers `GET !/auth/password/reset/{token}` as
-        // `statamic.password.reset`, handled by ResetPasswordController@showResetForm —
-        // which renders Control Panel Inertia UI, with a "back to login" pointing at
-        // `cp_route('login')`. A public visitor following the email arrives in an admin
-        // interface. A template cannot fix it the way it fixes the other four auth pages:
-        // those have no display route, so a `pages` entry supplies one, while this URI is
-        // already claimed and the controller answers before the entry resolver runs.
-        //
-        // It is registered from `booted()` rather than `routes/web.php` because Laravel's
-        // RouteCollection keys on method+URI and the LAST registration wins. Statamic
-        // registers this URI after the app's route file is loaded, so an override there is
-        // silently replaced — measured: the override was absent from all 2,662 routes, with
-        // the Statamic handler still listed. `booted()` runs after every provider, so this
-        // one is the survivor.
-        //
-        // Deliberately NARROWER than the alternative #206 rejected for the five auth
-        // pages. That rejection was about freezing five editor-owned page URLs in code;
-        // this is one handler for a URI Statamic already owns, no editor would ever set,
-        // and an emailed link resolves against. Decided on the ticket, 2026-09-08.
-        //
-        // The throttle is carried over deliberately: Statamic ships
-        // `throttle:statamic.password-reset-form` on the route being replaced, and dropping
-        // it would silently remove rate limiting from a public auth endpoint (AC6).
-        $this->app->booted(function (): void {
-            Route::get('!/auth/password/reset/{token}', fn (string $token): Factory|View => view('account.reset_password', ['token' => $token]))
-                ->middleware('throttle:statamic.password-reset-form')
-                ->name('statamic.password.reset');
-        });
-
         // Register CP Vite bundle (fieldtypes) with hot file and build directory
         Statamic::vite(
             'app',

@@ -315,9 +315,9 @@ it('excludes exactly the listed non-searchable collections on the contains() pat
     // than leaving the expectation with it.
     $excluded = [
         'calculators', 'clinical_conditions', 'clinical_specializations', 'clinical_services',
-        'facilities', 'faq_categories', 'geographic_locations', 'knowledge_base_tags',
+        'faq_categories', 'geographic_locations', 'knowledge_base_tags',
         'logo_list_items', 'logos_item_categories', 'logos_item_labels', 'organizations',
-        'patient_types', 'people_groups', 'post_categories', 'post_tags', 'redirect_domains',
+        'patient_types', 'people_groups', 'points_of_interest', 'post_categories', 'post_tags', 'redirect_domains',
         'redirect_hosts', 'reusable_content', 'schema_objects', 'subject_matter', 'tables', 'tagged_url_requests',
     ];
 
