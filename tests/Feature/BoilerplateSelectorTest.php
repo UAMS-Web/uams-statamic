@@ -74,8 +74,9 @@ it('adds a boilerplate term picker to every post blueprint (#1184)', function (s
 })->with('post_blueprints');
 
 it('makes the multisite global boilerplate a boilerplates picker with no root gate (#1184)', function (): void {
+    // `Blueprint::in()` lists only files; `find()` also reaches the add-on's fallback blueprint
     /** @var Statamic\Fields\Blueprint $blueprint */
-    $blueprint = Blueprint::in('globals')->get('uams_multisite_settings');
+    $blueprint = Blueprint::find('globals.uams_multisite_settings');
     /** @var Field $field */
     $field = $blueprint->field('boilerplate');
 
