@@ -149,6 +149,10 @@ yarn-error.log
 # uams-web/aether-media-embeds published assets (#2325)
 /public/vendor/aether-media-embeds
 
+# uams-web/aether-seo and uams-web/aether-multisite-identities published assets (#2422)
+/public/vendor/aether-seo
+/public/vendor/aether-multisite-identities
+
 # Where those add-ons published before their rename (#435); an existing checkout still has them
 /public/vendor/statamic-alpine-csp-forms
 /public/vendor/statamic-multisite-forms
