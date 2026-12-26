@@ -278,9 +278,11 @@ it('pins only variable names that something reads', function () {
     expect($names)->toContain('CACHE_STORE', 'DB_DATABASE');
 
     // Gather the sources that can read one: the app's code and config, and the
-    // framework config Laravel merges beneath it.
+    // package config merged beneath it: the framework's, and Sitemapamic's, whose
+    // `cache` block reads SITEMAPAMIC_CACHE_ENABLED now that config/sitemapamic.php
+    // leaves it out (UAMS-Web/uams-statamic#2324).
     $sources = '';
-    foreach (['app', 'bootstrap', 'config', 'routes', 'vendor/laravel/framework/config'] as $directory) {
+    foreach (['app', 'bootstrap', 'config', 'routes', 'vendor/laravel/framework/config', 'vendor/mitydigital/sitemapamic/config'] as $directory) {
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($directory), FilesystemIterator::SKIP_DOTS)) as $file) {
             if ($file instanceof SplFileInfo && $file->getExtension() === 'php') {
                 $sources .= (string) file_get_contents($file->getPathname());
