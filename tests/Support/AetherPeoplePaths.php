@@ -91,6 +91,13 @@ function servedResourcePath(string $siteRelative): string
         return $pageBuilderPath;
     }
 
+    // A media view that moved from the page-builder add-on into the media embeds add-on (#2402)
+    $mediaEmbedsPath = base_path('vendor/uams-web/aether-media-embeds/resources/'.$relative);
+
+    if (is_file($mediaEmbedsPath)) {
+        return $mediaEmbedsPath;
+    }
+
     // A posts file that moved into the posts add-on (#1617)
     $postsPath = aetherPostsResourcePathOrNull($relative);
 

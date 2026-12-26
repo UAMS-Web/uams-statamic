@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Statamic\Auth\File\User as FileStatamicUser;
 use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Entries\Entry;
+use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Stache;
 use Statamic\Facades\User;
@@ -41,6 +43,15 @@ beforeEach(function (): void {
     // The edit form preloads the collections its entries fields name and queries providers and locations
     foreach (glob(ContentSubmodule::collectionsPath().'/*.yaml') ?: [] as $path) {
         clinicalEditFormCollection(basename($path, '.yaml'));
+    }
+
+    // The page builder's sets name asset containers, and the edit form preloads each set
+    Storage::fake('clinical-edit-form-probe');
+
+    foreach (['audio', 'captions', 'files', 'images', 'logos', 'portraits', 'portraits_wide'] as $handle) {
+        $container = mustBe(Statamic\Assets\AssetContainer::class, AssetContainer::make($handle), 'the probe asset container');
+        $container->disk('clinical-edit-form-probe');
+        $container->save();
     }
 });
 

@@ -11,6 +11,7 @@ use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\User;
+use Tests\Support\ContentSubmodule;
 use Tests\Support\StacheIsolatedTestCase;
 
 use function Pest\Laravel\actingAs;
@@ -42,6 +43,15 @@ beforeEach(function (): void {
     $collection = Collection::make('pages');
     $collection->sites(['default']);
     $collection->save();
+
+    // The edit form preloads each page builder set, and the sets name collections the site owns
+    foreach (glob(ContentSubmodule::collectionsPath().'/*.yaml') ?: [] as $path) {
+        $handle = basename($path, '.yaml');
+
+        if ($handle !== 'pages') {
+            Collection::make($handle)->save();
+        }
+    }
 
     // The page blueprint's asset fields preload their containers when the edit form loads
     Storage::fake('save-publish-probe');

@@ -13,24 +13,16 @@ use UAMSWeb\Aether\Redirects\Services\NotFoundRedirectResolver;
  * Where a redirect rule on a site whose URL carries a path prefix matches, and where it sends the
  * visitor (UAMS-Web/uams-statamic#2393).
  *
- * The `health` site is served under `/health/`. The link-health scan's #2391 change compares a
- * rule's `source` and `target_url` with an entry's site-relative path, on the premise that a rule
- * is matched against a site-relative request path. These cases serve a `health` request through
- * the `uams-web/aether-redirects` add-on's {@see NotFoundRedirectResolver}, which answers a request
- * about to render a 404, and record what it actually does: which written form of a source matches,
- * and which `Location` each written form of a target produces.
+ * The `health` site is served under `/health/`. These cases serve a `health` request through the
+ * `uams-web/aether-redirects` add-on's {@see NotFoundRedirectResolver}, which answers a request
+ * about to render a 404, and record which written form of a source matches and which `Location`
+ * each written form of a target produces. Since v0.14.0 (UAMS-Web/aether-redirects#328) a rule is
+ * written relative to its site.
  *
  * The resolver is called rather than requested over HTTP because the isolated Stache base fakes
  * the item filesystem, which a full kernel pass discards (the same reason as
  * `RedirectServingTest`). The subject is the add-on's class, not one in `app/`, so each case
  * declares `coversNothing()`.
- *
- * These cases pin the add-on's behavior today, a known gap: a site-relative source does not match
- * and a site-relative target leaves the site. #2393 decided the add-on is where that is fixed, so
- * when `UAMS-Web/aether-redirects#328` ships, the site-relative cases invert: the source matches,
- * and the target lands under the site URL.
- *
- * @invertsOn UAMS-Web/aether-redirects#328
  *
  * @command  php artisan test --compact tests/Feature/Redirects/PrefixedSiteRedirectServingTest.php
  */
@@ -134,31 +126,21 @@ it('serves a request under the prefix from the health site, with the prefix in i
         ->and($request->path())->toBe('health/spine-care');
 })->coversNothing();
 
-it('matches a source written with the site prefix', function (): void {
-    prefixedSiteRule('/health/spine-care', '/health/spine-care-new');
+it('matches a source written site-relative', function (): void {
+    prefixedSiteRule('/spine-care', '/spine-care-new');
 
     expect(servePrefixedSiteRequest(healthSiteUrl('spine-care'))['status'])->toBe(301);
 })->coversNothing();
 
-it('does not match a source written site-relative', function (): void {
-    prefixedSiteRule('/spine-care', '/health/spine-care-new');
+it('does not match a source written with the site prefix', function (): void {
+    prefixedSiteRule('/health/spine-care', '/spine-care-new');
 
     expect(servePrefixedSiteRequest(healthSiteUrl('spine-care'))['status'])->toBe(200);
 })->coversNothing();
 
-it('sends a target written with the site prefix to the path under the site', function (): void {
-    prefixedSiteRule('/health/spine-care', '/health/spine-care-new');
+it('sends a target written site-relative to the path under the site', function (): void {
+    prefixedSiteRule('/spine-care', '/spine-care-new');
 
     expect(servePrefixedSiteRequest(healthSiteUrl('spine-care'))['location'])
         ->toBe(healthSiteUrl('spine-care-new'));
-})->coversNothing();
-
-it('sends a target written site-relative to the host root, outside the site', function (): void {
-    prefixedSiteRule('/health/spine-care', '/spine-care-new');
-
-    $root = rtrim(Request::create(healthSiteUrl(''))->root(), '/');
-
-    expect(servePrefixedSiteRequest(healthSiteUrl('spine-care'))['location'])
-        ->toBe($root.'/spine-care-new')
-        ->not->toBe(healthSiteUrl('spine-care-new'));
 })->coversNothing();

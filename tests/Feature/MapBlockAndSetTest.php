@@ -61,9 +61,9 @@ it('renders nothing for an empty map Page Builder block', function (): void {
 });
 
 it('registers the map block and Bard set against the shared fieldset', function (): void {
-    // Shared fields: a gps coordinate plus presentation options, served by aether-shared (#1703).
+    // A gps coordinate plus presentation options, served by aether-map-embeds (#2337).
     /** @var array<string, mixed> $fieldset */
-    $fieldset = Yaml::parseFile(base_path('vendor/uams-web/aether-shared/resources/fieldsets/uamsweb_common_map.yaml'));
+    $fieldset = Yaml::parseFile(base_path('vendor/uams-web/aether-map-embeds/resources/fieldsets/uamsweb_common_map.yaml'));
     /** @var list<array<string, mixed>> $fields */
     $fields = $fieldset['fields'] ?? [];
     $handles = collect($fields)->pluck('handle')->all();
@@ -73,8 +73,8 @@ it('registers the map block and Bard set against the shared fieldset', function 
     /** @var array{field: array{type: string}} $mapField */
     expect($mapField['field']['type'])->toBe('gps');
 
-    // The Page Builder block and the Bard set both come from the aether-page-builder
-    // registry (#1615), so read the sets it builds for each kind.
+    // aether-map-embeds registers the Page Builder block and the Bard set on the
+    // aether-page-builder registry, so read the sets it builds for each kind.
     $registry = mustBe(BlockRegistry::class, app(BlockRegistry::class), 'the page-builder block registry');
     $registered = static function (string $kind, string $handle) use ($registry): mixed {
         $found = null;
@@ -87,6 +87,6 @@ it('registers the map block and Bard set against the shared fieldset', function 
         return is_array($found) ? $found['fields'] ?? null : null;
     };
 
-    expect($registered(BlockRegistry::BLOCK, 'uamsweb_block_map'))->toBe([['import' => 'aether-shared::uamsweb_common_map']])
-        ->and($registered(BlockRegistry::SET, 'map'))->toBe([['import' => 'aether-shared::uamsweb_common_map']]);
+    expect($registered(BlockRegistry::BLOCK, 'uamsweb_block_map'))->toBe([['import' => 'aether-map-embeds::uamsweb_common_map']])
+        ->and($registered(BlockRegistry::SET, 'map'))->toBe([['import' => 'aether-map-embeds::uamsweb_common_map']]);
 });
