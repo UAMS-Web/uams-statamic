@@ -16,7 +16,7 @@ use Statamic\Structures\Page;
  * Collection-agnostic detection of published entries orphaned by an unpublished
  * structural ancestor (UAMS-Web/uams-statamic-archive#1429). Generalizes the `knowledge_bases`-only UAMS-Web/uams-statamic-archive#217/UAMS-Web/uams-statamic-archive#1077
  * handling into one mechanism keyed on "routable + hierarchical", gating both the
- * front-end redirect and the Control Panel banner.
+ * front-end redirect and the Control Panel banner (scratch probe for #2420).
  *
  * A collection is handled when it is routable (has a non-empty front-end route)
  * AND hierarchical (structured), and is not opted out via
