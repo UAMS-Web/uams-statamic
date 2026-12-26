@@ -1,5 +1,8 @@
 {
     "preset": "laravel",
+    "notPath": [
+        "config/statamic/oauth.php"
+    ],
     "rules": {
         "declare_strict_types": true,
         "method_argument_space": {
