@@ -126,7 +126,9 @@ it('composes a member source list from its member tables', function (): void {
 
     expect($values)->toHaveCount(113)
         ->and($values)->toContain('google')
-        ->and($values)->not->toContain('general-audio', 'youtube', 'general-print-periodicals');
+        ->and($values)->not->toContain('general-audio')
+        ->and($values)->not->toContain('youtube')
+        ->and($values)->not->toContain('general-print-periodicals');
 })->coversNothing();
 
 it('leaves each composed list\'s excluded values out while their own lists still offer them', function (string $composed, int $count): void {
