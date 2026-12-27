@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modifiers\ApStyleDate;
 use Carbon\Carbon;
+use Statamic\Entries\Entry;
+use Statamic\Facades\Blueprint;
 use Statamic\Fields\Value;
 use Tests\TestCase;
 
@@ -274,4 +276,17 @@ it('reads a string as written, whatever the time zones', function () {
     config(['statamic.system.display_timezone' => 'America/Chicago']);
 
     expect((new ApStyleDate)->index('2026-01-15 01:30:00', [], []))->toBe('Jan. 15, 2026');
+});
+
+it('reads midnight UTC as a time when it is the publish date of the entry being printed', function () {
+    config(['statamic.system.display_timezone' => 'America/Chicago']);
+
+    $published = Carbon::parse('2026-03-06 00:00:00', 'UTC');
+    $entry = Mockery::mock(Entry::class, [
+        'date' => $published,
+        'blueprint' => Blueprint::makeFromFields(['date' => ['type' => 'date', 'time_enabled' => true]]),
+    ]);
+    $context = ['date' => new Value($published, 'date', null, $entry)];
+
+    expect((new ApStyleDate)->index($published, [], $context))->toBe('March 5, 2026');
 });
