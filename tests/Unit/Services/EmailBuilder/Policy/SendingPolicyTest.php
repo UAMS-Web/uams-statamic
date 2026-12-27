@@ -61,6 +61,18 @@ it('permits only a listed combination of a known purpose and a known provenance'
     'listed purpose that no longer exists' => ['retired_purpose', 'self_signup', false],
 ]);
 
+it('takes a handle only as it is written, not a true that would match every one', function (): void {
+    $policy = new SendingPolicy([
+        'provenances' => ['self_signup' => ['label' => 'Self-signup']],
+        'purposes' => ['marketing' => 'Marketing'],
+        'permitted' => ['marketing' => [true]],
+        'not_patient_facing_templates' => [true],
+    ]);
+
+    expect($policy->permits('marketing', 'self_signup'))->toBeFalse()
+        ->and($policy->isPatientFacing('newsletter'))->toBeTrue();
+});
+
 it('reads the labels, the opt-out paragraphs and the templates', function (): void {
     $policy = new SendingPolicy([
         'provenances' => ['self_signup' => ['label' => 'Self-signup']],

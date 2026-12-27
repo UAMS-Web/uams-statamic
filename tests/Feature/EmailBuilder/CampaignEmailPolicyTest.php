@@ -34,12 +34,14 @@ use UAMSWeb\Aether\EmailBuilder\Dispatch\LogDispatcher;
 use UAMSWeb\Aether\EmailBuilder\Dispatch\Senders;
 use UAMSWeb\Aether\EmailBuilder\Dispatch\SendRecord;
 use UAMSWeb\Aether\EmailBuilder\Dns\DnsResolver;
+use UAMSWeb\Aether\EmailBuilder\EmailSets;
 use UAMSWeb\Aether\EmailBuilder\Preflight\CampaignPreflight;
 use UAMSWeb\Aether\EmailBuilder\Preflight\Finding;
 use UAMSWeb\Aether\EmailBuilder\Preflight\PreflightRules;
 use UAMSWeb\Aether\EmailBuilder\Sending\CampaignSending;
 use UAMSWeb\Aether\EmailBuilder\Sending\SendRefused;
 use UAMSWeb\Aether\EmailBuilder\Sending\SendStore;
+use UAMSWeb\Aether\EmailBuilder\Templates\EmailTemplateRegistry;
 use UAMSWeb\Aether\MultisiteIdentities\Support\IdentityGlobalSet;
 
 /**
@@ -316,6 +318,24 @@ it('reads the unsaved values of an editor in live preview', function (): void {
 
     expect(campaignPolicyBlockers($campaign))->toHaveCount(1);
 });
+
+it('reads a field as empty when the check has no campaign entry', function (): void {
+    expect(Audience::field(null, PolicyFields::PURPOSE))->toBe('');
+});
+
+it('offers the fundraising template with the newsletter sets that are on, and not at all when none is', function (array $disabled, ?array $expected): void {
+    // Register again over an email set list with these turned off
+    $sets = new EmailSets;
+    $sets->register($disabled);
+    app()->instance(EmailTemplateRegistry::class, new EmailTemplateRegistry($sets));
+    new CampaignEmailPolicyServiceProvider(app())->boot();
+
+    $offered = app(EmailTemplateRegistry::class)->find('fundraising')?->sets;
+    expect($offered)->toBe($expected);
+})->with([
+    'two off' => [['email_news', 'email_events'], ['email_heading', 'email_text', 'email_button', 'email_image', 'email_divider', 'email_spacer', 'email_people']],
+    'all off' => [array_keys(EmailSets::SETS), null],
+]);
 
 it('puts the opt-out language in both parts of a fundraising campaign, whatever its content says', function (): void {
     campaignPolicyList(['provenance' => 'self_signup']);

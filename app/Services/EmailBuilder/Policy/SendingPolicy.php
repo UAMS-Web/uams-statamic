@@ -37,7 +37,7 @@ final readonly class SendingPolicy
     /**
      * The provenances an editor picks from, by handle.
      *
-     * @return array<string, string> Each one's label.
+     * @return array<array-key, string> Each one's label.
      */
     public function provenances(): array
     {
@@ -45,7 +45,7 @@ final readonly class SendingPolicy
         foreach ($this->section('provenances') as $handle => $provenance) {
             $label = \is_array($provenance) ? ($provenance['label'] ?? null) : null;
             if (\is_string($label)) {
-                $labels[(string) $handle] = $label;
+                $labels[$handle] = $label;
             }
         }
 
@@ -55,14 +55,14 @@ final readonly class SendingPolicy
     /**
      * The purposes an editor picks from, by handle.
      *
-     * @return array<string, string> Each one's label.
+     * @return array<array-key, string> Each one's label.
      */
     public function purposes(): array
     {
         $labels = [];
         foreach ($this->section('purposes') as $handle => $label) {
             if (\is_string($label)) {
-                $labels[(string) $handle] = $label;
+                $labels[$handle] = $label;
             }
         }
 
