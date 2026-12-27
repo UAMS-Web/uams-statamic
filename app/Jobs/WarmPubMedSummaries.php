@@ -25,7 +25,13 @@ use Illuminate\Support\Facades\Log;
  * `retry_after` default of 90 in config/queue.php, past which a second worker
  * would take the job up while the first still runs it.
  */
-#[Timeout(80)]
+#[Timeout(
+    // Any value between the worker's 60 seconds and the queue's 90 behaves the same, which
+    // WarmPubMedSummariesTest checks, and no test run counts the line of an attribute as covered.
+    // owner: @joshdaugherty, review: 2027-01-26
+    // @pest-mutate-ignore: DecrementInteger, IncrementInteger
+    80
+)]
 final class WarmPubMedSummaries implements ShouldQueue
 {
     use Queueable;
