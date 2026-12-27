@@ -82,6 +82,30 @@ it('keeps the bare address for a filtered listing', function (string $query, str
     'the hub template on a site that is no hub' => ['?tag=research&page=2', 'pages/department_hub'],
 ]);
 
+it('gives a later page of an add-on archive its own canonical URL', function (string $query, string $template): void {
+    expect(canonicalForQuery($query, ['current_template' => $template]))
+        ->toBe('<link rel="canonical" href="https://x.test/news?page=2">');
+})->with([
+    'classifieds' => ['?page=2', 'classifieds/index'],
+    'areas of expertise' => ['?page=2', 'clinical_expertise/index'],
+    'locations' => ['?page=2', 'clinical_locations/index'],
+    'resources' => ['?page=2', 'clinical_resources/index'],
+    'an empty filter form' => ['?q=&region=&type=&sort=title_asc&page=2', 'clinical_locations/index'],
+    'the default sort' => ['?sort=newest&page=2', 'clinical_resources/index'],
+]);
+
+it('keeps the bare address for a narrowed or reordered add-on archive', function (string $query, string $template): void {
+    expect(canonicalForQuery($query, ['current_template' => $template]))
+        ->toBe('<link rel="canonical" href="https://x.test/news">');
+})->with([
+    'an expertise search' => ['?q=heart&page=2', 'clinical_expertise/index'],
+    'a region' => ['?region=central&page=2', 'clinical_locations/index'],
+    'locations from Z' => ['?sort=title_desc&page=2', 'clinical_locations/index'],
+    'a resource type' => ['?type=video&page=2', 'clinical_resources/index'],
+    'a provider' => ['?provider=leonard-mccoy&page=2', 'clinical_resources/index'],
+    'oldest resources first' => ['?sort=oldest&page=2', 'clinical_resources/index'],
+]);
+
 it('keeps the bare address on a department hub, which lists nothing in pages', function (): void {
     app()->instance(DepartmentHubOrganizationLookup::class, new class implements DepartmentHubOrganizationLookup
     {
