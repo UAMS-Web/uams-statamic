@@ -14,8 +14,9 @@
 
 1. **Pick a driver.** Set `QUEUE_CONNECTION` to `database`, `redis`, or a managed queue (SQS, Laravel Cloud queues). `redis` is preferred where available; `database` is the simplest zero-extra-infra option (run `php artisan queue:table` + migrate once).
 2. **Run workers.** A driver alone does nothing until a worker consumes the queue. Run `php artisan queue:work` (or Horizon for redis) under a process supervisor (systemd, supervisord, or the platform's worker process type) so it restarts on exit and on deploys. Size worker count/timeout for the heaviest jobs — PDF generation and PubMed warming are the long poles.
-3. **Run the scheduler.** `pubmed:warm` (and static-cache warming) only fire if the Laravel scheduler runs — ensure `php artisan schedule:run` is wired to cron (or the platform scheduler) every minute. Workers are what then process the jobs the scheduler/requests enqueue.
-4. **Verify.** After deploy, dispatch or wait for a queued job and confirm it runs off-request: `php artisan queue:work --once` drains one job; `php artisan queue:failed` should stay empty. A request that enqueues work should return immediately rather than blocking on the job.
+3. **Allow for the longest job.** Set the connection's `retry_after` (`DB_QUEUE_RETRY_AFTER` or `REDIS_QUEUE_RETRY_AFTER`, 90 seconds by default) longer than the longest job, and the worker's `--timeout` longer than that job but shorter than `retry_after`. The scan of every site for the Link Health report is likely the longest. Past `retry_after`, a second worker takes the same job up while the first still runs, so a scan could run twice.
+4. **Run the scheduler.** `pubmed:warm` (and static-cache warming) only fire if the Laravel scheduler runs — ensure `php artisan schedule:run` is wired to cron (or the platform scheduler) every minute. Workers are what then process the jobs the scheduler/requests enqueue.
+5. **Verify.** After deploy, dispatch or wait for a queued job and confirm it runs off-request: `php artisan queue:work --once` drains one job; `php artisan queue:failed` should stay empty. A request that enqueues work should return immediately rather than blocking on the job.
 
 ## Why local stays `sync`
 

@@ -232,14 +232,19 @@ final class RunStore
      * scope is never touched. Occurrences go with the pruned runs through the cascade on the
      * foreign key, so pruning cannot leave orphaned rows behind, which is the failure that makes a
      * "bounded" table grow anyway.
+     *
+     * The newest finished run stays whatever its age, because the next scan is compared with it. Scans
+     * that died count toward the bound, so a scope can hold one run more than it.
      */
     private function prune(?string $site, ?string $collection, ?string $entry, bool $skippedExternal): void
     {
-        $keep = DB::table('link_health_runs')
+        $scope = DB::table('link_health_runs')
             ->where('scope_site', $site)
             ->where('scope_collection', $collection)
             ->where('scope_entry', $entry)
-            ->where('skipped_external', $skippedExternal)
+            ->where('skipped_external', $skippedExternal);
+
+        $keep = $scope->clone()
             ->orderByDesc('id')
             ->limit($entry === null ? self::RETAINED_RUNS : self::RETAINED_ENTRY_RUNS)
             ->pluck('id')
@@ -249,12 +254,12 @@ final class RunStore
             return;
         }
 
-        DB::table('link_health_runs')
-            ->where('scope_site', $site)
-            ->where('scope_collection', $collection)
-            ->where('scope_entry', $entry)
-            ->where('skipped_external', $skippedExternal)
-            ->whereNotIn('id', $keep)
-            ->delete();
+        $finished = $scope->clone()->whereNotNull('completed_at')->max('id');
+
+        if ($finished !== null) {
+            $keep[] = $finished;
+        }
+
+        $scope->whereNotIn('id', $keep)->delete();
     }
 }

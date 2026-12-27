@@ -35,10 +35,11 @@ final class ScanLinkHealth implements ShouldBeUnique, ShouldQueue
     use Queueable;
 
     /**
-     * How long one scan keeps another from being queued, in seconds, should it die unfinished.
+     * How long one scan keeps another from being queued, in seconds, should it die unnoticed.
      *
-     * A scan that ends releases this itself. It has to outlast the longest scan, or a second one could
-     * be queued beside it.
+     * A scan that ends or fails releases this itself. It has to outlast the longest scan, or a second
+     * one could be queued beside it. So does the queue connection's `retry_after`: past it, another
+     * worker takes the same job up while the first still runs.
      */
     public int $uniqueFor = 21600;
 
