@@ -122,10 +122,9 @@ it('asks again for a pmid whose request failed on the last run (#2504)', functio
     expect($service->cachedSummaryRow('456'))->toBe(['title' => 'A Study']);
 });
 
-it('stops before the queue would hand the job to a second worker (#2504)', function () {
-    // The connections read their `retry_after` from the environment, so this compares with the
-    // default of 90 seconds that config/queue.php gives each of them.
+it('may run for 80 seconds, less than any queue waits before a second worker takes the job (#2504)', function (string $connection) {
     $timeout = (new ReflectionClass(WarmPubMedSummaries::class))->getAttributes(Timeout::class)[0]->newInstance()->timeout;
 
-    expect($timeout)->toBeGreaterThan(60)->toBeLessThan(90);
-});
+    expect($timeout)->toBe(80)
+        ->and(config()->integer("queue.connections.{$connection}.retry_after"))->toBeGreaterThan($timeout);
+})->with(['database', 'beanstalkd', 'redis']);

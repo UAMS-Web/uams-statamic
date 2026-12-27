@@ -22,12 +22,12 @@ use Illuminate\Support\Facades\Log;
  * next warm asks again.
  *
  * It may run for 80 seconds: above the worker's default of 60, and below the
- * `retry_after` default of 90 in config/queue.php, past which a second worker
- * would take the job up while the first still runs it.
+ * `retry_after` of every queue connection in config/queue.php, past which a
+ * second worker would take the job up while the first still runs it.
  */
 #[Timeout(
-    // Any value between the worker's 60 seconds and the queue's 90 behaves the same, which
-    // WarmPubMedSummariesTest checks, and no test run counts the line of an attribute as covered.
+    // WarmPubMedSummariesTest pins the value, and still no run can kill these two mutants: the
+    // line of an attribute is never counted as covered, so no test is run against them.
     // owner: @joshdaugherty, review: 2027-01-26
     // @pest-mutate-ignore: DecrementInteger, IncrementInteger
     80
