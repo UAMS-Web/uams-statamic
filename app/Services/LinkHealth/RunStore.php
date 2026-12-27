@@ -154,6 +154,7 @@ final class RunStore
     private function mark(int $runId, array $keys, array $columns): void
     {
         // Chunked for SQLite's bound-parameter limit, as the inserts are
+        // owner: @joshdaugherty, review: 2027-01-27
         // @pest-mutate-ignore: UnwrapArrayChunk, IncrementInteger, DecrementInteger
         foreach (array_chunk($keys, 500) as $chunk) {
             DB::table('link_health_occurrences')->where('run_id', $runId)->whereIn('occurrence_key', $chunk)->update($columns);

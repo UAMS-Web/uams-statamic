@@ -13,7 +13,8 @@ use Statamic\Facades\Site;
 
 /*
  | Do the Link Health pages render in the real Control Panel, and does a dismissal made on one
- | reach the other (#174)? Which rows are shown, and to whom, is covered by
+ | reach the other (#174)? Does focus land on the total when the pressed button is removed?
+ | Which rows are shown, and to whom, is covered by
  | `tests/Feature/CP/LinkHealth/LinkHealthUtilityTest.php`.
  |
  | @command vendor/bin/pest tests/Browser/CpLinkHealthSmokeTest.php
@@ -71,11 +72,17 @@ it('shows a stored link as text, dismisses it, and lists the dismissal', functio
     $page->click('[data-link-health-row] button')
         ->fill('[data-link-health-row] input[type="text"]', 'The archive is closed')
         ->press('Dismiss')
-        ->assertSee('The archive is closed');
+        ->assertSee('The archive is closed')
+        ->assertScript('document.activeElement === document.querySelector("[data-link-health-total]")');
     assertNoAppJavaScriptErrors($page);
 
     $page->navigate('/cp/utilities/link-health/dismissals')
         ->assertSee($value)
-        ->assertSee('The archive is closed');
+        ->assertSee('The archive is closed')
+        ->assertSee('1 dismissed link');
+
+    $page->click('[data-link-health-dismissed] button')
+        ->assertSee('No link is dismissed.')
+        ->assertScript('document.activeElement === document.querySelector("[data-link-health-dismissed-total]")');
     assertNoAppJavaScriptErrors($page);
 });

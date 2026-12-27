@@ -18,6 +18,7 @@ const busy = ref(false);
 const open = ref(null);
 const reason = ref('');
 const everywhere = ref(false);
+const total = ref(null);
 
 const siteList = computed(() => Object.entries(props.sites ?? {}));
 
@@ -63,18 +64,22 @@ function cancel(row) {
     nextTick(() => document.getElementById(`link-health-ask-${row.id}`)?.focus());
 }
 
-function post(url, data = {}) {
+function post(url, data = {}, done = () => {}) {
     busy.value = true;
     router.post(url, data, {
         preserveScroll: true,
         preserveState: true,
-        onSuccess: () => (open.value = null),
+        onSuccess: done,
         onFinish: () => (busy.value = false),
     });
 }
 
+// The form and the row's button are both gone afterwards, so focus moves to the total, which stays
 const dismiss = (row) =>
-    post(props.urls.dismiss, { id: row.id, scope: everywhere.value ? 'url' : 'occurrence', reason: reason.value });
+    post(props.urls.dismiss, { id: row.id, scope: everywhere.value ? 'url' : 'occurrence', reason: reason.value }, () => {
+        open.value = null;
+        nextTick(() => total.value?.focus());
+    });
 </script>
 
 <template>
@@ -145,7 +150,7 @@ const dismiss = (row) =>
                     </label>
                 </form>
 
-                <p class="mb-2 text-sm" role="status" data-link-health-total>
+                <p ref="total" class="mb-2 text-sm" role="status" tabindex="-1" data-link-health-total>
                     {{ list.total === 1 ? '1 link' : `${list.total} links` }}
                 </p>
 

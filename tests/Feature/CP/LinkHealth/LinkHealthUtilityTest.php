@@ -36,7 +36,7 @@ use Statamic\Facades\CP\Toast;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Statamic\Facades\User;
-use Tests\StacheIsolatedTestCase;
+use Tests\Support\StacheIsolatedTestCase;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
