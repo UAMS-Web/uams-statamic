@@ -27,17 +27,19 @@ final class LinkHealthReport
      * The last finished scan of everything, and the one it was compared with.
      *
      * A scan of one site, collection or entry is not the report, and neither is one that skipped
-     * external links.
+     * external links. The scan for the sections links name is a report of its own (#176).
      *
+     * @param  bool  $sections  True for the scan that looked for sections.
      * @return array{id: int, completed_at: Carbon, previous_id: int|null}|null Null before the first one.
      */
-    public function run(): ?array
+    public function run(bool $sections = false): ?array
     {
         $runs = DB::table('link_health_runs')
             ->whereNull('scope_site')
             ->whereNull('scope_collection')
             ->whereNull('scope_entry')
             ->where('skipped_external', false)
+            ->where('scope_anchors', $sections)
             ->whereNotNull('completed_at')
             ->orderByDesc('id')
             ->limit(2)

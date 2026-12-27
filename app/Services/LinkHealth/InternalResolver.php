@@ -92,6 +92,41 @@ final class InternalResolver
     }
 
     /**
+     * The absolute address of the page a link leads to, without its fragment (#176).
+     *
+     * A redirect rule's own address has none, because it is written relative to its site and is
+     * not a link on a page. An entry that redirects has none either, because it serves no page.
+     *
+     * @param  LinkOccurrence  $occurrence  An internal URL or an entry reference.
+     * @return string|null The address, or null when this install serves no page for it.
+     */
+    public function pageUrl(LinkOccurrence $occurrence): ?string
+    {
+        if ($occurrence->kind === LinkKind::EntryReference) {
+            $id = $this->entryIdOf($occurrence);
+            $entry = $id === null ? null : Entry::find($id);
+            $served = $entry instanceof EntryItem ? $this->servedEntry($entry, $occurrence) : null;
+
+            // An entry that redirects gives the address it redirects to, which can be on another host
+            if (! $served instanceof EntryItem || $served->isRedirect()) {
+                return null;
+            }
+
+            $url = $served->absoluteUrl();
+
+            return \is_string($url) ? $url : null;
+        }
+
+        if ($this->isRedirectRulePath($occurrence)) {
+            return null;
+        }
+
+        [$address, $servedBy] = $this->locate($occurrence->value, $occurrence->site);
+
+        return $servedBy === null ? null : $this->originOf($servedBy).Str::before($address, '#');
+    }
+
+    /**
      * Resolve an `entry::` reference or a bare `entries`-relation id.
      *
      * `missing` and `unpublished` are separated deliberately: the first means the target is gone
@@ -100,12 +135,7 @@ final class InternalResolver
      */
     private function resolveEntry(LinkOccurrence $occurrence): Resolution
     {
-        $body = $this->referenceBody($occurrence->value, 'entry');
-
-        // A link may carry a query or fragment after the id (`entry::<id>#section`), which the
-        // render path keeps on the resolved URL (#582). Neither is part of the id, so looking the
-        // whole body up would report a live entry as missing.
-        $id = $body === null ? null : preg_replace('/[?#].*$/s', '', $body);
+        $id = $this->entryIdOf($occurrence);
 
         if ($id === null || $id === '') {
             return new Resolution(ResolutionState::Missing, $occurrence->value);
@@ -117,14 +147,7 @@ final class InternalResolver
             return new Resolution(ResolutionState::Missing, $id);
         }
 
-        // The localization for the occurrence's own site, which is what decides publication. An
-        // entry live on the default site may be absent or unpublished on a sibling.
-        //
-        // Except for a relation whose field sets `select_across_sites`: Statamic serves such a
-        // relation from the entry in its own site, without localizing it (`entriesInTheirSite()`
-        // in its `Entries` fieldtype), so the entry as found is the one that is shown (#2256).
-        $inItsOwnSite = $occurrence->kind === LinkKind::EntryRelation && $occurrence->selectsAcrossSites;
-        $localized = $occurrence->site === '' || $inItsOwnSite ? $entry : $entry->in($occurrence->site);
+        $localized = $this->servedEntry($entry, $occurrence);
 
         if (! $localized instanceof EntryItem) {
             return new Resolution(ResolutionState::Missing, $id);
@@ -133,6 +156,42 @@ final class InternalResolver
         return $localized->published() === true
             ? new Resolution(ResolutionState::Ok)
             : new Resolution(ResolutionState::Unpublished, $id);
+    }
+
+    /**
+     * The id an entry reference names, or null when it is not one.
+     *
+     * A link may carry a query or fragment after the id (`entry::<id>#section`), which the render
+     * path keeps on the resolved URL (#582). Neither is part of the id, so looking the whole body
+     * up would report a live entry as missing.
+     */
+    private function entryIdOf(LinkOccurrence $occurrence): ?string
+    {
+        $body = $this->referenceBody($occurrence->value, 'entry');
+
+        return $body === null ? null : preg_replace('/[?#].*$/s', '', $body);
+    }
+
+    /**
+     * The localization of an entry that a link in the occurrence's site leads to.
+     *
+     * It is the one for the occurrence's own site, which is what decides publication: an entry live
+     * on the default site may be absent or unpublished on a sibling.
+     *
+     * Except for a relation whose field sets `select_across_sites`: Statamic serves such a relation
+     * from the entry in its own site, without localizing it (`entriesInTheirSite()` in its `Entries`
+     * fieldtype), so the entry as found is the one that is shown (#2256).
+     */
+    private function servedEntry(EntryItem $entry, LinkOccurrence $occurrence): ?EntryItem
+    {
+        if ($occurrence->site === '' || ($occurrence->kind === LinkKind::EntryRelation && $occurrence->selectsAcrossSites)) {
+            return $entry;
+        }
+
+        /** @var EntryItem|null $localized */
+        $localized = $entry->in($occurrence->site);
+
+        return $localized;
     }
 
     /**
@@ -406,10 +465,7 @@ final class InternalResolver
      */
     private function withoutHost(string $address): string
     {
-        if (str_starts_with($address, '/') && ! str_starts_with($address, '//')) {
-            return $address;
-        }
-
+        // The pattern needs `//` at the start, so an address that begins with one `/` keeps its text
         /** @var string $rest */
         $rest = preg_replace('~^(?:[a-z][a-z0-9+.-]*:)?//[^/?#]*~i', '', $address);
 

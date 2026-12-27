@@ -49,6 +49,7 @@ final class RunStore
      * @param  array<string, LinkTarget>  $targets  Where each check ended, by occurrence key (#172).
      * @param  array<string, LinkOccurrence>  $occurrences  Where each link is, by occurrence key (#174).
      * @param  bool  $skippedExternal  True when external links were recorded without being requested.
+     * @param  bool  $anchors  Whether the run looked for the sections links name (#176).
      * @return int The new run's id.
      */
     public function record(
@@ -61,6 +62,7 @@ final class RunStore
         array $targets = [],
         array $occurrences = [],
         bool $skippedExternal = false,
+        bool $anchors = false,
     ): int {
         // The cast is for drivers that return the id as a string. Every driver these tests run
         // against returns an int already, so removing it yields the same value and no fixture
@@ -72,6 +74,7 @@ final class RunStore
             'scope_collection' => $collection,
             'scope_entry' => $entry,
             'skipped_external' => $skippedExternal,
+            'scope_anchors' => $anchors,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -111,7 +114,7 @@ final class RunStore
             DB::table('link_health_occurrences')->insert($chunk);
         }
 
-        $this->prune($site, $collection, $entry, $skippedExternal);
+        $this->prune($site, $collection, $entry, $skippedExternal, $anchors);
 
         return $runId;
     }
@@ -170,7 +173,9 @@ final class RunStore
      * unlike scopes produces a number that looks like news and is an artifact. A one-entry run's
      * entry is part of its scope for the same reason (#2368). So is whether external links were
      * skipped: such a run records them as refused, which counts as healthy, and every broken one
-     * would read as newly broken in the next full run (#174).
+     * would read as newly broken in the next full run (#174). So is whether the run looked for the
+     * sections links name: a status run calls such a link healthy, so diffing the two would report
+     * the same missing sections as new every time (#176).
      *
      * A run that never finished is passed over: its rows may be incomplete, and it never reported
      * what it found, so a link that broke in it would never be called newly broken. Runs stored
@@ -184,6 +189,7 @@ final class RunStore
         ?string $collection = null,
         ?string $entry = null,
         bool $skippedExternal = false,
+        bool $anchors = false,
     ): array {
         $previous = DB::table('link_health_runs')
             ->where('id', '<', $beforeRunId)
@@ -192,6 +198,7 @@ final class RunStore
             ->where('scope_entry', $entry)
             ->where('skipped_external', $skippedExternal)
             ->whereNotNull('completed_at')
+            ->where('scope_anchors', $anchors)
             ->orderByDesc('id')
             ->first();
 
@@ -237,13 +244,14 @@ final class RunStore
      * The newest finished run stays whatever its age, because the next scan is compared with it. Scans
      * that died count toward the bound, so a scope can hold one run more than it.
      */
-    private function prune(?string $site, ?string $collection, ?string $entry, bool $skippedExternal): void
+    private function prune(?string $site, ?string $collection, ?string $entry, bool $skippedExternal, bool $anchors): void
     {
         $scope = DB::table('link_health_runs')
             ->where('scope_site', $site)
             ->where('scope_collection', $collection)
             ->where('scope_entry', $entry)
-            ->where('skipped_external', $skippedExternal);
+            ->where('skipped_external', $skippedExternal)
+            ->where('scope_anchors', $anchors);
 
         $keep = $scope->clone()
             ->orderByDesc('id')

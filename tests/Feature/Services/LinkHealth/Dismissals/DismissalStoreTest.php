@@ -285,6 +285,30 @@ it('keeps the first attribution when the same state is dismissed twice', functio
         ->and($this->store->list())->toHaveCount(1);
 });
 
+it('keeps the acceptance of a redirect and of a missing section of the same link apart', function (DismissalScope $scope): void {
+    $redirect = dismissalFinding(value: 'https://example.org/a#hours', outcome: 'redirected', status: 200, finalUrl: 'https://example.org/b#hours');
+    $section = dismissalFinding(value: 'https://example.org/a#hours', outcome: 'missing_anchor', status: 200, finalUrl: 'https://example.org/b#hours');
+
+    $first = $this->store->dismiss($redirect, $scope, $this->uhura);
+
+    // Accepting the redirect says nothing about the section, so its finding is not a changed one
+    expect($this->store->cover([$section]))->toBe([]);
+
+    $this->store->dismiss($section, $scope, $this->uhura);
+
+    expect($this->store->list(standing: true))->toHaveCount(2)
+        ->and($this->store->cover([$redirect])[$redirect->occurrenceKey]->suppressed)->toBeTrue()
+        ->and($this->store->cover([$section])[$section->occurrenceKey]->suppressed)->toBeTrue();
+
+    $this->store->revoke($first->id, $this->uhura);
+
+    expect($this->store->cover([$redirect]))->toBe([])
+        ->and($this->store->cover([$section])[$section->occurrenceKey]->suppressed)->toBeTrue();
+})->with([
+    'one occurrence' => [DismissalScope::Occurrence],
+    'the URL everywhere' => [DismissalScope::Url],
+]);
+
 it('replaces a dismissal when a changed state is accepted, and keeps the old record', function (): void {
     $old = $this->store->dismiss(dismissalFinding(), DismissalScope::Occurrence, $this->uhura);
     $new = $this->store->dismiss(dismissalFinding(status: 404), DismissalScope::Occurrence, $this->scott);

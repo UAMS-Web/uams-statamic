@@ -17,6 +17,7 @@ final readonly class ReportFilters
      * @param  string|null  $site  Null for every site the reader may see.
      * @param  string|null  $collection  Null for every collection, and for globals and terms.
      * @param  bool  $newlyBroken  True for only the links that broke since the scan before.
+     * @param  bool  $sections  True to read the scan that looked for the sections links name (#176).
      */
     public function __construct(
         public ?ReportOutcome $outcome = null,
@@ -24,6 +25,7 @@ final readonly class ReportFilters
         public ?string $site = null,
         public ?string $collection = null,
         public bool $newlyBroken = false,
+        public bool $sections = false,
     ) {}
 
     /**
@@ -43,13 +45,14 @@ final readonly class ReportFilters
             $text('site'),
             $text('collection'),
             $request->boolean('newly_broken'),
+            $request->boolean('sections'),
         );
     }
 
     /**
      * The filters as the page's own state.
      *
-     * @return array{outcome: string|null, kind: string|null, site: string|null, collection: string|null, newly_broken: bool}
+     * @return array{outcome: string|null, kind: string|null, site: string|null, collection: string|null, newly_broken: bool, sections: bool}
      */
     public function toArray(): array
     {
@@ -59,6 +62,7 @@ final readonly class ReportFilters
             'site' => $this->site,
             'collection' => $this->collection,
             'newly_broken' => $this->newlyBroken,
+            'sections' => $this->sections,
         ];
     }
 }

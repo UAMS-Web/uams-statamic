@@ -12,7 +12,7 @@ import { kinds, outcomes, states } from './link-health.js';
  * template here, which escapes it. An address is shown as text, not as a link: it is known not to
  * work, or is one the link checker may not open.
  */
-const props = defineProps(['run', 'list', 'filters', 'sites', 'collections', 'can', 'urls', 'errors']);
+const props = defineProps(['run', 'list', 'filters', 'explanation', 'sites', 'collections', 'can', 'urls', 'errors']);
 
 const busy = ref(false);
 const open = ref(null);
@@ -86,21 +86,27 @@ const dismiss = (row) =>
     <Head title="Link Health" />
 
     <Header title="Link Health" icon="link">
+        <Button v-if="filters.sections" text="All links" :href="urls.index" />
+        <Button v-else text="Links to page sections" :href="urls.sections" />
         <Button text="Dismissals" :href="urls.dismissals" />
-        <Button v-if="can.everywhere" text="Scan now" :disabled="busy" @click="post(urls.scan)" />
+        <Button v-if="can.everywhere && !filters.sections" text="Scan now" :disabled="busy" @click="post(urls.scan)" />
     </Header>
 
     <Card v-if="!run" data-link-health-empty>
-        <Text text="No full scan has finished yet. The report shows here after the first one." />
+        <Text v-if="filters.sections" text="No scan for page sections has finished yet. The report shows here after the first one." />
+        <Text v-else text="No full scan has finished yet. The report shows here after the first one." />
     </Card>
 
     <template v-else>
         <Panel heading="Last scan">
             <Card>
                 <p class="text-sm" data-link-health-run>
-                    Finished {{ when(run.completed_at) }}. It checked every site and collection.
-                    <template v-if="run.previous">Each change is against the full scan before it.</template>
+                    Finished {{ when(run.completed_at) }}.
+                    <template v-if="filters.sections">It checked only the links that name a section of a page, on every site.</template>
+                    <template v-else>It checked every site and collection.</template>
+                    <template v-if="run.previous">Each change is against the scan of the same kind before it.</template>
                 </p>
+                <p v-if="explanation" class="mt-2 text-sm" data-link-health-explanation>Section not found: {{ explanation }}</p>
                 <dl class="mt-3 flex flex-wrap gap-6">
                     <div v-for="count in summary" :key="count.value" :data-count="count.value">
                         <dt class="text-xs text-gray-600 dark:text-gray-400">{{ count.label }}</dt>
