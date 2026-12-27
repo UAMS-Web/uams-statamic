@@ -24,7 +24,7 @@ return [
     ],
 
     // The campus walkways, in the content submodule. Until that file is there, a route request
-    // answers that routes are unavailable and logs an error naming the path.
+    // between two places with coordinates answers that routes are unavailable and logs an error.
     'routing' => [
         'paths' => env('AETHER_CAMPUS_WAYFINDING_ROUTING_PATHS', 'content/wayfinding/walkways.geojson'),
         'snap_distance' => (float) env('AETHER_CAMPUS_WAYFINDING_ROUTING_SNAP_DISTANCE', 75),
