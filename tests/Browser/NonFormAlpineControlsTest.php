@@ -440,8 +440,18 @@ it('tells a screen reader the answer of a calculator once typing has paused', fu
         'the calculator status'
     );
 
-    // Resolves only once the component is running, so the engines are bound
-    expect(readComponentState($page, '#probe', 'd.pounds'))->toBe('')
+    expect(readComponentState($page, '#probe', 'd.pounds'))->toBe('');
+
+    // The engines arrive after the component has started (#2573)
+    $bound = fn (): bool => $page->script(
+        'document.querySelector("[data-calculator-status]").dataset.calculatorStatusBound === "1"'
+    ) === true;
+
+    for ($waited = 0.0; $waited <= 10.0 && ! $bound(); $waited += 0.2) {
+        $page->wait(0.2);
+    }
+
+    expect($bound())->toBeTrue()
         ->and($status())->toBe('');
 
     $page->script('(() => { const i = document.querySelector("#calculator-kirk-pounds");'

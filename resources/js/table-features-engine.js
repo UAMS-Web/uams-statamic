@@ -26,7 +26,7 @@
  * Alpine-lifecycle binding, exactly like the sibling form engines.
  */
 
-import { registerAlpineEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/alpine.js';
+import { registerAlpineEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/alpine-engine.js';
 
 /** Selector for tables the render partial flagged as feature-enhanced. */
 const TABLE_FEATURES_SELECTOR = 'table[data-table-features]';
