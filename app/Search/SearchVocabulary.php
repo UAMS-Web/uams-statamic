@@ -38,7 +38,7 @@ final class SearchVocabulary
      */
     public function prepare(string $query, int $maxWords): PreparedQuery
     {
-        $stopWords = array_fill_keys(array_map(self::fold(...), $this->stopWords()), true);
+        $stopWords = array_flip(array_map(self::fold(...), $this->stopWords()));
 
         [$words, $syntax] = self::split($query);
 
@@ -52,7 +52,7 @@ final class SearchVocabulary
         $prepared = $kept === $words ? $query : implode(' ', [...$kept, ...$syntax]);
 
         // The engine reads no further than this, so a very long phrase costs no more to match
-        $read = \array_slice($kept, 0, max(0, $maxWords));
+        $read = \array_slice($kept, 0, $maxWords);
 
         [$rest, $synonyms, $matches] = $this->matchGroups($read, $stopWords);
 
@@ -83,78 +83,72 @@ final class SearchVocabulary
      * Take the terms of synonym groups out of a list of words, the longest term first.
      *
      * @param  list<string>  $words  The words, in the order typed.
-     * @param  array<string, true>  $stopWords  The folded stop words, as keys.
-     * @return array{list<string>, list<string>, int} The words no group holds, the other terms of the groups that matched, and how many terms were taken out.
+     * @param  array<string, int>  $stopWords  The folded stop words, as keys.
+     * @return array{list<string>, array<string>, int} The words no group holds, the other terms of the groups that matched, and how many terms were taken out.
      */
     private function matchGroups(array $words, array $stopWords): array
     {
         // Index each group by the words of each of its terms
         $groups = $this->synonymGroups();
         $byTerm = [];
-        $longest = 0;
 
         foreach ($groups as $number => $terms) {
             foreach ($terms as $term) {
-                $key = self::termKey($term, $stopWords);
-
-                if ($key !== '') {
-                    $byTerm[$key][$number] = true;
-                    $longest = max($longest, substr_count($key, ' ') + 1);
-                }
+                $byTerm[self::termKey($term, $stopWords)][] = $number;
             }
         }
 
         $rest = [];
         $synonyms = [];
         $typed = [];
+        $taken = [];
         $matches = 0;
-        $position = 0;
-        $count = \count($words);
 
-        while ($position < $count) {
-            $length = min($longest, $count - $position);
-            $key = self::runKey($words, $position, $length);
-
-            // Shorten the run of words until a group holds it
-            while ($length > 0 && ! isset($byTerm[$key])) {
-                $length--;
-                $key = self::runKey($words, $position, $length);
+        foreach ($words as $position => $word) {
+            // Pass over the words of a term already taken out
+            if (isset($taken[$position])) {
+                continue;
             }
 
-            if ($length === 0) {
-                $rest[] = $words[$position];
-                $position++;
+            // Read on from this word, and keep the longest term that starts with it
+            $run = [];
+            $found = null;
+
+            foreach (\array_slice($words, $position) as $next) {
+                $run[] = self::normalize($next);
+                $key = implode(' ', $run);
+
+                if (isset($byTerm[$key])) {
+                    $found = $key;
+                    $taken = \array_slice($words, $position, \count($run), true);
+                }
+            }
+
+            if ($found === null) {
+                $rest[] = $word;
 
                 continue;
             }
 
-            foreach (array_keys($byTerm[$key]) as $number) {
+            foreach ($byTerm[$found] as $number) {
                 // Keep both of two forms such as "pediatric" and "pediatrics": a quoted term finds only itself
                 foreach ($groups[$number] as $term) {
                     $synonyms[mb_strtolower($term)] ??= $term;
                 }
             }
 
-            $typed[$key] = true;
+            $typed[$found] = $found;
             $matches++;
-            $position += $length;
         }
 
-        // The first lookup already searches for the terms typed, and an empty key names no words
-        $typed[''] = true;
-        $others = array_filter($synonyms, fn (string $term): bool => ! isset($typed[self::termKey($term, $stopWords)]));
+        // The first lookup already searches for the terms typed, and a term with an empty key names no words
+        $others = array_filter($synonyms, function (string $term) use ($typed, $stopWords): bool {
+            $key = self::termKey($term, $stopWords);
 
-        return [$rest, array_values($others), $matches];
-    }
+            return $key !== '' && ! isset($typed[$key]);
+        });
 
-    /**
-     * A run of typed words, normalized and joined by spaces as the terms are.
-     *
-     * @param  list<string>  $words  The words, in the order typed.
-     */
-    private static function runKey(array $words, int $position, int $length): string
-    {
-        return implode(' ', array_map(self::normalize(...), \array_slice($words, $position, $length)));
+        return [$rest, $others, $matches];
     }
 
     /**
@@ -190,7 +184,7 @@ final class SearchVocabulary
     /**
      * A term as its normalized words joined by spaces, without stop words, as a typed phrase is compared.
      *
-     * @param  array<string, true>  $stopWords  The folded stop words, as keys.
+     * @param  array<string, int>  $stopWords  The folded stop words, as keys.
      */
     private static function termKey(string $term, array $stopWords): string
     {
@@ -207,7 +201,7 @@ final class SearchVocabulary
     {
         $word = str_replace(["'", "\u{2019}"], '', mb_strtolower($word));
 
-        return preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $word) ?? '';
+        return preg_match('/[\p{L}\p{N}](?:.*[\p{L}\p{N}])?/us', $word, $found) === 1 ? $found[0] : '';
     }
 
     /**
@@ -226,7 +220,9 @@ final class SearchVocabulary
      */
     private static function countWords(string $phrase): int
     {
-        return (int) preg_match_all('/[\p{L}\p{N}]+/u', $phrase);
+        preg_match_all('/[\p{L}\p{N}]+/u', $phrase, $found);
+
+        return \count($found[0]);
     }
 
     /**

@@ -150,11 +150,14 @@ it('prepares a query from the stored lists', function (string $typed, string $qu
     'part of a term of two words' => ['heart rate', 'heart rate', null, false],
     'a term that holds a stop word' => ['ear nose throat', 'ear nose throat', '"otolaryngology" "ENT"', true],
     'a term with a stop word typed in it' => ['ear, nose, and throat', 'ear, nose, throat', '"otolaryngology" "ENT"', true],
+    'a term of two words before another word' => ['heart doctor hours', 'heart doctor hours', 'hours "Cardiology" "heart care"', false],
+    'a term of two words after another word' => ['pediatric heart doctor', 'pediatric heart doctor', 'pediatric "Cardiology" "heart care"', false],
     'a term and another word' => ['pediatric kidney', 'pediatric kidney', 'pediatric "nephrology" "renal"', false],
     'two terms of one group' => ['renal kidney', 'renal kidney', '"nephrology"', false],
     'terms of two groups' => ['kidney cardiology', 'kidney cardiology', '"nephrology" "renal" "heart doctor" "heart care"', false],
     'a term and an excluded word' => ['kidney -beans', 'kidney -beans', '-beans "nephrology" "renal"', false],
-    'a dash between words' => ['kidney - ', 'kidney - ', '"nephrology" "renal"', true],
+    'a dash after a term' => ['kidney - ', 'kidney - ', '"nephrology" "renal"', true],
+    'a dash between words' => ['kidney - beans', 'kidney - beans', 'beans "nephrology" "renal"', false],
     'a quoted term' => ['"kidney"', '"kidney"', null, false],
     'an excluded term' => ['sickbay -kidney', 'sickbay -kidney', null, false],
     'an unclosed quotation mark' => ['sickbay "kidney', 'sickbay "kidney', null, false],
@@ -170,6 +173,7 @@ it('leaves out a stop word only as it is listed, not a word it is the plural of'
     'a surname one letter shorter' => ['Jane Doe', 'Jane Doe'],
     'the stop word itself' => ['Does the sickbay', 'the sickbay'],
     'a stop word with a curly apostrophe' => ["what\u{2019}s sickbay", 'sickbay'],
+    'a stop word without its apostrophe' => ['whats sickbay', 'sickbay'],
 ]);
 
 it('leaves out a synonym that would pass the number of words the engine reads', function (int $maxWords, ?string $synonyms): void {
@@ -182,6 +186,31 @@ it('leaves out a synonym that would pass the number of words the engine reads', 
     'room for the short one' => [5, 'pediatric "ENT"'],
     'room for none' => [1, null],
 ]);
+
+it('uses a synonym that fits after one that does not', function (): void {
+    saveSearchVocabulary([['terms' => ['ENT', 'ear, nose and throat', 'otolaryngology']]], []);
+
+    expect(resolve(SearchVocabulary::class)->prepare('pediatric ENT', 2)->synonyms)->toBe('pediatric "otolaryngology"');
+});
+
+it('compares the words of a stored term', function (string $term, string $typed, ?string $synonyms): void {
+    saveSearchVocabulary([['terms' => ['sickbay', $term]]], ['for']);
+
+    expect(resolve(SearchVocabulary::class)->prepare($typed, 10)->synonyms)->toBe($synonyms);
+})->with([
+    'a stop word in capitals' => ['care FOR hearts', 'care for hearts', '"sickbay"'],
+    'a part with no letters' => ['ears & nose', 'ears nose', '"sickbay"'],
+    'a word of four letters without its final s' => ['ear', 'ears', '"sickbay"'],
+    'a word of three letters with its final s' => ['gas', 'ga', null],
+    'quotation marks and spaces around it' => [' heart "care" ', 'sickbay', '"heart care"'],
+    'no letters at all' => ['++', 'sickbay', null],
+]);
+
+it('leaves a word in the search when its group has no other term', function (): void {
+    saveSearchVocabulary([['terms' => ['kidney', ' ']], ['terms' => ['cardiology', 'heart care']]], []);
+
+    expect(resolve(SearchVocabulary::class)->prepare('kidney cardiology', 10)->synonyms)->toBe('kidney "heart care"');
+});
 
 it('looks for terms only in the words the engine reads', function (): void {
     saveUsualSearchVocabulary();
@@ -204,6 +233,7 @@ it('changes nothing when the lists are absent, empty or malformed', function (mi
     'values that are not lists' => ['kidney', 'the'],
     'rows without a list of terms' => [['kidney', ['id' => 'a'], ['terms' => 'kidney']], [['the'], null, ' ']],
     'a group of one term' => [[['terms' => ['kidney', ' ', '""']]], []],
+    'a group of one term and a list' => [[['terms' => ['kidney', ['renal']]]], []],
     'a group of the same term twice' => [[['terms' => ['kidney', 'Kidneys']]], []],
 ]);
 
