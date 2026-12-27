@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Policies\CustomUserPolicy;
 use App\Services\EmailBuilder\SiteBrandResolver;
+use App\Services\LinkHealth\Dismissals\DismissalStore;
 use App\Services\LinkHealth\LinkClassifier;
 use App\Services\Seo\SyndicationCanonical;
 use App\Support\Forms\MultisiteSubmissionSite;
@@ -153,7 +154,9 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the CP permission that gates `POST /!/trigger/activate`.
+     * Register the CP permissions for field triggers and for dismissing link-health findings.
+     *
+     * `activate field triggers` gates `POST /!/trigger/activate`.
      *
      * Without this, the endpoint was reachable by any CP user holding bare
      * `access cp` (e.g. the `editor` and `marketeer` roles), letting them drive
@@ -166,6 +169,12 @@ class AppServiceProvider extends ServiceProvider
         Permission::group('field_triggers', 'Field Triggers', function (): void {
             Permission::register('activate field triggers')
                 ->label(__('Activate field triggers'));
+        });
+
+        // Accepting a broken link, and withdrawing that, which no default role may do (#173)
+        Permission::group('link_health', 'Link Health', function (): void {
+            Permission::register(DismissalStore::PERMISSION)
+                ->label(__('Dismiss link health findings'));
         });
     }
 
