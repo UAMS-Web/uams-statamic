@@ -16,9 +16,9 @@ test `use`s them.
 Some `Feature/` tests render real committed content — a specific person, a
 populated taxonomy group, a media-contact term — that lives only in the
 `content/` submodule. The canonical environments always initialize it: the
-`phpunit` job in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) and
+`pest` and `pest-serial` jobs in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) and
 the local runner's `dependencies` job
-([`scripts/prepare-dependencies.mjs`](../../scripts/prepare-dependencies.mjs)) both
+([`scripts/prepare-dependencies.mjs`](../../scripts/prepare-dependencies.mjs)) all
 `git submodule update --init … content` before running, and a normal local
 checkout has it too. So these guards never trip there.
 

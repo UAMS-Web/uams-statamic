@@ -4,7 +4,7 @@ The Control Panel roles are defined in [`resources/users/roles.yaml`](https://gi
 
 | Role | Handle | What it grants |
 | --- | --- | --- |
-| Editor | `editor` | Pages, the main navigation, the configuration and social media globals, and the files, images and social images assets, on the main site. |
+| Editor | `editor` | Pages, the main navigation, the configuration and social media globals, the files, images and social images assets, and managing the JSON-LD cache, on the main site. |
 | Marketeer | `marketeer` | The redirects and SEO globals, on the main site. |
 | User management | `user_management` | Viewing, creating, editing and deleting users, changing passwords, and assigning roles and groups. |
 | Form editor | `form_editor` | Configuring forms and form fields, with access to every site so a form on any site can be edited. No Control Panel content. |
