@@ -27,6 +27,11 @@ final class DismissalStore
     public const string PERMISSION = 'dismiss link health findings';
 
     /**
+     * How often a write is tried when the database reports that another one is in its way.
+     */
+    private const int ATTEMPTS = 5;
+
+    /**
      * Accept a finding in the state it was found.
      *
      * Dismissing what already stands in the same state returns the standing record, so the first
@@ -121,13 +126,19 @@ final class DismissalStore
 
     /**
      * Read the standing record for a finding, and insert or replace it as needed.
+     *
+     * The first statement is a write that changes nothing. SQLite locks its whole file for a write,
+     * and refuses at once when a transaction that has already read asks for that lock while another
+     * holds it. Asking before reading makes the second of two overlapping writes wait instead.
      */
     private function write(LinkFinding $finding, DismissalScope $scope, User $user, ?string $reason): LinkDismissal
     {
         return DB::transaction(function () use ($finding, $scope, $user, $reason): LinkDismissal {
             $activeKey = self::activeKey($scope, $finding->occurrenceKey, $finding->value);
 
-            $row = DB::table('link_health_dismissals')->where('active_key', $activeKey)->lockForUpdate()->first();
+            DB::table('link_health_dismissals')->where('active_key', $activeKey)->update(['active_key' => $activeKey]);
+
+            $row = DB::table('link_health_dismissals')->where('active_key', $activeKey)->first();
             if ($row !== null) {
                 $standing = $this->hydrate($row);
                 if ($standing->accepts($finding)) {
@@ -153,7 +164,7 @@ final class DismissalStore
             ]);
 
             return $this->hydrate(DB::table('link_health_dismissals')->where('active_key', $activeKey)->sole());
-        });
+        }, self::ATTEMPTS);
     }
 
     /**

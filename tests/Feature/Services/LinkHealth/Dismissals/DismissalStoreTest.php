@@ -10,8 +10,10 @@ use App\Services\LinkHealth\Dismissals\LinkFinding;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Events\TransactionRolledBack;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Statamic\Auth\File\Role as FileRole;
@@ -75,6 +77,61 @@ function dismissalFinding(
     ?string $finalUrl = null,
 ): LinkFinding {
     return new LinkFinding($key, $value, $outcome, $status, $finalUrl);
+}
+
+/**
+ * Give two people a connection each to one database file, as two web requests have.
+ *
+ * The `:memory:` database the suite uses belongs to a single connection, so it can show neither a
+ * lock nor a wait. A blocked statement fails at once here, where a site would wait for its turn.
+ *
+ * @param  Closure(Closure(string, Closure(): mixed): mixed): void  $test  Given a function that runs its
+ *                                                                         callback on the connection named.
+ */
+function withTwoDismissalConnections(Closure $test): void
+{
+    $file = sys_get_temp_dir().'/dismissals-'.bin2hex(random_bytes(8)).'.sqlite';
+    touch($file);
+
+    $default = DB::getDefaultConnection();
+    $names = ['dismissals_uhura', 'dismissals_scott'];
+    $on = static function (string $name, Closure $callback): mixed {
+        $previous = DB::getDefaultConnection();
+        DB::setDefaultConnection($name);
+
+        try {
+            return $callback();
+        } finally {
+            DB::setDefaultConnection($previous);
+        }
+    };
+
+    try {
+        foreach ($names as $name) {
+            config()->set('database.connections.'.$name, [
+                'driver' => 'sqlite',
+                'database' => $file,
+                'prefix' => '',
+                'busy_timeout' => 0,
+                'journal_mode' => 'wal',
+            ]);
+        }
+
+        Artisan::call('migrate', [
+            '--database' => 'dismissals_uhura',
+            '--path' => 'database/migrations/2026_12_27_000000_create_link_health_dismissals_table.php',
+            '--force' => true,
+        ]);
+
+        $test($on);
+    } finally {
+        DB::setDefaultConnection($default);
+        foreach ($names as $name) {
+            DB::purge($name);
+        }
+
+        array_map(unlink(...), array_filter([$file, $file.'-wal', $file.'-shm'], is_file(...)));
+    }
 }
 
 beforeEach(function (): void {
@@ -265,6 +322,64 @@ it('returns the other record when someone dismisses the same finding first', fun
     expect($rolledBack)->toBe(1)
         ->and($mine)->toEqual($theirs)
         ->and($this->store->list())->toHaveCount(1);
+});
+
+it('makes a second dismissal wait for one that is under way, and saves both', function (string $theirKey, int $records, string $keptBy): void {
+    withTwoDismissalConnections(function (Closure $on) use ($theirKey, $records, $keptBy): void {
+        $theirs = fn (): mixed => $on('dismissals_scott', fn (): LinkDismissal => $this->store->dismiss(
+            dismissalFinding($theirKey),
+            DismissalScope::Occurrence,
+            $this->scott,
+        ));
+
+        // Scott dismisses after Uhura's transaction has read, and before it inserts
+        $refusal = null;
+        DB::listen(function (QueryExecuted $query) use (&$refusal, $theirs): void {
+            if ($refusal === null && $query->connectionName === 'dismissals_uhura' && str_starts_with($query->sql, 'select')) {
+                $refusal = '';
+
+                try {
+                    $theirs();
+                } catch (QueryException $e) {
+                    $refusal = $e->getMessage();
+                }
+            }
+        });
+
+        $on('dismissals_uhura', fn (): LinkDismissal => $this->store->dismiss(dismissalFinding(), DismissalScope::Occurrence, $this->uhura));
+
+        expect($refusal)->toContain('database is locked');
+
+        // Uhura's is saved, so Scott's turn has come
+        $dismissal = mustBe(LinkDismissal::class, $theirs(), 'a dismissal');
+
+        expect($dismissal->dismissedBy)->toBe($keptBy)
+            ->and($on('dismissals_uhura', fn (): array => $this->store->list()))->toHaveCount($records);
+    });
+})->with([
+    'different findings' => ['entry:pages:b:default:body.0', 2, 'scott'],
+    'the same finding' => ['entry:pages:a:default:body.0', 1, 'uhura'],
+]);
+
+it('tries again when the database refuses a dismissal because another write is under way', function (): void {
+    withTwoDismissalConnections(function (Closure $on): void {
+        $other = DB::connection('dismissals_scott');
+        $other->beginTransaction();
+        $other->table('link_health_dismissals')->update(['reason' => null]);
+
+        // The other write ends once this one has been refused
+        $refused = 0;
+        Event::listen(function (TransactionRolledBack $event) use (&$refused, $other): void {
+            if ($event->connectionName === 'dismissals_uhura' && ++$refused === 1) {
+                $other->commit();
+            }
+        });
+
+        $on('dismissals_uhura', fn (): LinkDismissal => $this->store->dismiss(dismissalFinding(), DismissalScope::Occurrence, $this->uhura));
+
+        expect($refused)->toBe(1)
+            ->and($on('dismissals_uhura', fn (): array => $this->store->list()))->toHaveCount(1);
+    });
 });
 
 it('reports a finding again once its dismissal is revoked, and keeps who revoked it', function (): void {
