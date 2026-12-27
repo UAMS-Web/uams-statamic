@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tags;
 
 use Carbon\Carbon;
+use Statamic\Statamic;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
 use UAMSWeb\Aether\Enums\ApStyleGregorianMonth;
@@ -13,7 +14,8 @@ use UAMSWeb\Aether\Enums\ApStyleGregorianMonth;
  * Emulates Gravity Forms {today} merge tags.
  *
  * Provides various date/time formats matching Gravity Forms functionality.
- * Uses AP Style rules for month abbreviations and time formatting.
+ * Uses AP Style rules for month abbreviations and time formatting. Dates and
+ * times are in the site's display time zone, not in the application's (UTC).
  *
  * Usage:
  *   - {{ today }} - Default format (F j, Y with month abbreviations)
@@ -38,8 +40,8 @@ class Today extends Tags
      */
     public function index(): string
     {
-        // Get current date/time using Carbon
-        $now = Carbon::now();
+        // Get current date/time in the display time zone
+        $now = $this->now();
 
         // Check if format parameter is provided
         /** @var Parameters $params */
@@ -66,8 +68,8 @@ class Today extends Tags
      */
     public function time(): string
     {
-        // Get current date/time using Carbon
-        $now = Carbon::now();
+        // Get current date/time in the display time zone
+        $now = $this->now();
 
         // Format time based on AP Style rules
         return $this->formatTime($now);
@@ -84,6 +86,14 @@ class Today extends Tags
         // is a typed-API guard with no observable delta under mutation.
         // @pest-mutate-ignore: RemoveIntegerCast
         return (int) Carbon::now()->timestamp;
+    }
+
+    /**
+     * The current date and time in the site's display time zone
+     */
+    private function now(): Carbon
+    {
+        return Carbon::now(Statamic::displayTimezone());
     }
 
     /**

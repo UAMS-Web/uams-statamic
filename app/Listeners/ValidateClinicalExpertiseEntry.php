@@ -237,7 +237,9 @@ class ValidateClinicalExpertiseEntry
      *
      * For new entries, the parent is resolved from (in order): the entry's
      * 'parent' field, the request's '_parent' input (used by the Control Panel
-     * when creating a child), or the request's 'parent' / 'parent_id' inputs.
+     * when creating a child), or the request's 'parent' / 'parent_id' inputs. A
+     * new entry that names none of them and is a copy takes the parent of the
+     * entry it was copied from.
      * Structure collections do not store parent on the entry; the CP passes parent
      * as '_parent'. For existing entries, the parent is retrieved from the
      * structure tree. Logs warnings if the structure, tree, entry, or parent
@@ -272,7 +274,17 @@ class ValidateClinicalExpertiseEntry
             /** @var ?Entry $parent */
             $parent = $parentId ? EntryFacade::find($parentId) : null;
 
-            return $parent;
+            if ($parentId !== null) {
+                return $parent;
+            }
+
+            // The Duplicate action saves the copy first and puts it beside the
+            // original afterward, so until then the original's parent is the
+            // copy's parent. The action names the original in `duplicated_from`.
+            $originalId = $entry->get('duplicated_from');
+            $original = \is_string($originalId) ? EntryFacade::find($originalId) : null;
+
+            return $original instanceof Entry ? $this->getParent($original) : null;
         }
 
         // For existing entries, retrieve the parent from the structure tree.
