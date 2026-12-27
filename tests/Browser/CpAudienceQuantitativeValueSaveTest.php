@@ -74,13 +74,22 @@ function audienceQuantitativeValueInput($page, string $idSuffix): mixed
 /**
  * Save the open term and wait until the stored term meets a condition.
  *
- * A save the form rejects fails here with the messages the form shows.
+ * A save that stores nothing fails here with the evidence: each PATCH or POST the page sent
+ * after the click, with its status and body, and the error messages the form shows.
  *
  * @param  AwaitableWebpage|Webpage|PendingAwaitablePage|ArrayablePendingAwaitablePage  $page  The page showing the publish form.
  * @param  Closure(LocalizedTerm): bool  $isSaved  Whether the stored term shows the save.
  */
 function saveAudienceQuantitativeValueTerm($page, Closure $isSaved): LocalizedTerm
 {
+    // The Control Panel sends its requests with XMLHttpRequest
+    $page->script('(() => { window.__sent = []; const open = XMLHttpRequest.prototype.open;'
+        .' XMLHttpRequest.prototype.open = function (method, url, ...rest) {'
+        .' if (["PATCH", "POST"].includes(String(method).toUpperCase())) { this.addEventListener("loadend", () => {'
+        .' let body = ""; try { body = typeof this.response === "string" ? this.response : JSON.stringify(this.response); } catch (e) { body = String(e); }'
+        .' window.__sent.push({ method, url: String(url), status: this.status, body: body.slice(0, 1500) }); }); }'
+        .' return open.call(this, method, url, ...rest); }; return true; })()');
+
     $page->click('Save & Publish');
 
     for ($waited = 0.0; $waited <= 15.0; $waited += 0.5) {
@@ -92,9 +101,10 @@ function saveAudienceQuantitativeValueTerm($page, Closure $isSaved): LocalizedTe
         }
     }
 
-    $errors = $page->script('(() => JSON.stringify([...document.querySelectorAll("[data-ui-error-message]")].map((e) => e.textContent.trim())))()');
+    $evidence = $page->script('(() => JSON.stringify({ sent: window.__sent ?? "the page was replaced", path: location.pathname,'
+        .' errors: [...document.querySelectorAll("[data-ui-error-message]")].map((e) => e.textContent.trim()) }))()');
 
-    throw new RuntimeException('The term was not saved. The form shows: '.mustBeString($errors, 'the form errors'));
+    throw new RuntimeException('The term was not saved: '.mustBeString($evidence, 'the save evidence'));
 }
 
 beforeEach(function () {
@@ -180,6 +190,30 @@ it('stores a number typed into the field and leaves the other values alone', fun
 
     expect($saved->get('measurement_suggested'))->toBe($expected)
         ->and($saved->get('age_suggested'))->toBe(AUDIENCE_STORED_AGE);
+
+    assertNoAppJavaScriptErrors($page);
+});
+
+// The control for the two cases above: if this one fails too, the fault is in saving a term, not in the fieldtype
+it('saves the same term without any quantitative value', function () {
+    /** @var string $email */
+    $email = $this->cpEmail;
+    /** @var string $password */
+    $password = $this->cpPassword;
+
+    $term = audienceQuantitativeValueTerm();
+    $term->set('measurement_suggested', null);
+    $term->set('age_suggested', null);
+    $term->save();
+    Stache::refresh();
+
+    $page = openAudienceQuantitativeValueTerm($email, $password);
+    $page->fill('#field_base_name', 'Starship medical staff');
+
+    $saved = saveAudienceQuantitativeValueTerm($page, fn (LocalizedTerm $term): bool => $term->get('name') === 'Starship medical staff');
+
+    expect($saved->get('measurement_suggested'))->toBeIn([null, []])
+        ->and($saved->get('age_suggested'))->toBeIn([null, []]);
 
     assertNoAppJavaScriptErrors($page);
 });
