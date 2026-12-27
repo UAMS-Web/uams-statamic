@@ -112,4 +112,33 @@ return [
         'report_cosmetic' => (bool) env('LINK_HEALTH_REPORT_COSMETIC_REDIRECTS', true),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Links to a section of a page
+    |--------------------------------------------------------------------------
+    |
+    | A link such as `/admissions#deadlines` is broken for its reader when the
+    | page has no `deadlines` section, though the page itself answers (#176).
+    | Finding that out means reading the whole page, so it is a scan of its own,
+    | `php artisan link-health:scan --anchors`, with its own schedule here. The
+    | scan above never reads a page, and switching this one off leaves it alone.
+    |
+    | `#` and `#top` are never looked for. `special_fragments` lists the others
+    | a page's own scripts read, with `*` for any text; the defaults are the
+    | usual forms of a client-side route. Comma-separated in the environment.
+    |
+    | A section that a script adds after the page loads is not in the HTML the
+    | scan reads, so it is reported as missing. List its name here to stop that.
+    |
+    */
+
+    'anchors' => [
+        'enabled' => (bool) env('LINK_HEALTH_ANCHORS_ENABLED', true),
+        'cron' => (string) env('LINK_HEALTH_ANCHORS_CRON', '0 5 * * 0'),
+        'special_fragments' => array_values(array_filter(
+            array_map(trim(...), explode(',', (string) env('LINK_HEALTH_SPECIAL_FRAGMENTS', '!*,/*'))),
+            static fn (string $fragment): bool => $fragment !== '',
+        )),
+    ],
+
 ];

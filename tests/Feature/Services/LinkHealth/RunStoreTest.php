@@ -427,3 +427,20 @@ it('marks the newly broken and the dismissed links of one run, and the run as fi
     expect(DB::table('link_health_runs')->where('id', $runId)->value('completed_at'))->toBe('2026-12-01 12:00:00')
         ->and(DB::table('link_health_runs')->where('id', $earlier)->value('completed_at'))->toBeNull();
 });
+
+it('keeps the runs that looked for sections apart from the ones that did not (#176)', function (): void {
+    $store = new RunStore;
+
+    finishedLinkRun($store, $store->record(['entry:a:body.0' => ProbeOutcome::MissingAnchor], anchors: true));
+
+    for ($i = 0; $i < RunStore::RETAINED_RUNS; $i++) {
+        finishedLinkRun($store, $store->record(['entry:a:body.0' => ProbeOutcome::Healthy]));
+    }
+
+    $next = $store->record(['entry:a:body.0' => ProbeOutcome::MissingAnchor], anchors: true);
+
+    expect($store->previousOutcomes($next, anchors: true))->toBe(['entry:a:body.0' => 'missing_anchor'])
+        ->and($store->previousOutcomes($next))->toBe(['entry:a:body.0' => 'healthy'])
+        ->and(DB::table('link_health_runs')->where('scope_anchors', true)->count())->toBe(2)
+        ->and(DB::table('link_health_runs')->where('scope_anchors', false)->count())->toBe(RunStore::RETAINED_RUNS);
+});

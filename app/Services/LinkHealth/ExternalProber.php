@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\LinkHealth;
 
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Str;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -91,6 +92,20 @@ final class ExternalProber
      * @var array<string, LinkTarget|null>
      */
     private array $targets = [];
+
+    /**
+     * The `Content-Type` of each answered URL, keyed by URL (#176).
+     *
+     * @var array<string, string>
+     */
+    private array $types = [];
+
+    /**
+     * Anchors already read this run, keyed by page address without its fragment (#176).
+     *
+     * @var array<string, PageAnchors>
+     */
+    private array $pages = [];
 
     /**
      * Exact host names the guard may reach in private-network space (UAMS-Web/uams-statamic-archive#1768).
@@ -202,6 +217,29 @@ final class ExternalProber
     }
 
     /**
+     * The anchors on the page a URL leads to, fetched once however many of its sections are
+     * linked (#176).
+     *
+     * A probe that already answered with something other than HTML is not fetched again, so a link
+     * to a page of a PDF does not download the PDF.
+     *
+     * @param  string  $url  The link's address.
+     * @return PageAnchors The anchors, or why the page was not read.
+     */
+    public function pageAnchors(string $url): PageAnchors
+    {
+        $type = $this->types[$url] ?? '';
+
+        if ($type !== '' && ! PageAnchors::isHtml($type)) {
+            return PageAnchors::notHtml($type);
+        }
+
+        $page = Str::before($url, '#');
+
+        return $this->pages[$page] ??= $this->readPage($page);
+    }
+
+    /**
      * Whether a URL's host is one of the configured intranet hosts, by the guard's own rule.
      */
     public function isIntranetUrl(string $url): bool
@@ -243,6 +281,10 @@ final class ExternalProber
 
         $this->targets[$url] = $attempt->target;
 
+        if ($attempt->response instanceof Response) {
+            $this->types[$url] = $attempt->response->header('Content-Type');
+        }
+
         // A host asking the checker to slow down has said nothing about the link, so the link
         // is unverifiable with the host's reason kept, never broken. It is not retried within
         // the run: `HostThrottle` already paces each host, and the next scan checks it again.
@@ -263,6 +305,21 @@ final class ExternalProber
         }
 
         return $attempt->outcome;
+    }
+
+    /**
+     * Fetch one page and read its anchors.
+     *
+     * @param  string  $page  The page's address, without a fragment.
+     * @return PageAnchors The anchors, or why the page was not read.
+     */
+    private function readPage(string $page): PageAnchors
+    {
+        $attempt = $this->attempt('GET', $page);
+
+        return $attempt->response instanceof Response
+            ? PageAnchors::fromAnswer($attempt->response->status(), $attempt->response->header('Content-Type'), $attempt->response->body())
+            : PageAnchors::unread('The page could not be read: '.$attempt->reason);
     }
 
     /**
@@ -364,6 +421,7 @@ final class ExternalProber
             // @pest-mutate-ignore: TrueToFalse
             true,
             $target,
+            $response,
         );
     }
 
