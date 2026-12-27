@@ -245,6 +245,14 @@ it('ranks an entry with the word typed above an entry with a synonym in the same
     ['renal', 'Renal'],
 ]);
 
+it('ranks a long phrase in the text above a synonym in the text', function (): void {
+    saveUsualSearchVocabulary();
+    searchVocabularyEntry('stellar', 'Stellar Clinic', 'Our otolaryngology team sees patients every day.');
+    searchVocabularyEntry('sickbay', 'Sickbay', 'Our ear, nose and throat team sees patients every day.');
+
+    expect(searchVocabularyTitles('ear, nose and throat'))->toBe(['Sickbay', 'Stellar Clinic']);
+});
+
 it('ranks an entry named for a synonym above entries that hold one word of the phrase typed', function (): void {
     saveUsualSearchVocabulary();
     searchVocabularyEntry('doctor', 'Doctor Leonard McCoy');

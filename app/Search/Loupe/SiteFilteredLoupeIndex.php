@@ -42,8 +42,12 @@ class SiteFilteredLoupeIndex extends Index
     /**
      * The share of its score a hit found only by a synonym keeps, so that an entry using the
      * reader's own words comes first among equal matches (#414).
+     *
+     * Loupe lowers the score of a phrase found in a later field a little for each of its words, so
+     * a long phrase in the text scores well under a full match: "ear, nose and throat" about 0.92.
+     * The share is set below that.
      */
-    public const float SYNONYM_WEIGHT = 0.95;
+    public const float SYNONYM_WEIGHT = 0.85;
 
     /**
      * Run the search through the query builder that passes the site filter to Loupe.
