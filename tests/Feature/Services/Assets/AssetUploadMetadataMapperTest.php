@@ -82,7 +82,7 @@ it('maps XMP dc fields to alt, caption, and the alt exemption for images', funct
     expect($updates)->toBe([
         'caption' => 'Caption from XMP',
         'alt' => 'Alt from XMP',
-        'exempt_from_alt' => true,
+        'exempt_from_alt' => false,
     ]);
 });
 
@@ -147,7 +147,7 @@ it('still maps alt, caption, and the alt exemption for content-image containers 
     expect($updates)->toBe([
         'caption' => 'Caption from XMP',
         'alt' => 'Alt from XMP',
-        'exempt_from_alt' => true,
+        'exempt_from_alt' => false,
     ]);
 })->with(['portraits', 'portraits_wide']);
 
@@ -247,8 +247,8 @@ it('writes only what an image analysis provides', function (array $analysis, arr
     expect(mapperUpdates($asset))->toBe($expected);
 })->with([
     'a caption only' => [['comments' => ['caption' => ['A caption']]], ['caption' => 'A caption']],
-    'an alt only' => [['comments' => ['headline' => 'A headline']], ['alt' => 'A headline', 'exempt_from_alt' => true]],
-    'a numeric title' => [['comments' => ['title' => 2024]], ['alt' => '2024', 'exempt_from_alt' => true]],
+    'an alt only' => [['comments' => ['headline' => 'A headline']], ['alt' => 'A headline', 'exempt_from_alt' => false]],
+    'a numeric title' => [['comments' => ['title' => 2024]], ['alt' => '2024', 'exempt_from_alt' => false]],
     'a float description' => [['comments' => ['description' => 1.5]], ['caption' => '1.5']],
     'nothing usable' => [['comments' => ['title' => true, 'caption' => ['', null]]], []],
 ]);
