@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ab551b710c412b86fa8b36f5dc5d5893",
+    "content-hash": "9b481c96b29b134a1c60405150798aa4",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -11987,6 +11987,90 @@
             },
             "time": "2026-12-25T01:50:08+00:00",
             "published-time": "2026-12-25T02:55:26+00:00"
+        },
+        {
+            "name": "uams-web/aether-campus-wayfinding",
+            "version": "v0.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-campus-wayfinding.git",
+                "reference": "91967d6d223ac36e3697c6ea6ef8f67510af44fe"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-campus-wayfinding/zipball/91967d6d223ac36e3697c6ea6ef8f67510af44fe",
+                "reference": "91967d6d223ac36e3697c6ea6ef8f67510af44fe",
+                "shasum": ""
+            },
+            "require": {
+                "bacon/bacon-qr-code": "^3.1",
+                "ext-gd": "*",
+                "php": "^8.4",
+                "statamic/cms": "^6.43.2",
+                "uams-web/aether-campus": ">=0.7 <1.0",
+                "uams-web/aether-page-builder": ">=0.9.1 <1.0"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "driftingly/rector-laravel": "^2.6",
+                "khanamiryan/qrcode-detector-decoder": "^2.0.3",
+                "larastan/larastan": "^3.13",
+                "laravel/pint": "^1.32",
+                "orchestra/pest-plugin-testbench": "^5.1",
+                "orchestra/testbench": "^11.3",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "rector/rector": "^2.7",
+                "uams-web/patches-orchestra-testbench-core": "^1.3.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0",
+                "uams-web/patches-statamic-cms": "1.5"
+            },
+            "type": "statamic-addon",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "UAMSWeb\\Aether\\CampusWayfinding\\ServiceProvider"
+                    ]
+                },
+                "statamic": {
+                    "name": "Aether Campus Wayfinding",
+                    "description": "Accessible campus wayfinding: a searchable place directory, outdoor routes described in text, floor plans and QR start points."
+                },
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\CampusWayfinding\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "Accessible campus wayfinding for Statamic: a place directory, outdoor routes, floor plans and QR anchors.",
+            "homepage": "https://github.com/UAMS-Web/aether-campus-wayfinding",
+            "keywords": [
+                "accessibility",
+                "campus-map",
+                "statamic",
+                "statamic-addon",
+                "wayfinding"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-campus-wayfinding/issues",
+                "source": "https://github.com/UAMS-Web/aether-campus-wayfinding"
+            },
+            "time": "2026-12-26T11:16:50+00:00",
+            "published-time": "2026-12-26T14:10:29+00:00"
         },
         {
             "name": "uams-web/aether-classifieds",
