@@ -10,6 +10,7 @@ use App\Services\LinkHealth\RunStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Statamic\Auth\User;
 use Statamic\Facades\Site;
+use Statamic\Sites\Site as StatamicSite;
 
 /*
  | Do the Link Health pages render in the real Control Panel, and does a dismissal made on one
@@ -42,7 +43,7 @@ it('shows a stored link as text, dismisses it, and lists the dismissal', functio
 
     $key = 'entry:pages:scotty:page_builder.2.cta.url';
     $value = 'https://example.com/<b>warp</b>';
-    $site = mustBeString(Site::default()->handle(), 'the default site');
+    $site = mustBeString(mustBe(StatamicSite::class, Site::default(), 'the default site')->handle(), 'its handle');
     $store = app(RunStore::class);
     $run = $store->record(
         [$key => ProbeOutcome::Broken],

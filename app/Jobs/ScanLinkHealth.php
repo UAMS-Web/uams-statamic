@@ -7,6 +7,7 @@ namespace App\Jobs;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\UniqueFor;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 
@@ -29,19 +30,16 @@ use Illuminate\Support\Facades\Log;
  *
  * Unique until it finishes, because the Link Health utility lets a person ask for a scan
  * too (#174), and a second click must not queue a second crawl of every site.
+ *
+ * `UniqueFor` is how long, in seconds, one scan keeps another from being queued should it die
+ * unnoticed. A scan that ends or fails releases it itself. It has to outlast the longest scan, or a
+ * second one could be queued beside it. So does the queue connection's `retry_after`: past it,
+ * another worker takes the same job up while the first still runs.
  */
+#[UniqueFor(21600)]
 final class ScanLinkHealth implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
-
-    /**
-     * How long one scan keeps another from being queued, in seconds, should it die unnoticed.
-     *
-     * A scan that ends or fails releases this itself. It has to outlast the longest scan, or a second
-     * one could be queued beside it. So does the queue connection's `retry_after`: past it, another
-     * worker takes the same job up while the first still runs.
-     */
-    public int $uniqueFor = 21600;
 
     public function handle(): void
     {

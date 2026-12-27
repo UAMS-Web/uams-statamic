@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Jobs\ScanLinkHealth;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
+use Illuminate\Queue\Attributes\UniqueFor;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
@@ -26,9 +27,12 @@ it('runs the link-health scan and logs nothing when it succeeds', function (): v
 
 it('keeps a second scan from being queued until the first has finished', function (): void {
     // The second interface would let one be queued as soon as the first starts
-    expect(new ScanLinkHealth)->toBeInstanceOf(ShouldBeUnique::class)
-        ->not->toBeInstanceOf(ShouldBeUniqueUntilProcessing::class)
-        ->and((new ScanLinkHealth)->uniqueFor)->toBe(6 * 3600);
+    $lock = (new ReflectionClass(ScanLinkHealth::class))->getAttributes(UniqueFor::class);
+
+    expect(class_implements(ScanLinkHealth::class))->toHaveKey(ShouldBeUnique::class)
+        ->not->toHaveKey(ShouldBeUniqueUntilProcessing::class)
+        ->and($lock)->toHaveCount(1)
+        ->and($lock[0]->newInstance()->uniqueFor)->toBe(6 * 3600);
 });
 
 it('logs a warning with the exit code when the scan exits non-zero, and does not throw', function (int $exitCode): void {
