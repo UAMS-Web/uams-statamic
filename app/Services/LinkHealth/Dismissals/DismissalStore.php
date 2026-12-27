@@ -74,14 +74,21 @@ final class DismissalStore
      */
     public function list(?bool $standing = null, ?DismissalScope $scope = null): array
     {
-        $rows = DB::table('link_health_dismissals')
+        $query = DB::table('link_health_dismissals')
             ->when($standing === true, fn (Builder $query): Builder => $query->whereNotNull('active_key'))
             ->when($standing === false, fn (Builder $query): Builder => $query->whereNull('active_key'))
-            ->when($scope instanceof DismissalScope, fn (Builder $query): Builder => $query->where('scope', $scope?->value))
-            ->orderByDesc('id')
-            ->get();
+            ->orderByDesc('id');
 
-        return array_values(array_map($this->hydrate(...), $rows->all()));
+        if ($scope instanceof DismissalScope) {
+            $query->where('scope', $scope->value);
+        }
+
+        $dismissals = [];
+        foreach ($query->get() as $row) {
+            $dismissals[] = $this->hydrate($row);
+        }
+
+        return $dismissals;
     }
 
     /**
@@ -200,11 +207,12 @@ final class DismissalStore
      * The identity of what a dismissal covers: the occurrence and its target, or the target alone.
      *
      * The target is part of an occurrence's identity, so a link edited to point elsewhere is not
-     * covered by the acceptance of the old one.
+     * covered by the acceptance of the old one. Only a dismissal of the target alone has no
+     * occurrence, so the two scopes never share a key.
      */
     private static function activeKey(DismissalScope $scope, ?string $occurrenceKey, string $value): string
     {
-        return hash('sha256', serialize([$scope->value, $scope === DismissalScope::Occurrence ? $occurrenceKey : null, $value]));
+        return hash('sha256', serialize([$scope === DismissalScope::Occurrence ? $occurrenceKey : null, $value]));
     }
 
     /**
@@ -218,13 +226,13 @@ final class DismissalStore
     }
 
     /**
-     * The user's name, or their id where they have none.
+     * The user's name, or their id where they have none. Statamic gives null for an empty name.
      */
     private static function userName(User $user): string
     {
         $name = $user->name();
 
-        return is_string($name) && $name !== '' ? $name : self::userId($user);
+        return is_string($name) ? $name : self::userId($user);
     }
 
     /**
@@ -233,24 +241,30 @@ final class DismissalStore
     private function hydrate(object $row): LinkDismissal
     {
         $data = (array) $row;
-        $text = static fn (string $column): ?string => is_scalar($data[$column] ?? null) ? (string) $data[$column] : null;
-        $endedAt = $text('ended_at');
+        $text = static function (string $column) use ($data): string {
+            $value = $data[$column];
+
+            return is_scalar($value) ? (string) $value : throw new UnexpectedValueException("A dismissal has no {$column}.");
+        };
+        $orNull = static fn (string $column): ?string => isset($data[$column]) ? $text($column) : null;
+        $status = $orNull('status');
+        $endedAt = $orNull('ended_at');
 
         return new LinkDismissal(
             (int) $text('id'),
-            DismissalScope::from((string) $text('scope')),
-            $text('occurrence_key'),
-            (string) $text('value'),
-            (string) $text('outcome'),
-            $text('status') === null ? null : (int) $text('status'),
-            $text('final_url'),
-            (string) $text('dismissed_by'),
-            (string) $text('dismissed_by_name'),
+            DismissalScope::from($text('scope')),
+            $orNull('occurrence_key'),
+            $text('value'),
+            $text('outcome'),
+            $status === null ? null : (int) $status,
+            $orNull('final_url'),
+            $text('dismissed_by'),
+            $text('dismissed_by_name'),
             Carbon::parse($text('dismissed_at')),
-            $text('reason'),
-            DismissalEnding::tryFrom((string) $text('ended_as')),
-            $text('ended_by'),
-            $text('ended_by_name'),
+            $orNull('reason'),
+            DismissalEnding::tryFrom((string) $orNull('ended_as')),
+            $orNull('ended_by'),
+            $orNull('ended_by_name'),
             $endedAt === null ? null : Carbon::parse($endedAt),
         );
     }
