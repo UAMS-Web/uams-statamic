@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
+use Illuminate\Validation\Validator;
 use Statamic\Facades\Blueprint as BlueprintFacade;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\Field;
+use Statamic\Fields\Fields;
+use Statamic\Fields\Validator as FieldsValidator;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -39,13 +42,11 @@ function proclamationRequestBlueprint(): Blueprint
  */
 function proclamationDateIsRefused(array $submitted): bool
 {
-    return proclamationRequestBlueprint()
-        ->fields()
-        ->addValues($submitted)
-        ->validator()
-        ->validator()
-        ->errors()
-        ->has(PREVIOUS_PROCLAMATION_DATE);
+    $fields = mustBe(Fields::class, proclamationRequestBlueprint()->fields()->addValues($submitted), 'the submitted fields');
+    $fieldsValidator = mustBe(FieldsValidator::class, $fields->validator(), 'the validator of the fields');
+    $validator = mustBe(Validator::class, $fieldsValidator->validator(), 'the validator of the submission');
+
+    return $validator->errors()->has(PREVIOUS_PROCLAMATION_DATE);
 }
 
 it('asks for the date only after the visitor answers Yes', function (): void {
