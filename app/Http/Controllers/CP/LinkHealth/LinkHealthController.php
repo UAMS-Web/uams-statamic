@@ -8,6 +8,7 @@ use App\Jobs\ScanLinkHealth;
 use App\Services\LinkHealth\Dismissals\DismissalScope;
 use App\Services\LinkHealth\Dismissals\DismissalStore;
 use App\Services\LinkHealth\Dismissals\LinkDismissal;
+use App\Services\LinkHealth\Dismissals\LinkFinding;
 use App\Services\LinkHealth\ProbeOutcome;
 use App\Services\LinkHealth\RedirectChange;
 use App\Services\LinkHealth\Report\LinkHealthReport;
@@ -16,6 +17,7 @@ use App\Services\LinkHealth\Report\ReportItemLinker;
 use App\Services\LinkHealth\Report\ReportRow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -159,7 +161,7 @@ final class LinkHealthController extends CpController
 
         // A scan that finished while the page was open replaced its rows. A row on a site this user may
         // not see gets the same answer, so it does not tell them the row exists
-        if ($row === null) {
+        if (! $row instanceof ReportRow) {
             Toast::error(__('That link is not in the latest scan, so nothing was dismissed. The list now shows the latest scan.'));
 
             return back();
@@ -212,7 +214,7 @@ final class LinkHealthController extends CpController
     private function rows(array $rows, array $sites): array
     {
         // Read now, not from the scan, so a link dismissed a moment ago says so
-        $covered = $this->dismissals->cover(array_map(static fn (ReportRow $row) => $row->finding, $rows));
+        $covered = $this->dismissals->cover(array_map(static fn (ReportRow $row): LinkFinding => $row->finding, $rows));
 
         $everySite = $this->seesEverySite();
 
@@ -285,11 +287,15 @@ final class LinkHealthController extends CpController
     private function sites(): array
     {
         $sites = [];
+        /** @var Collection<array-key, SiteItem> $authorized */
+        $authorized = Site::authorized();
 
-        foreach (Site::authorized() as $site) {
-            if ($site instanceof SiteItem) {
-                $sites[(string) $site->handle()] = (string) $site->name();
-            }
+        foreach ($authorized as $site) {
+            /** @var string $handle */
+            $handle = $site->handle();
+            /** @var string $name */
+            $name = $site->name();
+            $sites[$handle] = $name;
         }
 
         return $sites;
@@ -297,7 +303,10 @@ final class LinkHealthController extends CpController
 
     private function seesEverySite(): bool
     {
-        return count($this->sites()) === Site::all()->count();
+        /** @var Collection<array-key, SiteItem> $every */
+        $every = Site::all();
+
+        return count($this->sites()) === $every->count();
     }
 
     /**

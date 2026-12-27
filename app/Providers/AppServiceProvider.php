@@ -18,6 +18,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Statamic\CP\Utilities\Utility as UtilityItem;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Permission;
 use Statamic\Facades\Site as SiteFacade;
@@ -189,17 +190,18 @@ class AppServiceProvider extends ServiceProvider
     {
         // What the last link scan found on every site (#174)
         Utility::extend(function (): void {
-            Utility::register(LinkHealthController::UTILITY)
-                ->title(__('Link Health'))
-                ->description(__('Find and review broken, redirected and unchecked links on every site.'))
-                ->icon('link')
-                ->action([LinkHealthController::class, 'index'])
-                ->routes(function (Router $router): void {
-                    $router->get('dismissals', [LinkHealthController::class, 'dismissals'])->name('dismissals');
-                    $router->post('dismiss', [LinkHealthController::class, 'dismiss'])->name('dismiss');
-                    $router->post('revoke', [LinkHealthController::class, 'revoke'])->name('revoke');
-                    $router->post('scan', [LinkHealthController::class, 'scan'])->name('scan');
-                });
+            /** @var UtilityItem $utility */
+            $utility = Utility::register(LinkHealthController::UTILITY);
+            $utility->title(__('Link Health'));
+            $utility->description(__('Find and review broken, redirected and unchecked links on every site.'));
+            $utility->icon('link');
+            $utility->action([LinkHealthController::class, 'index']);
+            $utility->routes(function (Router $router): void {
+                $router->get('dismissals', [LinkHealthController::class, 'dismissals'])->name('dismissals');
+                $router->post('dismiss', [LinkHealthController::class, 'dismiss'])->name('dismiss');
+                $router->post('revoke', [LinkHealthController::class, 'revoke'])->name('revoke');
+                $router->post('scan', [LinkHealthController::class, 'scan'])->name('scan');
+            });
         });
     }
 

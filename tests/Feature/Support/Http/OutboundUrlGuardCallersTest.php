@@ -193,13 +193,21 @@ it('reads the intranet-host config from the link checker alone', function () {
     $readers = [];
 
     foreach (Finder::create()->files()->in($directories)->name('*.php')->contains('link_health') as $file) {
+        $before = null;
+
         foreach (token_get_all($file->getContents()) as $token) {
-            if (is_array($token)
-                && $token[0] === T_CONSTANT_ENCAPSED_STRING
-                && in_array(trim($token[1], '\'"'), ['link_health', 'link_health.intranet_hosts'], true)) {
+            $literal = is_array($token) && $token[0] === T_CONSTANT_ENCAPSED_STRING ? trim($token[1], '\'"') : null;
+
+            // The utility and the dashboard widget are both named `link_health` too (#174, #175), so the
+            // bare word is a read of the whole config only as the first argument of a call.
+            if ($literal === 'link_health.intranet_hosts' || ($literal === 'link_health' && $before === '(')) {
                 $readers[] = str_replace('\\', '/', substr((string) $file->getRealPath(), strlen(base_path()) + 1));
 
                 break;
+            }
+
+            if (! is_array($token) || $token[0] !== T_WHITESPACE) {
+                $before = $token;
             }
         }
     }
