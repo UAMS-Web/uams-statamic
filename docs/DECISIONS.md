@@ -4457,15 +4457,6 @@ An internal link's destination is worked out from the redirect rules, as the red
 **Rejected.** *Hiding cosmetic redirects by default*: a report that is silent about them cannot be checked. *A separate outcome for a cosmetic redirect*: every reader of the outcome would have to know both. *Reporting an internal redirect that ends at an address the checker does not know as broken*: it indexes entries only, so a term or an application route would read as broken. The target of a rule is checked where the rule is stored, except a target filled in from a pattern.
 
 **Companion.** #172; #171 (the epic); #173, #174 and #175 (the dismissals, utility and widget that read the stored result). **Residual.** A destination that needs a sign-in page is reported like any other, and whether to repoint such a link is an editor's judgment.
-## 2026-12-26: Campaign email health-privacy rules: an unset policy value blocks the send (#2418)
-
-**Decision.** The site's rule pack for `aether-email-builder` reads its values from `config/campaign-email-policy.php`, and a missing value blocks the send it bears on. The permitted purpose and provenance combinations and the fundraising opt-out language ship empty, so no campaign can be sent until the privacy office supplies them. A provenance not classified as patient-derived or not needs an authorization basis, and a template not named as not patient-facing may not use per-recipient tracking. The opt-out language is carried by a Fundraising template, whose footer no campaign field can change, and a campaign with the fundraising purpose on any other template is blocked. A one-off to pasted addresses records its own provenance and authorization basis, since it names no list.
-
-**Why.** The values are UAMS privacy policy, which a build cannot derive (`UAMS-Web/uams-operations#361`), and a guessed value reports a send as checked when it was not. Without its own provenance a one-off would pass every list rule.
-
-**Rejected.** *Adding the opt-out to any campaign whose purpose is fundraising*: the add-on resolves a campaign's footer from its site and template and does not pass the campaign, so it needs a change to the add-on, which #2418 leaves out. *Shipping likely combinations for later review*: they would allow sends nobody approved.
-
-**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** The add-on's approval does not cover the purpose, provenance or authorization basis, so changing one after approval does not void it; the rules run again at the send, but not when a scheduled send is dispatched. Its test email to typed addresses runs no preflight.
 
 ## 2026-12-27: A link-health dismissal is a database row that is ended, never deleted (#173)
 
