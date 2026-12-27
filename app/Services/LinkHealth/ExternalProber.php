@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\LinkHealth;
 
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Str;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
@@ -87,7 +88,7 @@ final class ExternalProber
     /**
      * Where each answered URL ended, keyed by URL (#172).
      *
-     * @var array<string, LinkTarget>
+     * @var array<string, LinkTarget|null>
      */
     private array $targets = [];
 
@@ -240,9 +241,7 @@ final class ExternalProber
             $this->reasons[$url] = $attempt->reason;
         }
 
-        if ($attempt->target instanceof LinkTarget) {
-            $this->targets[$url] = $attempt->target;
-        }
+        $this->targets[$url] = $attempt->target;
 
         // A host asking the checker to slow down has said nothing about the link, so the link
         // is unverifiable with the host's reason kept, never broken. It is not retried within
@@ -353,7 +352,7 @@ final class ExternalProber
         return new ProbeAttempt(
             match (true) {
                 ! $response->successful() => ProbeOutcome::Broken,
-                $target->isReportedRedirect((bool) config('link_health.redirects.report_cosmetic', true)) => ProbeOutcome::Redirected,
+                $target->isReportedRedirect(config()->boolean('link_health.redirects.report_cosmetic', true)) => ProbeOutcome::Redirected,
                 default => ProbeOutcome::Healthy,
             },
             $response->status(),
@@ -383,7 +382,7 @@ final class ExternalProber
             array_map(static fn (string $url): mixed => parse_url($url, PHP_URL_FRAGMENT), $visited),
             \is_string(...),
         );
-        $final = explode('#', $visited[array_key_last($visited)], 2)[0];
+        $final = Str::before($visited[array_key_last($visited)], '#');
 
         return LinkTarget::reached(
             $visited[0],

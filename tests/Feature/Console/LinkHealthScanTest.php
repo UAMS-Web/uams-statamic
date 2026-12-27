@@ -583,11 +583,15 @@ it('reports an external link that redirects apart from broken, with where it end
     lhsMakeEntry('lhs-c', ['cta_url' => 'http://example.com/tidied']);
 
     try {
-        expect(lhsScanOutput())
+        $output = lhsScanOutput();
+
+        expect($output)
             ->toContain('Broken:        0')
             ->toContain('Redirected:    3 (1 cosmetic)')
             ->toContain("Newly broken:  0\n\n".ProbeOutcome::Redirected->explanation()."\n  https://example.com/old -> https://example.com/new (hops: 1)\n")
             ->not->toContain('tidied');
+
+        expect(substr_count($output, 'https://example.com/old -> '))->toBe(1);
 
         expect(lhsStored('outcome'))->toBe(['redirected', 'redirected', 'redirected'])
             ->and(lhsStored('status'))->toBe([200, 200, 200])
@@ -633,8 +637,8 @@ it('counts an internal link that redirect rules loop as broken', function (): vo
 it('records an internal cosmetic redirect as ok when those are switched off, and keeps where it ended', function (mixed $setting, string $expected): void {
     config(['link_health.redirects' => $setting]);
     $base = rtrim(config()->string('app.url'), '/');
-    // A rule that sends the address to itself with a trailing slash.
-    lhsMakeRedirects(['/lhs/old' => $base.'/lhs/old/']);
+    // No site is served on the `www` host, so the rule's address is where the check ends.
+    lhsMakeRedirects(['/lhs/old' => str_replace('://', '://www.', $base).'/lhs/old']);
     lhsMakeEntry('lhs-a', ['cta_url' => $base.'/lhs/old']);
 
     lhsScanOutput(['--collection' => LHS_COLLECTION, '--skip-external' => true]);

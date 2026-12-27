@@ -398,7 +398,7 @@ it('sends a User-Agent naming the checker and the configured contact on every ho
         };
     });
 
-    expect((new ExternalProber)->probe('https://example.com/start'))->toBe(ProbeOutcome::Healthy)
+    expect((new ExternalProber)->probe('https://example.com/start'))->toBe(ProbeOutcome::Redirected)
         ->and($agents)->toBe([
             ['HEAD', 'UAMS-LinkHealth/1.0 (+https://example.org/contact)'],
             ['GET', 'UAMS-LinkHealth/1.0 (+https://example.org/contact)'],

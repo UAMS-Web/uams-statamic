@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\LinkHealth;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Statamic\Assets\Asset as AssetItem;
 use Statamic\Entries\Entry as EntryItem;
 use Statamic\Facades\Asset;
@@ -15,6 +17,7 @@ use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
 use Statamic\Facades\Term;
 use Statamic\Filesystem\FlysystemAdapter;
+use Statamic\Sites\Site as StatamicSite;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Taxonomies\LocalizedTerm;
 use UAMSWeb\Aether\Redirects\Support\RedirectPattern;
@@ -55,13 +58,6 @@ final class InternalResolver
      * @var array<string, array<string, true>>
      */
     private array $siteRelativeKeys = [];
-
-    /**
-     * Statuses a rule can answer with instead of redirecting (#172).
-     *
-     * @var list<int>
-     */
-    private const array TARGETLESS_RESPONSES = [403, 404, 410, 451];
 
     /**
      * Redirect rules per site, read once per site and reused.
@@ -222,13 +218,18 @@ final class InternalResolver
             return new Resolution(ResolutionState::NotChecked);
         }
 
-        $path = $this->pathOf($occurrence->value);
+        $field = $this->redirectRuleField($occurrence);
 
-        if ($path === null) {
+        // A rule's source is one pattern, whose `?` may not begin a query, so it is matched whole.
+        // Any other address is served by its path alone, with its query beside it (#172).
+        [$path, $query] = $field === 'source'
+            ? [$occurrence->value, '']
+            : $this->splitAddress($this->withoutHost($occurrence->value));
+
+        if ($path === '') {
             return new Resolution(ResolutionState::NotChecked);
         }
 
-        $key = RedirectSource::collisionKey($path);
         $isRulePath = $this->isRedirectRulePath($occurrence);
 
         // A redirect rule's source and target are written relative to its site, and the redirects
@@ -238,7 +239,7 @@ final class InternalResolver
         // (UAMS-Web/uams-statamic#2391). The two agree on a site at the host root.
         $routable = $isRulePath ? $this->siteRelativeKeys($occurrence->site) : $this->routableUrlKeys($occurrence->site);
 
-        if (isset($routable[$key])) {
+        if ($this->isServedDirectly($path, $query, $routable)) {
             return new Resolution(ResolutionState::Ok);
         }
 
@@ -250,16 +251,10 @@ final class InternalResolver
             return new Resolution(ResolutionState::Missing, $path);
         }
 
-        // The query is empty because there is no request behind a resolver — it matches a stored
-        // path. A non-empty value would only change the path-with-query subject, which the
-        // selection consults solely for a source that itself carries a query; pinning that would
-        // mean writing a rule whose source contains the mutator's substituted string, which is not
-        // knowable from here.
-        // @pest-mutate-ignore: EmptyStringToNotEmpty
-        $matched = $this->matcher->match($this->rulesFor($occurrence->site), $subject, '');
+        $matched = $this->matcher->match($this->rulesFor($occurrence->site), $subject, $query);
 
         // A rule's own source is the address the rule answers, not a link to repoint (#172)
-        if ($matched !== [] && $this->redirectRuleField($occurrence) === 'source') {
+        if ($matched !== [] && $field === 'source') {
             return new Resolution(ResolutionState::Ok);
         }
 
@@ -269,55 +264,92 @@ final class InternalResolver
             return new Resolution(ResolutionState::Missing, $path);
         }
 
-        return $this->followRules($path, $destination, $occurrence->site);
+        return $this->followRules($path, (string) strstr($occurrence->value, '#'), $destination, $occurrence->site);
     }
 
     /**
      * Follow a redirect through any further rules to the address a visitor ends at (#172).
      *
-     * The chain ends at the first address that is served, leaves the site, or that no rule
+     * The chain ends at the first address that is served, leaves this install, or that no rule
      * redirects. The last of those is still reported as redirected: this resolver indexes entries
-     * alone, so an address it does not know may be a term or an application route, and the rule's
-     * own target is checked where the rule is stored.
+     * alone, so an address it does not know may be a term or an application route.
+     *
+     * Each hop is a request of its own, so it is answered by the site its address is on, and a
+     * browser carries the link's `#section` along until a redirect names another.
      *
      * @param  string  $path  The path the link carries, for the report on a chain that never ends.
+     * @param  string  $fragment  The link's own fragment with its `#`, or an empty string.
      * @param  string  $destination  Where the first rule sends it.
      * @param  string  $site  The occurrence's site handle.
      * @return Resolution The last destination and the hops to it, or a loop past
      *                    {@see ExternalProber::MAX_REDIRECTS}.
      */
-    private function followRules(string $path, string $destination, string $site): Resolution
+    private function followRules(string $path, string $fragment, string $destination, string $site): Resolution
     {
-        for ($hops = 1; $hops <= ExternalProber::MAX_REDIRECTS; $hops++) {
-            $next = $this->nextDestination($destination, $site);
+        $origin = $this->originOf($site);
 
-            if ($next === null) {
-                return new Resolution(ResolutionState::Redirected, $destination, $hops);
+        for ($hops = 1; $hops <= ExternalProber::MAX_REDIRECTS; $hops++) {
+            [$address, $servedBy] = $this->locate($destination, $site);
+            $fragment = strstr($address, '#') ?: $fragment;
+            $next = $servedBy === null ? null : $this->nextDestination($address, $servedBy);
+
+            if ($servedBy === null || $next === null) {
+                // An address on the link's own host is written the way rules are, without the host
+                $host = $servedBy === null || $this->originOf($servedBy) === $origin ? '' : $this->originOf($servedBy);
+
+                return new Resolution(ResolutionState::Redirected, $host.Str::before($address, '#').$fragment, $hops);
             }
 
-            $destination = $next;
+            [$destination, $site] = [$next, $servedBy];
         }
 
         return new Resolution(ResolutionState::RedirectLoop, $path);
     }
 
     /**
-     * Where a redirect's destination is itself redirected to, or null when it is where it ends.
+     * The site that answers for a redirect's destination, and the destination on that site's host.
      *
-     * @param  string  $destination  An address as the site serves it.
-     * @param  string  $site  The occurrence's site handle.
-     * @return string|null The next address, or null when no further rule applies.
+     * @param  string  $destination  An address as a redirect names it.
+     * @param  string  $site  The handle of the site that redirected to it.
+     * @return array{0: string, 1: string|null} The address, and the site's handle. An address this
+     *                                          install does not serve is unchanged, with no site.
      */
-    private function nextDestination(string $destination, string $site): ?string
+    private function locate(string $destination, string $site): array
     {
-        // An address on another host is not served by this site's rules
+        $origin = $this->originOf($site);
+
         if (! str_starts_with($destination, '/') || str_starts_with($destination, '//')) {
-            return null;
+            $host = parse_url($destination, PHP_URL_HOST);
+            $origin = \is_string($host) ? $this->originServing($host) : null;
+
+            if ($origin === null) {
+                return [$destination, null];
+            }
+
+            $destination = Str::start($this->withoutHost($destination), '/');
         }
 
-        $path = substr($destination, 0, strcspn($destination, '?#'));
+        // Statamic picks the site by the longest URL the request is under, and the default otherwise
+        /** @var StatamicSite|null $servedBy */
+        $servedBy = Site::findByUrl($origin.$this->splitAddress($destination)[0]);
+        /** @var string $handle */
+        $handle = ($servedBy ?? $this->defaultSite())->handle();
 
-        if (isset($this->routableUrlKeys($site)[RedirectSource::collisionKey($path)])) {
+        return [$destination, $handle];
+    }
+
+    /**
+     * Where a redirect's destination is itself redirected to, or null when it is where it ends.
+     *
+     * @param  string  $address  A root-relative address.
+     * @param  string  $site  The handle of the site that serves it.
+     * @return string|null The next address, or null when no further rule applies.
+     */
+    private function nextDestination(string $address, string $site): ?string
+    {
+        [$path, $query] = $this->splitAddress($address);
+
+        if ($this->isServedDirectly($path, $query, $this->routableUrlKeys($site))) {
             return null;
         }
 
@@ -327,10 +359,117 @@ final class InternalResolver
             return null;
         }
 
-        $query = parse_url($destination, PHP_URL_QUERY);
-        $matched = $this->matcher->match($this->rulesFor($site), $subject, \is_string($query) ? $query : '');
+        $matched = $this->matcher->match($this->rulesFor($site), $subject, $query);
 
         return $this->destinationOf($matched[0] ?? [], $site);
+    }
+
+    /**
+     * Whether an entry serves an address, so that no redirect rule is read for it.
+     *
+     * A WordPress permalink (`/?p=<id>`) is the exception: `RedirectWordPressQueryPermalinks`
+     * answers it before the home page does.
+     *
+     * @param  string  $path  The path.
+     * @param  string  $query  The query, without its `?`.
+     * @param  array<string, true>  $routable  The paths entries serve, by collision key.
+     */
+    private function isServedDirectly(string $path, string $query, array $routable): bool
+    {
+        $key = RedirectSource::collisionKey($path);
+
+        if ($key === '/' && preg_match('/^p=\d+$/', $query) === 1) {
+            return false;
+        }
+
+        return isset($routable[$key]);
+    }
+
+    /**
+     * The path and the query of a root-relative address, without its fragment.
+     *
+     * @param  string  $address  The address.
+     * @return array{0: string, 1: string} The path, and the query without its `?`.
+     */
+    private function splitAddress(string $address): array
+    {
+        $address = Str::before($address, '#');
+
+        return [Str::before($address, '?'), str_contains($address, '?') ? Str::after($address, '?') : ''];
+    }
+
+    /**
+     * An address without its scheme and host. A root-relative one is unchanged.
+     *
+     * @param  string  $address  The address.
+     * @return string The rest, which is empty for a bare host.
+     */
+    private function withoutHost(string $address): string
+    {
+        return str_starts_with($address, '/') && ! str_starts_with($address, '//')
+            ? $address
+            : (string) preg_replace('~^(?:[a-z][a-z0-9+.-]*:)?//[^/?#]*~i', '', $address);
+    }
+
+    /**
+     * The scheme and host one site is served on, such as `https://www.uams.edu`.
+     *
+     * @param  string  $site  The site handle. An empty or unknown one reads as the default site.
+     * @return string The origin, with no trailing slash.
+     */
+    private function originOf(string $site): string
+    {
+        /** @var StatamicSite|null $resolved */
+        $resolved = Site::get($site);
+
+        return $this->origin($resolved ?? $this->defaultSite());
+    }
+
+    /**
+     * The origin of the site served on a host, whatever scheme an address names it with.
+     *
+     * @param  string  $host  The host.
+     * @return string|null The origin, or null when no site is served there.
+     */
+    private function originServing(string $host): ?string
+    {
+        /** @var iterable<StatamicSite> $sites */
+        $sites = Site::all();
+
+        foreach ($sites as $site) {
+            $origin = $this->origin($site);
+
+            if (parse_url($origin, PHP_URL_HOST) === strtolower($host)) {
+                return $origin;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The scheme and host of a site's URL.
+     *
+     * @param  StatamicSite  $site  The site.
+     * @return string The origin, in lower case.
+     */
+    private function origin(StatamicSite $site): string
+    {
+        /** @var string $url */
+        $url = $site->absoluteUrl();
+
+        return strtolower(substr($url, 0, -\strlen($this->withoutHost($url)) ?: null));
+    }
+
+    /**
+     * The site Statamic falls back to for a request under no site's URL.
+     */
+    private function defaultSite(): StatamicSite
+    {
+        /** @var StatamicSite $default */
+        $default = Site::default();
+
+        return $default;
     }
 
     /**
@@ -350,7 +489,7 @@ final class InternalResolver
 
         // Bare ``in_array`` (not ``\in_array``): both sides are ints, so the strict flag decides
         // nothing, and Pest's TrueToFalse mutator skips it on a call written this way.
-        if (is_numeric($response) && in_array((int) $response, self::TARGETLESS_RESPONSES, true)) {
+        if (is_numeric($response) && in_array((int) $response, [403, 404, 410, 451], true)) {
             return null;
         }
 
@@ -383,9 +522,15 @@ final class InternalResolver
      */
     private function urlDestination(mixed $stored, string $site): ?string
     {
-        return \is_string($stored) && $stored !== ''
+        if (! \is_string($stored) || $stored === '') {
+            return null;
+        }
+
+        // Laravel redirects to a target that is no address of its own, such as `new-page`, from
+        // the host root
+        return str_starts_with($stored, '/') || URL::isValidUrl($stored)
             ? SitePath::target($stored, $this->siteUrl($site))
-            : null;
+            : '/'.$stored;
     }
 
     /**
@@ -405,8 +550,15 @@ final class InternalResolver
         }
 
         $localized = $entry->in($site);
+        $served = $localized instanceof EntryItem ? $localized : $entry;
 
-        $url = ($localized instanceof EntryItem ? $localized : $entry)->url();
+        // The rule sends a visitor to the localization, published or not, so an unpublished one
+        // is a page that is not there
+        if ($served->published() !== true) {
+            return null;
+        }
+
+        $url = $served->url();
 
         return \is_string($url) ? $url : null;
     }
@@ -490,24 +642,6 @@ final class InternalResolver
         $body = substr($bare, \strlen($kind.'::'));
 
         return $body === '' ? null : $body;
-    }
-
-    /**
-     * The path component of a stored value, or null when it carries none to resolve.
-     */
-    private function pathOf(string $value): ?string
-    {
-        if (str_starts_with($value, '/')) {
-            return $value;
-        }
-
-        $path = parse_url($value, PHP_URL_PATH);
-
-        // Both mutants are absorbed by the ternary: when the guard differs, `parse_url` has
-        // returned null, and the true branch yields `$path` — which is that same null. Measured
-        // with `?a=b`, whose PHP_URL_PATH is null.
-        // @pest-mutate-ignore: BooleanAndToBooleanOr,EmptyStringToNotEmpty
-        return \is_string($path) && $path !== '' ? $path : null;
     }
 
     /**
@@ -626,7 +760,7 @@ final class InternalResolver
      */
     private function siteUrl(string $site): string
     {
-        /** @var \Statamic\Sites\Site|null $resolved */
+        /** @var StatamicSite|null $resolved */
         $resolved = $site === '' ? Site::default() : Site::get($site);
 
         $url = $resolved?->url();
@@ -651,7 +785,7 @@ final class InternalResolver
             return $this->redirectRules[$site] = [];
         }
 
-        /** @var \Statamic\Sites\Site|null $defaultSite */
+        /** @var StatamicSite|null $defaultSite */
         $defaultSite = Site::default();
         /** @var string|null $defaultSiteHandle */
         // The null-safe operator cannot be observed: `Site::default()` returns a site in every

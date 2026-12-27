@@ -271,6 +271,7 @@ it('stores where each link ended, and nulls where there is nothing to say', func
 
     $stored = static fn (string $column): array => DB::table('link_health_occurrences')
         ->where('run_id', $runId)
+        ->orderBy('id')
         ->pluck($column, 'occurrence_key')
         ->all();
 

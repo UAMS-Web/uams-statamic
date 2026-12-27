@@ -30,64 +30,104 @@ enum RedirectChange: string
      * there is nowhere to repoint the link.
      *
      * @param  string  $original  The address requested first.
-     * @param  string  $final  The address the redirects ended at.
+     * @param  string  $final  The address the redirects ended at. One with no host is on the
+     *                         original's.
      * @return self|null The kind of change, or null for none.
      */
     public static function between(string $original, string $final): ?self
     {
-        if ($original === $final) {
+        $from = self::parts($original);
+        $to = self::parts($final);
+
+        if (! isset($to['host'])) {
+            $to = [...array_intersect_key($from, ['scheme' => true, 'host' => true, 'port' => true]), ...$to];
+        }
+
+        $before = self::normalized($from);
+        $after = self::normalized($to);
+
+        if ($before === $after) {
             return null;
         }
 
         // Losing HTTPS is not tidying, so only the upgrade is cosmetic
-        if (self::scheme($original) === 'https' && self::scheme($final) === 'http') {
+        if ($before['scheme'] === 'https' && $after['scheme'] === 'http') {
             return self::Substantive;
         }
 
-        return self::comparable($original) === self::comparable($final)
+        return self::tidied($before) === self::tidied($after)
             ? self::Cosmetic
             : self::Substantive;
     }
 
     /**
-     * An address reduced to what is left once every cosmetic difference is removed.
+     * An address in its parts. One PHP cannot parse is a path as written.
      *
      * @param  string  $url  The address.
-     * @return array<string, int|string|null> Its host, port, path, query and fragment.
+     * @return array<string, int|string> The parts it has.
      */
-    private static function comparable(string $url): array
+    private static function parts(string $url): array
     {
         $parts = parse_url($url);
 
-        // An address PHP cannot parse is compared as written
-        if ($parts === false) {
-            return ['path' => $url];
-        }
+        return $parts === false ? ['path' => $url] : $parts;
+    }
 
+    /**
+     * An address written one way, so two spellings of the same one are equal.
+     *
+     * @param  array<string, int|string>  $parts  The address in its parts.
+     * @return array{scheme: string, host: string, port: int|string|null, path: string, query: string, fragment: string}
+     */
+    private static function normalized(array $parts): array
+    {
+        $scheme = strtolower((string) ($parts['scheme'] ?? null));
         $port = $parts['port'] ?? null;
-        $defaultPort = self::scheme($url) === 'https' ? 443 : 80;
+        $path = self::encoded((string) ($parts['path'] ?? null));
 
         return [
-            'host' => preg_replace('/^www\./', '', strtolower($parts['host'] ?? '')),
+            'scheme' => $scheme,
+            'host' => strtolower((string) ($parts['host'] ?? null)),
             // A default port written out is the same address, and the default differs by scheme
-            'port' => $port === $defaultPort ? null : $port,
-            // A link is stored as an editor typed it, and a redirect answers with it encoded
-            'path' => rtrim(rawurldecode($parts['path'] ?? ''), '/'),
-            'query' => rawurldecode($parts['query'] ?? ''),
-            'fragment' => $parts['fragment'] ?? '',
+            'port' => $port === ($scheme === 'https' ? 443 : 80) ? null : $port,
+            'path' => $path === '' ? '/' : $path,
+            'query' => self::encoded((string) ($parts['query'] ?? null)),
+            'fragment' => self::encoded((string) ($parts['fragment'] ?? null)),
         ];
     }
 
     /**
-     * An address's scheme in lower case, or an empty string when it has none.
+     * Text of an address with each character a URL cannot hold percent-encoded.
      *
-     * @param  string  $url  The address.
-     * @return string The scheme.
+     * A link is stored as an editor typed it, and a redirect answers with it encoded. Text that is
+     * already encoded stays so: `%2F` in a path, or `%26` in a query, is not the character itself.
+     *
+     * @param  string  $text  A path, query or fragment.
+     * @return string The text, encoded.
      */
-    private static function scheme(string $url): string
+    private static function encoded(string $text): string
     {
-        $scheme = parse_url($url, PHP_URL_SCHEME);
+        return (string) preg_replace_callback(
+            '/%[0-9a-f]{2}|[^!-~]|["<>\\\\^`{|}]/i',
+            static fn (array $match): string => \strlen($match[0]) === 3 ? strtoupper($match[0]) : rawurlencode($match[0]),
+            $text,
+        );
+    }
 
-        return \is_string($scheme) ? strtolower($scheme) : '';
+    /**
+     * An address without what a host changes when it only tidies it.
+     *
+     * @param  array{scheme: string, host: string, port: int|string|null, path: string, query: string, fragment: string}  $address  The address, normalized.
+     * @return list<int|string|null> What is left of it.
+     */
+    private static function tidied(array $address): array
+    {
+        return [
+            preg_replace('/^www\./', '', $address['host']),
+            $address['port'],
+            rtrim($address['path'], '/'),
+            $address['query'],
+            $address['fragment'],
+        ];
     }
 }

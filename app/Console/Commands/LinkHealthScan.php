@@ -74,6 +74,8 @@ final class LinkHealthScan extends Command
             $values[$key] = $occurrence->value;
             [$outcomes[$key], $target] = $this->check($occurrence, $resolver, $prober, $throttle);
 
+            // Equivalent: a stored null is read the same way as an absent target.
+            // @pest-mutate-ignore: InstanceOfToTrue
             if ($target instanceof LinkTarget) {
                 $targets[$key] = $target;
             }
@@ -141,7 +143,7 @@ final class LinkHealthScan extends Command
         $target = LinkTarget::reached($occurrence->value, $resolution->detail, $resolution->hops);
 
         return [
-            $target->isReportedRedirect((bool) config('link_health.redirects.report_cosmetic', true))
+            $target->isReportedRedirect(config()->boolean('link_health.redirects.report_cosmetic', true))
                 ? ResolutionState::Redirected
                 : ResolutionState::Ok,
             $target,
