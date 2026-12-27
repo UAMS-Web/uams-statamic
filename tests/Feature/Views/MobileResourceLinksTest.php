@@ -16,6 +16,8 @@ uses(TestCase::class);
  * Area of Expertise branch, whose links come from the data too, so the primary list
  * needs no `pages` collection.
  *
+ * Each test is marked `coversNothing()`: its subject is an Antlers partial, not a class.
+ *
  * @command php artisan test --compact tests/Feature/Views/MobileResourceLinksTest.php
  */
 
@@ -72,7 +74,7 @@ it('lists only the links turned on, in a labeled group below the primary list', 
         // The ER link stays in the header's icon bar, which phones do show.
         ->and($html)->not->toContain('Emergency Room')
         ->and((int) strpos($html, 'MyChart'))->toBeGreaterThan((int) strpos($html, 'Providers'));
-});
+})->coversNothing();
 
 it('leaves the group out when there is nothing to list', function (array $links, array $data): void {
     /** @var array<int, array<string, mixed>> $links */
@@ -92,7 +94,7 @@ it('leaves the group out when there is nothing to list', function (array $links,
         [mobileResourceRow('MyChart', 'https://mychart.example.org/', true)],
         ['hide_resource_nav' => true],
     ],
-]);
+])->coversNothing();
 
 it('opens a link in a new window only when it is set to', function (bool $newWindow): void {
     $html = renderMobileMenu([mobileResourceRow('MyChart', 'https://mychart.example.org/', true, $newWindow)]);
@@ -100,7 +102,7 @@ it('opens a link in a new window only when it is set to', function (bool $newWin
     expect(str_contains($html, 'target="_blank"'))->toBe($newWindow)
         ->and(str_contains($html, 'rel="noopener noreferrer"'))->toBe($newWindow)
         ->and(str_contains($html, 'opens in new window'))->toBe($newWindow);
-})->with(['new window' => true, 'same window' => false]);
+})->with(['new window' => true, 'same window' => false])->coversNothing();
 
 it('keeps every text link in the header, whatever its toggle says', function (): void {
     $html = (string) Antlers::parse('{{ partial:layout/header/navbar/resource-nav }}', [
@@ -114,9 +116,9 @@ it('keeps every text link in the header, whatever its toggle says', function ():
     ], true);
 
     expect($html)->toContain('UAMS.edu', 'MyChart', 'Giving');
-});
+})->coversNothing();
 
 it('passes the page\'s own setting from the header to the mobile menu', function (): void {
     expect((string) file_get_contents(resource_path('views/layout/header/_header.antlers.html')))
         ->toContain('{{ partial:layout/navigation/main/mobile :hide_resource_nav="$hide_resource_nav" }}');
-});
+})->coversNothing();
