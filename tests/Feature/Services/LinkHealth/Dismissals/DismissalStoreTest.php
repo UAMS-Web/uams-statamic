@@ -236,6 +236,10 @@ it('keeps a finding suppressed when only a detail that is not its state differs'
         dismissalFinding(outcome: 'redirected', status: 200, finalUrl: 'https://example.org/login?state=one#top'),
         dismissalFinding(outcome: 'redirected', status: 200, finalUrl: 'https://example.org/login#form?state=two'),
     ],
+    'a redirect recorded without a destination' => fn (): array => [
+        dismissalFinding(outcome: 'redirected', status: 200),
+        dismissalFinding(outcome: 'redirected', status: 200),
+    ],
     'a refused link was sent somewhere else on the way' => fn (): array => [
         dismissalFinding(finalUrl: 'https://example.org/login'),
         dismissalFinding(finalUrl: 'https://example.org/denied'),
