@@ -415,6 +415,46 @@ it('offers per-recipient tracking on a template that is not patient-facing', fun
     expect(campaignPolicyFieldConfig(campaignPolicyBlueprint(campaignPolicyCampaign([])), 'tracking', 'options'))->toHaveKey('per_recipient');
 });
 
+it('offers each policy field with the type, label and hint an editor reads', function (): void {
+    campaignPolicyList([]);
+    $list = Entry::find('crew-list');
+    $campaign = campaignPolicyBlueprint(campaignPolicyCampaign([]));
+    $listBlueprint = campaignPolicyBlueprint($list instanceof ConcreteEntry ? $list : throw new RuntimeException('No list.'));
+    $shown = static fn (Blueprint $blueprint, string $field): array => array_map(
+        static fn (string $key): mixed => campaignPolicyFieldConfig($blueprint, $field, $key),
+        ['type', 'display', 'instructions'],
+    );
+    $basis = 'For addresses that came from patient records: the authorization that covers this use. Describe the authorization and where it is kept; name no patient. A campaign to them is blocked without it.';
+
+    expect($shown($campaign, 'purpose'))->toBe(['select', 'Purpose', 'What the campaign is for. It is checked against where the addresses came from. A fundraising campaign uses the Fundraising template.'])
+        ->and($shown($campaign, 'pasted_provenance'))->toBe(['select', 'Provenance', 'Where the pasted addresses came from.'])
+        ->and($shown($campaign, 'pasted_authorization_basis'))->toBe(['textarea', 'Authorization basis', $basis])
+        ->and($shown($listBlueprint, 'provenance'))->toBe(['select', 'Provenance', "Where the list's addresses came from."])
+        ->and($shown($listBlueprint, 'authorization_basis'))->toBe(['textarea', 'Authorization basis', $basis]);
+});
+
+it('accepts aggregate tracking, or none chosen, on a patient-facing template', function (?string $tracking): void {
+    $errors = campaignPolicyErrors(campaignPolicyBlueprint(campaignPolicyCampaign([])), [
+        'title' => 'Bridge report',
+        'subject' => 'Bridge report',
+        'purpose' => 'public_information',
+        'tracking' => $tracking,
+    ]);
+
+    expect($errors)->not->toContain('tracking');
+})->with([
+    'aggregate' => ['aggregate'],
+    'none' => [null],
+]);
+
+it('treats a campaign blueprint with no handle as patient-facing', function (): void {
+    $blueprint = BlueprintFacade::makeFromFields(['tracking' => ['type' => 'select', 'options' => ['aggregate' => 'Aggregate', 'per_recipient' => 'Per recipient']]]);
+    $blueprint->setNamespace('collections.campaigns');
+    app(PolicyFields::class)->handle(new EntryBlueprintFound($blueprint));
+
+    expect(campaignPolicyFieldConfig($blueprint, 'tracking', 'options'))->toBe(['aggregate' => 'Aggregate only']);
+});
+
 it('adds the policy fields to the campaign and list blueprints and to no other', function (): void {
     campaignPolicyList([]);
     $list = Entry::find('crew-list');

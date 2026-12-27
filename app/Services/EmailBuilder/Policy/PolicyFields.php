@@ -6,7 +6,6 @@ namespace App\Services\EmailBuilder\Policy;
 
 use Statamic\Events\EntryBlueprintFound;
 use Statamic\Fields\Blueprint;
-use Statamic\Support\Str;
 use UAMSWeb\Aether\EmailBuilder\Dispatch\Tracking;
 use UAMSWeb\Aether\EmailBuilder\Sending\CampaignSending;
 use UAMSWeb\Aether\EmailBuilder\ServiceProvider;
@@ -65,9 +64,9 @@ final readonly class PolicyFields
             return;
         }
 
-        match (Str::after((string) $blueprint->namespace(), 'collections.')) {
-            ServiceProvider::campaignCollection() => $this->addToCampaign($blueprint),
-            ServiceProvider::listCollection() => $this->addToList($blueprint),
+        match ($blueprint->namespace()) {
+            'collections.'.ServiceProvider::campaignCollection() => $this->addToCampaign($blueprint),
+            'collections.'.ServiceProvider::listCollection() => $this->addToList($blueprint),
             default => null,
         };
     }
@@ -102,7 +101,7 @@ final readonly class PolicyFields
         if ($this->policy->isPatientFacing((string) $blueprint->handle())) {
             $blueprint->ensureFieldHasConfig('tracking', [
                 'options' => [Tracking::Aggregate->value => 'Aggregate only'],
-                'validate' => ['nullable', 'in:'.Tracking::Aggregate->value],
+                'validate' => ['in:'.Tracking::Aggregate->value],
             ]);
         }
     }
