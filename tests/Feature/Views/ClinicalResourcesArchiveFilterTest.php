@@ -275,7 +275,8 @@ it('resets to the full archive from the reset control', function (): void {
 it('escapes a search term reflected from the query string', function (): void {
     $html = renderResourcesArchive(['q' => '"><script>alert(1)</script>']);
 
-    expect($html)->not->toContain('<script>alert(1)')
+    expect($html)->toContain('value="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"')
+        ->and($html)->not->toContain('<script>alert(1)')
         ->and($html)->not->toContain('value=""><script>');
 });
 

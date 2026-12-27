@@ -552,7 +552,10 @@ describe('file inputs and nested keys after a reindex (#2874)', () => {
 		const component = mountWithFileInput();
 		component.addSet('contact');
 
-		expect(Object.keys(component.snapshotSets()[0].values)).not.toContain('[attachment]|file');
+		const captured = Object.keys(component.snapshotSets()[0].values);
+
+		expect(captured).toContain('[name]|text');
+		expect(captured).not.toContain('[attachment]|file');
 	});
 
 	it('restores the inputs after a file input even when a value for it is present', () => {

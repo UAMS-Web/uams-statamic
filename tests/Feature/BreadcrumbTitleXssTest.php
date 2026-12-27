@@ -80,10 +80,13 @@ it('escapes markup in a breadcrumb nav_alt_name override', function (): void {
             'breadcrumbs_count_current_site' => 2,
             'breadcrumbs_count' => 2,
             'title' => 'Safe Title',
-            'nav_alt_name' => '<img src=x onerror=alert(document.cookie)>',
+            'nav_alt_name' => 'Heart <img src=x onerror=alert(document.cookie)> Clinic',
         ],
     );
 
+    // The text around the tag is printed, so an empty crumb cannot pass for an escaped one
+    expect($html)->toContain('Heart');
+    expect($html)->toContain('Clinic');
     expect($html)->not->toContain('<img');
     expect($html)->not->toContain('onerror');
     expect($html)->not->toContain('Safe Title'); // nav_alt_name takes precedence

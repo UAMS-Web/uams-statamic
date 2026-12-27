@@ -13,10 +13,8 @@ describe('sanitizeAgreementHtml', () => {
     });
 
     it('strips inline event handlers', () => {
-        const out = sanitizeAgreementHtml('<img src="x" onerror="alert(1)">');
-
-        expect(out).not.toMatch(/onerror/i);
-        expect(out).not.toContain('alert(1)');
+        // The image stays; only its handler goes
+        expect(sanitizeAgreementHtml('<img src="x" onerror="alert(1)">')).toBe('<img src="x">');
     });
 
     it('strips javascript: URLs from links', () => {
@@ -79,6 +77,6 @@ describe('resolveAgreementHtml (the exact value bound to v-html)', () => {
     it('sanitizes a payload arriving through the config fallback', () => {
         const out = resolveAgreementHtml({}, { consent_agreement: '<img src=x onerror=alert(1)>' });
 
-        expect(out).not.toMatch(/onerror/i);
+        expect(out).toBe('<img src="x">');
     });
 });

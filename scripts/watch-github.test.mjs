@@ -288,6 +288,7 @@ describe('pagination', () => {
 
         await main(['--once', '--repos', 'UAMS-Web/uams-statamic', '--issues'], { exec })
 
+        expect(seen.length).toBeGreaterThan(0)
         expect(seen.flat()).not.toContain('--paginate')
     })
 

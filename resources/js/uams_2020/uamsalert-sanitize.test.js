@@ -19,10 +19,8 @@ describe('sanitizeAlertHtml', () => {
     });
 
     it('strips inline event-handler attributes', () => {
-        const out = sanitizeAlertHtml('<img src="x" onerror="alert(1)">');
-
-        expect(out).not.toMatch(/onerror/i);
-        expect(out).not.toContain('alert(1)');
+        // The image stays; only its handler goes
+        expect(sanitizeAlertHtml('<img src="x" onerror="alert(1)">')).toBe('<img src="x">');
     });
 
     it('strips javascript: URLs from anchors', () => {
@@ -47,8 +45,9 @@ describe('sanitizeAlertHtml', () => {
     });
 
     it('strips the style attribute (clickjacking overlay / tracking beacon)', () => {
-        expect(sanitizeAlertHtml('<div style="position:fixed;inset:0;z-index:9999">x</div>')).not.toMatch(/style=/i);
-        expect(sanitizeAlertHtml('<div style="background:url(https://evil.com/track)">x</div>')).not.toMatch(/style=/i);
+        // The element and its text stay; only the attribute goes
+        expect(sanitizeAlertHtml('<div style="position:fixed;inset:0;z-index:9999">x</div>')).toBe('<div>x</div>');
+        expect(sanitizeAlertHtml('<div style="background:url(https://evil.com/track)">x</div>')).toBe('<div>x</div>');
     });
 
     it('neutralizes SVG / foreign-content vectors (HTML profile excludes SVG)', () => {
@@ -134,9 +133,16 @@ describe('splitTeaser + sanitizeAlertHtml composition (production order)', () =>
     // runs last, so a marker embedded mid-tag cannot smuggle markup past it.
     it('sanitizes the post-split fragment, neutralizing a marker-mid-tag payload', () => {
         const { visible } = splitTeaser('<img src="a<!--noteaser-->" onerror="alert(1)"><p>tail</p>');
-        const out = sanitizeAlertHtml(visible);
 
-        expect(out).not.toMatch(/onerror/i);
-        expect(out).not.toContain('alert(1)');
+        // The split leaves half a tag, which carries no handler of its own to look for
+        expect(visible).toBe('<img src="a');
+        expect(sanitizeAlertHtml(visible)).toBe('');
+    });
+
+    it('strips a handler that stands before the marker', () => {
+        const { visible } = splitTeaser('<img src="x" onerror="alert(1)"><!--noteaser--><p>tail</p>');
+
+        expect(visible).toContain('onerror');
+        expect(sanitizeAlertHtml(visible)).toBe('<img src="x">');
     });
 });
