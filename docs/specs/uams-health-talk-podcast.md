@@ -66,7 +66,7 @@ Host identity is unreliable in the transcript speaker labels — ep `118` gives 
 
 ## Field mapping onto the `audio` blueprint
 
-Target fields are the episode group on [`posts/audio.yaml`](../../resources/blueprints/collections/posts/audio.yaml) and [`clinical_resources/audio.yaml`](../../resources/blueprints/collections/clinical_resources/audio.yaml), gated on the `series` term's `subtype` containing `podcast` (UAMS-Web/uams-statamic-archive#1611).
+Target fields are the episode group on [`posts/audio.yaml`](../../vendor/uams-web/aether-posts/resources/collection-blueprints/posts/audio.yaml) and [`clinical_resources/audio.yaml`](../../vendor/uams-web/aether-clinical/resources/collection-blueprints/clinical_resources/audio.yaml), gated on the `series` term's `subtype` containing `podcast` (UAMS-Web/uams-statamic-archive#1611).
 
 | Field | Source | Coverage |
 | --- | --- | --- |
@@ -140,7 +140,7 @@ The audio rows arrive via YouTube's RSS podcast ingestion, which can only publis
 
 ### Why the vendor's video files are not directly embeddable
 
-The app could render them — [`sets/_box.antlers.html`](../../resources/views/sets/_box.antlers.html) delegates to [`sets/_video.antlers.html`](../../resources/views/sets/_video.antlers.html), whose native HTML5 `<video>` path is gated only on a hardcoded `app.box.com` host check plus the `box_mime` modifier and the `box_shared_static_video_url` rule. Four things block it:
+The app could render them — [`sets/_box.antlers.html`](../../vendor/uams-web/aether-media-embeds/resources/views/sets/_box.antlers.html) delegates to [`sets/_video.antlers.html`](../../vendor/uams-web/aether-media-embeds/resources/views/sets/_video.antlers.html), whose native HTML5 `<video>` path is gated only on a hardcoded `app.box.com` host check plus the `box_mime` modifier and the `box_shared_static_video_url` rule. Four things block it:
 
 1. **Vendor agreement.** Presenting the assets outside DoctorPodcasting's own embeds requires a contract review, and linking directly to their bucket bills egress to them at ~1.4 GB per view.
 2. **File size.** A progressive `<video>` has no rendition ladder; a phone pulls the full ~15.6 Mbps master.
