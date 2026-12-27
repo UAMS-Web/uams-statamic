@@ -1,0 +1,30 @@
+# Scratch proof for #2578, never merged.
+name: Scratch called
+on:
+  workflow_call:
+    inputs:
+      advisory:
+        type: boolean
+        required: true
+permissions:
+  contents: read
+jobs:
+  work:
+    name: Work
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    continue-on-error: ${{ inputs.advisory }}
+    steps:
+      - run: sleep 600
+  result:
+    name: Chain result
+    needs: [work]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Needed job results: $RESULTS"
+          [ "$RESULTS" = success ] || { echo "::error::A needed job reported $RESULTS"; exit 1; }
