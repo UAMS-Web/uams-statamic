@@ -328,6 +328,21 @@ it('writes one rule for an address two entries carry', function (): void {
         ->and(app(MarketingRedirectStore::class)->all())->toHaveCount(3);
 });
 
+it('gives an address two entries carry to the first of them by slug', function (): void {
+    // Saved in reverse, and named so that their file names sort in reverse too: `-` comes before `.`
+    foreach (['pain-back-low', 'pain-back', 'pain'] as $id) {
+        retiredClinicalArea("area-{$id}");
+        retiredClinicalEntry('clinical_conditions', $id, ['data' => [
+            'original_wordpress_url' => 'https://uamshealth.com/condition/pain/',
+            'clinical_expertise' => ["area-{$id}"],
+        ]]);
+    }
+
+    Artisan::call('content:generate-retired-clinical-redirects');
+
+    expect(storedRetiredClinicalRules()['/condition/pain']['target_entry'])->toBe(['area-pain']);
+});
+
 it('writes nothing on a dry run', function (): void {
     expect(Artisan::call('content:generate-retired-clinical-redirects', ['--dry-run' => true]))->toBe(0)
         ->and(Artisan::output())->toContain('Would write 2 redirects.')
