@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Seo;
 
 use Statamic\Contracts\Entries\Collection;
+use Statamic\Facades\Site;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalResolver;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
+use UAMSWeb\Aether\Shared\Contracts\DepartmentHubOrganizationLookup;
 
 /**
  * Gives page 2 and later of a paginated listing its own canonical URL (#2591). The add-on
@@ -16,8 +18,13 @@ use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
  */
 final class PaginatedCanonical implements CanonicalResolver
 {
-    /** The templates that list posts in pages. A term archive is known by its collection. */
-    private const array LISTING_TEMPLATES = ['posts/index', 'pages/department_hub'];
+    /** The news listing templates. A term archive is known by its collection. */
+    private const string POSTS_INDEX = 'posts/index';
+
+    private const string DEPARTMENT_HUB = 'pages/department_hub';
+
+    /** The query parameters that narrow the posts listing to a different set of posts. */
+    private const array LISTING_FILTERS = ['category', 'tag'];
 
     /**
      * The page's own address with its page number.
@@ -50,8 +57,13 @@ final class PaginatedCanonical implements CanonicalResolver
      */
     private function listsInPages(array $context): bool
     {
-        if (\in_array(CanonicalUrl::value($context, 'current_template'), self::LISTING_TEMPLATES, true)) {
-            return true;
+        $template = CanonicalUrl::value($context, 'current_template');
+        if ($template === self::POSTS_INDEX) {
+            return ! $this->isFiltered();
+        }
+
+        if ($template === self::DEPARTMENT_HUB) {
+            return ! $this->isHub() && ! $this->isFiltered();
         }
 
         $collection = CanonicalUrl::value($context, 'collection');
@@ -60,5 +72,27 @@ final class PaginatedCanonical implements CanonicalResolver
         return $collection instanceof Collection
             && \is_array($archives)
             && \array_key_exists($collection->handle(), $archives);
+    }
+
+    /**
+     * Whether the posts listing is narrowed, so that its page 2 is not the permalink's page 2.
+     */
+    private function isFiltered(): bool
+    {
+        return \array_any(
+            self::LISTING_FILTERS,
+            static fn (string $filter): bool => ! \in_array(request()->query($filter), [null, ''], true)
+        );
+    }
+
+    /**
+     * Whether the current site is a department hub, whose hub template lists nothing in pages.
+     */
+    private function isHub(): bool
+    {
+        $handle = Site::current()->handle();
+
+        return app()->bound(DepartmentHubOrganizationLookup::class)
+            && app(DepartmentHubOrganizationLookup::class)->organization(\is_string($handle) ? $handle : '') !== null;
     }
 }

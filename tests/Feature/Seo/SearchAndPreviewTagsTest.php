@@ -5,11 +5,13 @@ declare(strict_types=1);
 use App\Services\Seo\PaginatedCanonical;
 use App\Tags\PostsFeedUrl;
 use Illuminate\Http\Request;
+use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Tests\Support\ContentSubmodule;
 use Tests\Support\EntriesTermsAndTreesIsolatedTestCase;
+use UAMSWeb\Aether\Shared\Contracts\DepartmentHubOrganizationLookup;
 
 use function Pest\Laravel\get;
 use function Pest\Laravel\withoutVite;
@@ -70,6 +72,29 @@ it('keeps the bare address for page 1, a bad page number and a page that lists n
     'an array' => ['?page[]=2', 'posts/index'],
     'not a listing' => ['?page=2', 'default'],
 ]);
+
+it('keeps the bare address for a filtered listing', function (string $query, string $template): void {
+    expect(canonicalForQuery($query, ['current_template' => $template]))
+        ->toBe('<link rel="canonical" href="https://x.test/news">');
+})->with([
+    'by category' => ['?category=research&page=2', 'posts/index'],
+    'by tag' => ['?tag=research&page=2', 'posts/index'],
+    'the hub template on a site that is no hub' => ['?tag=research&page=2', 'pages/department_hub'],
+]);
+
+it('keeps the bare address on a department hub, which lists nothing in pages', function (): void {
+    app()->instance(DepartmentHubOrganizationLookup::class, new class implements DepartmentHubOrganizationLookup
+    {
+        #[Override]
+        public function organization(string $siteHandle): EntryInstance
+        {
+            return Entry::make();
+        }
+    });
+
+    expect(canonicalForQuery('?page=2', ['current_template' => 'pages/department_hub']))
+        ->toBe('<link rel="canonical" href="https://x.test/news">');
+});
 
 it('names the feed of a site with a published post, and none without one', function (): void {
     if (! Collection::findByHandle('posts')) {
