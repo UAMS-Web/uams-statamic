@@ -83,6 +83,22 @@ Statamic.booting(() => {
 });
 
 // ---------------------------------------
+// Pages
+// ---------------------------------------
+
+/**
+ * Link Health utility (UAMS-Web/uams-statamic#174)
+ */
+
+import LinkHealth from './pages/LinkHealth.vue';
+import LinkHealthDismissals from './pages/LinkHealthDismissals.vue';
+
+Statamic.booting(() => {
+    Statamic.$inertia.register('uams::LinkHealth', LinkHealth);
+    Statamic.$inertia.register('uams::LinkHealthDismissals', LinkHealthDismissals);
+});
+
+// ---------------------------------------
 // Custom Field Conditions
 // ---------------------------------------
 

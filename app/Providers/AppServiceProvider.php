@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Http\Controllers\CP\LinkHealth\LinkHealthController;
 use App\Policies\CustomUserPolicy;
 use App\Services\EmailBuilder\SiteBrandResolver;
 use App\Services\LinkHealth\Dismissals\DismissalStore;
@@ -13,12 +14,14 @@ use App\Support\Forms\MultisiteSubmissionSite;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable; // Added by studio1902/statamic-peak
 use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Permission;
 use Statamic\Facades\Site as SiteFacade;
+use Statamic\Facades\Utility;
 use Statamic\Policies\UserPolicy;
 use Statamic\Sites\Site;
 use Statamic\Stache\Query\EntryQueryBuilder;
@@ -148,6 +151,7 @@ class AppServiceProvider extends ServiceProvider
         // Register the resource permission gating the field-trigger activate
         // endpoint (UAMS-Web/uams-statamic-archive#863)
         $this->bootPermissions();
+        $this->bootUtilities();
 
         // A syndicated clinical resource's canonical URL is its external source (UAMS-Web/uams-statamic#2323)
         $this->app->make(CanonicalUrl::class)->register(new SyndicationCanonical);
@@ -175,6 +179,27 @@ class AppServiceProvider extends ServiceProvider
         Permission::group('link_health_findings', 'Link Health', function (): void {
             Permission::register(DismissalStore::PERMISSION)
                 ->label(__('Dismiss link health findings'));
+        });
+    }
+
+    /**
+     * Register the Control Panel utilities. Each is behind the permission Statamic makes for it.
+     */
+    public function bootUtilities(): void
+    {
+        // What the last link scan found on every site (#174)
+        Utility::extend(function (): void {
+            Utility::register(LinkHealthController::UTILITY)
+                ->title(__('Link Health'))
+                ->description(__('Find and review broken, redirected and unchecked links on every site.'))
+                ->icon('link')
+                ->action([LinkHealthController::class, 'index'])
+                ->routes(function (Router $router): void {
+                    $router->get('dismissals', [LinkHealthController::class, 'dismissals'])->name('dismissals');
+                    $router->post('dismiss', [LinkHealthController::class, 'dismiss'])->name('dismiss');
+                    $router->post('revoke', [LinkHealthController::class, 'revoke'])->name('revoke');
+                    $router->post('scan', [LinkHealthController::class, 'scan'])->name('scan');
+                });
         });
     }
 
