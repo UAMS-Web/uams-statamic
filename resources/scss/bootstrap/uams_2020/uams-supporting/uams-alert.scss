@@ -1,4 +1,7 @@
 #uamsalert-alert-message {
+    // Every kind of banner is a dark color, where the blue ring is too faint (WCAG 1.4.11).
+    --uams-focus-ring: #{$white};
+
     &.uamsalert-red,
     &.urgent-inside,
     &.uamsalert-urgent {

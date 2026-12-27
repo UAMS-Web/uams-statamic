@@ -138,6 +138,8 @@
     &.bg-gray,
     .item.bg-white,
     .item.bg-gray {
+        // Restated for a light item inside a colored module.
+        --uams-focus-ring: #{$uams-focus-ring};
         color: $body-color;
 
         &.bg-image {
@@ -206,6 +208,9 @@
     .item.bg-teal,
     .item.bg-eggplant,
     .item.bg-orange {
+        // The blue ring is 1.0:1 to 1.48:1 on these colors; white is at least 4.58:1
+        // (WCAG 1.4.11).
+        --uams-focus-ring: #{$white};
         color: $white;
         &.bg-image {
             &:before {
