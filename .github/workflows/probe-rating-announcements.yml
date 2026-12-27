@@ -1,0 +1,25 @@
+name: Probe rating announcements
+on:
+  push:
+    branches: [probe-rating-announcements]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm install -g npm@^11.10.0
+      - run: npm ci
+      - name: Without the fix (the new cases must fail)
+        run: |
+          git fetch -q --depth 1 origin main
+          git show FETCH_HEAD:resources/js/kb-article-engagement.js > resources/js/kb-article-engagement.js
+          npx vitest run resources/js/kb-article-engagement.test.js || true
+          git checkout -- resources/js/kb-article-engagement.js
+      - name: With the fix
+        run: npx vitest run resources/js/kb-article-engagement.test.js
