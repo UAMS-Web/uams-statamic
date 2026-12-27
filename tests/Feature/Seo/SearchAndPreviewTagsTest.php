@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Services\Seo\PaginatedCanonical;
+use App\Tags\PostsFeedUrl;
+use Illuminate\Http\Request;
+use Statamic\Facades\Antlers;
+use Statamic\Facades\Collection;
+use Statamic\Facades\Entry;
+use Tests\Support\ContentSubmodule;
+use Tests\Support\EntriesTermsAndTreesIsolatedTestCase;
+
+use function Pest\Laravel\get;
+use function Pest\Laravel\withoutVite;
+
+uses(EntriesTermsAndTreesIsolatedTestCase::class);
+covers(PaginatedCanonical::class, PostsFeedUrl::class);
+
+/**
+ * What search engines and feed readers get from the head: the search page's robots tag
+ * (#2590), the canonical URL of a later page of a listing (#2591) and the posts feed
+ * link (#2592).
+ *
+ * @command  php artisan test --compact tests/Feature/Seo/SearchAndPreviewTagsTest.php
+ */
+
+/**
+ * Render the canonical partial for a request carrying the given query string.
+ *
+ * @param  array<string, mixed>  $context
+ */
+function canonicalForQuery(string $query, array $context): string
+{
+    app()->instance('request', Request::create('http://x.test/news'.$query));
+
+    return trim((string) Antlers::parse(
+        '{{ partial:aether-seo::canonical }}',
+        ['permalink' => 'https://x.test/news'] + $context,
+        true
+    ));
+}
+
+it('keeps the search results page out of search engines', function (string $url): void {
+    withoutVite();
+
+    get($url)->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
+})->with(['/search', '/search?q=kirk']);
+
+it('gives a later page of a listing its own canonical URL', function (string $template): void {
+    expect(canonicalForQuery('?page=2', ['current_template' => $template]))
+        ->toBe('<link rel="canonical" href="https://x.test/news?page=2">');
+})->with(['posts/index', 'pages/department_hub']);
+
+it('gives a later page of a term archive its own canonical URL', function (): void {
+    $archive = Collection::make('post_tags');
+
+    expect(canonicalForQuery('?page=3&utm_source=x', ['collection' => $archive]))
+        ->toBe('<link rel="canonical" href="https://x.test/news?page=3">');
+});
+
+it('keeps the bare address for page 1, a bad page number and a page that lists nothing', function (string $query, string $template): void {
+    expect(canonicalForQuery($query, ['current_template' => $template]))
+        ->toBe('<link rel="canonical" href="https://x.test/news">');
+})->with([
+    'no page' => ['', 'posts/index'],
+    'page 1' => ['?page=1', 'posts/index'],
+    'not a number' => ['?page=two', 'posts/index'],
+    'negative' => ['?page=-2', 'posts/index'],
+    'an array' => ['?page[]=2', 'posts/index'],
+    'not a listing' => ['?page=2', 'default'],
+]);
+
+it('names the feed of a site with a published post, and none without one', function (): void {
+    if (! Collection::findByHandle('posts')) {
+        ContentSubmodule::reportMissing('posts collection config');
+    }
+
+    $render = fn (): string => trim((string) Antlers::parse('{{ posts_feed_url }}', [], true));
+
+    Entry::query()->where('collection', 'posts')->get()->each->deleteQuietly();
+
+    expect($render())->toBe('');
+
+    $post = Entry::make();
+    $post->collection('posts');
+    $post->locale('default');
+    $post->published(true);
+    $post->date('2026-02-01');
+    $post->slug('zz-feed-discovery-post');
+    $post->data(['title' => 'ZZ Feed Discovery Post']);
+    $post->saveQuietly();
+
+    try {
+        expect($render())->toEndWith('/feed.xml');
+    } finally {
+        $post->deleteQuietly();
+    }
+});
