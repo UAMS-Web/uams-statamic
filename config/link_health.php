@@ -112,4 +112,22 @@ return [
         'report_cosmetic' => (bool) env('LINK_HEALTH_REPORT_COSMETIC_REDIRECTS', true),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Dashboard widget
+    |--------------------------------------------------------------------------
+    |
+    | The Control Panel widget shows the broken links of the selected site, from
+    | the last full scan (#175). `cache_ttl` is how many seconds one user's view
+    | of one site is kept; a new scan is shown at once whatever it is. After
+    | `stale_after_days` without a finished scan the widget says that its counts
+    | may be wrong, so set it above the days between two scheduled scans.
+    |
+    */
+
+    'widget' => [
+        'cache_ttl' => (int) env('LINK_HEALTH_WIDGET_CACHE_TTL', 300),
+        'stale_after_days' => (int) env('LINK_HEALTH_WIDGET_STALE_AFTER_DAYS', 3),
+    ],
+
 ];

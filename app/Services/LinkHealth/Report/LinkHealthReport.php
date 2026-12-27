@@ -125,6 +125,36 @@ final class LinkHealthReport
     }
 
     /**
+     * The entries, global sets and terms with the most broken links, the most first.
+     *
+     * @param  list<string>  $sites  The sites the reader may see.
+     * @return list<array{item_type: string, item_id: string, links: int}>
+     */
+    public function worst(int $runId, array $sites, int $limit): array
+    {
+        $rows = $this->filtered($runId, $sites, new ReportFilters(ReportOutcome::Broken))
+            ->groupBy('item_type', 'item_id')
+            ->selectRaw('item_type, item_id, count(*) as links')
+            ->orderByDesc('links')
+            ->orderBy('item_id')
+            ->limit($limit)
+            ->get();
+
+        $items = [];
+
+        foreach ($rows as $row) {
+            $data = (array) $row;
+            $items[] = [
+                'item_type' => self::text($data['item_type'] ?? null),
+                'item_id' => self::text($data['item_id'] ?? null),
+                'links' => (int) self::text($data['links'] ?? null),
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
      * The collections a run found links in.
      *
      * @param  list<string>  $sites  The sites the reader may see.

@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\CP\LinkHealth;
 
 use App\Jobs\ScanLinkHealth;
-use App\Services\LinkHealth\ContentItemType;
 use App\Services\LinkHealth\Dismissals\DismissalScope;
 use App\Services\LinkHealth\Dismissals\DismissalStore;
 use App\Services\LinkHealth\Dismissals\LinkDismissal;
 use App\Services\LinkHealth\Report\LinkHealthReport;
 use App\Services\LinkHealth\Report\ReportFilters;
+use App\Services\LinkHealth\Report\ReportItemLinker;
 use App\Services\LinkHealth\Report\ReportRow;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,19 +18,11 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Statamic\Auth\User;
-use Statamic\Entries\Entry as EntryItem;
 use Statamic\Facades\CP\Toast;
-use Statamic\Facades\Entry;
-use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
-use Statamic\Facades\Term;
 use Statamic\Facades\User as UserFacade;
-use Statamic\Globals\GlobalSet as GlobalSetItem;
-use Statamic\Globals\Variables;
 use Statamic\Http\Controllers\CP\CpController;
 use Statamic\Sites\Site as SiteItem;
-use Statamic\Taxonomies\LocalizedTerm;
-use Statamic\Taxonomies\Term as TermItem;
 
 /**
  * The Link Health utility: what the last full scan found on every site, in one list (#174).
@@ -57,6 +49,7 @@ final class LinkHealthController extends CpController
         Request $request,
         private readonly LinkHealthReport $report,
         private readonly DismissalStore $dismissals,
+        private readonly ReportItemLinker $items,
     ) {
         parent::__construct($request);
     }
@@ -208,7 +201,7 @@ final class LinkHealthController extends CpController
         return array_map(function (ReportRow $row) use ($sites, $covered): array {
             $finding = $row->finding;
             $dismissal = $covered[$finding->occurrenceKey] ?? null;
-            $item = $this->item($row);
+            $item = $this->items->describe($row->itemType, $row->itemId, $row->site, $this->user());
 
             return [
                 'id' => $row->id,
@@ -221,8 +214,8 @@ final class LinkHealthController extends CpController
                 'site' => $sites[$row->site] ?? $row->site,
                 'container' => $row->container,
                 'location' => $row->location,
-                'title' => $item['title'] ?? $row->itemId,
-                'edit_url' => $item['edit_url'] ?? null,
+                'title' => $item['title'],
+                'edit_url' => $item['edit_url'],
                 'newly_broken' => $row->newlyBroken,
                 'dismissal' => $dismissal === null ? null : [
                     'stands' => $dismissal->suppressed,
@@ -232,57 +225,6 @@ final class LinkHealthController extends CpController
                 ],
             ];
         }, $rows);
-    }
-
-    /**
-     * The title of the item a link is in and its edit screen, or null when the item is gone.
-     *
-     * @return array{title: string, edit_url: string|null}|null
-     */
-    private function item(ReportRow $row): ?array
-    {
-        $item = match ($row->itemType) {
-            ContentItemType::Entry->value => $this->localizedEntry($row),
-            ContentItemType::Global->value => $this->localizedGlobal($row),
-            ContentItemType::Term->value => $this->localizedTerm($row),
-            default => null,
-        };
-
-        if ($item === null) {
-            return null;
-        }
-
-        $title = $item instanceof EntryItem ? $item->value('title') : $item->title();
-        $url = $this->user()->can('view', $item) ? $item->editUrl() : null;
-
-        return [
-            'title' => is_string($title) && $title !== '' ? $title : $row->itemId,
-            'edit_url' => is_string($url) ? $url : null,
-        ];
-    }
-
-    private function localizedEntry(ReportRow $row): ?EntryItem
-    {
-        $entry = Entry::find($row->itemId);
-        $localized = $entry instanceof EntryItem ? $entry->in($row->site) : null;
-
-        return $localized instanceof EntryItem ? $localized : null;
-    }
-
-    private function localizedGlobal(ReportRow $row): ?Variables
-    {
-        $set = GlobalSet::findByHandle($row->itemId);
-        $localized = $set instanceof GlobalSetItem ? $set->in($row->site) : null;
-
-        return $localized instanceof Variables ? $localized : null;
-    }
-
-    private function localizedTerm(ReportRow $row): ?LocalizedTerm
-    {
-        $term = Term::find($row->itemId);
-        $localized = $term instanceof TermItem || $term instanceof LocalizedTerm ? $term->in($row->site) : null;
-
-        return $localized instanceof LocalizedTerm ? $localized : null;
     }
 
     /**

@@ -14,6 +14,7 @@ use App\Services\LinkHealth\LinkOccurrence;
 use App\Services\LinkHealth\ProbeOutcome;
 use App\Services\LinkHealth\Report\LinkHealthReport;
 use App\Services\LinkHealth\Report\ReportFilters;
+use App\Services\LinkHealth\Report\ReportItemLinker;
 use App\Services\LinkHealth\Report\ReportKind;
 use App\Services\LinkHealth\Report\ReportOutcome;
 use App\Services\LinkHealth\Report\ReportRow;
@@ -32,7 +33,7 @@ use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Statamic\Facades\User;
-use Tests\StacheIsolatedTestCase;
+use Tests\Support\StacheIsolatedTestCase;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -52,6 +53,7 @@ covers(
     LinkHealthController::class,
     LinkHealthReport::class,
     ReportFilters::class,
+    ReportItemLinker::class,
     ReportKind::class,
     ReportOutcome::class,
     ReportRow::class,
