@@ -151,7 +151,7 @@ afterEach(function (): void {
  */
 function emailBrandAddress(): array
 {
-    return ['street_address' => '4301 W. Markham St.', 'address_line_2' => 'Slot 600', 'city' => 'Little Rock', 'state_province_region_american' => 'AR', 'postal_code' => '72205', 'country' => 'US', 'preset' => 'american'];
+    return ['street_address' => '4301 W. Markham St.', 'address_line_2' => 'Slot 600', 'city' => 'Little Rock', 'state_province_region' => 'AR', 'postal_code' => '72205', 'preset' => 'american'];
 }
 
 /**
