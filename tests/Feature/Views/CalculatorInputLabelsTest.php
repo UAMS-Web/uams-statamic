@@ -19,7 +19,7 @@ uses(TestCase::class);
 function renderCalculatorEntry(string $id): string
 {
     $entry = (new StatamicEntry)->set('parts', [
-        ['id' => 'row-weight', 'handle' => 'weight', 'label' => 'Weight', 'kind' => 'input'],
+        ['id' => 'row-weight', 'handle' => 'weight', 'label' => 'Weight', 'kind' => 'input', 'unit' => 'kg'],
         [
             'id' => 'row-age',
             'handle' => 'age',
@@ -27,7 +27,7 @@ function renderCalculatorEntry(string $id): string
             'kind' => 'input',
             'split' => [
                 ['id' => 'split-weeks', 'handle' => 'weeks', 'label' => 'Weeks', 'strategy' => 'integer'],
-                ['id' => 'split-days', 'handle' => 'days', 'label' => 'Days', 'strategy' => 'fractional_times'],
+                ['id' => 'split-days', 'handle' => 'days', 'label' => 'Days', 'strategy' => 'fractional_times', 'unit' => 'd'],
             ],
         ],
     ]);
@@ -60,4 +60,26 @@ it('names a split variable as a group', function () {
 
     expect($html)->toContain('id="calculator-kirk-age-label"')
         ->toMatch('/role="group"\s+aria-labelledby="calculator-kirk-age-label"/');
+})->coversNothing();
+
+it('describes each input that has a unit by that unit', function () {
+    $html = renderCalculatorEntry('kirk');
+
+    preg_match_all('/<input\s[^>]*?\bid="([^"]+)"[^>]*?\baria-describedby="([^"]+)"/', $html, $described);
+    preg_match_all('/<span id="([^"]+)" class="input-group-text">([^<]+)</', $html, $units);
+
+    expect(array_combine($described[1], $described[2]))->toBe([
+        'calculator-kirk-days' => 'calculator-kirk-days-unit',
+        'calculator-kirk-weight' => 'calculator-kirk-weight-unit',
+    ])->and(array_combine($units[1], $units[2]))->toBe([
+        'calculator-kirk-days-unit' => 'd',
+        'calculator-kirk-weight-unit' => 'kg',
+    ]);
+})->coversNothing();
+
+it('has one empty status text for the answer', function () {
+    expect(substr_count(
+        renderCalculatorEntry('kirk'),
+        '<div class="sr-only" role="status" data-calculator-status></div>'
+    ))->toBe(1);
 })->coversNothing();
