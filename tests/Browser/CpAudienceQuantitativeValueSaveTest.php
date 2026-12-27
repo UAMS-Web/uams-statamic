@@ -49,10 +49,11 @@ function audienceQuantitativeValueTerm(): LocalizedTerm
  * @param  string  $email  The seeded user's email.
  * @param  string  $password  The seeded user's password.
  */
-function openAudienceQuantitativeValueTerm(string $email, string $password): AwaitableWebpage|PendingAwaitablePage
+function openAudienceQuantitativeValueTerm(string $email, string $password): PendingAwaitablePage
 {
-    $page = loginToCp($email, $password)
-        ->navigate('/cp/taxonomies/audiences/terms/'.AUDIENCE_QUANTITATIVE_VALUE_SLUG.'/default');
+    // Not chained: what navigate() returns has one type for PHPStan and another at runtime (see loginToCp())
+    $page = loginToCp($email, $password);
+    $page->navigate('/cp/taxonomies/audiences/terms/'.AUDIENCE_QUANTITATIVE_VALUE_SLUG.'/default');
 
     waitToSee($page, 'Suggested Measurement', 60.0);
     waitToSee($page, 'Suggested Age', 60.0);
