@@ -157,3 +157,34 @@ it('uses the brand red for an active dislike, distinct from the resting state', 
     expect((int) $state['pressedWeight'])->toBeGreaterThan((int) $state['restWeight']);
     expect($state['cardShadow'])->not->toBe('none');
 });
+
+it('gives a rating button the look of a rating link, at rest and pressed', function (): void {
+    $page = visit('/__kb_reactions_fixture.html');
+
+    /** @var array{link: list<array<string, string>>, button: list<array<string, string>>} $looks */
+    $looks = $page->script('() => {
+        const properties = [
+            "color", "fontFamily", "fontSize", "fontWeight", "lineHeight", "textDecorationLine",
+            "backgroundColor", "borderTopWidth", "paddingTop", "paddingLeft",
+        ];
+        const read = () => {
+            const trigger = document.querySelector("[data-reaction=\"like\"]");
+            return ["false", "true"].map((pressed) => {
+                trigger.setAttribute("aria-pressed", pressed);
+                const style = getComputedStyle(trigger);
+                return Object.fromEntries(properties.map((name) => [name, style[name]]));
+            });
+        };
+        const link = read();
+        const trigger = document.querySelector("[data-reaction=\"like\"]");
+        trigger.outerHTML = trigger.outerHTML
+            .replace("<a ", "<button type=\"button\" ")
+            .replace("</a>", "</button>");
+        return { link, button: read() };
+    }');
+
+    // Expect the pressed look to differ from the resting one, so the comparison below has something to compare
+    expect($looks['link'][1])->not->toBe($looks['link'][0]);
+
+    expect($looks['button'])->toBe($looks['link']);
+});

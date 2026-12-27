@@ -86,6 +86,19 @@ function countFor(snapshot, type) {
 }
 
 /**
+ * Set an element's text only where it differs: the counts sit in a live region, so
+ * rewriting the same text could make a screen reader announce a count nobody changed.
+ *
+ * @param {Element} el  The element.
+ * @param {string} text  The text to show.
+ */
+function setText(el, text) {
+	if (el.textContent !== text) {
+		el.textContent = text;
+	}
+}
+
+/**
  * Apply an engagement snapshot to the DOM: update each reaction's count span, keep
  * its pluralized label in agreement with the new count, and reflect the visitor's
  * active vote on the two triggers' `aria-pressed`.
@@ -102,7 +115,7 @@ export function applySnapshot(root, snapshot) {
 	root.querySelectorAll('[data-reaction-count]').forEach((el) => {
 		const count = countFor(snapshot, el.getAttribute('data-reaction-count'));
 		if (count !== null) {
-			el.textContent = formatCount(count);
+			setText(el, formatCount(count));
 		}
 	});
 
@@ -112,7 +125,7 @@ export function applySnapshot(root, snapshot) {
 		const count = countFor(snapshot, el.getAttribute('data-reaction-label'));
 		const singular = el.getAttribute('data-reaction-label-singular') || '';
 		if (count !== null && singular !== '') {
-			el.textContent = count === 1 ? singular : `${singular}s`;
+			setText(el, count === 1 ? singular : `${singular}s`);
 		}
 	});
 

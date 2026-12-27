@@ -177,6 +177,19 @@ describe('button triggers', () => {
 	});
 });
 
+describe('unchanged counts', () => {
+	it('leaves the text of a count that did not change, so a live region stays quiet', () => {
+		const root = mountArticle('kb-14');
+		applySnapshot(root, snapshot({ likes: 3, dislikes: 1 }));
+		const unchanged = root.querySelector('[data-reaction-count="like"]').firstChild;
+
+		applySnapshot(root, snapshot({ likes: 3, dislikes: 2 }));
+
+		expect(root.querySelector('[data-reaction-count="like"]').firstChild).toBe(unchanged);
+		expect(root.querySelector('[data-reaction-count="dislike"]').textContent).toBe('2');
+	});
+});
+
 describe('fireViewBeacon', () => {
 	it('posts a view for the article and hydrates the UI', async () => {
 		const root = mountArticle('kb-7');
