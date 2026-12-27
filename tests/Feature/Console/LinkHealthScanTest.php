@@ -7,6 +7,7 @@ use App\Services\LinkHealth\ProbeOutcome;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -694,7 +695,7 @@ it('does not report a link that started redirecting as newly broken', function (
  */
 function lhsRenderedPage(string $html): void
 {
-    app()->instance(Kernel::class, new class($html) implements Kernel
+    $kernel = new class($html) implements Kernel
     {
         public function __construct(private readonly string $html) {}
 
@@ -711,7 +712,9 @@ function lhsRenderedPage(string $html): void
         {
             return app();
         }
-    });
+    };
+
+    app()->instance(Kernel::class, $kernel);
 }
 
 it('looks for sections only in a run of its own, and lists each one it does not find', function (): void {
@@ -774,7 +777,7 @@ it('reads no page in a run without the option, and calls the link healthy', func
             ->and(lhsStored('outcome'))->toBe(['healthy']);
 
         Http::assertSentCount(1);
-        Http::assertNotSent(fn (Illuminate\Http\Client\Request $request): bool => $request->method() === 'GET');
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'GET');
     } finally {
         OutboundUrlGuard::setResolver(null);
     }

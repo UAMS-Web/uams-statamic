@@ -1379,6 +1379,7 @@ it('gives the absolute address of the page an internal link leads to, without it
 ]);
 
 it('gives the address of the entry on the site the link is on', function (): void {
+    irServeOnHealth();
     irMakeEntry('ir-health-only', 'health-only', true, 'health');
 
     // The entry has no localization on the default site, so a link there leads nowhere
