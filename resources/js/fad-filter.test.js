@@ -516,6 +516,28 @@ describe('fadProviderDirectory component (#570)', () => {
 		expect(component.visibleCount).toBe(1);
 	});
 
+	it('narrows to providers accepting new patients, and lists every provider while the filter is off (#81)', () => {
+		const { component, root } = mountDirectory([
+			{ name: 'leonard mccoy', accepting_patients: 'yes' },
+			{ name: 'christine chapel', accepting_patients: '' },
+			// A card rendered with no such attribute at all
+			{ name: 'pavel chekov' },
+		]);
+		const hidden = () => directoryCards(root).map((card) => card.hidden);
+
+		expect(component.visibleCount).toBe(3);
+
+		component.filters.accepting_patients = 'yes';
+		component.apply();
+		expect(component.visibleCount).toBe(1);
+		expect(hidden()).toEqual([false, true, true]);
+
+		component.filters.accepting_patients = '';
+		component.apply();
+		expect(component.visibleCount).toBe(3);
+		expect(hidden()).toEqual([false, false, false]);
+	});
+
 	it('narrows by name search (substring), announcing the matched count', () => {
 		const { component, root } = mountDirectory([
 			{ name: 'leonard mccoy', alpha: 'M' },
