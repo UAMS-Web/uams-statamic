@@ -201,3 +201,16 @@ describe('an input it cannot read is a failure, not a pass', () => {
         expect(result.stderr).toContain('selected no text to scan')
     })
 })
+
+describe('a colon or an issue URL across lines (#2605)', () => {
+    it.each([
+        ['a colon after the keyword', 'Closes:\n#1\n'],
+        ['an issue URL', 'Closes\nhttps://github.com/UAMS-Web/uams-statamic/issues/1\n'],
+    ])('reports %s', (_label, body) => {
+        expect(check(body).status).toBe(1)
+    })
+
+    it('leaves a same-line colon form alone', () => {
+        expect(check('Closes: #1\n').status).toBe(0)
+    })
+})

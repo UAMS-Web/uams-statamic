@@ -7,7 +7,7 @@
 // script with a stub `gh` on PATH, because the gate consumes its exit code.
 
 import { describe, expect, it } from 'vitest'
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
@@ -304,5 +304,23 @@ describe('the script', () => {
 
         expect(result.status).toBe(1)
         expect(result.stderr).toContain('Not a pull request number')
+    })
+})
+
+describe('reached through a linked directory (#2602)', () => {
+    it('still runs its main block', () => {
+        const root = mkdtempSync(join(tmpdir(), 'linked-'))
+
+        try {
+            symlinkSync(dirname(SCRIPT), join(root, 'scripts'), 'junction')
+
+            const result = spawnSync(process.execPath, [join(root, 'scripts', 'post-verdict.mjs')], { encoding: 'utf8' })
+
+            expect(result.status).not.toBe(0)
+            expect(result.stderr).not.toBe('')
+        } finally {
+            rmSync(join(root, 'scripts'), { force: true })
+            rmSync(root, { recursive: true, force: true })
+        }
     })
 })

@@ -18,7 +18,7 @@
  *         unusable.
  */
 import { existsSync, readFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
+import { isMainModule } from './gate-process.mjs'
 
 /**
  * Each test's assertion count, keyed by class and test name.
@@ -83,7 +83,7 @@ function total(counts) {
     return [...counts.values()].reduce((sum, count) => sum + count, 0)
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
     const paths = process.argv.slice(2)
 
     if (paths.length !== 2 || !paths.every((path) => existsSync(path))) {

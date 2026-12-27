@@ -372,13 +372,16 @@ function ruleLetter(string $rule): string
  */
 function isWholeFileSerial(string $contents): bool
 {
+    // A marker quoted in a string or a comment quarantines nothing.
+    $code = withoutQuotedText($contents, keepDocComments: false);
+
     // Pest: a `uses(...)` chain ending in `->group('serial'[, ...])` applies the
     // group to every test in the file. `serial` may be any argument (the group
     // list is variadic), and the chain may include other calls (`->beforeEach()`).
     // A bare `it(...)->group('serial')` has no `uses(` prefix, so it does not match.
     if (preg_match(
         '/\buses\s*\([^;]*?\)\s*(?:->\s*\w+\s*\([^;]*?\)\s*)*->\s*group\s*\(\s*[^;)]*?([\'"])serial\1/s',
-        $contents,
+        $code,
     ) === 1) {
         return true;
     }
@@ -388,7 +391,7 @@ function isWholeFileSerial(string $contents): bool
     // followed by `function`, not `class`, so it correctly does not match).
     if (preg_match(
         '/#\[\s*Group\s*\(\s*([\'"])serial\1\s*\)\s*\](?:\s*#\[[^\]]*\])*\s*(?:abstract\s+|final\s+|readonly\s+)*class\b/',
-        $contents,
+        $code,
     ) === 1) {
         return true;
     }
@@ -399,12 +402,39 @@ function isWholeFileSerial(string $contents): bool
     // the serial tail) does not match.
     if (preg_match(
         '/@group\s+serial(?![\w-])[\s\S]*?\*\/\s*(?:#\[[^\]]*\]\s*)*(?:abstract\s+|final\s+|readonly\s+)*class\b/',
-        $contents,
+        withoutQuotedText($contents, keepDocComments: true),
     ) === 1) {
         return true;
     }
 
     return false;
+}
+
+/**
+ * The source with comments removed and every string other than `'serial'` emptied.
+ */
+function withoutQuotedText(string $contents, bool $keepDocComments): string
+{
+    $code = '';
+
+    foreach (token_get_all($contents) as $token) {
+        if (! is_array($token)) {
+            $code .= $token;
+
+            continue;
+        }
+
+        [$id, $text] = $token;
+
+        $code .= match (true) {
+            $id === T_COMMENT, $id === T_DOC_COMMENT && ! $keepDocComments => ' ',
+            $id === T_CONSTANT_ENCAPSED_STRING && substr($text, 1, -1) !== 'serial' => "''",
+            $id === T_ENCAPSED_AND_WHITESPACE, $id === T_INLINE_HTML => ' ',
+            default => $text,
+        };
+    }
+
+    return $code;
 }
 
 /**
@@ -454,13 +484,14 @@ function scanForViolations(string $contents): array
             }
         }
 
-        if ($token[0] !== T_STRING) {
+        // `\storage_path(` is one qualified-name token.
+        if ($token[0] !== T_STRING && $token[0] !== T_NAME_FULLY_QUALIFIED) {
             continue;
         }
 
         // Rule B: `storage_path( … )` whose argument hardcodes a framework/testing
         // path with no per-run uniqueness token anywhere in the call.
-        if ($token[1] === 'storage_path') {
+        if (ltrim($token[1], '\\') === 'storage_path') {
             $open = nextMeaningful($tokens, $i + 1);
 
             if ($open !== null && $tokens[$open] === '(') {

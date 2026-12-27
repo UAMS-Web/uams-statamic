@@ -112,3 +112,12 @@ describe('check-lone-cr', () => {
         }
     })
 })
+
+describe('a named path that cannot be read (#2608)', () => {
+    it('exits 2 and names it', () => {
+        const result = spawnSync(process.execPath, [CHECKER, 'no-such-file.php'], { encoding: 'utf8' })
+
+        expect(result.status).toBe(2)
+        expect(result.stderr).toContain('no-such-file.php')
+    })
+})

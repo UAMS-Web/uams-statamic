@@ -447,3 +447,30 @@ describe('local-only jobs in local-ci.json (#1689)', () => {
         }
     })
 })
+
+describe('a colored diff (#2607)', () => {
+    it('still refuses a one-sided edit', () => {
+        const dir = mkdtempSync(join(tmpdir(), 'parity-color-'))
+        const git = (...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' })
+        const step = join(dir, 'scripts', 'gate-pint.mjs')
+
+        try {
+            git('init', '-q')
+            git('config', 'user.email', 'parity@example.test')
+            git('config', 'user.name', 'Parity')
+            git('config', 'color.diff', 'always')
+            mkdirSync(dirname(step))
+            writeFileSync(step, `${MJS}\n`)
+            git('add', '.')
+            git('commit', '-q', '--no-verify', '-m', 'seed')
+            writeFileSync(step, `${MJS.replace('JOB pest', 'JOB pest changed')}\n`)
+            git('add', '.')
+
+            const result = spawnSync(process.execPath, [join(repoRoot, 'scripts', 'check-ci-parity.mjs')], { cwd: dir, encoding: 'utf8' })
+
+            expect(result.status).toBe(2)
+        } finally {
+            rmSync(dir, { recursive: true, force: true })
+        }
+    })
+})

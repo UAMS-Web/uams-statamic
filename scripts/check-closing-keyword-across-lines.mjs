@@ -52,18 +52,18 @@ import { spawnSync } from 'node:child_process'
  */
 const KEYWORD = String.raw`(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)`
 
-/** `#123`, and the cross-repository `owner/repo#123`. */
-const REFERENCE = String.raw`(?:[\w.-]+\/[\w.-]+)?#\d+`
+/** `#123`, the cross-repository `owner/repo#123`, and an issue URL. */
+const REFERENCE = String.raw`(?:(?:[\w.-]+\/[\w.-]+)?#\d+|https?:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+)`
 
 /**
- * Keyword, then whitespace CONTAINING AT LEAST ONE NEWLINE, then a reference.
+ * Keyword, then whitespace or colons CONTAINING AT LEAST ONE NEWLINE, then a reference.
  *
  * Requiring the newline is what separates this from the deliberate form. `\s*`
  * on both sides absorbs trailing spaces, indentation, and blank lines between
  * the two — a blank line is still only whitespace to the parser, so a pair
  * separated by one closes the issue exactly as an adjacent pair does.
  */
-const ACROSS_LINES = new RegExp(`\\b${KEYWORD}\\s*\\r?\\n\\s*${REFERENCE}`, 'gi')
+const ACROSS_LINES = new RegExp(`\\b${KEYWORD}[\\s:]*\\r?\\n[\\s:]*${REFERENCE}`, 'gi')
 
 /**
  * Find every cross-line closing directive in one piece of text.
