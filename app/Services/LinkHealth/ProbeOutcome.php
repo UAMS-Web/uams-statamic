@@ -77,7 +77,10 @@ enum ProbeOutcome: string
     /** Whether this outcome is something an editor should be shown as a broken link. */
     public function isBroken(): bool
     {
-        return $this === self::Broken || $this === self::Unreachable || $this === self::MissingAnchor;
+        return match ($this) {
+            self::Broken, self::Unreachable, self::MissingAnchor => true,
+            default => false,
+        };
     }
 
     /**
