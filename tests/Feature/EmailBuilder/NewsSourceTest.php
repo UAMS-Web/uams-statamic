@@ -11,6 +11,7 @@ use App\Services\PublishDependencies\PublishDependencyResolver;
 use App\Services\PublishDependencies\PublishDependencyResult;
 use Illuminate\Support\Collection;
 use Statamic\Entries\Entry;
+use Statamic\Facades\Entry as EntryFacade;
 use Tests\Support\EmailCampaignFixtures as Campaigns;
 use Tests\Support\StacheIsolatedTestCase;
 use UAMSWebAetherPosts\Services\Posts\NewsSyndicationQueryService;
@@ -82,7 +83,7 @@ it('lists three by default and at most ten', function (mixed $limit, int $count)
     expect(Campaigns::urls('email_news', 'spock', ['limit' => $limit]))->toHaveCount($count);
 })->with(['none' => [null, 3], 'zero' => [0, 1], 'one' => [1, 1], 'numeric text' => ['4', 4], 'eleven' => [11, 10]]);
 
-it('reads past posts it may not list, however many come first', function (): void {
+it('reads past posts it may not list', function (): void {
     foreach (range(1, 25) as $number) {
         emailNewsPost('spock', "locked-{$number}", $number, ['password_protected' => true]);
     }
@@ -118,6 +119,21 @@ it('reads posts twenty at a time, and stops once it has enough or there are no m
 
     expect(Campaigns::urls('email_news', 'spock'))->toHaveCount(3)
         ->and($reads)->toBe([[20, 0]]);
+});
+
+it('stops after 200 posts when none may be listed', function (): void {
+    $locked = EntryFacade::find(emailNewsPost('spock', 'locked', 1, ['password_protected' => true]));
+    $offsets = [];
+    $this->partialMock(NewsSyndicationQueryService::class)->shouldReceive('query')->andReturnUsing(
+        function (array $sites, array $categories, int $limit, int $offset) use (&$offsets, $locked): Collection {
+            $offsets[] = $offset;
+
+            return collect(array_fill(0, $limit, $locked));
+        },
+    );
+
+    expect(Campaigns::urls('email_news', 'spock'))->toBe([])
+        ->and($offsets)->toBe([0, 20, 40, 60, 80, 100, 120, 140, 160, 180]);
 });
 
 dataset('hidden posts', [

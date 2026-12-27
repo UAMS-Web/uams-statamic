@@ -35,6 +35,11 @@ final readonly class NewsSource implements ContentSource
     private const int BATCH = 20;
 
     /**
+     * The last batch read, counted from 0, so 200 posts at most are read for one set.
+     */
+    private const int LAST_BATCH = 9;
+
+    /**
      * Hold the site's news query and the public-entry rule.
      *
      * @param  NewsSyndicationQueryService  $news  The query behind the site's news listings.
@@ -141,9 +146,8 @@ final readonly class NewsSource implements ContentSource
 
         // Read on past any post that may not be listed, so it does not cost the email an item
         $items = [];
-        $offset = 0;
-        do {
-            $posts = $this->news->query($sites, $categories, self::BATCH, $offset);
+        foreach (range(0, self::LAST_BATCH) as $batch) {
+            $posts = $this->news->query($sites, $categories, self::BATCH, $batch * self::BATCH);
             foreach ($posts as $post) {
                 $item = $this->item($post);
                 if ($item instanceof ContentItem) {
@@ -151,8 +155,11 @@ final readonly class NewsSource implements ContentSource
                 }
             }
 
-            $offset += self::BATCH;
-        } while (\count($items) < $limit && $posts->count() === self::BATCH);
+            // A short batch is the last one there is
+            if (\count($items) >= $limit || $posts->count() < self::BATCH) {
+                break;
+            }
+        }
 
         return \array_slice($items, 0, $limit);
     }
