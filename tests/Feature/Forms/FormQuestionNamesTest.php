@@ -87,6 +87,7 @@ afterEach(function () use (&$formQuestionNamesDir): void {
 });
 
 it('names a field with several inputs as a group', function (array $config): void {
+    /** @var array<string, mixed> $config */
     $html = renderFormQuestion($config);
 
     // Expect one group, named by the element that holds the question
@@ -112,6 +113,7 @@ it('names a field with several inputs as a group', function (array $config): voi
 ])->coversNothing();
 
 it('names a field with one input by its label', function (array $config): void {
+    /** @var array<string, mixed> $config */
     $html = renderFormQuestion($config);
 
     // Expect the label that holds the question to point at the field's own input
@@ -129,6 +131,7 @@ it('names a field with one input by its label', function (array $config): void {
 ])->coversNothing();
 
 it('groups the choices of a quiz question and the rows of a Likert scale', function (array $config): void {
+    /** @var array<string, mixed> $config */
     expect(renderFormQuestion($config))->toMatch('/<div class="form-group" role="group" aria-labelledby="([^"]+)">\s*<span id="\1"/');
 })->with([
     'quiz' => [['type' => 'quiz', 'options' => []]],
