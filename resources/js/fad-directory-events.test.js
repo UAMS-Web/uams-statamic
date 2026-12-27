@@ -16,7 +16,7 @@ function mount(name = 'fadProviderDirectory') {
 		<span>${slug}</span><a href="#${slug}"><b>View profile</b></a></div>`;
 	document.body.innerHTML = `<div id="root" data-fad-page-size="2">
 		<input type="search" data-fad-search><div data-fad-alpha></div><select data-fad-facet="region"></select>
-		${card('chapel', 'north')}${card('mccoy', 'south')}${card('mbenga', 'north')}</div>`;
+		${card('chapel', 'north')}${card('mccoy', 'south')}${card('mitchell', 'north')}</div>`;
 
 	const factories = {};
 	registerFadFilter({ data: (key, factory) => { factories[key] = factory; } });
@@ -118,7 +118,7 @@ describe('provider directory events (#67)', () => {
 	it('pushes the place of the provider whose link was followed, counted across pages', () => {
 		const { component, root } = mount();
 		component.goToPage(2);
-		root.querySelector('a[href="#mbenga"] b').click();
+		root.querySelector('a[href="#mitchell"] b').click();
 
 		expect(window.dataLayer).toEqual([{ event: 'fad_result_select', fad_filters: '', fad_results: 3, fad_position: 3 }]);
 	});
