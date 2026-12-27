@@ -178,7 +178,7 @@ final readonly class NewsSource implements ContentSource
         return new ContentItem(
             $title,
             $url,
-            ItemText::summary($post->value('description')),
+            ItemText::summary($post->value('excerpt')),
             $date->copy()->setTimezone(Statamic::displayTimezone())->format('F j, Y'),
         );
     }

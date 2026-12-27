@@ -43,7 +43,7 @@ beforeEach(function (): void {
 
 it('lists the newest posts of the sending site with their address, date and summary', function (): void {
     emailNewsPost('spock', 'older', 3);
-    emailNewsPost('spock', 'newer', 1, ['title' => 'Warp &amp; <em>Weft</em>', 'description' => '<p>Crystals</p><p>below <140</p>']);
+    emailNewsPost('spock', 'newer', 1, ['title' => 'Warp &amp; <em>Weft</em>', 'excerpt' => '<p>Crystals</p><p>below <140</p>']);
     emailNewsPost('news', 'elsewhere', 2);
     emailNewsPost('sulu', 'helm', 2);
 
@@ -177,7 +177,7 @@ it('lists picks in order, from this site and the News site only', function (): v
 });
 
 it('cuts a long summary', function (): void {
-    emailNewsPost('spock', 'long', 1, ['description' => str_repeat('a', 300)]);
+    emailNewsPost('spock', 'long', 1, ['excerpt' => str_repeat('a', 300)]);
 
     expect(Campaigns::select('email_news', 'spock')->items[0]->summary)->toBe(str_repeat('a', 200).'...');
 });
