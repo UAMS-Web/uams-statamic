@@ -4445,3 +4445,15 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Adding the opt-out to any campaign whose purpose is fundraising*: the add-on resolves a campaign's footer from its site and template and does not pass the campaign, so it needs a change to the add-on, which #2418 leaves out. *Shipping likely combinations for later review*: they would allow sends nobody approved.
 
 **Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** The add-on's approval does not cover the purpose, provenance or authorization basis, so changing one after approval does not void it; the rules run again at the send, but not when a scheduled send is dispatched. Its test email to typed addresses runs no preflight.
+
+## 2026-12-26: A link that works only through a redirect is reported as `redirected`, never as broken (#172)
+
+**Decision.** The link checker reports a link that answers after one or more redirects as `redirected`, and stores where it ended, the hop count, the final status and whether the change was `cosmetic` (a trailing slash, `http` to `https`, or `www`) or `substantive`. It is counted apart from broken links and is never newly broken. A redirect loop, or a chain past five hops, is broken: `broken` for an external link, `redirect_loop` for an internal one. Cosmetic redirects are reported and marked by default, and `link_health.redirects.report_cosmetic` set to false records them as healthy. Losing HTTPS is substantive.
+
+**Why.** Such a link works until the redirect behind it is retired, and then becomes a 404 with no warning. Repointing it while it works is easy. One host turning on HTTPS can redirect thousands of links at once, so those must be separable from links whose target moved.
+
+An internal link's destination is worked out from the redirect rules, as the redirects add-on serves them and without a request. A rule that answers 403, 404, 410 or 451, or whose target is gone, sends nobody anywhere, so a link that reaches it is `missing`, where it was `redirected` before. Each hop is read against the rules of the site it lands on. A link's query and section are read apart from its path, so a live page linked with either is no longer `missing`.
+
+**Rejected.** *Hiding cosmetic redirects by default*: a report that is silent about them cannot be checked. *A separate outcome for a cosmetic redirect*: every reader of the outcome would have to know both. *Reporting an internal redirect that ends at an address the checker does not know as broken*: it indexes entries only, so a term or an application route would read as broken. The target of a rule is checked where the rule is stored, except a target filled in from a pattern.
+
+**Companion.** #172; #171 (the epic); #173, #174 and #175 (the dismissals, utility and widget that read the stored result). **Residual.** A destination that needs a sign-in page is reported like any other, and whether to repoint such a link is an editor's judgment.

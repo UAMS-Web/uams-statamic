@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Services\LinkHealth\LinkTarget;
 use App\Services\LinkHealth\ProbeOutcome;
+use App\Services\LinkHealth\RedirectChange;
 use App\Services\LinkHealth\RunStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -252,4 +254,29 @@ it('keeps the two most recent runs of each entry and leaves other scopes alone',
     expect($kept('a'))->toBe(array_slice($first, 1))
         ->and($kept('b'))->toBe(array_slice($second, 1))
         ->and($kept(null))->toBe($collection);
+});
+
+it('stores where each link ended, and nulls where there is nothing to say', function (): void {
+    $runId = (new RunStore)->record(
+        [
+            'entry:a:moved' => ProbeOutcome::Redirected,
+            'entry:a:direct' => ProbeOutcome::Healthy,
+            'entry:a:silent' => ProbeOutcome::Unreachable,
+        ],
+        targets: [
+            'entry:a:moved' => new LinkTarget(200, 'https://example.com/new', 3, RedirectChange::Substantive),
+            'entry:a:direct' => new LinkTarget(204),
+        ],
+    );
+
+    $stored = static fn (string $column): array => DB::table('link_health_occurrences')
+        ->where('run_id', $runId)
+        ->orderBy('id')
+        ->pluck($column, 'occurrence_key')
+        ->all();
+
+    expect($stored('status'))->toBe(['entry:a:moved' => 200, 'entry:a:direct' => 204, 'entry:a:silent' => null])
+        ->and($stored('final_url'))->toBe(['entry:a:moved' => 'https://example.com/new', 'entry:a:direct' => null, 'entry:a:silent' => null])
+        ->and($stored('redirect_hops'))->toBe(['entry:a:moved' => 3, 'entry:a:direct' => null, 'entry:a:silent' => null])
+        ->and($stored('redirect_change'))->toBe(['entry:a:moved' => 'substantive', 'entry:a:direct' => null, 'entry:a:silent' => null]);
 });

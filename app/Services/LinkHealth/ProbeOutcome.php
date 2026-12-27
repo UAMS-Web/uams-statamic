@@ -19,7 +19,19 @@ enum ProbeOutcome: string
     /** The URL answered with a success status. */
     case Healthy = 'healthy';
 
-    /** The URL answered, and the status says the target is not there or is failing. */
+    /**
+     * The URL answered with a success status, but only after redirecting to another address (#172).
+     *
+     * Advisory and **not broken**: the link works today, and should be repointed before the
+     * redirect behind it is retired. It carries the value {@see ResolutionState::Redirected}
+     * carries, so one filter finds both.
+     */
+    case Redirected = 'redirected';
+
+    /**
+     * The URL answered, and the status says the target is not there or is failing, or its
+     * redirects never reached an answer within the hop limit (#172).
+     */
     case Broken = 'broken';
 
     /**
@@ -64,7 +76,8 @@ enum ProbeOutcome: string
     {
         return match ($this) {
             self::Healthy => 'The link answered successfully.',
-            self::Broken => 'The link answered, but with an error status: the page is missing or failing.',
+            self::Redirected => 'The link works, but only because its old address redirects. Point it at the new address before the redirect is removed.',
+            self::Broken => 'The link answered, but with an error status or with redirects that never reach a page: the page is missing or failing.',
             self::Refused => 'The link checker is not permitted to fetch this address, because it points into a private or internal network. It was not checked.',
             self::Unreachable => 'The link did not answer: its host could not be found, or the connection failed or timed out.',
             self::Unverifiable => 'The link could not be checked: its intranet host could not be reached from where the link checker ran, or its host asked the checker to slow down. It is not reported as broken.',
