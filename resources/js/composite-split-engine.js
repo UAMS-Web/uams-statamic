@@ -150,6 +150,7 @@ function carriesToWhole(scopeEl, compositeHandle, composite) {
  *   - The input listener that recomposes the composite when this sub changes.
  *
  * @param {HTMLElement} input
+ * @returns {(() => void)|undefined} Stops the effect, for an input that has left the page.
  */
 function initSplit(input) {
 	const scopeEl = input.closest(SCOPE_CONTAINER_SELECTOR);
@@ -170,7 +171,13 @@ function initSplit(input) {
 		return;
 	}
 
+	let stopped = false;
+
 	Alpine.effect(() => {
+		// A removed input never has focus, so its effect would overwrite the
+		// input that replaced it. Stopped, it reads nothing and never runs again.
+		if (stopped) return;
+
 		const compositeRaw = scope[compositeHandle];
 		// Empty composite — initial load with no upstream value yet. Don't
 		// project "0" into every sub-input or the calculator looks
@@ -214,6 +221,10 @@ function initSplit(input) {
 			scope[compositeHandle] = recomposed;
 		}
 	});
+
+	return () => {
+		stopped = true;
+	};
 }
 
 /**

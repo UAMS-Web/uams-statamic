@@ -25,12 +25,36 @@ import {
 } from '../../vendor/uams-web/aether-people/resources/js/forms/personNameDisplayFormatField.js';
 
 /**
+ * Run the add-on's handler on one display-format <select>, with an `effect` that
+ * can be stopped: the handler returns no cleanup of its own.
+ *
+ * @param {HTMLSelectElement} select
+ * @returns {() => void} Stops the effect, for a <select> that has left the page.
+ */
+function initPersonName(select) {
+	let stopped = false;
+
+	initPersonNameDisplayFormat(select, {
+		$data: (el) => Alpine.$data(el),
+		effect: (fn) =>
+			Alpine.effect(() => {
+				// Stopped, it reads nothing, so Alpine never runs it again.
+				if (!stopped) fn();
+			}),
+	});
+
+	return () => {
+		stopped = true;
+	};
+}
+
+/**
  * Public entry. Lifecycle handled by the fieldtype add-on's `alpine.js`.
  */
 export function registerPersonNameEngine() {
 	registerAlpineEngine({
 		selector: PERSON_NAME_SELECTOR,
 		boundAttr: PERSON_NAME_BOUND_ATTR,
-		init: (select) => initPersonNameDisplayFormat(select, Alpine),
+		init: initPersonName,
 	});
 }
