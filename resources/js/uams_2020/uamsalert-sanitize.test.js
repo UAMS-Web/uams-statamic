@@ -5,9 +5,9 @@ import {
     NOTEASER_MARKER,
     SAFE_URL_FALLBACK,
     safeAlertUrl,
-    sanitizeAlertHtml,
     splitTeaser,
 } from './uamsalert-sanitize.js';
+import { sanitizeAlertHtml } from './uamsalert-sanitize-html.js';
 
 describe('sanitizeAlertHtml', () => {
     it('strips <script> elements from feed content', () => {
