@@ -146,6 +146,7 @@ tabs:
               display: 'Suggested Gender'
               validate:
                 - nullable
+                - sometimes
               localizable: false
               if:
                 schema_type.value: 'contains_any PeopleAudience,MedicalAudience,Patient,ParentAudience'
@@ -156,6 +157,7 @@ tabs:
               display: 'Required Gender'
               validate:
                 - nullable
+                - sometimes
               localizable: false
               instructions: "Audiences defined by a person's gender."
               if:
