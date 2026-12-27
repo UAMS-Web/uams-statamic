@@ -19,7 +19,7 @@
  *
  * The DOM hooks (set by the Antlers partials):
  * - `article.knowledge_bases[data-article-id]` — the article, id for the view beacon.
- * - `a[data-kb-reaction][data-reaction][data-article-id]` — a like / dislike trigger.
+ * - `[data-kb-reaction][data-reaction][data-article-id]` — a like / dislike trigger.
  * - `[data-reaction-count="like|dislike"]` — the count span to update in place.
  *
  * The pure/DOM helpers are exported for unit testing.
@@ -28,8 +28,8 @@
 /** Selector for the article element carrying the id the view beacon reports. */
 export const ARTICLE_SELECTOR = 'article.knowledge_bases[data-article-id]';
 
-/** Selector for the like / dislike triggers. */
-export const REACTION_SELECTOR = 'a[data-kb-reaction][data-reaction]';
+/** Selector for the like / dislike triggers, links or buttons: the add-on's release decides which. */
+export const REACTION_SELECTOR = '[data-kb-reaction][data-reaction]';
 
 /**
  * Format a tally for display, grouping thousands (mirrors the Antlers
@@ -86,6 +86,33 @@ function countFor(snapshot, type) {
 }
 
 /**
+ * Set an element's text only where it differs: the counts sit in a live region, so
+ * rewriting the same text could make a screen reader announce a count nobody changed.
+ *
+ * @param {Element} el  The element.
+ * @param {string} text  The text to show.
+ */
+function setText(el, text) {
+	if (el.textContent !== text) {
+		el.textContent = text;
+	}
+}
+
+/**
+ * Turn the live regions around the counts on or off, for an add-on release that prints them.
+ * They are off until the visitor rates: the view beacon corrects counts that a cached page
+ * holds, and nobody asked to hear that.
+ *
+ * @param {ParentNode} root  The scope holding the counts.
+ * @param {'off'|'polite'} politeness  The `aria-live` value to set.
+ */
+function setCountPoliteness(root, politeness) {
+	root.querySelectorAll('[data-reaction-count]').forEach((el) => {
+		el.closest('[aria-live]')?.setAttribute('aria-live', politeness);
+	});
+}
+
+/**
  * Apply an engagement snapshot to the DOM: update each reaction's count span, keep
  * its pluralized label in agreement with the new count, and reflect the visitor's
  * active vote on the two triggers' `aria-pressed`.
@@ -102,7 +129,7 @@ export function applySnapshot(root, snapshot) {
 	root.querySelectorAll('[data-reaction-count]').forEach((el) => {
 		const count = countFor(snapshot, el.getAttribute('data-reaction-count'));
 		if (count !== null) {
-			el.textContent = formatCount(count);
+			setText(el, formatCount(count));
 		}
 	});
 
@@ -112,7 +139,7 @@ export function applySnapshot(root, snapshot) {
 		const count = countFor(snapshot, el.getAttribute('data-reaction-label'));
 		const singular = el.getAttribute('data-reaction-label-singular') || '';
 		if (count !== null && singular !== '') {
-			el.textContent = count === 1 ? singular : `${singular}s`;
+			setText(el, count === 1 ? singular : `${singular}s`);
 		}
 	});
 
@@ -147,12 +174,14 @@ export function endpointUrl(id, action) {
 export function wireReactions(root, request, state = { userActed: false }) {
 	const triggers = root.querySelectorAll(REACTION_SELECTOR);
 
+	setCountPoliteness(root, 'off');
+
 	// One shared guard: there is a single reactions block per article page
 	let inFlight = false;
 
 	triggers.forEach((trigger) => {
 		trigger.addEventListener('click', async (event) => {
-			// The triggers are anchors (stretched-link); never navigate
+			// A trigger may be an anchor (stretched-link); never navigate
 			event.preventDefault();
 
 			const id = trigger.getAttribute('data-article-id');
@@ -165,6 +194,7 @@ export function wireReactions(root, request, state = { userActed: false }) {
 
 			// The visitor has now voted — the view beacon must not revert this
 			state.userActed = true;
+			setCountPoliteness(root, 'polite');
 			inFlight = true;
 
 			try {
