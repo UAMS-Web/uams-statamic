@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\LinkHealth;
 
+use App\Services\LinkHealth\Dismissals\FindingDismissal;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -46,6 +47,8 @@ final class RunStore
      * @param  array<string, string>  $reasons  Why a target was not reached, by occurrence key (UAMS-Web/uams-statamic-archive#1768).
      * @param  ?string  $entry  The one entry the run was restricted to, or null.
      * @param  array<string, LinkTarget>  $targets  Where each check ended, by occurrence key (#172).
+     * @param  array<string, LinkOccurrence>  $occurrences  Where each link is, by occurrence key (#174).
+     * @param  bool  $skippedExternal  True when external links were recorded without being requested.
      * @return int The new run's id.
      */
     public function record(
@@ -56,6 +59,8 @@ final class RunStore
         array $reasons = [],
         ?string $entry = null,
         array $targets = [],
+        array $occurrences = [],
+        bool $skippedExternal = false,
     ): int {
         // The cast is for drivers that return the id as a string. Every driver these tests run
         // against returns an int already, so removing it yields the same value and no fixture
@@ -66,6 +71,7 @@ final class RunStore
             'scope_site' => $site,
             'scope_collection' => $collection,
             'scope_entry' => $entry,
+            'skipped_external' => $skippedExternal,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -74,10 +80,17 @@ final class RunStore
 
         foreach ($outcomes as $key => $outcome) {
             $target = $targets[$key] ?? null;
+            $occurrence = $occurrences[$key] ?? null;
 
             $rows[] = [
                 'run_id' => $runId,
                 'occurrence_key' => $key,
+                'item_type' => $occurrence?->itemType->value,
+                'container' => $occurrence?->container,
+                'item_id' => $occurrence?->id,
+                'site' => $occurrence?->site,
+                'location' => $occurrence?->location(),
+                'kind' => $occurrence?->kind->value,
                 'value' => $values[$key] ?? '',
                 'outcome' => $outcome->value,
                 'reason' => $reasons[$key] ?? null,
@@ -98,9 +111,53 @@ final class RunStore
             DB::table('link_health_occurrences')->insert($chunk);
         }
 
-        $this->prune($site, $collection, $entry);
+        $this->prune($site, $collection, $entry, $skippedExternal);
 
         return $runId;
+    }
+
+    /**
+     * Mark which links of a run are newly broken or dismissed, and the run as finished (#174).
+     *
+     * Stored with the run so that the report pages over what was found, without comparing two runs
+     * or matching every dismissal each time a page is opened.
+     *
+     * @param  list<string>  $newlyBroken  Occurrence keys that broke since the run before.
+     * @param  array<string, FindingDismissal>  $dismissals  The dismissal covering each link, by occurrence key.
+     */
+    public function complete(int $runId, array $newlyBroken, array $dismissals): void
+    {
+        $this->mark($runId, $newlyBroken, ['newly_broken' => true]);
+
+        // One dismissal can cover a URL everywhere, so its links are marked together
+        $groups = [];
+
+        foreach ($dismissals as $key => $covered) {
+            $groups[$covered->dismissal->id][(int) $covered->suppressed][] = $key;
+        }
+
+        foreach ($groups as $dismissalId => $bySuppressed) {
+            foreach ($bySuppressed as $suppressed => $keys) {
+                $this->mark($runId, $keys, ['dismissal_id' => $dismissalId, 'dismissed' => $suppressed === 1]);
+            }
+        }
+
+        DB::table('link_health_runs')->where('id', $runId)->update(['completed_at' => now()]);
+    }
+
+    /**
+     * Set columns on the given links of one run.
+     *
+     * @param  list<string>  $keys
+     * @param  array<string, bool|int>  $columns
+     */
+    private function mark(int $runId, array $keys, array $columns): void
+    {
+        // Chunked for SQLite's bound-parameter limit, as the inserts are
+        // @pest-mutate-ignore: UnwrapArrayChunk, IncrementInteger, DecrementInteger
+        foreach (array_chunk($keys, 500) as $chunk) {
+            DB::table('link_health_occurrences')->where('run_id', $runId)->whereIn('occurrence_key', $chunk)->update($columns);
+        }
     }
 
     /**
@@ -110,7 +167,9 @@ final class RunStore
      * `--site` run diffed against a full one would show every occurrence outside that site as
      * absent, and a later full run would then read hundreds of links as newly broken. Comparing
      * unlike scopes produces a number that looks like news and is an artifact. A one-entry run's
-     * entry is part of its scope for the same reason (#2368).
+     * entry is part of its scope for the same reason (#2368). So is whether external links were
+     * skipped: such a run records them as refused, which counts as healthy, and every broken one
+     * would read as newly broken in the next full run (#174).
      *
      * @return array<string, string> Raw outcome values by occurrence key.
      */
@@ -119,12 +178,14 @@ final class RunStore
         ?string $site = null,
         ?string $collection = null,
         ?string $entry = null,
+        bool $skippedExternal = false,
     ): array {
         $previous = DB::table('link_health_runs')
             ->where('id', '<', $beforeRunId)
             ->where('scope_site', $site)
             ->where('scope_collection', $collection)
             ->where('scope_entry', $entry)
+            ->where('skipped_external', $skippedExternal)
             ->orderByDesc('id')
             ->first();
 
@@ -167,12 +228,13 @@ final class RunStore
      * foreign key, so pruning cannot leave orphaned rows behind, which is the failure that makes a
      * "bounded" table grow anyway.
      */
-    private function prune(?string $site, ?string $collection, ?string $entry): void
+    private function prune(?string $site, ?string $collection, ?string $entry, bool $skippedExternal): void
     {
         $keep = DB::table('link_health_runs')
             ->where('scope_site', $site)
             ->where('scope_collection', $collection)
             ->where('scope_entry', $entry)
+            ->where('skipped_external', $skippedExternal)
             ->orderByDesc('id')
             ->limit($entry === null ? self::RETAINED_RUNS : self::RETAINED_ENTRY_RUNS)
             ->pluck('id')
@@ -186,6 +248,7 @@ final class RunStore
             ->where('scope_site', $site)
             ->where('scope_collection', $collection)
             ->where('scope_entry', $entry)
+            ->where('skipped_external', $skippedExternal)
             ->whereNotIn('id', $keep)
             ->delete();
     }

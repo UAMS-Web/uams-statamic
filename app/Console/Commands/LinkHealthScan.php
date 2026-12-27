@@ -74,10 +74,12 @@ final class LinkHealthScan extends Command
         $outcomes = [];
         $values = [];
         $targets = [];
+        $places = [];
         $bar = $this->output->createProgressBar(\count($occurrences));
 
         foreach ($occurrences as $occurrence) {
             $key = $this->keyFor($occurrence);
+            $places[$key] = $occurrence;
             $values[$key] = $occurrence->value;
             [$outcomes[$key], $target] = $this->check($occurrence, $resolver, $prober, $throttle);
 
@@ -98,8 +100,10 @@ final class LinkHealthScan extends Command
 
         // Read the predecessor BEFORE recording this run, so the run being written is never its
         // own baseline.
-        $runId = $store->record($outcomes, $values, $site, $collection, $this->reasonsFor($values, $prober), $entryId, $targets);
-        $previousRaw = $store->previousOutcomes($runId, $site, $collection, $entryId);
+        $skipped = $this->option('skip-external') === true;
+        $reasons = $this->reasonsFor($values, $prober);
+        $runId = $store->record($outcomes, $values, $site, $collection, $reasons, $entryId, $targets, $places, $skipped);
+        $previousRaw = $store->previousOutcomes($runId, $site, $collection, $entryId, $skipped);
 
         // The run above keeps every outcome, so revoking a dismissal needs nothing undone. Only what
         // is reported leaves the accepted findings out.
@@ -108,6 +112,7 @@ final class LinkHealthScan extends Command
         $reported = array_diff_key($outcomes, $suppressed);
 
         $newly = NewlyBrokenDiff::between($this->rehydrate($previousRaw), $reported);
+        $store->complete($runId, $newly, $covered);
 
         return $this->report($reported, $values, $targets, $newly, $prober, $suppressed, array_diff_key($covered, $suppressed));
     }

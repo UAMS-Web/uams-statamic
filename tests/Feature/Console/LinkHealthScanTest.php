@@ -932,3 +932,52 @@ it('lists at most the first twenty links that changed after they were dismissed'
     expect($output)->toContain('Broken:        21')
         ->and(preg_match_all('/ is now unpublished \(dismissed as missing by Nyota Uhura/', $output))->toBe(20);
 });
+
+// --- #174: what the scan stores for the report -----------------------------------------------------
+
+it('stores each link\'s place and kind, and marks what broke and what was dismissed', function (): void {
+    $status = 200;
+    lhsAnswerWith($status);
+    lhsMakeEntry('lhs-a', ['cta_url' => 'https://example.com/a']);
+    lhsMakeEntry('lhs-b', ['cta_url' => '/lhs/missing']);
+
+    try {
+        lhsScanOutput(['--collection' => LHS_COLLECTION]);
+        $dismissal = lhsDismiss('lhs-b');
+
+        $status = 404;
+        lhsScanOutput(['--collection' => LHS_COLLECTION]);
+
+        $run = DB::table('link_health_runs')->orderByDesc('id');
+        $rows = DB::table('link_health_occurrences')
+            ->where('run_id', $run->value('id'))
+            ->orderBy('occurrence_key')
+            ->get(['item_type', 'container', 'item_id', 'site', 'location', 'kind', 'newly_broken', 'dismissal_id', 'dismissed'])
+            ->map(fn (object $row): array => array_values((array) $row))
+            ->all();
+
+        expect($rows)->toEqual([
+            ['entry', LHS_COLLECTION, 'lhs-a', 'default', 'cta_url', 'external', 1, null, 0],
+            ['entry', LHS_COLLECTION, 'lhs-b', 'default', 'cta_url', 'internal', 0, $dismissal->id, 1],
+        ])->and($run->value('completed_at'))->not->toBeNull()
+            ->and($run->value('skipped_external'))->toEqual(0);
+    } finally {
+        OutboundUrlGuard::setResolver(null);
+    }
+});
+
+it('does not report a broken external link as newly broken after a scan that skipped external links', function (): void {
+    $status = 404;
+    lhsAnswerWith($status);
+    lhsMakeEntry('lhs-a', ['cta_url' => 'https://example.com/gone']);
+
+    try {
+        lhsScanOutput();
+        lhsScanOutput(['--skip-external' => true]);
+
+        expect(DB::table('link_health_runs')->orderByDesc('id')->value('skipped_external'))->toEqual(1)
+            ->and(lhsScanOutput())->toContain('Newly broken:  0');
+    } finally {
+        OutboundUrlGuard::setResolver(null);
+    }
+});

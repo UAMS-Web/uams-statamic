@@ -2,11 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Services\LinkHealth\ContentItemType;
+use App\Services\LinkHealth\Dismissals\DismissalScope;
+use App\Services\LinkHealth\Dismissals\FindingDismissal;
+use App\Services\LinkHealth\Dismissals\LinkDismissal;
+use App\Services\LinkHealth\LinkKind;
+use App\Services\LinkHealth\LinkOccurrence;
 use App\Services\LinkHealth\LinkTarget;
 use App\Services\LinkHealth\ProbeOutcome;
 use App\Services\LinkHealth\RedirectChange;
 use App\Services\LinkHealth\RunStore;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -279,4 +286,114 @@ it('stores where each link ended, and nulls where there is nothing to say', func
         ->and($stored('final_url'))->toBe(['entry:a:moved' => 'https://example.com/new', 'entry:a:direct' => null, 'entry:a:silent' => null])
         ->and($stored('redirect_hops'))->toBe(['entry:a:moved' => 3, 'entry:a:direct' => null, 'entry:a:silent' => null])
         ->and($stored('redirect_change'))->toBe(['entry:a:moved' => 'substantive', 'entry:a:direct' => null, 'entry:a:silent' => null]);
+});
+
+// --- #174: what the report filters and pages by ------------------------------------------------------
+
+it('stores where each link is and what kind it is, and nulls where that was not given', function (): void {
+    $occurrence = new LinkOccurrence(
+        ContentItemType::Term,
+        'topics',
+        'topics::warp-drive',
+        'health',
+        'page_builder',
+        [2, 'cta', 'url'],
+        'https://example.com',
+        LinkKind::External,
+        false,
+    );
+
+    $runId = (new RunStore)->record(
+        ['with' => ProbeOutcome::Broken, 'without' => ProbeOutcome::Broken],
+        occurrences: ['with' => $occurrence],
+    );
+
+    $columns = ['item_type', 'container', 'item_id', 'site', 'location', 'kind'];
+    $rows = DB::table('link_health_occurrences')->where('run_id', $runId)->orderBy('id')->get($columns)->map(fn (object $row): array => (array) $row)->all();
+
+    expect($rows)->toBe([
+        [
+            'item_type' => 'term',
+            'container' => 'topics',
+            'item_id' => 'topics::warp-drive',
+            'site' => 'health',
+            'location' => 'page_builder.2.cta.url',
+            'kind' => 'external',
+        ],
+        array_fill_keys($columns, null),
+    ]);
+});
+
+it('never diffs a run that checked external links against one that skipped them', function (): void {
+    $store = new RunStore;
+
+    $store->record(['entry:a:body.0' => ProbeOutcome::Broken]);
+    $store->record(['entry:a:body.0' => ProbeOutcome::Refused], skippedExternal: true);
+    $full = $store->record(['entry:a:body.0' => ProbeOutcome::Broken]);
+    $skipping = $store->record(['entry:a:body.0' => ProbeOutcome::Refused], skippedExternal: true);
+
+    expect($store->previousOutcomes($full))->toBe(['entry:a:body.0' => 'broken'])
+        ->and($store->previousOutcomes($skipping, skippedExternal: true))->toBe(['entry:a:body.0' => 'refused']);
+});
+
+it('keeps the last full run however many runs that skipped external links follow it', function (): void {
+    $store = new RunStore;
+    $full = $store->record(['entry:a:body.0' => ProbeOutcome::Healthy]);
+
+    for ($i = 0; $i <= RunStore::RETAINED_RUNS; $i++) {
+        $store->record(['entry:a:body.0' => ProbeOutcome::Refused], skippedExternal: true);
+    }
+
+    expect(DB::table('link_health_runs')->where('id', $full)->exists())->toBeTrue()
+        ->and(DB::table('link_health_runs')->where('skipped_external', true)->count())->toBe(RunStore::RETAINED_RUNS);
+});
+
+it('marks the newly broken and the dismissed links of one run, and the run as finished', function (): void {
+    $this->travelTo(Carbon::parse('2026-12-01 12:00:00'));
+    $store = new RunStore;
+    $outcomes = array_fill_keys(['broke', 'hidden', 'also-hidden', 'changed', 'plain'], ProbeOutcome::Broken);
+    $earlier = $store->record($outcomes);
+    $runId = $store->record($outcomes);
+
+    $dismissal = static fn (int $id): LinkDismissal => new LinkDismissal(
+        $id,
+        DismissalScope::Url,
+        null,
+        'https://example.com',
+        'broken',
+        404,
+        null,
+        'uhura',
+        'Nyota Uhura',
+        Carbon::now(),
+        null,
+        null,
+        null,
+        null,
+        null,
+    );
+
+    $store->complete($runId, ['broke'], [
+        'hidden' => new FindingDismissal($dismissal(7), true),
+        'also-hidden' => new FindingDismissal($dismissal(7), true),
+        'changed' => new FindingDismissal($dismissal(8), false),
+    ]);
+
+    $marks = static fn (int $id): array => DB::table('link_health_occurrences')
+        ->where('run_id', $id)
+        ->orderBy('id')
+        ->get(['occurrence_key', 'newly_broken', 'dismissal_id', 'dismissed'])
+        ->map(fn (object $row): array => array_values((array) $row))
+        ->all();
+
+    expect($marks($runId))->toEqual([
+        ['broke', 1, null, 0],
+        ['hidden', 0, 7, 1],
+        ['also-hidden', 0, 7, 1],
+        ['changed', 0, 8, 0],
+        ['plain', 0, null, 0],
+    ])->and($marks($earlier))->toEqual(array_map(static fn (string $key): array => [$key, 0, null, 0], array_keys($outcomes)));
+
+    expect(DB::table('link_health_runs')->where('id', $runId)->value('completed_at'))->toBe('2026-12-01 12:00:00')
+        ->and(DB::table('link_health_runs')->where('id', $earlier)->value('completed_at'))->toBeNull();
 });
