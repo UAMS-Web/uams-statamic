@@ -1,0 +1,28 @@
+// The theme's variables, functions and mixins, as one module (#30).
+//
+// A stylesheet outside `uams_2020/style.scss` loads them with
+//
+//     @use "../uams_2020/theme" as *;
+//
+// Bootstrap 4 has no modules: its files read each other's variables from one shared scope,
+// which only `@import` gives them. So the imports stay here, in the order the theme needs
+// (overrides before Bootstrap's defaults), and Sass offers what they define as this module's
+// members. This file writes no CSS rules, only the banner comment `variables.scss` carries;
+// keep it that way, so a stylesheet that loads it gains nothing it did not ask for.
+
+// Bootstrap Core Variable Override (UAMS 2020 theme in Statamic)
+@import "supporting/variables-bootstrap-core-override";
+
+// Bootstrap Genesis Theme Variables
+@import "supporting/variables-bootstrap-genesis";
+
+// UAMS Bootstrap Variables Override
+@import "uams-supporting/variables";
+
+// UAMS Bootstrap Mixins Override
+@import "uams-supporting/mixins";
+
+// Import Bootstrap Core from Bootstrap NPM package
+@import "bootstrap/scss/functions";
+@import "bootstrap/scss/variables";
+@import "bootstrap/scss/mixins";

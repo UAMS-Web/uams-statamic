@@ -1,3 +1,5 @@
+@use "../uams_2020/theme" as *;
+
 .logo-list {
     .item-img-desaturate {
         img {
@@ -17,6 +19,3 @@
         }
     }
 }
-
-@import "layouts/grid";
-@import "layouts/vertical";

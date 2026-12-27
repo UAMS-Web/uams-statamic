@@ -4435,3 +4435,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Keeping the file as a record that OAuth is off*: Statamic's own default already reads `STATAMIC_OAUTH_ENABLED` as false, so the tracked file changes nothing.
 
 **Companion.** #2320; #2319 (requires the add-on). **Residual.** `statamic:install`, which runs after a Composer install, publishes Statamic's default at that path again, so the path is ignored. That default still applies, so setting `STATAMIC_OAUTH_ENABLED` would turn its OAuth on, with no provider configured. The add-on does not sign anyone in until its protocol is decided (`UAMS-Web/aether-sso#15`), which is the open protocol decision.
+
+## 2026-12-26: The SCSS moves to `@use` one stylesheet at a time, with Bootstrap 4 kept behind one module (#30)
+
+**Decision.** Each stylesheet outside `uams_2020/style.scss` loads the theme's variables, functions and mixins with `@use "../uams_2020/theme" as *`, one pull request per stylesheet. `uams_2020/_theme.scss` is the one place those stylesheets still reach `@import`: it loads the overrides, then Bootstrap's own files, in the order the theme needs. This replaces the part of the 2026-07-07 entry on #30 that ruled out a partial migration.
+
+**Why.** The 2026-07-07 entry found no first-party file that could move without Bootstrap's shared scope. A module that wraps the imports gives a file that scope by name, so a file can move while Bootstrap 4 stays. The logo list was moved first: its compiled CSS, and every built asset, is byte for byte the same before and after.
+
+**Rejected.** *Waiting for Bootstrap 4 to leave*: its removal is deferred (UAMS-Web/uams-statamic-archive#1115). *Changing Bootstrap's files, or a copy of them, to modules*: a fork to maintain. *One pull request for all of it*: too much CSS to compare at once.
+
+**Companion.** #30; the 2026-07-07 entry above. **Residual.** `_theme.scss` and Bootstrap's files keep `@import` while Bootstrap 4 is in use, so the `import` suppression in `vite.config.js` and the hold on `sass` below 3.0 (`tests/Feature/Config/SassImportHoldTest.php`) stay until it leaves.
