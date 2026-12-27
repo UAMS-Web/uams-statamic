@@ -162,6 +162,16 @@ it('prepares a query from the stored lists', function (string $typed, string $qu
     'text that is not valid UTF-8' => ["kidney \xB1", "kidney \xB1", null, false],
 ]);
 
+it('leaves out a stop word only as it is listed, not a word it is the plural of', function (string $typed, string $query): void {
+    saveSearchVocabulary([], ['does', "what's"]);
+
+    expect(resolve(SearchVocabulary::class)->prepare($typed, 10))->toEqual(new PreparedQuery($query));
+})->with([
+    'a surname one letter shorter' => ['Jane Doe', 'Jane Doe'],
+    'the stop word itself' => ['Does the sickbay', 'the sickbay'],
+    'a stop word with a curly apostrophe' => ["what\u{2019}s sickbay", 'sickbay'],
+]);
+
 it('leaves out a synonym that would pass the number of words the engine reads', function (int $maxWords, ?string $synonyms): void {
     saveUsualSearchVocabulary();
 

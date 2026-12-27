@@ -14,8 +14,9 @@ use Statamic\Facades\GlobalSet;
  * change to them needs no reindex. Loupe has a stop-word setting of its own, which is not used
  * here because it is part of the index: changing it means building the index again.
  *
- * Terms are compared without regard to case, apostrophes, punctuation around a word, or a final
- * "s", so "Kidneys" is the same word as "kidney".
+ * Words are compared without regard to case, apostrophes, or punctuation around a word. The terms
+ * of a synonym group are also compared without a final "s", so "Kidneys" is the same word as
+ * "kidney". Stop words are not, so "does" as a stop word leaves the surname "Doe" in a search.
  */
 final class SearchVocabulary
 {
@@ -36,11 +37,11 @@ final class SearchVocabulary
      */
     public function prepare(string $query, int $maxWords): PreparedQuery
     {
-        $stopWords = array_fill_keys(array_map(self::normalize(...), $this->stopWords()), true);
+        $stopWords = array_fill_keys(array_map(self::fold(...), $this->stopWords()), true);
 
         [$words, $syntax] = self::split($query);
 
-        $kept = array_values(array_filter($words, fn (string $word): bool => ! isset($stopWords[self::normalize($word)])));
+        $kept = array_values(array_filter($words, fn (string $word): bool => ! isset($stopWords[self::fold($word)])));
 
         // Keep the stop words when they are all there is to look for
         if ($kept === [] && array_filter($syntax, fn (string $part): bool => ! str_starts_with($part, '-')) === []) {
@@ -78,7 +79,7 @@ final class SearchVocabulary
      * Take the terms of synonym groups out of a list of words, the longest term first.
      *
      * @param  list<string>  $words  The words, in the order typed.
-     * @param  array<string, true>  $stopWords  The normalized stop words, as keys.
+     * @param  array<string, true>  $stopWords  The folded stop words, as keys.
      * @return array{list<string>, list<string>, int} The words no group holds, the other terms of the groups that matched, and how many terms were taken out.
      */
     private function matchGroups(array $words, array $stopWords): array
@@ -162,7 +163,7 @@ final class SearchVocabulary
         // Text that is not valid UTF-8 has no parts, so it is searched for as typed
         foreach ($found[0] ?? [] as $part) {
             // Skip a part with no letter or digit in it, such as a dash between two words
-            if (self::normalize($part) === '') {
+            if (self::fold($part) === '') {
                 continue;
             }
 
@@ -179,23 +180,32 @@ final class SearchVocabulary
     /**
      * A term as its normalized words joined by spaces, without stop words, as a typed phrase is compared.
      *
-     * @param  array<string, true>  $stopWords  The normalized stop words, as keys.
+     * @param  array<string, true>  $stopWords  The folded stop words, as keys.
      */
     private static function termKey(string $term, array $stopWords): string
     {
-        $words = array_map(self::normalize(...), preg_split('/\s+/u', $term) ?: []);
+        $words = array_map(self::fold(...), preg_split('/\s+/u', $term) ?: []);
+        $kept = array_filter($words, fn (string $word): bool => $word !== '' && ! isset($stopWords[$word]));
 
-        return implode(' ', array_filter($words, fn (string $word): bool => $word !== '' && ! isset($stopWords[$word])));
+        return implode(' ', array_map(self::normalize(...), $kept));
     }
 
     /**
-     * A word in the form words are compared in.
+     * A word in lowercase, without apostrophes or the punctuation around it.
+     */
+    private static function fold(string $word): string
+    {
+        $word = str_replace(["'", "\u{2019}"], '', mb_strtolower($word));
+
+        return preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $word) ?? '';
+    }
+
+    /**
+     * A word of a synonym term in the form terms are compared in, without a final "s".
      */
     private static function normalize(string $word): string
     {
-        // Drop apostrophes, then the punctuation around the word
-        $word = str_replace(["'", "\u{2019}"], '', mb_strtolower($word));
-        $word = preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $word) ?? '';
+        $word = self::fold($word);
 
         // A short word keeps its "s": "gas", "ivs"
         return mb_strlen($word) > 3 && str_ends_with($word, 's') ? mb_substr($word, 0, -1) : $word;
