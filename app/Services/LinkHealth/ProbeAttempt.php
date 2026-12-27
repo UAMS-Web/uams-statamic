@@ -22,11 +22,13 @@ final readonly class ProbeAttempt
      * @param  bool  $answered  Whether ANY hop of the request answered, including a redirect a later
      *                          hop then failed after. It is what separates "the host could not be
      *                          reached" from "the host answered and the chain failed later" (UAMS-Web/uams-statamic-archive#1768).
+     * @param  LinkTarget|null  $target  Where the request ended, or null when it got no final answer (#172).
      */
     public function __construct(
         public ProbeOutcome $outcome,
         public ?int $status,
         public ?string $reason = null,
         public bool $answered = false,
+        public ?LinkTarget $target = null,
     ) {}
 }

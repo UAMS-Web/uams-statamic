@@ -8,6 +8,7 @@ use Tests\Support\ContainsAnyOverlapAudit;
 use Tests\Support\ServedResources;
 use Tests\Support\ThrowawayRoot;
 use Tests\TestCase;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\QuantitativeValue;
 use UAMSWeb\Aether\Forms\Settings\CpForms\ConfirmationSettingsFieldBuilder;
 
 uses(TestCase::class);
@@ -25,7 +26,8 @@ uses(TestCase::class);
  *
  * The corpus covers every blueprint and fieldset directory the site serves, its own and each
  * `uams-web/aether-*` add-on's as `ServedResources` lists them (UAMS-Web/uams-statamic#1810), the
- * config fields of every fieldtype in `app/Fieldtypes`, and the confirmation fields built for CP
+ * config fields of every fieldtype in `app/Fieldtypes` and of `aether-fieldtypes`'
+ * `quantitative_value`, which was the site's own (#2475), and the confirmation fields built for CP
  * forms. Blueprints under `content/` are not read: none carries a `contains_any` rule.
  *
  * @command php artisan test --compact tests/Feature/Blueprints/ContainsAnyConditionOverlapTest.php
@@ -77,6 +79,7 @@ function containsAnyCorpusAudit(): ContainsAnyOverlapAudit
     return $audit = containsAnyOverlapAudit()
         ->auditYamlDirectories(containsAnyYamlDirectories())
         ->auditFieldtypeClasses(app_path('Fieldtypes'), 'App\\Fieldtypes')
+        ->auditFieldtype(app(QuantitativeValue::class))
         ->auditItems(array_values((new ConfirmationSettingsFieldBuilder)->build('confirmation_settings_default')), ConfirmationSettingsFieldBuilder::class);
 }
 
@@ -136,9 +139,13 @@ it('reads every contains_any rule a fieldtype emits in its config fields', funct
     $mismatched = [];
     $emitted = 0;
 
-    foreach (glob(app_path('Fieldtypes').'/*.php') ?: [] as $path) {
-        $class = 'App\\Fieldtypes\\'.basename($path, '.php');
+    $classes = array_map(
+        static fn (string $path): string => 'App\\Fieldtypes\\'.basename($path, '.php'),
+        glob(app_path('Fieldtypes').'/*.php') ?: [],
+    );
 
+    // The add-on's fieldtype emits the rules here, so the count below cannot pass on nothing
+    foreach ([...$classes, QuantitativeValue::class] as $class) {
         if (! is_subclass_of($class, Fieldtype::class) || (new ReflectionClass($class))->isAbstract()) {
             continue;
         }

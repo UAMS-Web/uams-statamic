@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\LinkHealth;
 
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Str;
+use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Throwable;
 use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
@@ -57,7 +59,7 @@ final class ExternalProber
     /**
      * Redirect hops followed before a request is abandoned.
      */
-    private const int MAX_REDIRECTS = 5;
+    public const int MAX_REDIRECTS = 5;
 
     /**
      * The product token the User-Agent opens with (#2258).
@@ -82,6 +84,13 @@ final class ExternalProber
      * @var array<string, string>
      */
     private array $reasons = [];
+
+    /**
+     * Where each answered URL ended, keyed by URL (#172).
+     *
+     * @var array<string, LinkTarget|null>
+     */
+    private array $targets = [];
 
     /**
      * Exact host names the guard may reach in private-network space (UAMS-Web/uams-statamic-archive#1768).
@@ -185,6 +194,14 @@ final class ExternalProber
     }
 
     /**
+     * Where a probed URL ended, or null when it got no final answer or was never probed (#172).
+     */
+    public function targetFor(string $url): ?LinkTarget
+    {
+        return $this->targets[$url] ?? null;
+    }
+
+    /**
      * Whether a URL's host is one of the configured intranet hosts, by the guard's own rule.
      */
     public function isIntranetUrl(string $url): bool
@@ -223,6 +240,8 @@ final class ExternalProber
         if ($attempt->reason !== null) {
             $this->reasons[$url] = $attempt->reason;
         }
+
+        $this->targets[$url] = $attempt->target;
 
         // A host asking the checker to slow down has said nothing about the link, so the link
         // is unverifiable with the host's reason kept, never broken. It is not retried within
@@ -283,6 +302,15 @@ final class ExternalProber
         // refused or fails never produces a response, so it never sets this.
         $answered = false;
         $userAgent = $this->userAgent();
+
+        // The guard follows redirects itself and returns only the last answer, so each address it
+        // requests is recorded here: one for the link, and one more for every hop
+        $visited = [];
+        $recordVisit = static function (RequestInterface $request) use (&$visited): RequestInterface {
+            $visited[] = (string) $request->getUri();
+
+            return $request;
+        };
         $markAnswered = static function (ResponseInterface $response) use (&$answered): ResponseInterface {
             $answered = true;
 
@@ -297,6 +325,7 @@ final class ExternalProber
                     ->withUserAgent($userAgent)
                     ->timeout(self::TIMEOUT_SECONDS)
                     ->connectTimeout(self::CONNECT_TIMEOUT_SECONDS)
+                    ->withRequestMiddleware($recordVisit)
                     ->withResponseMiddleware($markAnswered),
                 self::MAX_REDIRECTS,
                 $this->intranetHosts,
@@ -304,23 +333,64 @@ final class ExternalProber
         } catch (Throwable $throwable) {
             // The guard throws `RuntimeException` for a refusal — a non-public host, a
             // non-http(s) scheme, or a redirect hop that pivoted into private space. Anything
-            // else reaching here is a transport failure.
-            return new ProbeAttempt(
-                $this->isRefusal($throwable) ? ProbeOutcome::Refused : ProbeOutcome::Unreachable,
-                null,
-                $throwable->getMessage(),
-                $answered,
-            );
+            // else reaching here is a transport failure, except a redirect chain that never ended:
+            // every hop of it answered, so the link is broken rather than unreachable (#172).
+            $outcome = ProbeOutcome::Unreachable;
+
+            if ($this->isRefusal($throwable)) {
+                $outcome = ProbeOutcome::Refused;
+            } elseif ($this->isEndlessRedirect($throwable)) {
+                $outcome = ProbeOutcome::Broken;
+            }
+
+            return new ProbeAttempt($outcome, null, $throwable->getMessage(), $answered);
+        }
+
+        $target = $this->targetOf([$url, ...\array_slice($visited, 1)], $response->status());
+        $outcome = ProbeOutcome::Healthy;
+
+        if (! $response->successful()) {
+            $outcome = ProbeOutcome::Broken;
+        } elseif ($target->isReportedRedirect(config()->boolean('link_health.redirects.report_cosmetic', true))) {
+            $outcome = ProbeOutcome::Redirected;
         }
 
         return new ProbeAttempt(
-            $response->successful() ? ProbeOutcome::Healthy : ProbeOutcome::Broken,
+            $outcome,
             $response->status(),
             $response->status() === self::TOO_MANY_REQUESTS ? $this->rateLimitReason($response->header('Retry-After')) : null,
             // `answered` is read only for a refused or unreachable attempt, and an
             // attempt that got a response is neither, so this mutant is equivalent
             // @pest-mutate-ignore: TrueToFalse
             true,
+            $target,
+        );
+    }
+
+    /**
+     * Where a request ended, from every address it asked for in order (#172).
+     *
+     * A fragment is never sent to the server, so a redirect's address usually leaves it out and a
+     * browser carries the last one forward. The reported address does the same, or repointing a
+     * link to a section would lose the section.
+     *
+     * @param  non-empty-list<string>  $visited  The link's address, then each one it redirected to.
+     * @param  int  $status  The final answer's status.
+     * @return LinkTarget The final address and the number of hops to it.
+     */
+    private function targetOf(array $visited, int $status): LinkTarget
+    {
+        $fragments = array_filter(
+            array_map(static fn (string $url): mixed => parse_url($url, PHP_URL_FRAGMENT), $visited),
+            \is_string(...),
+        );
+        $final = Str::before($visited[array_key_last($visited)], '#');
+
+        return LinkTarget::reached(
+            $visited[0],
+            $fragments === [] ? $final : $final.'#'.end($fragments),
+            \count($visited) - 1,
+            $status,
         );
     }
 
@@ -347,5 +417,14 @@ final class ExternalProber
     private function isRefusal(Throwable $error): bool
     {
         return str_starts_with($error->getMessage(), 'Refusing ');
+    }
+
+    /**
+     * Whether a thrown error is the guard giving up on a chain past {@see MAX_REDIRECTS}, which is
+     * also how a redirect loop ends. Matched on the guard's wording, like {@see isRefusal()}.
+     */
+    private function isEndlessRedirect(Throwable $error): bool
+    {
+        return str_starts_with($error->getMessage(), 'Too many redirects');
     }
 }

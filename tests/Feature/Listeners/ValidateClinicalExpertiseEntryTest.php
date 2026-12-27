@@ -376,12 +376,72 @@ it('returns null for a new entry without a parent', function () {
     $mockEntry = Mockery::mock(Entry::class);
     $mockEntry->shouldReceive('id')->andReturn('new-entry-id');
     $mockEntry->shouldReceive('get')->with('parent')->andReturn(null);
+    $mockEntry->shouldReceive('get')->with('duplicated_from')->andReturn(null);
 
     EntryFacade::shouldReceive('find')
         ->with('new-entry-id')
         ->andReturn(null);
 
     expect(validateExpertiseEntryGetParent($listener, $mockEntry))->toBeNull();
+});
+
+it('gives a copy the parent of the entry it was copied from (#2505)', function (): void {
+    // The Duplicate action saves the copy before adding it to the tree, and names
+    // the original in `duplicated_from`.
+    $copy = Mockery::mock(Entry::class);
+    $copy->shouldReceive('id')->andReturn('copy-id');
+    $copy->shouldReceive('get')->with('parent')->andReturn(null);
+    $copy->shouldReceive('get')->with('duplicated_from')->andReturn('original-id');
+
+    $original = Mockery::mock(Entry::class);
+    $original->shouldReceive('id')->andReturn('original-id');
+    $original->shouldReceive('locale')->andReturn('health');
+
+    $parent = Mockery::mock(Entry::class);
+
+    EntryFacade::shouldReceive('find')->with('copy-id')->andReturn(null);
+    EntryFacade::shouldReceive('find')->with('original-id')->andReturn($original);
+    EntryFacade::shouldReceive('find')->with('parent-id')->andReturn($parent);
+
+    $parentPage = Mockery::mock(Page::class);
+    $parentPage->shouldReceive('isRoot')->andReturn(false);
+    $parentPage->shouldReceive('id')->andReturn('parent-id');
+    $page = Mockery::mock(Page::class);
+    $page->shouldReceive('parent')->andReturn($parentPage);
+    $tree = Mockery::mock(Tree::class);
+    $tree->shouldReceive('find')->with('original-id')->andReturn($page);
+    $structure = Mockery::mock(Structure::class);
+    $structure->shouldReceive('in')->with('health')->andReturn($tree);
+    StructureFacade::shouldReceive('findByHandle')->with('collection::clinical_expertise')->andReturn($structure);
+
+    expect(validateExpertiseEntryGetParent(new ValidateClinicalExpertiseEntry(Request::create('/')), $copy))->toBe($parent);
+});
+
+it('gives a copy no parent when the original is gone (#2505)', function (): void {
+    $copy = Mockery::mock(Entry::class);
+    $copy->shouldReceive('id')->andReturn('copy-id');
+    $copy->shouldReceive('get')->with('parent')->andReturn(null);
+    $copy->shouldReceive('get')->with('duplicated_from')->andReturn('original-id');
+
+    EntryFacade::shouldReceive('find')->with('copy-id')->andReturn(null);
+    EntryFacade::shouldReceive('find')->with('original-id')->andReturn(null);
+
+    expect(validateExpertiseEntryGetParent(new ValidateClinicalExpertiseEntry(Request::create('/')), $copy))->toBeNull();
+});
+
+it('takes a parent the request names before the original\'s (#2505)', function (): void {
+    $copy = Mockery::mock(Entry::class);
+    $copy->shouldReceive('id')->andReturn('copy-id');
+    $copy->shouldReceive('get')->with('parent')->andReturn(null);
+    $copy->shouldNotReceive('get')->with('duplicated_from');
+
+    $parent = Mockery::mock(Entry::class);
+    EntryFacade::shouldReceive('find')->with('copy-id')->andReturn(null);
+    EntryFacade::shouldReceive('find')->with('request-parent')->andReturn($parent);
+
+    $request = Request::create('/', 'POST', ['_parent' => 'request-parent']);
+
+    expect(validateExpertiseEntryGetParent(new ValidateClinicalExpertiseEntry($request), $copy))->toBe($parent);
 });
 
 it('resolves the parent from the request _parent field for a new entry', function () {

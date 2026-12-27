@@ -93,8 +93,8 @@ If the CP shows stale or missing field values after a pull, confirm:
   save (title, alt, focal, blueprint fields) can leave a stale script tag until a
   watched entry/global/term save rotates the generation, bounded by `ttl_seconds`
   in `config/schema_templates.php`.
-  The bump path that *does* run — `App\Listeners\InvalidateSchemaJsonLdCache`, on
-  watched entry, global-set and term saves — reads none of the cache switches, so
+  The bump path that *does* run (`InvalidateSchemaJsonLdCache` in
+  `uams-web/aether-schema`, on watched entry, global-set and term saves) reads none of the cache switches, so
   the generation rotates whatever `json_ld_cache.enabled`, `output_enabled` or
   `fragments_enabled` are set to (UAMS-Web/uams-statamic-archive#1842). Use the CP JSON-LD cache utility or
   `schema-templates:warm-json-ld-cache` after large busts if you want to avoid
@@ -119,5 +119,5 @@ If the CP shows stale or missing field values after a pull, confirm:
 - `app/Statamic/Eloquent/Assets/Asset.php` — Statamic-side `lastModified` / `generateMeta` / bitrate.
 - `app/Console/Commands/AssetsSyncFromYaml.php` — YAML → SQLite sync.
 - `app/Listeners/DeleteYamlAssetMetadata.php` — YAML cleanup on asset delete.
-- `app/Listeners/InvalidateSchemaJsonLdCache.php` — the JSON-LD bump path that does run: watched entry, global-set and term saves, gated on no cache switch.
+- `vendor/uams-web/aether-schema/src/Listeners/InvalidateSchemaJsonLdCache.php`: the JSON-LD bump path that does run: watched entry, global-set and term saves, gated on no cache switch.
 - `app/Providers/EventServiceProvider.php` — registers `DeleteYamlAssetMetadata` on `AssetDeleting`; records why `AssetSaved` deliberately does not bust the JSON-LD cache.

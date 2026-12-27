@@ -38,6 +38,8 @@
  * The pure facet-matching / option-pruning helpers are exported for unit testing.
  */
 
+import { trackDirectory } from './fad-directory-events.js';
+
 /** The Providers block's facet keys (also the `fadFilter()` default). */
 export const PROVIDER_FACET_KEYS = ['expertise', 'specialty', 'region'];
 
@@ -141,6 +143,17 @@ export function facetsMatch(facets, filters, facetKeys) {
 }
 
 /**
+ * Lowercase a name and drop its accents, so that a search typed without them finds
+ * the name, and a name that starts with an accented letter is listed under the plain one.
+ *
+ * @param {string|null|undefined} text  A name, a letter or a search string.
+ * @returns {string}  The folded text, '' for an empty value.
+ */
+function foldText(text) {
+	return (text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/**
  * Whether a card's searchable name contains the query (case-insensitive substring).
  * An empty query never constrains — the directory name search (UAMS-Web/uams-statamic-archive#570).
  *
@@ -149,13 +162,13 @@ export function facetsMatch(facets, filters, facetKeys) {
  * @returns {boolean} True when the card matches (or the query is empty).
  */
 export function matchesSearch(name, query) {
-	const needle = (query || '').trim().toLowerCase();
+	const needle = foldText(query).trim();
 
 	if (!needle) {
 		return true;
 	}
 
-	return (name || '').toLowerCase().includes(needle);
+	return foldText(name).includes(needle);
 }
 
 /**
@@ -171,7 +184,7 @@ export function matchesAlpha(alpha, letter) {
 		return true;
 	}
 
-	return (alpha || '').toLowerCase().startsWith(letter.toLowerCase());
+	return foldText(alpha).startsWith(foldText(letter));
 }
 
 /**
@@ -187,8 +200,8 @@ export function sortCards(cards, sort) {
 	const direction = sort === 'name-desc' ? -1 : 1;
 
 	return [...cards].sort((a, b) => {
-		const an = (a.getAttribute('data-sort-name') || '').toLowerCase();
-		const bn = (b.getAttribute('data-sort-name') || '').toLowerCase();
+		const an = foldText(a.getAttribute('data-sort-name'));
+		const bn = foldText(b.getAttribute('data-sort-name'));
 
 		if (an < bn) {
 			return -direction;
@@ -498,7 +511,7 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 
 			const present = new Set(
 				this.cards
-					.map((card) => (card.getAttribute('data-alpha') || '').toLowerCase().charAt(0))
+					.map((card) => foldText(card.getAttribute('data-alpha')).charAt(0))
 					.filter(Boolean),
 			);
 
@@ -598,6 +611,17 @@ export function registerFadFilter(Alpine) {
 
 	Alpine.data(
 		'fadProviderDirectory',
-		() => createFadFilter(DIRECTORY_FACET_KEYS, 'provider', 'providers'),
+		() => {
+			const directory = createFadFilter(DIRECTORY_FACET_KEYS, 'provider', 'providers');
+			const { init } = directory;
+
+			// Report what the reader does once the directory is ready, so its first state is no event (#67)
+			directory.init = function initDirectory() {
+				init.call(this);
+				trackDirectory(this);
+			};
+
+			return directory;
+		},
 	);
 }

@@ -25,6 +25,12 @@ covers(RemoteFileMeta::class);
  *
  * @command  php artisan test --compact tests/Feature/Modifiers/RemoteFileMetaSsrfTest.php
  */
+// The suite's cache is a file that outlives a test, so one test's stored answer would reach
+// the next one asking about the same URL
+beforeEach(function (): void {
+    config(['cache.default' => 'array']);
+});
+
 afterEach(function () {
     // Restore the real A + AAAA resolver so injected state never leaks.
     OutboundUrlGuard::setResolver(null);

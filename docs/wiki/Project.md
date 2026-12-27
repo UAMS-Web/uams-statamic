@@ -2,7 +2,7 @@ Where the site is developed, how to report a problem, and how these pages are pu
 
 - [Repository](https://github.com/UAMS-Web/uams-statamic): the code, issues and pull requests.
 - [Report a problem](https://github.com/UAMS-Web/uams-statamic/issues): open an issue.
-- [Releases](https://github.com/UAMS-Web/uams-statamic/releases): one prerelease a business day when there is unreleased work, until the 1.0 launch.
+- [Releases](https://github.com/UAMS-Web/uams-statamic/releases): one release a business day when there is unreleased work, numbered 0.x until the 1.0 launch.
 
 ## How these pages are published
 

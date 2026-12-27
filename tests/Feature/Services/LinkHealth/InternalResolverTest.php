@@ -8,6 +8,7 @@ use App\Services\LinkHealth\LinkKind;
 use App\Services\LinkHealth\LinkOccurrence;
 use App\Services\LinkHealth\ResolutionState;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Statamic\Entries\Collection;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Blueprint;
@@ -338,7 +339,7 @@ function irMakeRedirects(array $rules, array $siteRules = []): void
 
 it('resolves a path served only by a redirect rule as redirected, not missing', function (): void {
     irMakeRedirects([
-        ['source' => '/ir/old-path', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
+        ['source' => '/ir/old-path', 'target_type' => 'url', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
     ]);
 
     $resolution = irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal));
@@ -353,7 +354,7 @@ it('resolves a path served only by a redirect rule as redirected, not missing', 
 // resolver must not report it as redirected either.
 it('does not treat a disabled rule as serving the path', function (): void {
     irMakeRedirects([
-        ['source' => '/ir/old-path', 'target_url' => '/ir/live', 'enabled' => false, 'order' => 10],
+        ['source' => '/ir/old-path', 'target_type' => 'url', 'target_url' => '/ir/live', 'enabled' => false, 'order' => 10],
     ]);
 
     expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal))->state)
@@ -364,7 +365,7 @@ it('does not treat a disabled rule as serving the path', function (): void {
 it('prefers a routable URL over a redirect rule that also covers it', function (): void {
     irMakeEntry('ir-live', 'live', true);
     irMakeRedirects([
-        ['source' => '/ir/live', 'target_url' => '/ir/elsewhere', 'enabled' => true, 'order' => 10],
+        ['source' => '/ir/live', 'target_type' => 'url', 'target_url' => '/ir/elsewhere', 'enabled' => true, 'order' => 10],
     ]);
 
     expect(irResolver()->resolve(irOccurrence('/ir/live', LinkKind::Internal))->state)
@@ -378,8 +379,8 @@ it('prefers a routable URL over a redirect rule that also covers it', function (
 it('agrees with what find_redirect_rule serves for the same path', function (string $path): void {
     irMakeEntry('ir-live', 'live', true);
     irMakeRedirects([
-        ['source' => '/ir/old-path', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
-        ['source' => '/ir/disabled', 'target_url' => '/ir/live', 'enabled' => false, 'order' => 20],
+        ['source' => '/ir/old-path', 'target_type' => 'url', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
+        ['source' => '/ir/disabled', 'target_type' => 'url', 'target_url' => '/ir/live', 'enabled' => false, 'order' => 20],
     ]);
 
     $context = Mockery::mock(Context::class);
@@ -539,7 +540,7 @@ it('falls back to the default site when the occurrence carries no site', functio
 
 it('reads redirect rules for the default site when the occurrence carries no site', function (): void {
     irMakeRedirects([
-        ['source' => '/ir/old-path', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
+        ['source' => '/ir/old-path', 'target_type' => 'url', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
     ]);
 
     expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal, ''))->state)
@@ -617,14 +618,17 @@ it('keeps walking a collection past an unpublished entry', function (): void {
         ->toBe(ResolutionState::Ok);
 });
 
-it('carries a query string through on a root-relative path', function (): void {
+it('finds a live page whatever query or section the link adds to its path', function (string $link): void {
     irMakeEntry('ir-live', 'live', true);
 
-    // Pins today's behavior: the `/`-prefixed short circuit returns the value whole, so a query
-    // string is part of the key and the path does not match the bare routable URL.
-    expect(irResolver()->resolve(irOccurrence('/ir/live?utm=x', LinkKind::Internal))->state)
-        ->not->toBe(ResolutionState::Ok);
-});
+    expect(irResolver()->resolve(irOccurrence($link, LinkKind::Internal))->state)
+        ->toBe(ResolutionState::Ok);
+})->with([
+    'a query' => ['/ir/live?utm=x'],
+    'a section' => ['/ir/live#hours'],
+    'a section holding a question mark' => ['/ir/live#hours?'],
+    'both, on an absolute URL' => ['https://www.uams.edu/ir/live?utm=x#hours'],
+]);
 
 // The reference prefix must match `kind::` and not merely `kind`, and the `statamic://` scheme is
 // stripped BEFORE that test. Each case below reports `missing` either way — what separates a
@@ -661,8 +665,8 @@ it('rejects a bare scheme with nothing after it', function (): void {
 // the people-merge writes land, so this is a real shape rather than a contrived one.
 it('reads a per-site redirect rule for the occurrence origin site', function (): void {
     irMakeRedirects(
-        [['source' => '/ir/default-only', 'target_url' => '/ir/a', 'enabled' => true, 'order' => 10]],
-        [['source' => '/ir/health-only', 'target_url' => '/ir/b', 'enabled' => true, 'order' => 10]],
+        [['source' => '/ir/default-only', 'target_type' => 'url', 'target_url' => '/ir/a', 'enabled' => true, 'order' => 10]],
+        [['source' => '/ir/health-only', 'target_type' => 'url', 'target_url' => '/ir/b', 'enabled' => true, 'order' => 10]],
     );
 
     // The per-site rule serves its own site. A link in content is written from the host root, so
@@ -679,12 +683,10 @@ it('reads a per-site redirect rule for the occurrence origin site', function ():
         ->toBe(ResolutionState::Redirected);
 });
 
-// The resolver has no request behind it, so it matches a stored PATH with no query. A rule whose
-// source carries one therefore does not serve a bare path, and pinning that stops the empty query
-// argument from being quietly replaced with something that changes what matches.
+// A rule whose source carries a query answers that query alone.
 it('does not match a query-bearing rule against a bare path', function (): void {
     irMakeRedirects([
-        ['source' => '/ir/q?utm=x', 'target_url' => '/ir/a', 'enabled' => true, 'order' => 10],
+        ['source' => '/ir/q?utm=x', 'target_type' => 'url', 'target_url' => '/ir/a', 'enabled' => true, 'order' => 10],
     ]);
 
     expect(irResolver()->resolve(irOccurrence('/ir/q', LinkKind::Internal))->state)
@@ -949,7 +951,7 @@ it('resolves a link in content on a prefixed site as the front end serves it', f
 // site-relative path lies outside the site and matches nothing (UAMS-Web/aether-redirects#328).
 it('matches a link in content on a prefixed site against the site-relative rules', function (string $link, ResolutionState $expected): void {
     irMakeRedirects([], [
-        ['source' => '/ir/old-path', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
+        ['source' => '/ir/old-path', 'target_type' => 'url', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
     ]);
 
     expect(irResolver()->resolve(irOccurrence($link, LinkKind::Internal, 'health'))->state)->toBe($expected);
@@ -963,7 +965,7 @@ it('matches a link in content on a prefixed site against the site-relative rules
 // that rule without being moved into the site again.
 it('matches a redirect rule path on a prefixed site against the rules as written', function (): void {
     irMakeRedirects([], [
-        ['source' => '/ir/old-path', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
+        ['source' => '/ir/old-path', 'target_type' => 'url', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
     ]);
 
     expect(irResolver()->resolve(irRedirectTargetOccurrence('/ir/old-path', site: 'health'))->state)
@@ -979,7 +981,7 @@ it('reads a link with no site against the default site URL', function (): void {
         'health' => ['name' => 'Health', 'url' => '/health/', 'locale' => 'en_US'],
     ]);
     irMakeRedirects([
-        ['source' => '/ir/old-path', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
+        ['source' => '/ir/old-path', 'target_type' => 'url', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
     ]);
 
     // Read under `/main/`, the link is the rule's source; read from the host root, it is not.
@@ -989,7 +991,7 @@ it('reads a link with no site against the default site URL', function (): void {
 
 it('reads a link on a site that is not configured from the host root', function (string $link, ResolutionState $expected): void {
     irMakeRedirects([
-        ['source' => '/ir/old-path', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
+        ['source' => '/ir/old-path', 'target_type' => 'url', 'target_url' => '/ir/live', 'enabled' => true, 'order' => 10],
     ]);
 
     expect(irResolver()->resolve(irOccurrence($link, LinkKind::Internal, 'no_such_site'))->state)->toBe($expected);
@@ -997,3 +999,392 @@ it('reads a link on a site that is not configured from the host root', function 
     'the rule source' => ['/ir/old-path', ResolutionState::Redirected],
     'a path no rule names' => ['/ir/nowhere', ResolutionState::Missing],
 ]);
+
+// --- where a redirected link ends (#172) ------------------------------------------------------------
+//
+// The destination is what an editor is told to repoint the link at, so it has to be the address a
+// visitor ends at, and a rule that never redirects anyone must not produce one.
+
+/**
+ * A rule that sends one path to an address.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function irRule(string $source, string $target, array $overrides = []): array
+{
+    return ['source' => $source, 'target_type' => 'url', 'target_url' => $target, 'enabled' => true, 'order' => 10, ...$overrides];
+}
+
+it('names the current URL of the entry a rule sends a link to', function (mixed $stored): void {
+    irMakeEntry('ir-live', 'live', true);
+    irMakeRedirects([
+        ['source' => '/ir/old-path', 'target_type' => 'entry', 'target_entry' => $stored, 'enabled' => true, 'order' => 10],
+    ]);
+    Http::fake();
+
+    $resolution = irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal));
+
+    expect($resolution->state)->toBe(ResolutionState::Redirected)
+        ->and($resolution->detail)->toBe('/ir/live')
+        ->and($resolution->hops)->toBe(1);
+
+    Http::assertNothingSent();
+})->with([
+    'stored as an id' => ['ir-live'],
+    'stored as a list' => [['ir-live']],
+]);
+
+it('reports a link whose rule sends it nowhere as missing', function (array $rule): void {
+    irMakeEntry('ir-draft', 'draft', false);
+    irMakeEntry('ir-live', 'live', true);
+    /** @var array<string, mixed> $rule */
+    irMakeRedirects([['source' => '/ir/old-path', 'enabled' => true, 'order' => 10, ...$rule]]);
+
+    $resolution = irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal));
+
+    expect($resolution->state)->toBe(ResolutionState::Missing)
+        ->and($resolution->detail)->toBe('/ir/old-path');
+})->with([
+    'an entry that is gone' => [['target_type' => 'entry', 'target_entry' => 'ir-gone']],
+    'an unpublished entry' => [['target_type' => 'entry', 'target_entry' => 'ir-draft']],
+    'no entry' => [['target_type' => 'entry']],
+    'an empty address' => [['target_type' => 'url', 'target_url' => '']],
+    'no address' => [['target_type' => 'url']],
+    'no address, with a query to add' => [['target_type' => 'url', 'target_query_string' => 'tab=hours']],
+    'no target type' => [['target_url' => '/ir/live']],
+    'a 403 answer' => [['target_type' => 'url', 'target_url' => '/ir/live', 'response' => '403']],
+    'a 404 answer' => [['target_type' => 'url', 'target_url' => '/ir/live', 'response' => '404']],
+    'a 410 answer' => [['target_type' => 'url', 'target_url' => '/ir/live', 'response' => '410']],
+    'a 451 answer' => [['target_type' => 'url', 'target_url' => '/ir/live', 'response' => 451]],
+]);
+
+it('still reports a link as redirected when its rule names a redirect status', function (): void {
+    irMakeEntry('ir-live', 'live', true);
+    irMakeRedirects([irRule('/ir/old-path', '/ir/live', ['response' => '301'])]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal))->state)
+        ->toBe(ResolutionState::Redirected);
+});
+
+it('names the destination as the site serves it, with its prefix', function (array $rule, string $expected): void {
+    irMakeEntry('ir-live', 'live', true);
+    /** @var array<string, mixed> $rule */
+    irMakeRedirects([], [['source' => '/ir/old-path', 'enabled' => true, 'order' => 10, ...$rule]]);
+
+    $resolution = irResolver()->resolve(irOccurrence('/health/ir/old-path', LinkKind::Internal, 'health'));
+
+    expect($resolution->state)->toBe(ResolutionState::Redirected)
+        ->and($resolution->detail)->toBe($expected);
+})->with([
+    'a path' => [['target_type' => 'url', 'target_url' => '/ir/new'], '/health/ir/new'],
+    'an address on another host' => [['target_type' => 'url', 'target_url' => 'https://example.com/new'], 'https://example.com/new'],
+    // Served from its own site when it has no version on this one, and so outside this site's rules.
+    'an entry only another site has' => [['target_type' => 'entry', 'target_entry' => 'ir-live'], '/ir/live'],
+]);
+
+it('appends the query a rule adds to its target', function (string $target, mixed $query, string $expected): void {
+    irMakeRedirects([irRule('/ir/old-path', $target, ['target_query_string' => $query])]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal))->detail)->toBe($expected);
+})->with([
+    'to a bare target' => ['/ir/new', 'tab=hours', '/ir/new?tab=hours'],
+    'to a target that has one' => ['/ir/new?a=1', 'tab=hours', '/ir/new?a=1&tab=hours'],
+    'an empty one' => ['/ir/new', '', '/ir/new'],
+    'none' => ['/ir/new', null, '/ir/new'],
+]);
+
+it('follows a chain of rules to its end and counts the hops', function (int $hops, ResolutionState $expected): void {
+    irMakeRedirects(array_map(
+        static fn (int $n): array => irRule('/ir/hop-'.$n, '/ir/hop-'.($n + 1)),
+        range(0, $hops - 1),
+    ));
+
+    $resolution = irResolver()->resolve(irOccurrence('/ir/hop-0', LinkKind::Internal));
+    $ended = $expected === ResolutionState::Redirected;
+
+    expect($resolution->state)->toBe($expected)
+        ->and($resolution->detail)->toBe($ended ? '/ir/hop-'.$hops : '/ir/hop-0')
+        ->and($resolution->hops)->toBe($ended ? $hops : 0)
+        ->and($resolution->isBroken())->toBe(! $ended);
+})->with([
+    'three hops' => [3, ResolutionState::Redirected],
+    'five hops' => [5, ResolutionState::Redirected],
+    'six hops, past the limit' => [6, ResolutionState::RedirectLoop],
+]);
+
+it('reports rules that send a link round in a loop as broken', function (): void {
+    irMakeRedirects([irRule('/ir/here', '/ir/there'), irRule('/ir/there', '/ir/here')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/here', LinkKind::Internal))->state)
+        ->toBe(ResolutionState::RedirectLoop);
+});
+
+it('ends a chain at the first address that is served', function (string $target): void {
+    // The live entry is served before any rule is read, so a rule naming it redirects nobody.
+    irMakeEntry('ir-live', 'live', true);
+    irMakeRedirects([irRule('/ir/old-path', $target), irRule('/ir/live', '/ir/elsewhere')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal)))
+        ->detail->toBe($target)
+        ->hops->toBe(1);
+})->with([
+    'a path' => ['/ir/live'],
+    'a path with a query and a section' => ['/ir/live?tab=hours#visit'],
+    'a path with a section' => ['/ir/live#visit'],
+]);
+
+it('ends a chain that leaves the site, even where a rule names the same path', function (string $target, string $source): void {
+    irMakeRedirects([irRule('/ir/old-path', $target), irRule($source, '/ir/elsewhere')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal)))
+        ->detail->toBe($target)
+        ->hops->toBe(1);
+})->with([
+    'an absolute address' => ['https://example.com/page', 'https://example.com/page'],
+    'a scheme-relative address' => ['//example.com/page', '/example.com/page'],
+]);
+
+it('matches the query a destination carries against the next rule', function (): void {
+    irMakeRedirects([irRule('/ir/old-path', '/ir/page?p=7'), irRule('/ir/page?p=7', '/ir/new')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal)))
+        ->hops->toBe(2);
+});
+
+it('adds no query to a destination that has none', function (): void {
+    irMakeRedirects([irRule('/ir/old-path', '/ir/middle'), irRule('/ir/middle', '/ir/new')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal))->detail)->toBe('/ir/new');
+});
+
+it('does not report a rule\'s own source as a link to repoint', function (array $overrides): void {
+    /** @var array<string, mixed> $overrides */
+    irMakeRedirects([irRule('/ir/old-path', '/ir/new', $overrides)]);
+
+    expect(irResolver()->resolve(irRedirectTargetOccurrence('/ir/old-path', [0, 'redirect', 'source']))->state)
+        ->toBe(ResolutionState::Ok);
+})->with([
+    'a rule that redirects' => [[]],
+    'a rule that answers 410' => [['response' => '410']],
+]);
+
+it('matches a rule\'s own source whole when it names a query', function (): void {
+    irMakeRedirects([irRule('/ir/q?utm=x', '/ir/new')]);
+
+    expect(irResolver()->resolve(irRedirectTargetOccurrence('/ir/q?utm=x', [0, 'redirect', 'source']))->state)
+        ->toBe(ResolutionState::Ok);
+});
+
+it('reports a rule\'s target that another rule redirects as a link to repoint', function (): void {
+    irMakeRedirects([irRule('/ir/middle', '/ir/new')]);
+
+    expect(irResolver()->resolve(irRedirectTargetOccurrence('/ir/middle')))
+        ->state->toBe(ResolutionState::Redirected)
+        ->detail->toBe('/ir/new');
+});
+
+// --- what a visitor's browser does between two redirects (#172) --------------------------------------
+
+it('keeps the query and the section of a link that redirects', function (string $link, string $target, string $expected): void {
+    irMakeRedirects([irRule('/ir/old-path', $target)]);
+
+    expect(irResolver()->resolve(irOccurrence($link, LinkKind::Internal)))
+        ->state->toBe(ResolutionState::Redirected)
+        ->detail->toBe($expected);
+})->with([
+    'a query' => ['/ir/old-path?utm=1', '/ir/new', '/ir/new?utm=1'],
+    'a section' => ['/ir/old-path#hours', '/ir/new', '/ir/new#hours'],
+    'both, on an absolute URL' => ['https://www.uams.edu/ir/old-path?utm=1#hours', '/ir/new', '/ir/new?utm=1#hours'],
+    'a section the rule replaces' => ['/ir/old-path#hours', '/ir/new#visit', '/ir/new#visit'],
+    'a section, to another host' => ['/ir/old-path#hours', 'https://example.com/new', 'https://example.com/new#hours'],
+]);
+
+it('keeps the section across a chain of rules', function (): void {
+    irMakeRedirects([irRule('/ir/old-path', '/ir/middle#visit'), irRule('/ir/middle', '/ir/new')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path#hours', LinkKind::Internal))->detail)->toBe('/ir/new#visit');
+});
+
+it('matches a link that carries a query against a rule for that query', function (): void {
+    irMakeRedirects([irRule('/ir/q?utm=x', '/ir/new')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/q?utm=x', LinkKind::Internal)))
+        ->state->toBe(ResolutionState::Redirected)
+        ->detail->toBe('/ir/new');
+});
+
+/**
+ * The address the site is served on, with no trailing slash.
+ */
+function irOrigin(): string
+{
+    return rtrim(config()->string('app.url'), '/');
+}
+
+it('goes on through a target that names this site by its host', function (string $origin): void {
+    irMakeRedirects([irRule('/ir/old-path', $origin.'/ir/middle'), irRule('/ir/middle', '/ir/new')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal)))
+        ->detail->toBe('/ir/new')
+        ->hops->toBe(2);
+})->with([
+    'as configured' => [fn (): string => irOrigin()],
+    'in capitals' => [fn (): string => strtoupper(irOrigin())],
+    'with another scheme' => [fn (): string => str_starts_with(irOrigin(), 'https:') ? 'http'.substr(irOrigin(), 5) : 'https'.substr(irOrigin(), 4)],
+    'with no scheme' => [fn (): string => (string) strstr(irOrigin(), '//')],
+]);
+
+it('names an address on this host without the host', function (string $suffix, string $expected): void {
+    irMakeRedirects([irRule('/ir/old-path', irOrigin().$suffix)]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal))->detail)->toBe($expected);
+})->with([
+    'a page' => ['/ir/new', '/ir/new'],
+    'the bare host' => ['', '/'],
+    'the bare host with a query' => ['?a=1', '/?a=1'],
+]);
+
+it('reports a rule that adds a slash to its own source as a loop', function (string $prefix): void {
+    // The next request is matched without its slash, so the rule answers it again.
+    irMakeRedirects([irRule('/ir/old-path', $prefix.'/ir/old-path/')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal))->state)
+        ->toBe(ResolutionState::RedirectLoop);
+})->with([
+    'as a path' => [''],
+    'as an address on this host' => [fn (): string => irOrigin()],
+]);
+
+it('reads each hop against the rules of the site it lands on', function (array $rules, array $siteRules, string $expected, int $hops): void {
+    /** @var list<array<string, mixed>> $rules */
+    /** @var list<array<string, mixed>> $siteRules */
+    irMakeRedirects($rules, $siteRules);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal)))
+        ->detail->toBe($expected)
+        ->hops->toBe($hops);
+})->with([
+    'a rule of the other site' => [[irRule('/ir/old-path', '/health/ir/middle')], [irRule('/ir/middle', '/ir/new')], '/health/ir/new', 2],
+    'a rule of the first site that names the prefixed path' => [[irRule('/ir/old-path', '/health/ir/middle'), irRule('/health/ir/middle', '/ir/never')], [], '/health/ir/middle', 1],
+]);
+
+it('ends a chain at a page the other site serves', function (): void {
+    irServeOnHealth();
+    irMakeEntry('ir-health', 'live', true, 'health');
+    irMakeRedirects([irRule('/ir/old-path', '/health/ir/live')], [irRule('/ir/live', '/ir/never')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal))->detail)->toBe('/health/ir/live');
+});
+
+it('names the host of a destination on a site with a host of its own', function (): void {
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => 'https://enterprise.example/', 'locale' => 'en_US'],
+        'health' => ['name' => 'Health', 'url' => 'https://bones.example/', 'locale' => 'en_US'],
+    ]);
+    irMakeRedirects([irRule('/ir/old-path', 'https://bones.example/ir/middle')], [irRule('/ir/middle', '/ir/new')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal)))
+        ->detail->toBe('https://bones.example/ir/new')
+        ->hops->toBe(2);
+});
+
+it('goes on through a target on a site whose URL is written in capitals', function (): void {
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => 'https://Enterprise.Example/', 'locale' => 'en_US'],
+        'health' => ['name' => 'Health', 'url' => 'https://bones.example/', 'locale' => 'en_US'],
+    ]);
+    irMakeRedirects([irRule('/ir/old-path', 'https://enterprise.example/ir/middle'), irRule('/ir/middle', '/ir/new')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal)))
+        ->detail->toBe('/ir/new')
+        ->hops->toBe(2);
+});
+
+it('ends a chain at an address on this host that is under no site', function (): void {
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => '/main/', 'locale' => 'en_US'],
+        'health' => ['name' => 'Health', 'url' => '/health/', 'locale' => 'en_US'],
+    ]);
+    irMakeRedirects([irRule('/ir/old-path', irOrigin().'/outside'), irRule('/outside', '/ir/never')]);
+
+    expect(irResolver()->resolve(irOccurrence('/main/ir/old-path', LinkKind::Internal)))
+        ->detail->toBe('/outside')
+        ->hops->toBe(1);
+});
+
+it('sends a target with no leading slash to the host root', function (): void {
+    irMakeRedirects([irRule('/ir/old-path', 'ir/middle'), irRule('/ir/middle', 'https://example.com/new')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal)))
+        ->detail->toBe('https://example.com/new')
+        ->hops->toBe(2);
+});
+
+it('leaves a target that is not a web address as it is', function (): void {
+    irMakeRedirects([irRule('/ir/old-path', 'mailto:uhura@example.com')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal))->detail)->toBe('mailto:uhura@example.com');
+});
+
+/**
+ * A default-site entry with a version of its own on the prefixed site.
+ */
+function irMakeLocalizedEntry(bool $published): void
+{
+    irServeOnHealth();
+    irMakeEntry('ir-origin-entry', 'live', true);
+    $origin = Entry::find('ir-origin-entry');
+    $localized = $origin instanceof Statamic\Entries\Entry ? $origin->makeLocalization('health') : null;
+
+    if (! $localized instanceof Statamic\Entries\Entry) {
+        throw new RuntimeException('Statamic made no localization.');
+    }
+
+    $localized->id('ir-health-version');
+    $localized->slug('live-on-health');
+    $localized->published($published);
+    $localized->saveQuietly();
+}
+
+it('names an entry target by its version on the link\'s own site', function (bool $published, ResolutionState $state, string $detail): void {
+    irMakeLocalizedEntry($published);
+    irMakeRedirects([], [['source' => '/ir/old-path', 'target_type' => 'entry', 'target_entry' => ['ir-origin-entry'], 'enabled' => true, 'order' => 10]]);
+
+    expect(irResolver()->resolve(irOccurrence('/health/ir/old-path', LinkKind::Internal, 'health')))
+        ->state->toBe($state)
+        ->detail->toBe($detail);
+})->with([
+    'published' => [true, ResolutionState::Redirected, '/health/ir/live-on-health'],
+    'not published' => [false, ResolutionState::Missing, '/health/ir/old-path'],
+]);
+
+it('reads a WordPress permalink from its rule, although the home page is live', function (string $link, ResolutionState $expected): void {
+    /** @var Collection $home */
+    $home = CollectionFacade::make('ir_home');
+    $home->routes('/');
+    $home->save();
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = Entry::make();
+    $entry->collection('ir_home');
+    $entry->id('ir-home');
+    $entry->slug('home');
+    $entry->locale('default');
+    $entry->published(true);
+    $entry->saveQuietly();
+    irMakeRedirects([irRule('/?p=1701', '/ir/new')]);
+
+    expect(irResolver()->resolve(irOccurrence($link, LinkKind::Internal))->state)->toBe($expected);
+})->with([
+    'a permalink with a rule' => ['/?p=1701', ResolutionState::Redirected],
+    'a permalink with no rule' => ['/?p=1702', ResolutionState::Missing],
+    'the home page' => ['/', ResolutionState::Ok],
+    'the home page with another query' => ['/?sp=1', ResolutionState::Ok],
+    'the home page with a query that begins like one' => ['/?p=1a', ResolutionState::Ok],
+]);
+
+it('still checks a page that carries a query like a permalink\'s', function (): void {
+    irMakeEntry('ir-live', 'live', true);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/live?p=1', LinkKind::Internal))->state)->toBe(ResolutionState::Ok);
+});

@@ -1,6 +1,6 @@
 # Statamic forms — public-form fieldtype overrides
 
-This directory holds Bootstrap-styled overrides for Statamic's public form-rendering pipeline. Each file replaces the corresponding fieldtype template that Statamic core would emit when a `{{ form:create }}` (or `{{ form:render }}`) Antlers tag renders a field with that `type:`.
+This README covers the Bootstrap-styled overrides for Statamic's public form-rendering pipeline. Three of them are in this directory: `dictionary`, `spacer` and `textarea`. The others are in the `uams-web/aether-fieldtypes` add-on, under `resources/views/forms/fields/`, which registers them in the same `statamic::forms/fields` view namespace. A file here takes precedence over the add-on's. Each file replaces the corresponding fieldtype template that Statamic core would emit when a `{{ form:create }}` (or `{{ form:render }}`) Antlers tag renders a field with that `type:`.
 
 The parent wrapper for every field — labels, instructions, errors, the form-group div, and the field-conditions Alpine wrapper — lives one directory up, in [`../fields.antlers.html`](../fields.antlers.html). That parent is also where **`visibility: hidden`** is handled (the entire render is skipped).
 
@@ -120,13 +120,17 @@ Current state of the tree, kept in sync with the templates. If you change attrib
 | `phone.antlers.html` | `default.antlers.html` | `readonly` (transitively) |
 | `product.antlers.html` | — | `disabled` on the multiple-choice `<select>`; `readonly` on the quantity number input (single & multiple). The single base-price `<p>` and hidden `[line_total]` / `[quantity]` inputs have no editable control. |
 | `radio.antlers.html` | — | `disabled` on every option radio |
+| `range.antlers.html` | `default.antlers.html` | `readonly` (transitively) |
+| `replicator.antlers.html` | — | not handled: its buttons and switches stay usable |
 | `section.antlers.html` | — | none (structural / no form controls) |
 | `select.antlers.html` | — | `disabled` |
+| `signature.antlers.html` | — | not handled: the signature can still be drawn or typed |
 | `spacer.antlers.html` | — | none (structural / no form controls) |
 | `text.antlers.html` | — | `readonly` |
 | `textarea.antlers.html` | — | `readonly` |
 | `time.antlers.html` | `default.antlers.html` | `readonly` (transitively) |
 | `toggle.antlers.html` | — | `disabled` on the visible checkbox (the hidden `value="0"` companion input is unaffected and submits `0`) |
+| `total.antlers.html` | — | none needed (its hidden input is not user-editable) |
 | `url.antlers.html` | `default.antlers.html` | `readonly` (transitively) |
 | `username.antlers.html` | `default.antlers.html` | `readonly` (transitively) |
 | `_width.antlers.html` | — | none (utility partial that emits class names; no form controls) |
@@ -135,13 +139,13 @@ Current state of the tree, kept in sync with the templates. If you change attrib
 
 ## Adding a new fieldtype override — checklist
 
-When you add a new file to this directory:
+When you add a new template, here or in the add-on:
 
 1. **Decide which attribute applies** to each control inside your template using the table in the "Attribute choice" section above.
 2. **Emit the attribute** using one of the standard patterns above. Place the read-only block right after the existing `required` attribute pipe so state attributes stay grouped.
 3. **Update the per-fieldtype matrix** in the section above so future maintainers can see what's expected without re-reading every template.
 4. **Add a test case** to [`tests/Feature/Views/FormsFieldsVisibilityReadOnlyTest.php`](../../../../../../tests/Feature/Views/FormsFieldsVisibilityReadOnlyTest.php) that asserts the new template emits the right attribute when `visibility: read_only` is set, and does **not** emit it when `visibility` is unset or `visible`.
-5. **If the fieldtype delegates to another partial** (`{{ partial:vendor/statamic/forms/fields/<other> }}`), you do *not* need to repeat the read-only emission in your template — but mark it as "delegates" in the matrix above and trust that the partial's coverage extends to you.
+5. **If the fieldtype delegates to another partial** (`{{ partial:statamic::forms/fields/<other> }}`), you do *not* need to repeat the read-only emission in your template — but mark it as "delegates" in the matrix above and trust that the partial's coverage extends to you.
 6. **If the fieldtype is structural** (no editable form controls — like `section`, `spacer`, `html`), do nothing in the template and document it as `none` in the matrix.
 
 ---

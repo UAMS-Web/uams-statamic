@@ -362,13 +362,13 @@ This order was reversed on 2026-09-05 (UAMS-Web/uams-statamic-archive#2236). It 
 
 ## 2026-07-06 — Mobile menu: curated resource-nav subset below primary nav (#86)
 
-**Decision.** Add a curated subset of resource-nav text links to the mobile menu, in a distinct group below the primary list, deduped against the icon bar (which already shows ER / MyChart on mobile).
+**Decision.** Add a curated subset of resource-nav text links to the mobile menu, in a distinct group below the primary list, deduped against the icon bar (which already shows ER and search on mobile).
 
-**Why.** High-value icon links already persist on mobile, so omit leaves no gap and a full port duplicates them; only a few text links are task-critical. Bottom placement preserves primary-nav dominance; matches the framework-free mobile pattern.
+**Why.** The ER link and search already persist on mobile in the icon bar, so a full port would duplicate them; only a few text links are task-critical, MyChart on UAMS Health first among them. Bottom placement preserves primary-nav dominance; matches the framework-free mobile pattern.
 
 **Rejected.** Full set (crowds / duplicates). Omit (text links unavailable on mobile).
 
-**Companion.** Issue #86 (research spike).
+**Companion.** Issue #86 (research spike); #2452 (the build). **Corrected 2026-12-27.** This entry first said that the icon bar shows MyChart on mobile. It does not: MyChart is a text link, which the header hides below 768 px.
 
 ## 2026-07-06 — FaD archives geo: region-label filter now, distance deferred (#87)
 
@@ -4445,6 +4445,18 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Adding the opt-out to any campaign whose purpose is fundraising*: the add-on resolves a campaign's footer from its site and template and does not pass the campaign, so it needs a change to the add-on, which #2418 leaves out. *Shipping likely combinations for later review*: they would allow sends nobody approved.
 
 **Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** The add-on's approval does not cover the purpose, provenance or authorization basis, so changing one after approval does not void it; the rules run again at the send, but not when a scheduled send is dispatched. Its test email to typed addresses runs no preflight.
+
+## 2026-12-26: A link that works only through a redirect is reported as `redirected`, never as broken (#172)
+
+**Decision.** The link checker reports a link that answers after one or more redirects as `redirected`, and stores where it ended, the hop count, the final status and whether the change was `cosmetic` (a trailing slash, `http` to `https`, or `www`) or `substantive`. It is counted apart from broken links and is never newly broken. A redirect loop, or a chain past five hops, is broken: `broken` for an external link, `redirect_loop` for an internal one. Cosmetic redirects are reported and marked by default, and `link_health.redirects.report_cosmetic` set to false records them as healthy. Losing HTTPS is substantive.
+
+**Why.** Such a link works until the redirect behind it is retired, and then becomes a 404 with no warning. Repointing it while it works is easy. One host turning on HTTPS can redirect thousands of links at once, so those must be separable from links whose target moved.
+
+An internal link's destination is worked out from the redirect rules, as the redirects add-on serves them and without a request. A rule that answers 403, 404, 410 or 451, or whose target is gone, sends nobody anywhere, so a link that reaches it is `missing`, where it was `redirected` before. Each hop is read against the rules of the site it lands on. A link's query and section are read apart from its path, so a live page linked with either is no longer `missing`.
+
+**Rejected.** *Hiding cosmetic redirects by default*: a report that is silent about them cannot be checked. *A separate outcome for a cosmetic redirect*: every reader of the outcome would have to know both. *Reporting an internal redirect that ends at an address the checker does not know as broken*: it indexes entries only, so a term or an application route would read as broken. The target of a rule is checked where the rule is stored, except a target filled in from a pattern.
+
+**Companion.** #172; #171 (the epic); #173, #174 and #175 (the dismissals, utility and widget that read the stored result). **Residual.** A destination that needs a sign-in page is reported like any other, and whether to repoint such a link is an editor's judgment.
 
 ## 2026-12-27: A link-health dismissal is a database row that is ended, never deleted (#173)
 

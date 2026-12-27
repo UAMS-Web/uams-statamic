@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Rules;
 
 use Closure;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
@@ -22,7 +23,9 @@ use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
  * the Luhn class. If not, the validation fails with a specific message.
  *
  * Finally, the input value is validated to ensure it exists in the NPPES registry
- * using the NPPES API. If not, the validation fails with a specific message.
+ * using the NPPES API. If not, the validation fails with a specific message. A
+ * lookup that cannot be completed fails with a message of its own, so a registry
+ * outage never ends the save in an error page.
  *
  * @see  https://www.cms.gov/Regulations-and-Guidance/Administrative-Simplification/NationalProvIdentStand/Downloads/NPIcheckdigit.pdf
  */
@@ -86,15 +89,24 @@ class Npi extends BaseValidationRule
         // if the NPI exists. The API endpoint is accessed via HTTP GET with version 2.1
         // and the NPI value as parameters.
         // ---
-        $response = Http::get(
-            'https://npiregistry.cms.hhs.gov/api/',
-            [
-                'version' => '2.1',
-                'number' => $value,
-            ]
-        );
+        try {
+            $response = Http::get(
+                'https://npiregistry.cms.hhs.gov/api/',
+                [
+                    'version' => '2.1',
+                    'number' => $value,
+                ]
+            );
+        } catch (ConnectionException) {
+            // A refused connection, a failed name lookup or a timeout is thrown
+            // rather than returned as a response
+            $fail(__('statamic::validation.npi.api_error'));
 
-        // Check if the API request failed (e.g., network issues, server error)
+            // Return early to prevent further validation
+            return;
+        }
+
+        // Check if the API request failed (a client or server error status)
         if ($response->failed()) {
             // If the API request failed, fail validation with a specific message
             $fail(__('statamic::validation.npi.api_error'));
@@ -108,11 +120,20 @@ class Npi extends BaseValidationRule
         // 'result_count' field indicates the number of matching records; 0 means the NPI
         // is not valid or doesn't exist.
         // ---
-        /** @var array<string, mixed> $data */
         $data = $response->json();
+        $resultCount = \is_array($data) ? ($data['result_count'] ?? null) : null;
+
+        // An answer without a count says nothing about the NPI
+        if (! \is_int($resultCount)) {
+            // Report the lookup as failed
+            $fail(__('statamic::validation.npi.api_error'));
+
+            // Return early to prevent further validation
+            return;
+        }
 
         // Check if the NPI exists in the NPPES registry
-        if ($data['result_count'] === 0) {
+        if ($resultCount === 0) {
             // If no results are found, fail validation with a specific message
             $fail(__('statamic::validation.npi.not_found'));
         }

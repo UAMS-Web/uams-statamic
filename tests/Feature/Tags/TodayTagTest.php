@@ -24,6 +24,7 @@ covers(Today::class);
  */
 beforeEach(function (): void {
     padMutateChildTimeout();
+    config()->set('statamic.system.display_timezone', 'America/Chicago');
 });
 
 afterEach(function () {
@@ -31,7 +32,7 @@ afterEach(function () {
 });
 
 it('uses ap style month for the default index format', function () {
-    Carbon::setTestNow(Carbon::parse('2026-08-09 10:00:00', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-08-09 10:00:00', 'America/Chicago'));
 
     $tag = new Today;
     $tag->setContext([]);
@@ -41,7 +42,7 @@ it('uses ap style month for the default index format', function () {
 });
 
 it('respects the format parameter on index', function () {
-    Carbon::setTestNow(Carbon::parse('2026-01-02 03:04:05', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-01-02 03:04:05', 'America/Chicago'));
 
     $tag = new Today;
     $tag->setContext([]);
@@ -53,7 +54,7 @@ it('respects the format parameter on index', function () {
 });
 
 it('omits minutes from time when on the hour', function () {
-    Carbon::setTestNow(Carbon::parse('2026-06-01 09:00:00', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-06-01 09:00:00', 'America/Chicago'));
 
     $tag = new Today;
     $tag->setContext([]);
@@ -63,7 +64,7 @@ it('omits minutes from time when on the hour', function () {
 });
 
 it('includes minutes in time when not on the hour', function () {
-    Carbon::setTestNow(Carbon::parse('2026-06-01 15:07:00', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-06-01 15:07:00', 'America/Chicago'));
 
     $tag = new Today;
     $tag->setContext([]);
@@ -73,17 +74,17 @@ it('includes minutes in time when not on the hour', function () {
 });
 
 it('returns the unix timestamp from timestamp', function () {
-    Carbon::setTestNow(Carbon::parse('2026-01-01 00:00:00', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-01-01 00:00:00', 'America/Chicago'));
 
     $tag = new Today;
     $tag->setContext([]);
     $tag->setParameters([]);
 
-    expect($tag->timestamp())->toBe(Carbon::parse('2026-01-01 00:00:00', 'UTC')->timestamp);
+    expect($tag->timestamp())->toBe(Carbon::parse('2026-01-01 00:00:00', 'America/Chicago')->timestamp);
 });
 
 it('stringifies a Stringable format parameter', function (): void {
-    Carbon::setTestNow(Carbon::parse('2026-01-02 03:04:05', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-01-02 03:04:05', 'America/Chicago'));
 
     $tag = new Today;
     $tag->setContext([]);
@@ -102,7 +103,7 @@ it('stringifies a Stringable format parameter', function (): void {
 });
 
 it('uses an empty format string for non-scalar non-Stringable params', function (): void {
-    Carbon::setTestNow(Carbon::parse('2026-01-02 03:04:05', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-01-02 03:04:05', 'America/Chicago'));
 
     $tag = new Today;
     $tag->setContext([]);
@@ -116,7 +117,7 @@ it('uses an empty format string for non-scalar non-Stringable params', function 
 });
 
 it('casts a scalar format parameter to string', function (): void {
-    Carbon::setTestNow(Carbon::parse('2026-01-02 03:04:05', 'UTC'));
+    Carbon::setTestNow(Carbon::parse('2026-01-02 03:04:05', 'America/Chicago'));
 
     $tag = new Today;
     $tag->setContext([]);
@@ -128,3 +129,23 @@ it('casts a scalar format parameter to string', function (): void {
 
     expect($tag->index())->toBe('2026');
 });
+
+it('gives the date and time in the display time zone (#2506)', function (string $utc, string $date, string $day, string $time): void {
+    $now = Carbon::parse($utc, 'UTC');
+    Carbon::setTestNow($now);
+
+    $tag = new Today;
+    $tag->setContext([]);
+    $tag->setParameters([]);
+
+    expect($tag->index())->toBe($date)
+        ->and($tag->time())->toBe($time)
+        ->and($tag->timestamp())->toBe($now->timestamp);
+
+    $tag->setParameters(['format' => 'Y-m-d']);
+
+    expect($tag->index())->toBe($day);
+})->with([
+    'an evening in winter' => ['2026-01-02 02:00:00', 'Jan. 1, 2026', '2026-01-01', '8 p.m.'],
+    'an evening in summer' => ['2026-08-10 02:30:00', 'Aug. 9, 2026', '2026-08-09', '9:30 p.m.'],
+]);

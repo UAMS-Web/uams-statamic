@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modifiers;
 
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Cache;
 use Statamic\Modifiers\Modifier;
 use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
 
@@ -23,6 +24,21 @@ use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
  */
 class RemoteFileMeta extends Modifier
 {
+    /**
+     * Prefix of the cache key that holds one URL's metadata.
+     */
+    private const string CACHE_PREFIX = 'remote_file_meta_v1:';
+
+    /**
+     * How long an answer is kept, in seconds.
+     */
+    private const int ANSWERED_SECONDS = 86_400;
+
+    /**
+     * How long it is remembered that the host gave no answer, in seconds.
+     */
+    private const int UNANSWERED_SECONDS = 600;
+
     /**
      * Return keys matching Statamic asset attribute names.
      *
@@ -74,7 +90,7 @@ class RemoteFileMeta extends Modifier
         }
 
         // Fetch meta from URL via HEAD request
-        $meta = $this->fetchMeta($url);
+        $meta = $this->cachedMeta($url);
 
         // Free URL after use
         unset($url);
@@ -104,6 +120,36 @@ class RemoteFileMeta extends Modifier
 
         // Return the empty meta array
         return $result;
+    }
+
+    /**
+     * The file's metadata, asked of the remote host once and then kept.
+     *
+     * A page asks for it on every view, and a host that does not answer holds the page
+     * for up to five seconds a file. An answer is kept for a day. When the host gave none,
+     * that is kept for ten minutes, so the page is not held again on the next view.
+     *
+     * @param  string  $url  The file's URL
+     * @return array<string, mixed>
+     */
+    private function cachedMeta(string $url): array
+    {
+        $key = self::CACHE_PREFIX.hash('sha256', $url);
+
+        /** @var array<string, mixed>|null $cached */
+        $cached = Cache::get($key);
+
+        if (\is_array($cached)) {
+            return $cached;
+        }
+
+        $meta = $this->fetchMeta($url);
+
+        $answered = $meta['mime_type'] !== null || $meta['size'] !== null;
+
+        Cache::put($key, $meta, $answered ? self::ANSWERED_SECONDS : self::UNANSWERED_SECONDS);
+
+        return $meta;
     }
 
     /**

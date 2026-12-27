@@ -7,7 +7,8 @@
  * Bootstrap's JS toggled, so the slide transition, indicators, and controls look
  * identical. It never auto-cycles (the hero pins `data-interval="false"` for
  * WCAG 2.2.2 — see UAMS-Web/uams-statamic-archive#604 / UAMS-Web/uams-statamic-archive#734) and supports Left/Right arrow keys on the
- * focusable root (UAMS-Web/uams-statamic-archive#736).
+ * focusable root (UAMS-Web/uams-statamic-archive#736). Focus that sits in the outgoing slide moves to the
+ * root, and the new slide is written to the `[data-carousel-status]` live region.
  *
  * The exported functions take their document/element so the index and
  * wrap-around logic unit-test under jsdom (where there is no CSS transition, so
@@ -76,6 +77,7 @@ export function createCarousel(root) {
     }
 
     const indicators = Array.from(root.querySelectorAll('.carousel-indicators [data-slide-to]'));
+    const status = root.querySelector('[data-carousel-status]');
     let sliding = false;
 
     const currentIndex = () => {
@@ -91,10 +93,27 @@ export function createCarousel(root) {
         });
     };
 
+    const announce = (index) => {
+        if (!status) {
+            return;
+        }
+
+        const heading = items[index].querySelector('h2')?.textContent.trim();
+        const position = `Slide ${index + 1} of ${items.length}`;
+
+        status.textContent = heading ? `${position}: ${heading}` : position;
+    };
+
     const activate = (fromEl, toEl, index) => {
+        // The outgoing slide is about to be hidden, which would drop its focused link
+        if (fromEl.contains(root.ownerDocument.activeElement)) {
+            root.focus({ preventScroll: true });
+        }
+
         fromEl.classList.remove('active');
         toEl.classList.add('active');
         syncIndicators(index);
+        announce(index);
         sliding = false;
     };
 
@@ -157,6 +176,15 @@ export function createCarousel(root) {
             prev();
         });
     });
+    // The controls are links with `role="button"`, and a button also answers Space
+    root.querySelectorAll('a[data-slide]').forEach((control) => {
+        control.addEventListener('keydown', (event) => {
+            if (event.key === ' ') {
+                event.preventDefault();
+                control.click();
+            }
+        });
+    });
     indicators.forEach((indicator, index) => {
         indicator.addEventListener('click', (event) => {
             event.preventDefault();
@@ -167,6 +195,11 @@ export function createCarousel(root) {
     if (root.getAttribute('data-keyboard') !== 'false' && root.dataset.keyboardBound !== 'true') {
         root.dataset.keyboardBound = 'true';
         root.addEventListener('keydown', (event) => {
+            // Alt or Command with an arrow is the browser's own Back and Forward
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+                return;
+            }
+
             if (event.key === 'ArrowLeft') {
                 event.preventDefault();
                 prev();

@@ -8,7 +8,7 @@ How a form's **confirmation** (the post-submit message / redirect / page shown t
 
 The form-config blueprint (CP) carries, on each form:
 
-- **A default confirmation** — `confirmation_settings_default`, a group with `confirmation_type` (`message` / `redirect` / `entry` / `replace`), plus the type's fields: `confirmation_message`, `confirmation_redirect_url`, `confirmation_page` (an entry), and `confirmation_query_string`.
+- **A default confirmation** — `confirmation_settings_default`, a group with `confirmation_type` (`message` / `redirect` / `entry` / `replace`), plus the type's fields: `confirmation_message`, `confirmation_redirect_url`, `confirmation_page` (the entry for `entry`), `confirmation_replace_entry` (the entry for `replace`), and `confirmation_query_string`.
 - **Additional confirmations** — `confirmation_additional`, an ordered replicator of `{confirmation_settings, conditional_logic}` sets. Each carries the same settings group plus a `conditional_logic` tree (the same `form_conditional_logic` fieldtype the email notifications use).
 
 ## How a confirmation is selected
@@ -25,11 +25,14 @@ Statamic's `FormController::submit()` flashes the submission and a generic succe
 
 | `confirmation_type` | Effect |
 | --- | --- |
-| `message` / `replace` | Override the flashed `form.{handle}.success` message with the configured, Antlers-rendered `confirmation_message` — the form template then shows it in place of the form. |
+| `message` | Override the flashed `form.{handle}.success` message with the configured, Antlers-rendered `confirmation_message` — the form template then shows it in place of the form. |
 | `redirect` | Redirect to the Antlers-rendered `confirmation_redirect_url`. |
 | `entry` | Redirect to the chosen `confirmation_page` entry's URL. |
+| `replace` | Redirect to the chosen `confirmation_replace_entry` entry's URL. It does not show the entry's content in place of the form. |
 
-For `redirect` / `entry`, an optional `confirmation_query_string` (Antlers-rendered) is appended. An ajax submit keeps Statamic's JSON shape, with its `redirect` key set to the confirmation URL.
+A redirect is followed only when it stays on the site. An external URL, or an entry that has no URL, shows the `confirmation_message` instead, and with no message there either, Statamic's own success text.
+
+For `redirect` / `entry` / `replace`, an optional `confirmation_query_string` (Antlers-rendered) is appended. An ajax submit keeps Statamic's JSON shape, with its `redirect` key set to the confirmation URL.
 
 ## Antlers in confirmation strings
 
@@ -37,4 +40,4 @@ The message, redirect URL, and query string are Antlers-rendered against the sub
 
 ## What is intentionally left to the template
 
-The redirect **delay** and **new-tab target** options (`confirmation_redirect_delay_query` / `_time`, `confirmation_redirect_target`, `confirmation_redirect_message`) describe a *client-side* delayed/targeted redirect; they are surfaced in the config for the template/JS to honor rather than performed server-side by this middleware, which does an immediate redirect.
+The redirect **delay** and **new-tab target** options (`confirmation_redirect_delay_query` / `_time`, `confirmation_redirect_target`, `confirmation_redirect_message`) describe a *client-side* delayed/targeted redirect; the Control Panel offers them, but nothing in the site or the add-on reads them yet, and the middleware redirects at once.

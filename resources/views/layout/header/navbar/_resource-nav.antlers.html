@@ -88,7 +88,7 @@
 			nav it toggles is hidden on a marketing-landing page (UAMS-Web/uams-statamic-archive#1173), so the
 			button never controls a nonexistent `#mobile-nav-primary`. #}}
 		{{ unless hide_primary_nav }}
-		<button class="navbar-toggler mobile-menu-toggler" type="button" aria-controls="mobile-nav-primary" aria-expanded="false" data-mobile-nav-toggler title="Toggle Primary navigation">
+		<button class="navbar-toggler mobile-menu-toggler" id="mobile-nav-toggler" type="button" aria-controls="mobile-nav-primary" aria-expanded="false" data-mobile-nav-toggler title="Toggle Primary navigation">
 			<span class="sr-only label">Toggle Primary Nav</span>
 			<svg class="" aria-hidden="true" focusable="false" data-prefix="fas" data-icon="bars" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" data-fa-i2svg=""><path fill="currentColor" d="M16 132h416c8.837 0 16-7.163 16-16V76c0-8.837-7.163-16-16-16H16C7.163 60 0 67.163 0 76v40c0 8.837 7.163 16 16 16zm0 160h416c8.837 0 16-7.163 16-16v-40c0-8.837-7.163-16-16-16H16c-8.837 0-16 7.163-16 16v40c0 8.837 7.163 16 16 16zm0 160h416c8.837 0 16-7.163 16-16v-40c0-8.837-7.163-16-16-16H16c-8.837 0-16 7.163-16 16v40c0 8.837 7.163 16 16 16z"></path></svg>
 		</button>
