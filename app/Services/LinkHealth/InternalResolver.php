@@ -57,6 +57,13 @@ final class InternalResolver
     private array $siteRelativeKeys = [];
 
     /**
+     * Statuses a rule can answer with instead of redirecting (#172).
+     *
+     * @var list<int>
+     */
+    private const array TARGETLESS_RESPONSES = [403, 404, 410, 451];
+
+    /**
      * Redirect rules per site, read once per site and reused.
      *
      * @var array<string, array<int, array<string, mixed>>>
@@ -251,16 +258,157 @@ final class InternalResolver
         // @pest-mutate-ignore: EmptyStringToNotEmpty
         $matched = $this->matcher->match($this->rulesFor($occurrence->site), $subject, '');
 
-        if ($matched !== []) {
-            $target = $matched[0]['target_url'] ?? null;
-
-            return new Resolution(
-                ResolutionState::Redirected,
-                \is_string($target) ? $target : null,
-            );
+        // A rule's own source is the address the rule answers, not a link to repoint (#172)
+        if ($matched !== [] && $this->redirectRuleField($occurrence) === 'source') {
+            return new Resolution(ResolutionState::Ok);
         }
 
-        return new Resolution(ResolutionState::Missing, $path);
+        $destination = $this->destinationOf($matched[0] ?? [], $occurrence->site);
+
+        if ($destination === null) {
+            return new Resolution(ResolutionState::Missing, $path);
+        }
+
+        return $this->followRules($path, $destination, $occurrence->site);
+    }
+
+    /**
+     * Follow a redirect through any further rules to the address a visitor ends at (#172).
+     *
+     * The chain ends at the first address that is served, leaves the site, or that no rule
+     * redirects. The last of those is still reported as redirected: this resolver indexes entries
+     * alone, so an address it does not know may be a term or an application route, and the rule's
+     * own target is checked where the rule is stored.
+     *
+     * @param  string  $path  The path the link carries, for the report on a chain that never ends.
+     * @param  string  $destination  Where the first rule sends it.
+     * @param  string  $site  The occurrence's site handle.
+     * @return Resolution The last destination and the hops to it, or a loop past
+     *                    {@see ExternalProber::MAX_REDIRECTS}.
+     */
+    private function followRules(string $path, string $destination, string $site): Resolution
+    {
+        for ($hops = 1; $hops <= ExternalProber::MAX_REDIRECTS; $hops++) {
+            $next = $this->nextDestination($destination, $site);
+
+            if ($next === null) {
+                return new Resolution(ResolutionState::Redirected, $destination, $hops);
+            }
+
+            $destination = $next;
+        }
+
+        return new Resolution(ResolutionState::RedirectLoop, $path);
+    }
+
+    /**
+     * Where a redirect's destination is itself redirected to, or null when it is where it ends.
+     *
+     * @param  string  $destination  An address as the site serves it.
+     * @param  string  $site  The occurrence's site handle.
+     * @return string|null The next address, or null when no further rule applies.
+     */
+    private function nextDestination(string $destination, string $site): ?string
+    {
+        // An address on another host is not served by this site's rules
+        if (! str_starts_with($destination, '/') || str_starts_with($destination, '//')) {
+            return null;
+        }
+
+        $path = substr($destination, 0, strcspn($destination, '?#'));
+
+        if (isset($this->routableUrlKeys($site)[RedirectSource::collisionKey($path)])) {
+            return null;
+        }
+
+        $subject = SitePath::relative($path, $this->siteUrl($site));
+
+        if ($subject === null) {
+            return null;
+        }
+
+        $query = parse_url($destination, PHP_URL_QUERY);
+        $matched = $this->matcher->match($this->rulesFor($site), $subject, \is_string($query) ? $query : '');
+
+        return $this->destinationOf($matched[0] ?? [], $site);
+    }
+
+    /**
+     * Where a matched rule sends a visitor, or null when it does not redirect (#172).
+     *
+     * Follows `UAMSWeb\Aether\Redirects\Services\NotFoundRedirectResolver`, which answers the
+     * request: a rule can answer with an error status instead, and one whose target is missing or
+     * unpublished leaves the page not found.
+     *
+     * @param  array<string, mixed>  $rule  The matched rule, or an empty array.
+     * @param  string  $site  The occurrence's site handle.
+     * @return string|null The address as the site serves it, or null.
+     */
+    private function destinationOf(array $rule, string $site): ?string
+    {
+        $response = $rule['response'] ?? null;
+
+        // Bare ``in_array`` (not ``\in_array``): both sides are ints, so the strict flag decides
+        // nothing, and Pest's TrueToFalse mutator skips it on a call written this way.
+        if (is_numeric($response) && in_array((int) $response, self::TARGETLESS_RESPONSES, true)) {
+            return null;
+        }
+
+        $target = match ($rule['target_type'] ?? null) {
+            'entry' => $this->entryDestination($rule['target_entry'] ?? null, $site),
+            'url' => $this->urlDestination($rule['target_url'] ?? null, $site),
+            default => null,
+        };
+
+        if ($target === null) {
+            return null;
+        }
+
+        $query = $rule['target_query_string'] ?? null;
+
+        if (! \is_string($query) || $query === '') {
+            return $target;
+        }
+
+        return $target.(str_contains($target, '?') ? '&' : '?').$query;
+    }
+
+    /**
+     * A rule's stored address, moved into the site when it is a path: a rule is written relative to
+     * its site, and is served from the host root.
+     *
+     * @param  mixed  $stored  The stored `target_url`.
+     * @param  string  $site  The occurrence's site handle.
+     * @return string|null The address, or null when the rule stores none.
+     */
+    private function urlDestination(mixed $stored, string $site): ?string
+    {
+        return \is_string($stored) && $stored !== ''
+            ? SitePath::target($stored, $this->siteUrl($site))
+            : null;
+    }
+
+    /**
+     * The URL of the entry a rule targets, as it is localized on one site.
+     *
+     * @param  mixed  $stored  The stored `target_entry`: an id, or a list holding one.
+     * @param  string  $site  The occurrence's site handle.
+     * @return string|null The URL, or null for an entry that is gone, unpublished or has no route.
+     */
+    private function entryDestination(mixed $stored, string $site): ?string
+    {
+        $id = \is_array($stored) ? ($stored[0] ?? null) : $stored;
+        $entry = \is_string($id) ? Entry::find($id) : null;
+
+        if (! $entry instanceof EntryItem || $entry->published() !== true) {
+            return null;
+        }
+
+        $localized = $entry->in($site);
+
+        $url = ($localized instanceof EntryItem ? $localized : $entry)->url();
+
+        return \is_string($url) ? $url : null;
     }
 
     /**

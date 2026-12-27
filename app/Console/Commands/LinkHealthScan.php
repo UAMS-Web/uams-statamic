@@ -10,8 +10,11 @@ use App\Services\LinkHealth\InternalResolver;
 use App\Services\LinkHealth\LinkExtractor;
 use App\Services\LinkHealth\LinkKind;
 use App\Services\LinkHealth\LinkOccurrence;
+use App\Services\LinkHealth\LinkTarget;
 use App\Services\LinkHealth\NewlyBrokenDiff;
 use App\Services\LinkHealth\ProbeOutcome;
+use App\Services\LinkHealth\RedirectChange;
+use App\Services\LinkHealth\Resolution;
 use App\Services\LinkHealth\ResolutionState;
 use App\Services\LinkHealth\RunStore;
 use Illuminate\Console\Attributes\Description;
@@ -63,12 +66,18 @@ final class LinkHealthScan extends Command
 
         $outcomes = [];
         $values = [];
+        $targets = [];
         $bar = $this->output->createProgressBar(\count($occurrences));
 
         foreach ($occurrences as $occurrence) {
             $key = $this->keyFor($occurrence);
             $values[$key] = $occurrence->value;
-            $outcomes[$key] = $this->outcomeFor($occurrence, $resolver, $prober, $throttle);
+            [$outcomes[$key], $target] = $this->check($occurrence, $resolver, $prober, $throttle);
+
+            if ($target instanceof LinkTarget) {
+                $targets[$key] = $target;
+            }
+
             $bar->advance();
         }
 
@@ -80,39 +89,63 @@ final class LinkHealthScan extends Command
 
         // Read the predecessor BEFORE recording this run, so the run being written is never its
         // own baseline.
-        $runId = $store->record($outcomes, $values, $site, $collection, $this->reasonsFor($values, $prober), $entryId);
+        $runId = $store->record($outcomes, $values, $site, $collection, $this->reasonsFor($values, $prober), $entryId, $targets);
         $previousRaw = $store->previousOutcomes($runId, $site, $collection, $entryId);
 
         $newly = NewlyBrokenDiff::between($this->rehydrate($previousRaw), $outcomes);
 
-        return $this->report($outcomes, $values, $newly, $prober);
+        return $this->report($outcomes, $values, $targets, $newly, $prober);
     }
 
     /**
      * Resolve or probe one occurrence, whichever its kind calls for.
+     *
+     * @return array{0: ProbeOutcome|ResolutionState, 1: LinkTarget|null} What became of the link,
+     *                                                                    and where checking it ended.
      */
-    private function outcomeFor(
+    private function check(
         LinkOccurrence $occurrence,
         InternalResolver $resolver,
         ExternalProber $prober,
         HostThrottle $throttle,
-    ): ProbeOutcome|ResolutionState {
+    ): array {
         $external = $occurrence->kind === LinkKind::External
             || $occurrence->kind === LinkKind::FirstPartyOther;
 
         if (! $external) {
-            return $resolver->resolve($occurrence)->state;
+            return $this->internalResult($occurrence, $resolver->resolve($occurrence));
         }
 
         if ($this->option('skip-external') === true) {
-            return ProbeOutcome::Refused;
+            return [ProbeOutcome::Refused, null];
         }
 
         // Reserve before every outbound request, including the ones answered from the prober's
         // own cache — cheap, and it keeps the bound honest if the cache is ever removed.
         $throttle->reserve($occurrence->value);
 
-        return $prober->probe($occurrence->value);
+        return [$prober->probe($occurrence->value), $prober->targetFor($occurrence->value)];
+    }
+
+    /**
+     * An internal link's outcome, with the address its redirect rules lead to (#172).
+     *
+     * @return array{0: ResolutionState, 1: LinkTarget|null}
+     */
+    private function internalResult(LinkOccurrence $occurrence, Resolution $resolution): array
+    {
+        if ($resolution->state !== ResolutionState::Redirected || $resolution->detail === null) {
+            return [$resolution->state, null];
+        }
+
+        $target = LinkTarget::reached($occurrence->value, $resolution->detail, $resolution->hops);
+
+        return [
+            $target->isReportedRedirect((bool) config('link_health.redirects.report_cosmetic', true))
+                ? ResolutionState::Redirected
+                : ResolutionState::Ok,
+            $target,
+        ];
     }
 
     /**
@@ -161,16 +194,12 @@ final class LinkHealthScan extends Command
      *
      * @param  array<string, ProbeOutcome|ResolutionState>  $outcomes
      * @param  array<string, string>  $values  The stored value by occurrence key.
+     * @param  array<string, LinkTarget>  $targets  Where each check ended, by occurrence key.
      * @param  list<string>  $newly
      */
-    private function report(array $outcomes, array $values, array $newly, ExternalProber $prober): int
+    private function report(array $outcomes, array $values, array $targets, array $newly, ExternalProber $prober): int
     {
-        // Every operand is a ResolutionState case, and an enum case is only loosely equal to the
-        // same case, so a loose in_array() decides exactly as the strict one does.
-        // @pest-mutate-ignore: TrueToFalse
-        $broken = array_filter($outcomes, static fn (ProbeOutcome|ResolutionState $o): bool => $o instanceof ProbeOutcome
-            ? $o->isBroken()
-            : \in_array($o, [ResolutionState::Missing, ResolutionState::Unpublished, ResolutionState::MissingFile], true));
+        $broken = array_filter($outcomes, static fn (ProbeOutcome|ResolutionState $o): bool => $o->isBroken());
 
         // Counted apart from `Broken` and from each other, because each means something different
         // to an editor: a refusal is a host this install may never fetch, and an unverifiable
@@ -178,17 +207,26 @@ final class LinkHealthScan extends Command
         $refused = array_filter($outcomes, static fn (ProbeOutcome|ResolutionState $o): bool => $o === ProbeOutcome::Refused);
         $unverifiable = array_filter($outcomes, static fn (ProbeOutcome|ResolutionState $o): bool => $o === ProbeOutcome::Unverifiable);
 
+        // Counted apart from `Broken` too: these links work, and only need repointing (#172).
+        $redirected = array_intersect_key($targets, array_filter(
+            $outcomes,
+            static fn (ProbeOutcome|ResolutionState $o): bool => $o === ProbeOutcome::Redirected || $o === ResolutionState::Redirected,
+        ));
+        $cosmetic = array_filter($redirected, static fn (LinkTarget $target): bool => $target->change === RedirectChange::Cosmetic);
+
         $this->line(sprintf('Occurrences:   %d', \count($outcomes)));
         $this->line(sprintf('Probed:        %d unique external URL(s)', $prober->probedCount()));
         $this->line(sprintf('Broken:        %d', \count($broken)));
         $this->line(sprintf('Refused:       %d', \count($refused)));
         $this->line(sprintf('Unverifiable:  %d', \count($unverifiable)));
+        $this->line(sprintf('Redirected:    %d (%d cosmetic)', \count($redirected), \count($cosmetic)));
         $this->line(sprintf('Newly broken:  %d', \count($newly)));
 
         foreach (\array_slice($newly, 0, 20) as $key) {
             $this->line('  '.$key);
         }
 
+        $this->reportRedirected(array_diff_key($redirected, $cosmetic), $values);
         $this->reportUnverifiable($unverifiable, $values, $prober);
 
         // A scan that found broken links is not a failed scan — it did its job. Exiting non-zero
@@ -218,6 +256,34 @@ final class LinkHealthScan extends Command
         }
 
         return $reasons;
+    }
+
+    /**
+     * List each link to repoint once, with its new address and the number of hops to it (#172).
+     *
+     * Cosmetic redirects are counted and not listed, so they never crowd out a target that moved.
+     *
+     * @param  array<string, LinkTarget>  $redirected  The substantive redirects, by occurrence key.
+     * @param  array<string, string>  $values
+     */
+    private function reportRedirected(array $redirected, array $values): void
+    {
+        if ($redirected === []) {
+            return;
+        }
+
+        $this->newLine();
+        $this->line(ProbeOutcome::Redirected->explanation());
+
+        $lines = [];
+
+        foreach ($redirected as $key => $target) {
+            $lines[] = sprintf('  %s -> %s (hops: %d)', $values[$key], $target->finalUrl, $target->hops);
+        }
+
+        foreach (\array_slice(array_unique($lines), 0, 20) as $line) {
+            $this->line($line);
+        }
     }
 
     /**

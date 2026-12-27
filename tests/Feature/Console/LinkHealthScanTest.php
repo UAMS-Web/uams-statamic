@@ -15,7 +15,9 @@ use Statamic\Entries\Collection;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
+use Statamic\Facades\GlobalSet;
 use Statamic\Fields\Blueprint;
+use Statamic\Globals\Variables;
 use Tests\Support\StacheIsolatedTestCase;
 use Tests\Support\ThrowawayRoot;
 use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
@@ -518,4 +520,163 @@ it('diffs a site and collection scan against the last one, not against a newer o
     lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/nowhere']);
 
     expect(lhsScanOutput($options))->toContain('Newly broken:  1');
+});
+
+// --- #172: links that work only through a redirect ----------------------------------------------------
+
+/**
+ * Persist a `redirects` global sending each path to an address.
+ *
+ * @param  array<string, string>  $rules  The target by source.
+ */
+function lhsMakeRedirects(array $rules): void
+{
+    $blueprint = Statamic\Facades\Blueprint::makeFromFields(['redirects' => ['type' => 'replicator', 'localizable' => false]]);
+    $blueprint->setHandle('redirects');
+    $blueprint->setNamespace('globals');
+    $blueprint->save();
+
+    /** @var Statamic\Globals\GlobalSet $set */
+    $set = GlobalSet::make('redirects');
+    $set->title('Redirects');
+    $set->sites(['default' => null]);
+    $set->save();
+
+    $rows = [];
+
+    foreach ($rules as $source => $target) {
+        $rows[] = ['source' => $source, 'target_type' => 'url', 'target_url' => $target, 'enabled' => true, 'order' => 10];
+    }
+
+    /** @var Variables $localization */
+    $localization = $set->makeLocalization('default');
+    /** @var Variables $localization */
+    $localization = $localization->data(['redirects' => $rows]);
+    $localization->save();
+}
+
+/**
+ * One stored column by the id of the entry the link is in.
+ *
+ * @return array<array-key, mixed>
+ */
+function lhsStored(string $column): array
+{
+    return DB::table('link_health_occurrences')
+        ->where('occurrence_key', 'like', 'entry:%')
+        ->orderBy('occurrence_key')
+        ->pluck($column)
+        ->all();
+}
+
+it('reports an external link that redirects apart from broken, with where it ended', function (): void {
+    OutboundUrlGuard::setResolver(fn (string $host): array => ['93.184.216.34']);
+    Http::fake([
+        'https://example.com/old' => Http::response('', 301, ['Location' => 'https://example.com/new']),
+        'http://example.com/tidied' => Http::response('', 301, ['Location' => 'https://example.com/tidied']),
+        '*' => Http::response('', 200),
+    ]);
+
+    // The first two share one URL: two occurrences, and one line in the list.
+    lhsMakeEntry('lhs-a', ['cta_url' => 'https://example.com/old']);
+    lhsMakeEntry('lhs-b', ['cta_url' => 'https://example.com/old']);
+    lhsMakeEntry('lhs-c', ['cta_url' => 'http://example.com/tidied']);
+
+    try {
+        expect(lhsScanOutput())
+            ->toContain('Broken:        0')
+            ->toContain('Redirected:    3 (1 cosmetic)')
+            ->toContain("Newly broken:  0\n\n".ProbeOutcome::Redirected->explanation()."\n  https://example.com/old -> https://example.com/new (hops: 1)\n")
+            ->not->toContain('tidied');
+
+        expect(lhsStored('outcome'))->toBe(['redirected', 'redirected', 'redirected'])
+            ->and(lhsStored('status'))->toBe([200, 200, 200])
+            ->and(lhsStored('final_url'))->toBe(['https://example.com/new', 'https://example.com/new', 'https://example.com/tidied'])
+            ->and(lhsStored('redirect_hops'))->toBe([1, 1, 1])
+            ->and(lhsStored('redirect_change'))->toBe(['substantive', 'substantive', 'cosmetic']);
+    } finally {
+        OutboundUrlGuard::setResolver(null);
+    }
+});
+
+it('reports an internal link that a redirect rule serves, without any request', function (): void {
+    Http::fake();
+    lhsMakeEntry('lhs-target', []);
+    lhsMakeRedirects(['/lhs/old' => '/lhs/lhs-target']);
+    lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/old']);
+
+    expect(lhsScanOutput(['--collection' => LHS_COLLECTION]))
+        ->toContain('Broken:        0')
+        ->toContain('Redirected:    1 (0 cosmetic)')
+        ->toContain("\n  /lhs/old -> /lhs/lhs-target (hops: 1)\n");
+
+    expect(lhsStored('outcome'))->toBe(['redirected'])
+        ->and(lhsStored('status'))->toBe([null])
+        ->and(lhsStored('final_url'))->toBe(['/lhs/lhs-target']);
+
+    Http::assertNothingSent();
+});
+
+it('counts an internal link that redirect rules loop as broken', function (): void {
+    lhsMakeRedirects(['/lhs/here' => '/lhs/there', '/lhs/there' => '/lhs/here']);
+    lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/here']);
+
+    expect(lhsScanOutput(['--collection' => LHS_COLLECTION, '--skip-external' => true]))
+        ->toContain('Broken:        1')
+        ->toContain('Redirected:    0 (0 cosmetic)')
+        ->not->toContain(ProbeOutcome::Redirected->explanation());
+
+    expect(lhsStored('outcome'))->toBe(['redirect_loop'])
+        ->and(lhsStored('final_url'))->toBe([null]);
+});
+
+it('records an internal cosmetic redirect as ok when those are switched off, and keeps where it ended', function (mixed $setting, string $expected): void {
+    config(['link_health.redirects' => $setting]);
+    $base = rtrim(config()->string('app.url'), '/');
+    // A rule that sends the address to itself with a trailing slash.
+    lhsMakeRedirects(['/lhs/old' => $base.'/lhs/old/']);
+    lhsMakeEntry('lhs-a', ['cta_url' => $base.'/lhs/old']);
+
+    lhsScanOutput(['--collection' => LHS_COLLECTION, '--skip-external' => true]);
+
+    expect(lhsStored('outcome'))->toBe([$expected])
+        ->and(lhsStored('redirect_change'))->toBe(['cosmetic']);
+})->with([
+    'switched off' => [['report_cosmetic' => false], 'ok'],
+    'switched on' => [['report_cosmetic' => true], 'redirected'],
+    'not set' => [[], 'redirected'],
+]);
+
+it('lists at most the first twenty links to repoint', function (): void {
+    $rules = [];
+
+    foreach (range(1, 21) as $n) {
+        $rules['/lhs/old-'.$n] = '/lhs/new-'.$n;
+        lhsMakeEntry(sprintf('lhs-r%02d', $n), ['cta_url' => '/lhs/old-'.$n]);
+    }
+
+    lhsMakeRedirects($rules);
+
+    $output = lhsScanOutput(['--collection' => LHS_COLLECTION, '--skip-external' => true]);
+
+    expect($output)->toContain('Redirected:    21 (0 cosmetic)')
+        ->and(preg_match_all('/^  \/lhs\/old-\d+ -> /m', $output))->toBe(20);
+});
+
+it('does not report a link that started redirecting as newly broken', function (): void {
+    lhsMakeEntry('lhs-target', []);
+    lhsMakeEntry('lhs-moved', []);
+    lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/lhs-moved']);
+    lhsMakeRedirects(['/lhs/lhs-moved' => '/lhs/lhs-target']);
+
+    $options = ['--collection' => LHS_COLLECTION, '--skip-external' => true];
+    lhsScanOutput($options);
+
+    /** @var Statamic\Entries\Entry|null $moved */
+    $moved = Entry::find('lhs-moved');
+    $moved?->delete();
+
+    expect(lhsScanOutput($options))
+        ->toContain('Redirected:    1 (0 cosmetic)')
+        ->toContain('Newly broken:  0');
 });

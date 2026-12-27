@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Services\LinkHealth\ExternalProber;
+use App\Services\LinkHealth\LinkTarget;
 use App\Services\LinkHealth\ProbeOutcome;
+use App\Services\LinkHealth\RedirectChange;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -265,7 +267,11 @@ it('keeps a failure after a listed host answered, rather than calling it unverif
     $outcome = $prober->probe('https://inside.uams.edu/start');
 
     expect($outcome)->not->toBe(ProbeOutcome::Unverifiable)
-        ->and($outcome)->toBe($case === 'redirect to an unlisted private host' ? ProbeOutcome::Refused : ProbeOutcome::Unreachable)
+        ->and($outcome)->toBe(match ($case) {
+            'redirect to an unlisted private host' => ProbeOutcome::Refused,
+            'redirect to a dead public host' => ProbeOutcome::Unreachable,
+            default => ProbeOutcome::Broken,
+        })
         ->and($prober->reasonFor('https://inside.uams.edu/start'))->not->toBeNull();
 })->with([
     'redirect to an unlisted private host',
@@ -350,7 +356,7 @@ it('sends each request with a 10s total timeout and a 5s connect timeout', funct
     expect($seen)->toBe([[10, 5]]);
 });
 
-it('follows up to five redirects, and treats a sixth as unreachable', function (int $redirects, ProbeOutcome $expected): void {
+it('follows up to five redirects, and treats a sixth as broken', function (int $redirects, ProbeOutcome $expected): void {
     // `/hop/N` redirects to `/hop/N+1` until N reaches the chain length, then answers 200.
     Http::fake(function (Request $request) use ($redirects) {
         $hop = (int) basename((string) parse_url($request->url(), PHP_URL_PATH));
@@ -365,12 +371,12 @@ it('follows up to five redirects, and treats a sixth as unreachable', function (
 
     expect($outcome)->toBe($expected);
 
-    if ($expected === ProbeOutcome::Unreachable) {
+    if ($expected === ProbeOutcome::Broken) {
         expect($prober->reasonFor('https://example.com/hop/0'))->toStartWith('Too many redirects');
     }
 })->with([
-    'five redirects' => [5, ProbeOutcome::Healthy],
-    'six redirects' => [6, ProbeOutcome::Unreachable],
+    'five redirects' => [5, ProbeOutcome::Redirected],
+    'six redirects' => [6, ProbeOutcome::Broken],
 ]);
 
 // --- identifying the checker (#2258) ------------------------------------------
@@ -455,4 +461,137 @@ it('keeps no reason for a failing status other than 429', function (): void {
 
     expect($prober->probe('https://example.com/gone-for-good'))->toBe(ProbeOutcome::Broken)
         ->and($prober->reasonFor('https://example.com/gone-for-good'))->toBeNull();
+});
+
+// --- redirected links (#172) --------------------------------------------------
+//
+// A link that works only through a redirect is advice to repoint it, never a broken link, and it
+// carries what an editor needs: where it ended, and how far away that is.
+
+it('reports a link that answers after redirecting as redirected, with where it ended', function (int $hops): void {
+    Http::fake(function (Request $request) use ($hops) {
+        $hop = (int) basename((string) parse_url($request->url(), PHP_URL_PATH));
+
+        return $hop < $hops
+            ? Http::response('', 301, ['Location' => '/hop/'.($hop + 1)])
+            : Http::response('', 200);
+    });
+
+    $prober = new ExternalProber;
+    $outcome = $prober->probe('https://example.com/hop/0');
+
+    expect($outcome)->toBe(ProbeOutcome::Redirected)
+        ->and($outcome->isBroken())->toBeFalse()
+        ->and($prober->targetFor('https://example.com/hop/0'))
+        ->toEqual(new LinkTarget(200, 'https://example.com/hop/'.$hops, $hops, RedirectChange::Substantive));
+})->with([
+    'one hop' => [1],
+    'three hops' => [3],
+]);
+
+it('keeps the status and no redirect for a link that answers directly', function (int $status, ProbeOutcome $expected): void {
+    Http::fake(['*' => Http::response('', $status)]);
+    $prober = new ExternalProber;
+
+    expect($prober->probe('https://example.com/direct'))->toBe($expected)
+        ->and($prober->targetFor('https://example.com/direct'))->toEqual(new LinkTarget($status));
+})->with([
+    'a page that is there' => [200, ProbeOutcome::Healthy],
+    'a page that is not' => [404, ProbeOutcome::Broken],
+]);
+
+it('reports a link that redirects to a missing page as broken, and keeps where it ended', function (): void {
+    Http::fake([
+        'https://example.com/old' => Http::response('', 301, ['Location' => 'https://example.com/new']),
+        '*' => Http::response('', 404),
+    ]);
+    $prober = new ExternalProber;
+
+    expect($prober->probe('https://example.com/old'))->toBe(ProbeOutcome::Broken)
+        ->and($prober->targetFor('https://example.com/old'))
+        ->toEqual(new LinkTarget(404, 'https://example.com/new', 1, RedirectChange::Substantive));
+});
+
+it('reports a redirect loop as broken, with no destination', function (): void {
+    Http::fake(['*' => Http::response('', 302, ['Location' => 'https://example.com/loop'])]);
+    $prober = new ExternalProber;
+
+    expect($prober->probe('https://example.com/loop'))->toBe(ProbeOutcome::Broken)
+        ->and($prober->targetFor('https://example.com/loop'))->toBeNull()
+        ->and($prober->reasonFor('https://example.com/loop'))->toStartWith('Too many redirects');
+});
+
+it('has no target for a link that never answered', function (): void {
+    Http::fake(['*' => Http::failedConnection()]);
+    $prober = new ExternalProber;
+
+    expect($prober->probe('https://gone.example/page'))->toBe(ProbeOutcome::Unreachable)
+        ->and($prober->targetFor('https://gone.example/page'))->toBeNull();
+});
+
+it('reports a cosmetic redirect as redirected, or as healthy when those are switched off', function (?bool $report, ProbeOutcome $expected): void {
+    if ($report !== null) {
+        config(['link_health.redirects.report_cosmetic' => $report]);
+    }
+
+    Http::fake([
+        'http://example.com/page' => Http::response('', 301, ['Location' => 'https://www.example.com/page/']),
+        '*' => Http::response('', 200),
+    ]);
+    $prober = new ExternalProber;
+
+    // Where it ended is kept either way, so switching the reports off loses nothing.
+    expect($prober->probe('http://example.com/page'))->toBe($expected)
+        ->and($prober->targetFor('http://example.com/page'))
+        ->toEqual(new LinkTarget(200, 'https://www.example.com/page/', 1, RedirectChange::Cosmetic));
+})->with([
+    'by default' => [null, ProbeOutcome::Redirected],
+    'switched on' => [true, ProbeOutcome::Redirected],
+    'switched off' => [false, ProbeOutcome::Healthy],
+]);
+
+it('reports cosmetic redirects when the setting is absent', function (): void {
+    config(['link_health.redirects' => []]);
+    Http::fake([
+        'https://example.com/page' => Http::response('', 301, ['Location' => '/page/']),
+        '*' => Http::response('', 200),
+    ]);
+
+    expect((new ExternalProber)->probe('https://example.com/page'))->toBe(ProbeOutcome::Redirected);
+});
+
+it('still reports a substantive redirect when cosmetic ones are switched off', function (): void {
+    config(['link_health.redirects.report_cosmetic' => false]);
+    Http::fake([
+        'https://example.com/old' => Http::response('', 301, ['Location' => 'https://example.com/new']),
+        '*' => Http::response('', 200),
+    ]);
+
+    expect((new ExternalProber)->probe('https://example.com/old'))->toBe(ProbeOutcome::Redirected);
+});
+
+it('carries the link\'s section to where it ended, unless the redirect names its own', function (string $location, string $final): void {
+    Http::fake([
+        'https://example.com/old*' => Http::response('', 301, ['Location' => $location]),
+        '*' => Http::response('', 200),
+    ]);
+    $prober = new ExternalProber;
+    $prober->probe('https://example.com/old#hours');
+
+    expect($prober->targetFor('https://example.com/old#hours')?->finalUrl)->toBe($final);
+})->with([
+    'a redirect with no section' => ['https://example.com/new', 'https://example.com/new#hours'],
+    'a redirect with its own section' => ['https://example.com/new#visit', 'https://example.com/new#visit'],
+]);
+
+it('reports a link that redirects back to itself as healthy', function (): void {
+    // A host that sets a cookie and sends the visitor back: there is nowhere to repoint the link.
+    Http::fakeSequence()
+        ->push('', 302, ['Location' => 'https://example.com/check'])
+        ->push('', 302, ['Location' => 'https://example.com/page'])
+        ->push('', 200);
+    $prober = new ExternalProber;
+
+    expect($prober->probe('https://example.com/page'))->toBe(ProbeOutcome::Healthy)
+        ->and($prober->targetFor('https://example.com/page'))->toEqual(new LinkTarget(200));
 });
