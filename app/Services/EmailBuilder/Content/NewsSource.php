@@ -89,8 +89,8 @@ final readonly class NewsSource implements ContentSource
     #[\Override]
     public function select(array $values, Site $site): ContentSelection
     {
+        /** @var string $handle */
         $handle = $site->handle();
-        $handle = \is_string($handle) ? $handle : '';
 
         $picks = ItemText::strings($values['picks'] ?? null);
         if ($picks === []) {
@@ -170,14 +170,16 @@ final readonly class NewsSource implements ContentSource
             return null;
         }
 
-        // A post is dated to the minute, in UTC; readers go by the day in the site's own timezone
+        // A post is dated to the minute, in UTC; readers go by the day in the site's own timezone.
+        // The collection is dated, so Statamic always answers with a date.
+        /** @var Carbon $date */
         $date = $post->date();
 
         return new ContentItem(
             $title,
             $url,
             ItemText::summary($post->value('description')),
-            $date instanceof Carbon ? $date->copy()->setTimezone(Statamic::displayTimezone())->format('F j, Y') : '',
+            $date->copy()->setTimezone(Statamic::displayTimezone())->format('F j, Y'),
         );
     }
 }

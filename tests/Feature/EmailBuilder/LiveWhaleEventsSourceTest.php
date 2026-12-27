@@ -6,6 +6,7 @@ use App\Providers\EmailBuilderServiceProvider;
 use App\Services\EmailBuilder\Content\LiveWhaleEventsSource;
 use App\Services\EmailBuilder\Content\NewsSource;
 use App\Services\EmailBuilder\Content\PeopleSource;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Log\Events\MessageLogged;
@@ -172,6 +173,19 @@ it('keeps a feed it read for five minutes, and tries a failed one again', functi
     expect($urls())->toBe(['https://calendar.uams.edu/bridge/event/1']);
     $this->travel(1)->seconds();
     expect($urls())->toBe(['https://calendar.uams.edu/bridge/event/2']);
+});
+
+it('waits only seconds for the calendar, and keeps its answer under a key of its own', function (): void {
+    $waits = [];
+    Http::fake(function (Request $request, array $options) use (&$waits): PromiseInterface {
+        $waits = [$options['connect_timeout'] ?? null, $options['timeout'] ?? null];
+
+        return Http::response([emailEventRow(1)]);
+    });
+
+    expect(Campaigns::urls('email_events', 'spock', ['calendar_group' => 'Bridge']))->toHaveCount(1)
+        ->and($waits)->toBe([3, 8])
+        ->and(Cache::has('email_builder.livewhale.'.hash('sha256', 'Bridge')))->toBeTrue();
 });
 
 it('keeps each group\'s feed apart', function (): void {
