@@ -46,13 +46,16 @@ class LinkHealth extends Widget
             return '';
         }
 
-        $handle = (string) $site->handle();
+        /** @var string $handle */
+        $handle = $site->handle();
+        /** @var string $name */
+        $name = $site->name();
         $run = app(LinkHealthReport::class)->run();
         $staleAfter = config()->integer('link_health.widget.stale_after_days');
 
         return view('widgets.link_health', [
             'title' => $this->config('title', __('Link Health')),
-            'site' => (string) $site->name(),
+            'site' => $name,
             'completed_at' => $run['completed_at'] ?? null,
             'stale' => $run !== null && $run['completed_at']->lt(now()->subDays($staleAfter)),
             'stale_after' => $staleAfter,

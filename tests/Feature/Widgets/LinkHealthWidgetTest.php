@@ -41,6 +41,10 @@ beforeEach(function (): void {
     Http::preventStrayRequests();
     Http::fake();
 
+    // The database is rolled back after each test, so run ids repeat. A store shared between tests
+    // would hand one test the view another cached for the same run
+    config(['cache.default' => 'array']);
+
     config(['statamic.system.multisite' => true]);
     Site::setSites([
         'kirk' => ['name' => 'Kirk Health', 'url' => 'http://localhost/', 'locale' => 'en_US'],
