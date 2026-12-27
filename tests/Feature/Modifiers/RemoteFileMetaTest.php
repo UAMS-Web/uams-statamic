@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modifiers\RemoteFileMeta;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -56,6 +58,12 @@ function remoteFileMetaExpected(array $set): array
         'description' => null,
     ], $set);
 }
+
+// The suite's cache is a file that outlives a test, so one test's stored answer would reach
+// the next one asking about the same URL
+beforeEach(function (): void {
+    config(['cache.default' => 'array']);
+});
 
 it('returns every key empty for a value that is not a URL', function (mixed $value): void {
     Http::fake();
@@ -207,4 +215,50 @@ it('leaves the extension empty for a URL it cannot parse', function (): void {
         ->toBe(remoteFileMetaExpected(['url' => 'http:///files/report.pdf']));
 
     Http::assertNothingSent();
+});
+
+it('asks the host once and keeps the answer for a day', function (array $headers): void {
+    Carbon::setTestNow('2026-01-15 12:00:00');
+
+    $first = remoteFileMetaWithHeaders($headers);
+
+    Carbon::setTestNow('2026-01-16 11:59:59');
+
+    expect((new RemoteFileMeta)->index(REMOTE_FILE_META_URL, [], []))->toBe($first);
+    Http::assertSentCount(1);
+
+    Carbon::setTestNow('2026-01-16 12:00:00');
+
+    expect((new RemoteFileMeta)->index(REMOTE_FILE_META_URL, [], []))->toBe($first);
+    Http::assertSentCount(2);
+})->with([
+    'size and type' => [['Content-Length' => '2048', 'Content-Type' => 'application/pdf']],
+    'size only' => [['Content-Length' => '2048']],
+    'type only' => [['Content-Type' => 'application/pdf']],
+]);
+
+it('asks a host that gave no answer again after ten minutes', function (): void {
+    Carbon::setTestNow('2026-01-15 12:00:00');
+
+    remoteFileMetaWithHeaders([], 503);
+
+    Carbon::setTestNow('2026-01-15 12:09:59');
+    (new RemoteFileMeta)->index(REMOTE_FILE_META_URL, [], []);
+    Http::assertSentCount(1);
+
+    Carbon::setTestNow('2026-01-15 12:10:00');
+    (new RemoteFileMeta)->index(REMOTE_FILE_META_URL, [], []);
+    Http::assertSentCount(2);
+});
+
+it('keeps each file under its own key', function (): void {
+    remoteFileMetaWithHeaders(['Content-Type' => 'application/pdf']);
+
+    $other = (new RemoteFileMeta)->index('https://93.184.216.34/files/other.pdf', [], []);
+
+    expect($other['url'])->toBe('https://93.184.216.34/files/other.pdf')
+        ->and(Cache::has('remote_file_meta_v1:'.hash('sha256', REMOTE_FILE_META_URL)))->toBeTrue()
+        ->and(Cache::has('remote_file_meta_v1:'.hash('sha256', 'https://93.184.216.34/files/other.pdf')))->toBeTrue();
+
+    Http::assertSentCount(2);
 });
