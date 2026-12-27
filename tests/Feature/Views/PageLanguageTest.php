@@ -17,6 +17,8 @@ uses(TestCase::class);
  * page had none: `uams-web/aether-publishing` shows it for a password-protected entry and uses
  * this site's copy before its own.
  *
+ * Each test is marked `coversNothing()`: its subject is a template, not a class.
+ *
  * @command php artisan test --compact tests/Feature/Views/PageLanguageTest.php
  */
 
@@ -43,7 +45,7 @@ it('sets a language on every template that opens an html element', function (): 
     $missing = array_filter($pages, fn (string $tag): bool => preg_match('/\blang="[^"]+"/', $tag) !== 1);
 
     expect($missing)->toBe([]);
-});
+})->coversNothing();
 
 it('gives the password page the language of the current site', function (string $locale, string $language): void {
     Site::setSites(['default' => ['name' => 'Example', 'url' => '/', 'locale' => $locale]]);
@@ -52,4 +54,4 @@ it('gives the password page the language of the current site', function (string 
 })->with([
     'the main site' => ['en_US', 'en'],
     'a site in another language' => ['es_US', 'es'],
-]);
+])->coversNothing();
