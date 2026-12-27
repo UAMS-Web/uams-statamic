@@ -10,11 +10,20 @@
 		{{# The document title, robots, description and social tags, and canonical link come from
 			`uams-web/aether-seo` (UAMS-Web/uams-statamic#2323). `config/aether-seo.php` in the add-on
 			names this site's fields; the provider and location titles and the syndication canonical
-			are registered through its extension points. #}}
+			are registered through its extension points. A sent campaign's archive page
+			(`uams-web/aether-email-builder`, UAMS-Web/uams-statamic#2430) is no entry, and brings its
+			own: `archive_head` holds its canonical link, description and OpenGraph tags, and its
+			`title` arrives escaped. Only the robots tag is still the site's to decide there. #}}
+		{{ if archive_head }}
+		<title>{{ title }}</title>
+		{{ partial:aether-seo::robots }}
+		{{ archive_head }}
+		{{ else }}
 		{{ partial:aether-seo::title }}
 		{{ partial:aether-seo::robots }}
 		{{ partial:aether-seo::seo_meta }}
 		{{ partial:aether-seo::canonical }}
+		{{ /if }}
 		{{# Preload critical font weights so they fetch in parallel with the CSS bundle, eliminating the font-swap flash on first paint #}}
 		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Light-latin.woff2" }}" as="font" type="font/woff2" crossorigin>
 		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Medium-latin.woff2" }}" as="font" type="font/woff2" crossorigin>
