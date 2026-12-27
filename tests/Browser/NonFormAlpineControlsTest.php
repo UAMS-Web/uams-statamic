@@ -5,7 +5,9 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\File;
 use Pest\Browser\Api\ArrayablePendingAwaitablePage;
 use Pest\Browser\Api\PendingAwaitablePage;
+use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\Entry;
 
 /*
  | Behavioral coverage for the NON-form Alpine controls (UAMS-Web/uams-statamic-archive#2064), the follow-up to
@@ -409,6 +411,56 @@ it('binds each calculator variable handle to the calculator component itself', f
     assertNoAppJavaScriptErrors($page);
 });
 
+it('tells a screen reader the answer of a calculator once typing has paused', function (): void {
+    $entry = (new StatamicEntry)->set('parts', [
+        ['id' => 'row-pounds', 'handle' => 'pounds', 'label' => 'Pounds', 'kind' => 'input', 'unit' => 'lb'],
+        [
+            'id' => 'row-half',
+            'handle' => 'half',
+            'label' => 'Half',
+            'kind' => 'output',
+            'unit' => 'lb',
+            'formula' => 'pounds * 0.5',
+            'decimals' => 1,
+        ],
+    ]);
+
+    Entry::shouldReceive('find')->with('kirk')->andReturn($entry);
+
+    $calculator = (string) Antlers::parse('{{ partial:partials/calculator }}', ['id' => 'kirk'], true);
+
+    writeNonFormControlsFixture(
+        "<div id=\"probe\" x-data=\"calculator(['pounds', 'half'])\" data-calculator-context>{$calculator}</div>"
+    );
+
+    $page = visit('/__non_form_alpine_controls_fixture.html');
+
+    $status = fn (): string => mustBeString(
+        $page->script('document.querySelector("[data-calculator-status]").textContent'),
+        'the calculator status'
+    );
+
+    // Resolves only once the component is running, so the engines are bound
+    expect(readComponentState($page, '#probe', 'd.pounds'))->toBe('')
+        ->and($status())->toBe('');
+
+    $page->script('(() => { const i = document.querySelector("#calculator-kirk-pounds");'
+        .' i.value = "10"; i.dispatchEvent(new Event("input", { bubbles: true })); return 1; })()');
+
+    for ($waited = 0.0; $waited <= 10.0 && $status() === ''; $waited += 0.2) {
+        $page->wait(0.2);
+    }
+
+    expect($status())->toBe('Half: 5.0 lb');
+
+    // A reset empties the answer without announcing anything
+    $page->script('(() => { document.querySelector("[data-calculator-reset=local]").click(); return 1; })()');
+
+    expect($status())->toBe('');
+
+    assertNoAppJavaScriptErrors($page);
+});
+
 it('pages the find-a-doc provider table, with every row in the HTML first', function (): void {
     // ---
     // `fadTablePager` arrived with aether-clinical v0.14.0 (#2187). Unlike the components
@@ -657,11 +709,14 @@ it('filters and pages the provider directory, with the shipped listing and filte
 
     // Next shows the last two
     $page->script('(() => { const b = Array.from(document.querySelectorAll(".provider-directory-pager button"))'
-        .'.find(x => x.textContent.trim() === "Next"); if (b) { b.click(); } return 1; })()');
+        .'.find(x => x.textContent.trim() === "Next"); if (b) { b.focus(); b.click(); } return 1; })()');
 
+    // Next is disabled on the last page, so the focus goes to the current page's button (#2536)
     expect($state('d.page'))->toBe('2')
         ->and($pageButtons())->toBe('Previous|1|2*|Next')
-        ->and($visible())->toBe('lee kelso|gary mitchell');
+        ->and($visible())->toBe('lee kelso|gary mitchell')
+        ->and($state('d.announcement'))->toBe('14 providers, page 2 of 2')
+        ->and($page->script('document.activeElement.textContent.trim()'))->toBe('2');
 
     // Choosing Female narrows the cards to the three women, back on page 1, and the
     // pager goes away with the second page
@@ -691,6 +746,27 @@ it('filters and pages the provider directory, with the shipped listing and filte
     expect(mustBeString($page->script(
         '(() => document.querySelector(".provider-directory-count").textContent.replace(/\s+/g, " ").trim())()'
     ), 'the result count'))->toBe('3 providers');
+
+    // A name nobody has brings up the "no results" message. Its own Reset button hides the
+    // message again, so the focus goes to the list (#2536)
+    $page->script('(() => { const i = document.querySelector("[data-fad-search]");'
+        .' i.value = "khan"; i.dispatchEvent(new Event("input", { bubbles: true })); return 1; })()');
+
+    $messageShown = fn (): bool => $page->script(
+        '(() => getComputedStyle(document.querySelector(".ajax-filter-message")).display !== "none")()'
+    ) === true;
+
+    for ($waited = 0.0; $waited <= 5.0 && ! $messageShown(); $waited += 0.2) {
+        $page->wait(0.2);
+    }
+
+    expect($messageShown())->toBeTrue();
+
+    $page->script('(() => { const b = document.querySelector(".ajax-filter-message button");'
+        .' b.focus(); b.click(); return 1; })()');
+
+    expect($state('d.visibleCount'))->toBe('14')
+        ->and($page->script('document.activeElement === document.querySelector("[data-fad-card]").parentElement'))->toBeTrue();
 
     assertNoAppJavaScriptErrors($page);
 });
