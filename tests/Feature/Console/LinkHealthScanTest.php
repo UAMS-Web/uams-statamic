@@ -641,21 +641,21 @@ it('counts an internal link that redirect rules loop as broken', function (): vo
         ->and(lhsStored('final_url'))->toBe([null]);
 });
 
-it('records an internal cosmetic redirect as ok when those are switched off, and keeps where it ended', function (mixed $setting, string $expected): void {
+it('records an internal cosmetic redirect as ok when those are switched off, and keeps where it ended', function (mixed $setting, string $expected, string $summary): void {
     config(['link_health.redirects' => $setting]);
     $base = rtrim(config()->string('app.url'), '/');
     // No site is served on the `www` host, so the rule's address is where the check ends.
     lhsMakeRedirects(['/lhs/old' => str_replace('://', '://www.', $base).'/lhs/old']);
     lhsMakeEntry('lhs-a', ['cta_url' => $base.'/lhs/old']);
 
-    lhsScanOutput(['--collection' => LHS_COLLECTION, '--skip-external' => true]);
-
-    expect(lhsStored('outcome'))->toBe([$expected])
+    expect(lhsScanOutput(['--collection' => LHS_COLLECTION, '--skip-external' => true]))
+        ->toContain($summary)
+        ->and(lhsStored('outcome'))->toBe([$expected])
         ->and(lhsStored('redirect_change'))->toBe(['cosmetic']);
 })->with([
-    'switched off' => [['report_cosmetic' => false], 'ok'],
-    'switched on' => [['report_cosmetic' => true], 'redirected'],
-    'not set' => [[], 'redirected'],
+    'switched off' => [['report_cosmetic' => false], 'ok', 'Redirected:    0 (0 cosmetic)'],
+    'switched on' => [['report_cosmetic' => true], 'redirected', 'Redirected:    1 (1 cosmetic)'],
+    'not set' => [[], 'redirected', 'Redirected:    1 (1 cosmetic)'],
 ]);
 
 it('lists at most the first twenty links to repoint', function (): void {

@@ -1051,6 +1051,7 @@ it('reports a link whose rule sends it nowhere as missing', function (array $rul
     'no entry' => [['target_type' => 'entry']],
     'an empty address' => [['target_type' => 'url', 'target_url' => '']],
     'no address' => [['target_type' => 'url']],
+    'no address, with a query to add' => [['target_type' => 'url', 'target_query_string' => 'tab=hours']],
     'no target type' => [['target_url' => '/ir/live']],
     'a 403 answer' => [['target_type' => 'url', 'target_url' => '/ir/live', 'response' => '403']],
     'a 404 answer' => [['target_type' => 'url', 'target_url' => '/ir/live', 'response' => '404']],
@@ -1168,6 +1169,13 @@ it('does not report a rule\'s own source as a link to repoint', function (array 
     'a rule that answers 410' => [['response' => '410']],
 ]);
 
+it('matches a rule\'s own source whole when it names a query', function (): void {
+    irMakeRedirects([irRule('/ir/q?utm=x', '/ir/new')]);
+
+    expect(irResolver()->resolve(irRedirectTargetOccurrence('/ir/q?utm=x', [0, 'redirect', 'source']))->state)
+        ->toBe(ResolutionState::Ok);
+});
+
 it('reports a rule\'s target that another rule redirects as a link to repoint', function (): void {
     irMakeRedirects([irRule('/ir/middle', '/ir/new')]);
 
@@ -1279,6 +1287,30 @@ it('names the host of a destination on a site with a host of its own', function 
     expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal)))
         ->detail->toBe('https://bones.example/ir/new')
         ->hops->toBe(2);
+});
+
+it('goes on through a target on a site whose URL is written in capitals', function (): void {
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => 'https://Enterprise.Example/', 'locale' => 'en_US'],
+        'health' => ['name' => 'Health', 'url' => 'https://bones.example/', 'locale' => 'en_US'],
+    ]);
+    irMakeRedirects([irRule('/ir/old-path', 'https://enterprise.example/ir/middle'), irRule('/ir/middle', '/ir/new')]);
+
+    expect(irResolver()->resolve(irOccurrence('/ir/old-path', LinkKind::Internal)))
+        ->detail->toBe('/ir/new')
+        ->hops->toBe(2);
+});
+
+it('ends a chain at an address on this host that is under no site', function (): void {
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => '/main/', 'locale' => 'en_US'],
+        'health' => ['name' => 'Health', 'url' => '/health/', 'locale' => 'en_US'],
+    ]);
+    irMakeRedirects([irRule('/ir/old-path', irOrigin().'/outside'), irRule('/outside', '/ir/never')]);
+
+    expect(irResolver()->resolve(irOccurrence('/main/ir/old-path', LinkKind::Internal)))
+        ->detail->toBe('/outside')
+        ->hops->toBe(1);
 });
 
 it('sends a target with no leading slash to the host root', function (): void {

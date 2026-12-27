@@ -40,7 +40,7 @@ enum RedirectChange: string
         $to = self::parts($final);
 
         if (! isset($to['host'])) {
-            $to = [...array_intersect_key($from, ['scheme' => true, 'host' => true, 'port' => true]), ...$to];
+            $to = [...array_intersect_key($from, array_flip(['scheme', 'host', 'port'])), ...$to];
         }
 
         $before = self::normalized($from);
@@ -107,6 +107,8 @@ enum RedirectChange: string
      */
     private static function encoded(string $text): string
     {
+        // Equivalent: the result is null only for a PCRE error, which this pattern cannot raise.
+        // @pest-mutate-ignore: RemoveStringCast
         return (string) preg_replace_callback(
             '/%[0-9a-f]{2}|[^!-~]|["<>\\\\^`{|}]/i',
             static fn (array $match): string => \strlen($match[0]) === 3 ? strtoupper($match[0]) : rawurlencode($match[0]),

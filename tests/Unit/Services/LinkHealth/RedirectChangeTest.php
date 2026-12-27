@@ -59,6 +59,8 @@ it('calls a redirect that moves the address substantive', function (string $orig
     'the http port over https' => ['http://example.com/a', 'https://example.com:80/a'],
     'another query' => ['https://example.com/a?b=1', 'https://example.com/a?b=2'],
     'a query added' => ['https://example.com/a', 'https://example.com/a?b=1'],
+    'a query dropped by a path' => ['https://example.com/a?b=1', '/a'],
+    'a section dropped by a path' => ['https://example.com/a#b', '/a'],
     'another path, given as a path' => ['https://example.com/a', '/b'],
     'a slash that was encoded' => ['https://example.com/a%2Fb', 'https://example.com/a/b'],
     'an ampersand that was encoded' => ['https://example.com/?q=a%26b=1', 'https://example.com/?q=a&b=1'],
