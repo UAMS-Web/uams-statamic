@@ -92,5 +92,6 @@ it('renders all fourteen footer crops from the saved image ID', function (): voi
 it('renders the footer without a background style when no image is saved', function (): void {
     expect(renderFooterBackgroundImage(null))
         ->toContain('<footer id="site-footer"')
-        ->not->toContain('.site-footer:before', '--bg-');
+        ->not->toContain('.site-footer:before')
+        ->not->toContain('--bg-');
 })->coversNothing();
