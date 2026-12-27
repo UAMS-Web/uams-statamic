@@ -26,6 +26,8 @@ function mount(name = 'fadProviderDirectory') {
 	const component = factories[name]();
 	const watchers = [];
 	component.$root = document.getElementById('root');
+	// Alpine runs this after the page has updated; there is no page update to wait for here
+	component.$nextTick = (callback) => callback();
 	component.$watch = (expression, callback) => watchers.push({ expression, callback });
 	component.init();
 

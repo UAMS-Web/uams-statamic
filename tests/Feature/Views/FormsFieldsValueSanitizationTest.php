@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
 use Statamic\Facades\Antlers;
+use Statamic\Fieldtypes\Radio;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -241,6 +242,8 @@ it('reflects no breakout payload as live HTML in any field view', function (stri
         'subfield' => 'first_name',
         'label' => 'Label',
         'autocomplete' => 'name',
+        // The quiz view renders through the choice view its fieldtype names
+        'question_view' => (new Radio)->view(),
         'pair_value' => ['text' => $payload, 'phonetic_text' => $payload],
     ];
 

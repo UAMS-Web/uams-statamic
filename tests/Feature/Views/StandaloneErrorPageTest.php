@@ -36,7 +36,10 @@ function serveStandaloneError(Throwable $exception, string $accept = 'text/html'
     // The debug page would answer in place of the 500 page.
     config(['app.debug' => false]);
 
-    return app(ExceptionHandler::class)->render(
+    /** @var ExceptionHandler $handler */
+    $handler = app(ExceptionHandler::class);
+
+    return $handler->render(
         Request::create('/contact', server: ['HTTP_ACCEPT' => $accept]),
         $exception
     );

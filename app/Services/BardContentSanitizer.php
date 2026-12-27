@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use Statamic\Facades\YAML;
 use Statamic\Yaml\ParseException;
+use Statamic\Yaml\Yaml;
 
 /**
  * Service for sanitizing Bard content to prevent YAML parsing issues.
@@ -422,7 +422,9 @@ class BardContentSanitizer
         string $content
     ): bool {
         try {
-            YAML::parse($content);
+            // The class, not the `YAML` facade: static analysis reads the
+            // facade's magic call as one that cannot throw
+            app(Yaml::class)->parse($content);
         } catch (ParseException) {
             return false;
         }
