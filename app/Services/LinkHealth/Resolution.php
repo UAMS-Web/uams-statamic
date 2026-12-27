@@ -12,29 +12,25 @@ final class Resolution
     /**
      * @param  ResolutionState  $state  What became of the target.
      * @param  string|null  $detail  The state's supporting fact: the redirect target for
-     *                               `Redirected`, the container for `MissingFile`, the id that
+     *                               `Redirected`, as the site serves it, the container for `MissingFile`, the id that
      *                               resolved nothing for `Missing`. Null when the state needs no
      *                               qualifier.
+     * @param  int  $hops  How many redirect rules were followed; 0 unless `Redirected` (#172).
      */
     public function __construct(
         public ResolutionState $state,
         public ?string $detail = null,
+        public int $hops = 0,
     ) {}
 
     /**
      * Whether this outcome needs an editor's attention.
      *
-     * `Redirected` is deliberately NOT actionable here: the link works today, and recommending
-     * where it should point instead is #172's job rather than this slice's.
+     * `Redirected` is deliberately NOT broken: the link works today, and is reported on its own as
+     * advice to repoint it (#172).
      */
     public function isBroken(): bool
     {
-        // Bare ``in_array`` (not ``\in_array``): Pest's TrueToFalse mutator skips the
-        // strict-flag ``true`` on ``in_array`` / ``array_search`` by function name.
-        return in_array($this->state, [
-            ResolutionState::Missing,
-            ResolutionState::Unpublished,
-            ResolutionState::MissingFile,
-        ], true);
+        return $this->state->isBroken();
     }
 }

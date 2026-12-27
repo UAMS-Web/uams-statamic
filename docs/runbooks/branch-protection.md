@@ -1,6 +1,6 @@
 # Runbook: the rulesets on `main`, and recovering from them
 
-`main` in `UAMS-Web/uams-statamic` is governed by **three rulesets**: two organization rulesets, both `active` since 2026-10-05, and a repository ruleset requiring status checks (#337). The two organization rulesets replaced the classic branch protection applied on 2026-07-31 (UAMS-Web/uams-statamic-archive#1841), and they target four repositories: `uams-claude-skills`, `uams-statamic`, `uamswp-migration-api` and `wordpress-importer`. **Neither has a bypass list**, so they bind administrators like everyone else. That is a decision, not a default: see the [decision log](../DECISIONS.md) entry for UAMS-Web/uams-statamic-archive#2016.
+`main` in `UAMS-Web/uams-statamic` is governed by **four organization rulesets**, all `active`. Two of them, in force since 2026-10-05, replaced the classic branch protection applied on 2026-07-31 (UAMS-Web/uams-statamic-archive#1841). The other two, created on 2026-11-03, require status checks and replaced a ruleset of this repository's own (#337). All four reach other UAMS-Web repositories as well: `aether-people`, `aether-posts` and `uamswp-search` report the same four. **None has a bypass list**, so they bind administrators like everyone else. That is a decision, not a default: see the [decision log](../DECISIONS.md) entry for UAMS-Web/uams-statamic-archive#2016.
 
 This runbook records **what is set**, **how to read it back**, and **how to get out of it** when a force-push or a branch deletion is genuinely required.
 
@@ -10,12 +10,12 @@ This runbook records **what is set**, **how to read it back**, and **how to get 
 | --- | --- | --- |
 | `main: no deletion or force push` (`24525022`) | `deletion`, `non_fast_forward` | The branch cannot be deleted, and no push may rewrite its history. |
 | `main: pull request required` (`24525074`) | `pull_request` | Every change arrives through a pull request, so a direct push to `main` is refused. |
+| `main: required checks (ci-aggregate)` (`26449830`) | `required_status_checks` | A pull request merges only once `CI` succeeds. |
+| `main: required checks (pr-body)` (`26449671`) | `required_status_checks` | A pull request merges only once `Attribution footer` and `Closing keywords` succeed. |
 
-The `pull_request` rule's parameters are `required_approving_review_count: 0`, `required_reviewers: []`, `required_review_thread_resolution: false`, `require_code_owner_review: false`, `require_last_push_approval: false`, `dismiss_stale_reviews_on_push: false`, `require_extra_approval_for_unattributed_changes: true` and `allowed_merge_methods: ["merge", "squash", "rebase"]`. So this rule requires **a pull request and nothing else**: no approval and no resolved threads. The status checks come from the repository ruleset below. The repository's own merge settings narrow the method to squash.
+The `pull_request` rule's parameters are `required_approving_review_count: 0`, `required_reviewers: []`, `required_review_thread_resolution: false`, `require_code_owner_review: false`, `require_last_push_approval: false`, `dismiss_stale_reviews_on_push: false`, `require_extra_approval_for_unattributed_changes: true` and `allowed_merge_methods: ["merge", "squash", "rebase"]`. So this rule requires **a pull request and nothing else**: no approval and no resolved threads. The status checks come from the last two rulesets in the table. The repository's own merge settings narrow the method to squash.
 
-Both rulesets have `bypass_actors: []`, and both target `refs/heads/main` with nothing excluded.
-
-A third ruleset, the repository ruleset `main: required checks`, reaches this repository alone and requires the status checks `CI`, `Attribution footer` and `Closing keywords` (#337). It comes from the `code-quality` skill's `required-checks-ruleset.json`, applied with `apply-required-checks-ruleset.mjs`. The two organization rulesets above are unchanged.
+All four rulesets have `bypass_actors: []`, and all target the default branch (`~DEFAULT_BRANCH`) with nothing excluded. Both required-checks rulesets set `strict_required_status_checks_policy: false`, so a pull request does not have to be up to date with `main` to merge.
 
 **Classic branch protection is gone.** `GET .../branches/main/protection` answers `404 Branch not protected`, while `GET .../branches/main` still reports `protected: true` because the rulesets apply. Neither reading alone describes the enforcement, so read the rulesets.
 
@@ -31,13 +31,13 @@ gh api repos/UAMS-Web/uams-statamic/rulesets/24525074 --jq '{enforcement, bypass
 gh api repos/UAMS-Web/uams-statamic/rules/branches/main --jq '.[] | [.type, .ruleset_id] | @tsv'
 ```
 
-The last command lists the rules in force on `main`, whatever their source. Read on 2026-10-07 (macOS), it returned exactly `deletion` and `non_fast_forward` from `24525022` and `pull_request` from `24525074`.
+The last command lists the rules in force on `main`, whatever their source. Read on 2026-12-27 (Windows), it returned exactly `deletion` and `non_fast_forward` from `24525022`, `pull_request` from `24525074`, and `required_status_checks` from both `26449830` and `26449671`.
 
 ## Recovery: force-pushing or deleting `main`
 
-A repository ruleset cannot relax an organization ruleset: rules from every applicable ruleset stack, so the change has to be made to the organization ruleset, by an **organization owner**. It affects all four target repositories for as long as it is in place, so keep the window short.
+A repository ruleset cannot relax an organization ruleset: rules from every applicable ruleset stack, so the change has to be made to the organization ruleset, by an **organization owner**. It affects every repository the ruleset reaches for as long as it is in place, so keep the window short.
 
-Prefer a **temporary bypass entry** on the one ruleset you need over disabling it. Setting a ruleset's enforcement to `disabled` lifts its rules for everyone in all four repositories; a bypass entry lifts them for the acting role only. A temporary entry removed in the same sitting is a recovery step, not a standing bypass, so it does not reopen UAMS-Web/uams-statamic-archive#2016.
+Prefer a **temporary bypass entry** on the one ruleset you need over disabling it. Setting a ruleset's enforcement to `disabled` lifts its rules for everyone in all of those repositories; a bypass entry lifts them for the acting role only. A temporary entry removed in the same sitting is a recovery step, not a standing bypass, so it does not reopen UAMS-Web/uams-statamic-archive#2016.
 
 1. **Read the ruleset first and keep it**, beside the repository rather than in it. It is the record of the pre-state.
 
@@ -74,7 +74,7 @@ This procedure has not been run since the rulesets replaced classic protection.
 
 ## The failure this guards against
 
-No organization or repository variable named `RUN_REMOTE_CI` reaches this repository (read 2026-11-01), so every `ci.yml` job runs. A job skipped by its `if:` reports success to a required check, so a ruleset naming those jobs would pass with nothing run once the switch was set to `false`. The ruleset therefore names only the aggregate `CI` job, which carries no such gate and fails on a skipped job: with the switch off every merge is held rather than waved through. A check stays pending only when its whole workflow never runs, for example under a path filter or `[skip ci]`, so a head commit carrying `[skip ci]` cannot merge.
+No organization or repository variable named `RUN_REMOTE_CI` reaches this repository (read 2026-11-01), so every `ci.yml` job runs. A job skipped by its `if:` reports success to a required check, so a ruleset naming those jobs would pass with nothing run once the switch was set to `false`. The `ci-aggregate` ruleset therefore names only the aggregate `CI` job, which carries no such gate and fails on a skipped job: with the switch off every merge is held rather than waved through. A check stays pending only when its whole workflow never runs, for example under a path filter or `[skip ci]`, so a head commit carrying `[skip ci]` cannot merge.
 
 ## History
 
