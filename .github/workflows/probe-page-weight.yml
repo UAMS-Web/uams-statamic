@@ -1,0 +1,115 @@
+name: Probe page weight
+on:
+  push:
+    branches: [probe-page-weight]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check out the content, users and forms submodules
+        env:
+          SUBMODULE_TOKEN: ${{ secrets.COMPOSER_AUTH_TOKEN }}
+        run: |
+          git -c "url.https://x-access-token:${SUBMODULE_TOKEN}@github.com/.insteadOf=https://github.com/" \
+              submodule update --init --depth 1 content users resources/forms
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, mbstring, sqlite3, pdo_sqlite, dom, gd, fileinfo, bcmath, imagick, zip, exif, sockets
+          coverage: none
+          tools: composer:v2
+          ini-values: opcache.enable_cli=on, opcache.jit_buffer_size=64M, opcache.jit=tracing, zend.assertions=1, pcre.jit=0
+
+      - name: Determine Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config --global cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Configure Composer auth for private GitHub packages
+        run: composer config --global --auth github-oauth.github.com "${{ secrets.COMPOSER_AUTH_TOKEN }}"
+
+      - name: Prepare environment file
+        run: cp .env.example .env
+
+      - name: Install Composer dependencies
+        run: composer install --no-scripts --no-interaction --no-progress --prefer-dist
+
+      - name: Generate application key
+        run: php artisan key:generate
+
+      - name: Run Composer post-autoload-dump scripts
+        run: composer run-script post-autoload-dump --no-interaction
+      - name: Build Stache seed (testing env)
+        run: 'DB_DATABASE=:memory: APP_ENV=testing php artisan test:seed-stache'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Pin npm to the min-release-age floor
+        run: npm install -g npm@^11.10.0
+      - run: npm ci
+      - name: Install Playwright Chromium
+        run: |
+          sudo rm -f $(grep -rlF 'packages.microsoft.com' /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null || true)
+          npx playwright install --with-deps chromium
+      - name: Build both
+        run: |
+          BASE=317248d8337c545e8118cc852b6f3623a939aab4
+          git fetch -q --depth 1 origin "$BASE"
+          mkdir -p .probe
+          npm run build > .probe/after.log 2>&1 || { tail -40 .probe/after.log; exit 1; }
+          cp -r public/build .probe/after
+          git checkout -q "$BASE" -- resources/js resources/scss
+          npm run build > .probe/before.log 2>&1 || { tail -40 .probe/before.log; exit 1; }
+          cp -r public/build .probe/before
+      - name: Without the fixes (the new tests must fail)
+        run: |
+          npx vitest run scripts/theme-stylesheet-selectors.test.mjs resources/js/calculator-engines-loader.test.js && { echo 'FAIL: they passed'; exit 1; } || echo 'They failed, as they should'
+      - name: With each fix alone undone
+        if: always()
+        run: |
+          git checkout -q HEAD -- resources/js resources/scss
+          M=resources/scss/bootstrap/uams_2020/uams-supporting/uams-modules.scss
+          for c in primary white; do
+            sed -i "s/@include button-outline-variant(\$$c);/@extend .btn-outline-$c;/; " "$M"
+            git diff --stat -- "$M"
+            npx vitest run scripts/theme-stylesheet-selectors.test.mjs && { echo "FAIL: passed with the $c line back"; exit 1; } || echo 'Failed, as it should'
+            git checkout -q HEAD -- "$M"
+          done
+      - name: With the fixes, every script test
+        if: always()
+        run: |
+          git checkout -q HEAD -- resources/js resources/scss
+          git diff --exit-code HEAD --stat
+          rm -rf public/build && cp -r .probe/after public/build
+          npx vitest run
+      - name: Write the pages
+        if: always()
+        run: vendor/bin/pest tests/Feature/ProbePagesTest.php
+      - name: Compare
+        if: always()
+        run: node .probe/compare.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: made-up-pages
+          path: probe-shots
+          retention-days: 7
+      - name: The site's own tests of these parts
+        if: always()
+        run: |
+          vendor/bin/pest tests/Browser/NonFormAlpineControlsTest.php tests/Browser/ChoiceDynamicDefaultPublicFormTest.php tests/Browser/PublicFormControlsTest.php
+          vendor/bin/pest tests/Feature/MediaSetStylesTest.php tests/Feature/GallerySetTest.php tests/Feature/LiteVideoFacadeTest.php tests/Feature/NonFormAlpineControlCoverageGuardTest.php tests/Feature/Views/HeroCarouselA11yTest.php
