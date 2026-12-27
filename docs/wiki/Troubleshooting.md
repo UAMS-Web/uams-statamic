@@ -27,4 +27,18 @@ One entry per symptom, as you meet it.
 
 **Cause:** a slow page usually missed the page cache. Whether the cache is on is set in the server's configuration, which a check without shell access cannot read.
 
-**Fix:** read the `X-Page-Cache` response header, for example with `curl -sI https://<site>/`. It is `on` when the page came from the page cache or was just stored in it, `off` when no page cache strategy is configured, and `bypassed` when the cache is on but this response skipped it (a signed-in visitor, a draft or private page, a request other than `GET`, or an error page). Under the `full` strategy, a page the web server serves straight from disk never reaches the application and carries no header.
+**Check the response.** Request the public page as a guest. Use `GET` to match a page visit. The `-I` option sends a `HEAD` request, which can give a different result. In this macOS example, replace `<site>` with the host name.
+
+```bash
+curl -sS -D - -o /dev/null "https://<site>/"
+```
+
+On Windows, check the response headers for the page in the browser's Network tab. On either platform, read the `X-Page-Cache` header.
+
+| Value | Meaning |
+| --- | --- |
+| `on` | The page cache served this response or the response qualifies for storage. This alone cannot tell whether the page was ready before the visit. |
+| `off` | No page cache strategy is configured. |
+| `bypassed` | The page cache is configured but skipped this response. This can happen for a private page or an editor preview. |
+
+Under the `full` strategy, a page served directly from disk never reaches the application and carries no such header. For a recently edited page, see [While structured data rebuilds](Page-request-cost.md#while-structured-data-rebuilds).
