@@ -139,6 +139,7 @@ it('leaves out a post visitors cannot open, listed or picked', function (array $
 
     expect(Campaigns::urls('email_news', 'spock'))->toBe(['http://localhost/spock/posts/open'])
         ->and(array_column($picked->items, 'url'))->toBe(['http://localhost/spock/posts/open'])
+        ->and(array_keys($picked->items))->toBe([0])
         ->and($picked->missing)->toBe(1);
 })->with('hidden posts');
 
@@ -204,6 +205,7 @@ it('offers picks across sites, source sites and categories', function (): void {
     $fields = array_column(Campaigns::source('email_news')->fields(), 'field', 'handle');
 
     expect(array_keys($fields))->toBe(['picks', 'source_sites', 'categories'])
+        ->and($fields)->each->toHaveKeys(['display', 'instructions'])
         ->and($fields['picks'])->toMatchArray(['type' => 'entries', 'collections' => ['posts'], 'max_items' => 10, 'create' => false, 'select_across_sites' => true])
         ->and($fields['source_sites'])->toMatchArray(['type' => 'checkboxes', 'options' => ['current' => 'This site', 'news' => 'News site'], 'default' => ['current']])
         ->and($fields['categories'])->toMatchArray(['type' => 'entries', 'collections' => ['post_categories'], 'create' => false, 'select_across_sites' => true]);

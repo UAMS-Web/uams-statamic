@@ -83,11 +83,12 @@ it('lists a group\'s events once each, in order, with when and where', function 
 
     $selection = Campaigns::select('email_events', 'spock', ['calendar_group' => " Women & Infants' Health "]);
 
-    expect(array_column($selection->items, 'url'))->toBe([
-        'https://calendar.uams.edu/bridge/event/1',
-        'https://calendar.uams.edu/bridge/event/2',
-        'https://calendar.uams.edu/bridge/event/3',
-    ])
+    expect(array_keys($selection->items))->toBe([0, 1, 2])
+        ->and(array_column($selection->items, 'url'))->toBe([
+            'https://calendar.uams.edu/bridge/event/1',
+            'https://calendar.uams.edu/bridge/event/2',
+            'https://calendar.uams.edu/bridge/event/3',
+        ])
         ->and($selection->items[0]->title)->toBe('Women & Infants')
         ->and($selection->items[0]->summary)->toBe('Bring a scanner.')
         ->and(array_column($selection->items, 'meta'))->toBe([
@@ -191,6 +192,7 @@ it('offers editors the events set, with a required group', function (): void {
 
     expect(app(ContentSources::class)->find('email_events'))->toBeInstanceOf(LiveWhaleEventsSource::class)
         ->and(data_get($sets->all(), 'email_events.fields.0.handle'))->toBe('calendar_group')
+        ->and(data_get($sets->all(), 'email_events.fields.0.field'))->toHaveKeys(['display', 'instructions'])
         ->and(data_get($sets->all(), 'email_events.fields.0.field.type'))->toBe('text')
         ->and(data_get($sets->all(), 'email_events.fields.0.field.validate'))->toBe(['required']);
 });

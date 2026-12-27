@@ -34,10 +34,12 @@ final class ItemText
         }
 
         // Keep the words of neighboring blocks apart, then drop the tags
-        $value = (string) preg_replace('#</(?:p|div|li|td|h[1-6])>|<br\s*/?>#i', ' ', $value);
-        $value = (string) preg_replace('#<!--.*?-->|</?[a-z][^<>]*>#is', '', $value);
+        $text = Str::of($value)
+            ->replaceMatches('#</(?:p|div|li|td|h[1-6])>|<br\s*/?>#i', ' ')
+            ->replaceMatches('#<!--.*?-->|</?[a-z][^<>]*>#is', '')
+            ->toString();
 
-        return Str::squish(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        return Str::squish(html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     /**

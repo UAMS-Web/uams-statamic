@@ -6,6 +6,7 @@ namespace App\Services\EmailBuilder\Content;
 
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Facades\URL;
 use Statamic\Sites\Site;
 use UAMSWeb\Aether\EmailBuilder\Content\ContentItem;
 use UAMSWeb\Aether\EmailBuilder\Content\ContentSelection;
@@ -99,11 +100,8 @@ final readonly class PeopleSource implements ContentSource
      */
     private function profileUrl(Entry $person, Site $site): ?string
     {
+        /** @var string $handle */
         $handle = $site->handle();
-        $slug = $person->slug();
-        if (! \is_string($handle) || ! \is_string($slug)) {
-            return null;
-        }
 
         // A person who has opted out of a profile page has no address of their own
         $own = $person->in($handle);
@@ -112,6 +110,14 @@ final readonly class PeopleSource implements ContentSource
             return $url;
         }
 
+        // A lens names a person by slug, so it has no address for one saved without
+        $slug = $person->slug();
+        if (! \is_string($slug)) {
+            return null;
+        }
+
+        /** @var string $base */
+        $base = $site->absoluteUrl();
         foreach ($this->lenses->activeOnSite($handle) as $lens) {
             // A lens with no gate admits everyone
             $gate = $lens->gate === null ? null : app($lens->gate);
@@ -119,11 +125,7 @@ final readonly class PeopleSource implements ContentSource
                 continue;
             }
 
-            $base = $site->absoluteUrl();
-
-            return \is_string($base)
-                ? ItemText::webAddress(rtrim($base, '/').'/'.ltrim(str_replace('{slug}', rawurlencode($slug), $lens->route), '/'))
-                : null;
+            return ItemText::webAddress(URL::assemble($base, str_replace('{slug}', rawurlencode($slug), $lens->route)));
         }
 
         return null;
