@@ -192,16 +192,20 @@ jobs:
         run: npm install -g npm@^11.10.0
 
       - run: npm ci
-      - name: Without the fixes (the new cases must fail)
-        continue-on-error: true
+      - name: Install Playwright Chromium
         run: |
-          mkdir keep && cp resources/js/kb-article-engagement.js resources/views/vendor/statamic/forms/fields.antlers.html keep/
+          sudo rm -f $(grep -rlF 'packages.microsoft.com' /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null || true)
+          npx playwright install --with-deps chromium
+      - name: Without the fixes (the new cases must fail)
+        run: |
           git fetch -q --depth 1 origin main
-          git show origin/main:resources/js/kb-article-engagement.js > resources/js/kb-article-engagement.js
-          git show origin/main:resources/views/vendor/statamic/forms/fields.antlers.html > resources/views/vendor/statamic/forms/fields.antlers.html
+          FILES="resources/js/kb-article-engagement.js resources/views/vendor/statamic/forms/fields.antlers.html resources/scss/bootstrap/uams_2020/uams-supporting/knowledge-base/article-reactions.scss"
+          for f in $FILES; do git show "FETCH_HEAD:$f" > "$f"; done
+          npm run build > build.log 2>&1 || { tail -40 build.log; exit 1; }
           npx vitest run resources/js/kb-article-engagement.test.js || true
           vendor/bin/pest tests/Feature/Forms/FormQuestionNamesTest.php || true
-          cp keep/kb-article-engagement.js resources/js/ && cp keep/fields.antlers.html resources/views/vendor/statamic/forms/ && rm -r keep
+          vendor/bin/pest tests/Browser/KbArticleRatingActiveStateTest.php || true
+          git checkout -- $FILES
           git diff --exit-code
       - name: Rating script, with the fix
         if: always()
@@ -209,6 +213,9 @@ jobs:
       - name: Form questions, with the fix
         if: always()
         run: vendor/bin/pest tests/Feature/Forms/FormQuestionNamesTest.php
+      - name: Rating look, with the fix
+        if: always()
+        run: npm run build > build.log 2>&1 && vendor/bin/pest tests/Browser/KbArticleRatingActiveStateTest.php
       - name: Other form tests, with the fix
         if: always()
         run: vendor/bin/pest tests/Feature/Forms
