@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { Head, router } from '@statamic/cms/inertia';
 import { Button, Card, Header, Text } from '@statamic/cms/ui';
 import { states } from './link-health.js';
@@ -12,12 +12,23 @@ import { states } from './link-health.js';
 const props = defineProps(['list', 'can', 'urls']);
 
 const busy = ref(false);
+const total = ref(null);
 const when = (iso) => new Date(iso).toLocaleString();
 const visit = (page) => router.get(props.urls.index, { page }, { preserveScroll: true, preserveState: true });
 
+// The withdrawn row leaves the list with its button, so focus moves to the total, which stays
 function revoke(row) {
     busy.value = true;
-    router.post(props.urls.revoke, { id: row.id }, { preserveScroll: true, onFinish: () => (busy.value = false) });
+    router.post(
+        props.urls.revoke,
+        { id: row.id },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => nextTick(() => total.value?.focus()),
+            onFinish: () => (busy.value = false),
+        },
+    );
 }
 </script>
 
@@ -31,9 +42,11 @@ function revoke(row) {
     <Text text="A dismissed link stays out of the report until its result changes or its dismissal is withdrawn." />
 
     <Card class="mt-4">
-        <Text v-if="!list.rows.length" text="No link is dismissed." />
+        <p ref="total" class="mb-2 text-sm" role="status" tabindex="-1" data-link-health-dismissed-total>
+            {{ list.total === 0 ? 'No link is dismissed.' : list.total === 1 ? '1 dismissed link' : `${list.total} dismissed links` }}
+        </p>
 
-        <div v-else class="overflow-x-auto">
+        <div v-if="list.rows.length" class="overflow-x-auto">
             <table class="w-full text-left text-sm">
                 <thead>
                     <tr>
