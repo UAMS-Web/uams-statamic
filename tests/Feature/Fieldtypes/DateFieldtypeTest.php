@@ -130,31 +130,13 @@ it('keys validation errors by fieldPathPrefix for a nested date field', function
     ];
 
     // Should throw ValidationException with an error keyed by fieldPathPrefix
-    expect(function () use ($fieldtype, $field, $invalidValue) {
+    expect(function () use ($fieldtype, $invalidValue) {
         try {
             $fieldtype->preProcessValidatable($invalidValue);
         } catch (ValidationException $e) {
-            // Verify the error structure
-            $errors = $e->errors();
-            /** @var string $fieldPath */
-            $fieldPath = $field->fieldPathPrefix();
-
-            // After v5.53.1 upgrade, the error should be keyed by fieldPathPrefix
-            // (e.g., "date_exceptions.0.item"). Before upgrade, it may be keyed
-            // by the field handle (e.g., "item").
-            // Verify that an error exists (either by path or handle)
-            $hasPathError = isset($errors[$fieldPath]);
-            /** @var string $fieldHandle */
-            $fieldHandle = $field->handle();
-            $hasHandleError = isset($errors[$fieldHandle]);
-
-            expect($hasPathError || $hasHandleError)->toBeTrue();
-
-            // After upgrade to v5.53.1, verify it uses fieldPathPrefix
-            // This assertion will pass after the upgrade
-            if ($hasPathError) {
-                expect($errors)->toHaveKey($fieldPath);
-            }
+            // Statamic keys the error by the field's place in the row (since v5.53.1), which is
+            // how the Control Panel finds the field to mark. The bare handle marks nothing.
+            expect(array_keys($e->errors()))->toBe(['date_exceptions.0.item']);
 
             // Re-throw to satisfy the exception expectation
             throw $e;

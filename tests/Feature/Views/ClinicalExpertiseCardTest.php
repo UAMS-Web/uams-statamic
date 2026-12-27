@@ -75,6 +75,7 @@ it('prefers the editor alt override and escapes it', function (): void {
         'cover_image_alt_text_override' => '" onmouseover=alert(1) x="',
     ]);
 
+    expect($html)->toContain('alt="&quot; onmouseover=alert(1) x=&quot;"');
     expect($html)->not->toContain('" onmouseover=alert(1) x="');
     expect($html)->not->toContain('asset alt');
 });

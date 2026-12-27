@@ -124,6 +124,8 @@ it('escapes a location name and a city carrying markup', function () {
         ],
     ]);
 
-    expect($html)->not->toContain('<img src=x')
+    expect($html)->toContain('Clinic &lt;img src=x onerror=alert(1)&gt;')
+        ->and($html)->toContain('Town &lt;script&gt;alert(2)&lt;/script&gt;')
+        ->and($html)->not->toContain('<img src=x')
         ->and($html)->not->toContain('<script>alert(2)');
 });

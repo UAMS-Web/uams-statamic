@@ -286,5 +286,9 @@ it('escapes malicious name text in the directory name/sort/alpha attributes (no 
 
     expect($out)->not->toContain('<img src=x onerror=alert(1)>')
         ->and($out)->not->toContain('"><script>alert(2)</script>')
-        ->and($out)->not->toContain('"><img');
+        ->and($out)->not->toContain('"><img')
+        // The names are still there, as text the attribute can hold
+        ->and($out)->toContain('data-alpha="&quot;"')
+        ->and($out)->toContain('data-sort-name="&quot;&gt;&lt;img src=x onerror=alert(1)&gt; evil"')
+        ->and($out)->toContain('data-name="&quot;&gt;alert(2)"');
 });
