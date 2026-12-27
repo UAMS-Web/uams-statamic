@@ -362,13 +362,13 @@ This order was reversed on 2026-09-05 (UAMS-Web/uams-statamic-archive#2236). It 
 
 ## 2026-07-06 — Mobile menu: curated resource-nav subset below primary nav (#86)
 
-**Decision.** Add a curated subset of resource-nav text links to the mobile menu, in a distinct group below the primary list, deduped against the icon bar (which already shows ER / MyChart on mobile).
+**Decision.** Add a curated subset of resource-nav text links to the mobile menu, in a distinct group below the primary list, deduped against the icon bar (which already shows ER and search on mobile).
 
-**Why.** High-value icon links already persist on mobile, so omit leaves no gap and a full port duplicates them; only a few text links are task-critical. Bottom placement preserves primary-nav dominance; matches the framework-free mobile pattern.
+**Why.** The ER link and search already persist on mobile in the icon bar, so a full port would duplicate them; only a few text links are task-critical, MyChart on UAMS Health first among them. Bottom placement preserves primary-nav dominance; matches the framework-free mobile pattern.
 
 **Rejected.** Full set (crowds / duplicates). Omit (text links unavailable on mobile).
 
-**Companion.** Issue #86 (research spike).
+**Companion.** Issue #86 (research spike); #2452 (the build). **Corrected 2026-12-27.** This entry first said that the icon bar shows MyChart on mobile. It does not: MyChart is a text link, which the header hides below 768 px.
 
 ## 2026-07-06 — FaD archives geo: region-label filter now, distance deferred (#87)
 
