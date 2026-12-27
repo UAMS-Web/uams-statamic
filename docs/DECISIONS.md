@@ -4468,7 +4468,7 @@ An internal link's destination is worked out from the redirect rules, as the red
 
 **Companion.** #173; #171 (the epic); #172 (redirect destinations). **Residual.** The table is not in the content repository, so it is backed up with the database. A field path includes the position of a set, so moving a set within a page changes the occurrence and its finding is reported again. A redirect whose destination changes only in its query stays dismissed; comparing the query would bring back every link behind a sign-in page, whose address carries a new token each time.
 
-## 2026-12-28: The Link Health utility shows each user the sites they may open, and only what a full scan stored (#174)
+## 2026-12-27: The Link Health utility shows each user the sites they may open, and only what a full scan stored (#174)
 
 **Decision.** The utility is behind the permission Statamic makes for it, `access link_health utility`. Inside it, a user sees the findings of the sites they may open in the Control Panel. Two actions reach every site and so need every site: dismissing an address everywhere, and starting a scan. The report reads the last finished scan of everything; a scan of one site, collection or entry is not shown, nor is one that skipped external links. Newly broken and dismissed are stored on each row when the scan finishes, and a scan is compared only with one that finished.
 
