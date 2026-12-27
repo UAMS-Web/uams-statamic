@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Services\LinkHealth\Dismissals\DismissalStore;
+use App\Services\LinkHealth\Dismissals\FindingDismissal;
+use App\Services\LinkHealth\Dismissals\LinkFinding;
 use App\Services\LinkHealth\ExternalProber;
 use App\Services\LinkHealth\HostThrottle;
 use App\Services\LinkHealth\InternalResolver;
@@ -28,6 +31,9 @@ use Illuminate\Console\Command;
  * probed over HTTP through `ExternalProber`, which routes every request through the outbound
  * guard. The run is persisted so the next one can be diffed against it, because a standing list
  * of every broken link is ignored within a week and "what broke since Tuesday" is not.
+ *
+ * A finding someone dismissed is recorded with the run like any other and left out of the report,
+ * until its state changes or the dismissal is revoked (#173).
  */
 #[Description('Scan content for broken links and report what broke since the last run')]
 #[Signature('link-health:scan
@@ -46,6 +52,7 @@ final class LinkHealthScan extends Command
         ExternalProber $prober,
         HostThrottle $throttle,
         RunStore $store,
+        DismissalStore $dismissals,
     ): int {
         $site = $this->stringOption('site');
         $collection = $this->stringOption('collection');
@@ -94,9 +101,15 @@ final class LinkHealthScan extends Command
         $runId = $store->record($outcomes, $values, $site, $collection, $this->reasonsFor($values, $prober), $entryId, $targets);
         $previousRaw = $store->previousOutcomes($runId, $site, $collection, $entryId);
 
-        $newly = NewlyBrokenDiff::between($this->rehydrate($previousRaw), $outcomes);
+        // The run above keeps every outcome, so revoking a dismissal needs nothing undone. Only what
+        // is reported leaves the accepted findings out.
+        $covered = $dismissals->cover($this->findings($outcomes, $values, $targets));
+        $suppressed = array_filter($covered, static fn (FindingDismissal $dismissal): bool => $dismissal->suppressed);
+        $reported = array_diff_key($outcomes, $suppressed);
 
-        return $this->report($outcomes, $values, $targets, $newly, $prober);
+        $newly = NewlyBrokenDiff::between($this->rehydrate($previousRaw), $reported);
+
+        return $this->report($reported, $values, $targets, $newly, $prober, $suppressed, array_diff_key($covered, $suppressed));
     }
 
     /**
@@ -192,15 +205,57 @@ final class LinkHealthScan extends Command
     }
 
     /**
-     * Print the summary and choose the exit code.
+     * The links a dismissal can cover: those the report brings to an editor's attention (#173).
+     *
+     * A link that works now is not among them, so an old dismissal is never shown against it.
+     * Neither is an external link under `--skip-external`: it is recorded as refused without being
+     * checked, which would otherwise read as a change to the state someone accepted.
      *
      * @param  array<string, ProbeOutcome|ResolutionState>  $outcomes
      * @param  array<string, string>  $values  The stored value by occurrence key.
      * @param  array<string, LinkTarget>  $targets  Where each check ended, by occurrence key.
-     * @param  list<string>  $newly
+     * @return list<LinkFinding>
      */
-    private function report(array $outcomes, array $values, array $targets, array $newly, ExternalProber $prober): int
+    private function findings(array $outcomes, array $values, array $targets): array
     {
+        $advisory = [ProbeOutcome::Redirected, ResolutionState::Redirected, ProbeOutcome::Unverifiable];
+
+        if ($this->option('skip-external') !== true) {
+            $advisory[] = ProbeOutcome::Refused;
+        }
+
+        $findings = [];
+
+        foreach ($outcomes as $key => $outcome) {
+            if ($outcome->isBroken() || \in_array($outcome, $advisory, true)) {
+                $target = $targets[$key] ?? null;
+                $findings[] = new LinkFinding($key, $values[$key], $outcome->value, $target?->status, $target?->finalUrl);
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * Print the summary and choose the exit code.
+     *
+     * @param  array<string, ProbeOutcome|ResolutionState>  $outcomes  Every outcome but those of dismissed findings.
+     * @param  array<string, string>  $values  The stored value by occurrence key.
+     * @param  array<string, LinkTarget>  $targets  Where each check ended, by occurrence key.
+     * @param  list<string>  $newly
+     * @param  array<string, FindingDismissal>  $dismissed  The findings left out, by occurrence key.
+     * @param  array<string, FindingDismissal>  $changed  Findings reported again because their state
+     *                                                    is no longer the accepted one.
+     */
+    private function report(
+        array $outcomes,
+        array $values,
+        array $targets,
+        array $newly,
+        ExternalProber $prober,
+        array $dismissed,
+        array $changed,
+    ): int {
         $broken = array_filter($outcomes, static fn (ProbeOutcome|ResolutionState $o): bool => $o->isBroken());
 
         // Counted apart from `Broken` and from each other, because each means something different
@@ -216,18 +271,20 @@ final class LinkHealthScan extends Command
         ));
         $cosmetic = array_filter($redirected, static fn (LinkTarget $target): bool => $target->change === RedirectChange::Cosmetic);
 
-        $this->line(sprintf('Occurrences:   %d', \count($outcomes)));
+        $this->line(sprintf('Occurrences:   %d', \count($outcomes) + \count($dismissed)));
         $this->line(sprintf('Probed:        %d unique external URL(s)', $prober->probedCount()));
         $this->line(sprintf('Broken:        %d', \count($broken)));
         $this->line(sprintf('Refused:       %d', \count($refused)));
         $this->line(sprintf('Unverifiable:  %d', \count($unverifiable)));
         $this->line(sprintf('Redirected:    %d (%d cosmetic)', \count($redirected), \count($cosmetic)));
+        $this->line(sprintf('Dismissed:     %d', \count($dismissed)));
         $this->line(sprintf('Newly broken:  %d', \count($newly)));
 
         foreach (\array_slice($newly, 0, 20) as $key) {
             $this->line('  '.$key);
         }
 
+        $this->reportChanged($changed, $outcomes);
         $this->reportRedirected(array_diff_key($redirected, $cosmetic), $values);
         $this->reportUnverifiable($unverifiable, $values, $prober);
 
@@ -258,6 +315,36 @@ final class LinkHealthScan extends Command
         }
 
         return $reasons;
+    }
+
+    /**
+     * List each finding that came back after someone dismissed it, with who did and when (#173).
+     *
+     * @param  array<string, FindingDismissal>  $changed  By occurrence key.
+     * @param  array<string, ProbeOutcome|ResolutionState>  $outcomes
+     */
+    private function reportChanged(array $changed, array $outcomes): void
+    {
+        if ($changed === []) {
+            return;
+        }
+
+        $this->newLine();
+        $this->line('These links were dismissed before, and have changed since:');
+
+        foreach (\array_slice($changed, 0, 20, true) as $key => $covered) {
+            $dismissal = $covered->dismissal;
+
+            $this->line(sprintf(
+                '  %s is now %s (dismissed as %s by %s on %s%s)',
+                $key,
+                $outcomes[$key]->value,
+                $dismissal->outcome,
+                $dismissal->dismissedByName,
+                $dismissal->dismissedAt->toDateString(),
+                $dismissal->reason === null ? '' : ': '.$dismissal->reason,
+            ));
+        }
     }
 
     /**
