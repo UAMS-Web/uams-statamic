@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Services\PubMed\PubMedEsummaryService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -19,17 +20,15 @@ use Illuminate\Support\Facades\Log;
  * fetch against the application-wide E-utilities limiter. A missing record is
  * cached, so it is not re-fetched on every warm; a failed request is not, so the
  * next warm asks again.
+ *
+ * It may run for 80 seconds: above the worker's default of 60, and below the
+ * `retry_after` default of 90 in config/queue.php, past which a second worker
+ * would take the job up while the first still runs it.
  */
+#[Timeout(80)]
 final class WarmPubMedSummaries implements ShouldQueue
 {
     use Queueable;
-
-    /**
-     * Seconds the job may run. Above the worker's default of 60, and below the
-     * `retry_after` default of 90 in config/queue.php, past which a second worker
-     * would take the job up while the first still runs it.
-     */
-    public int $timeout = 80;
 
     /**
      * @param  list<string>  $pmids  PubMed identifier strings to warm

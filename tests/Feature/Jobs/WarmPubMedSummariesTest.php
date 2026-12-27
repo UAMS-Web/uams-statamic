@@ -6,6 +6,7 @@ use App\Jobs\WarmPubMedSummaries;
 use App\Services\PubMed\PubMedEsummaryService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -124,5 +125,7 @@ it('asks again for a pmid whose request failed on the last run (#2504)', functio
 it('stops before the queue would hand the job to a second worker (#2504)', function () {
     // The connections read their `retry_after` from the environment, so this compares with the
     // default of 90 seconds that config/queue.php gives each of them.
-    expect((new WarmPubMedSummaries([]))->timeout)->toBeGreaterThan(60)->toBeLessThan(90);
+    $timeout = (new ReflectionClass(WarmPubMedSummaries::class))->getAttributes(Timeout::class)[0]->newInstance()->timeout;
+
+    expect($timeout)->toBeGreaterThan(60)->toBeLessThan(90);
 });
