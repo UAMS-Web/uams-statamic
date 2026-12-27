@@ -53,11 +53,11 @@ it('gives every input its own id when two calculators share their variables', fu
             'calculator-spock-days',
             'calculator-spock-weight',
         ]);
-});
+})->coversNothing();
 
 it('names a split variable as a group', function () {
     $html = renderCalculatorEntry('kirk');
 
     expect($html)->toContain('id="calculator-kirk-age-label"')
         ->toMatch('/role="group"\s+aria-labelledby="calculator-kirk-age-label"/');
-});
+})->coversNothing();
