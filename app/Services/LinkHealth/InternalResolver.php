@@ -347,7 +347,7 @@ final class InternalResolver
     {
         $origin = $this->originOf($site);
 
-        for ($hops = 1; $hops <= ExternalProber::MAX_REDIRECTS; $hops++) {
+        foreach (range(1, ExternalProber::MAX_REDIRECTS) as $hops) {
             [$address, $servedBy] = $this->locate($destination, $site);
             $fragment = strstr($address, '#') ?: $fragment;
             $next = $servedBy === null ? null : $this->nextDestination($address, $servedBy);
@@ -465,9 +465,14 @@ final class InternalResolver
      */
     private function withoutHost(string $address): string
     {
-        return str_starts_with($address, '/') && ! str_starts_with($address, '//')
-            ? $address
-            : (string) preg_replace('~^(?:[a-z][a-z0-9+.-]*:)?//[^/?#]*~i', '', $address);
+        if (str_starts_with($address, '/') && ! str_starts_with($address, '//')) {
+            return $address;
+        }
+
+        /** @var string $rest */
+        $rest = preg_replace('~^(?:[a-z][a-z0-9+.-]*:)?//[^/?#]*~i', '', $address);
+
+        return $rest;
     }
 
     /**
