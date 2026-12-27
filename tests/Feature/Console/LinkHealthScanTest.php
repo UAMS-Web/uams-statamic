@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Services\LinkHealth\HostThrottle;
 use App\Services\LinkHealth\ProbeOutcome;
 use Illuminate\Cache\RateLimiter;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -18,6 +19,7 @@ use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
 use Statamic\Fields\Blueprint;
 use Statamic\Globals\Variables;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\StacheIsolatedTestCase;
 use Tests\Support\ThrowawayRoot;
 use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
@@ -683,4 +685,114 @@ it('does not report a link that started redirecting as newly broken', function (
     expect(lhsScanOutput($options))
         ->toContain('Redirected:    1 (0 cosmetic)')
         ->toContain('Newly broken:  0');
+});
+
+// --- #176: links to a section of a page -----------------------------------------------------------------
+
+/**
+ * Answer every page the scan renders with one body, instead of rendering it.
+ */
+function lhsRenderedPage(string $html): void
+{
+    app()->instance(Kernel::class, new class($html) implements Kernel
+    {
+        public function __construct(private readonly string $html) {}
+
+        public function bootstrap(): void {}
+
+        public function handle($request): Response
+        {
+            return new Response($this->html, 200, ['Content-Type' => 'text/html']);
+        }
+
+        public function terminate($request, $response): void {}
+
+        public function getApplication()
+        {
+            return app();
+        }
+    });
+}
+
+it('looks for sections only in a run of its own, and lists each one it does not find', function (): void {
+    OutboundUrlGuard::setResolver(fn (string $host): array => ['93.184.216.34']);
+    Http::fake([
+        'https://example.com/map.pdf*' => Http::response('', 200, ['Content-Type' => 'application/pdf']),
+        'https://example.com/gone*' => Http::response('', 404, ['Content-Type' => 'text/html']),
+        '*' => Http::response('<h2 id="hours"></h2>', 200, ['Content-Type' => 'text/html']),
+    ]);
+    lhsRenderedPage('<h2 id="hours"></h2>');
+
+    lhsMakeEntry('lhs-target', []);
+    lhsMakeEntry('lhs-a', ['cta_url' => 'https://example.com/visit#hours']);
+    lhsMakeEntry('lhs-b', ['cta_url' => 'https://example.com/visit#parking']);
+    lhsMakeEntry('lhs-c', ['cta_url' => 'https://example.com/map.pdf#page=2']);
+    lhsMakeEntry('lhs-d', ['cta_url' => 'https://example.com/gone#hours']);
+    lhsMakeEntry('lhs-e', ['cta_url' => 'entry::lhs-target#parking']);
+    lhsMakeEntry('lhs-f', ['cta_url' => '/lhs/lhs-target#hours']);
+    lhsMakeEntry('lhs-g', ['cta_url' => '/lhs/lhs-target']);
+
+    try {
+        $output = lhsScanOutput(['--collection' => LHS_COLLECTION, '--anchors' => true]);
+
+        expect($output)
+            ->toContain("  6 of them name a section of a page.\n")
+            ->toContain('Occurrences:   6')
+            ->toContain('Broken:        3')
+            ->toContain('Unverifiable:  1')
+            ->toContain("\n\n".ProbeOutcome::MissingAnchor->explanation()."\n"
+                ."  https://example.com/visit#parking — The page has no section named \"parking\"\n"
+                ."  entry::lhs-target#parking — The page has no section named \"parking\"\n")
+            ->toContain("\n  https://example.com/map.pdf#page=2 — The address is not a web page (application/pdf), so it has no section to check\n");
+
+        expect(lhsStored('outcome'))->toBe(['healthy', 'missing_anchor', 'unverifiable', 'broken', 'missing_anchor', 'ok'])
+            ->and(lhsStored('reason'))->toBe([
+                null,
+                'The page has no section named "parking"',
+                'The address is not a web page (application/pdf), so it has no section to check',
+                null,
+                'The page has no section named "parking"',
+                null,
+            ])
+            ->and(DB::table('link_health_runs')->pluck('scope_anchors')->map(fn (mixed $value): bool => (bool) $value)->all())->toBe([true]);
+    } finally {
+        OutboundUrlGuard::setResolver(null);
+    }
+});
+
+it('reads no page in a run without the option, and calls the link healthy', function (): void {
+    OutboundUrlGuard::setResolver(fn (string $host): array => ['93.184.216.34']);
+    Http::fake(['*' => Http::response('<h2 id="hours"></h2>', 200, ['Content-Type' => 'text/html'])]);
+    lhsMakeEntry('lhs-a', ['cta_url' => 'https://example.com/visit#parking']);
+
+    try {
+        $output = lhsScanOutput(['--collection' => LHS_COLLECTION]);
+
+        expect($output)->toContain('Broken:        0')
+            ->not->toContain('name a section')
+            ->not->toContain(ProbeOutcome::MissingAnchor->explanation())
+            ->and(lhsStored('outcome'))->toBe(['healthy']);
+
+        Http::assertSentCount(1);
+        Http::assertNotSent(fn (Illuminate\Http\Client\Request $request): bool => $request->method() === 'GET');
+    } finally {
+        OutboundUrlGuard::setResolver(null);
+    }
+});
+
+it('reports a missing section as newly broken once, whatever ran in between', function (): void {
+    lhsMakeEntry('lhs-target', []);
+    lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/lhs-target#hours']);
+    $anchors = ['--collection' => LHS_COLLECTION, '--anchors' => true];
+    $status = ['--collection' => LHS_COLLECTION, '--skip-external' => true];
+
+    lhsRenderedPage('<h2 id="hours"></h2>');
+    expect(lhsScanOutput($anchors))->toContain('Newly broken:  0');
+
+    lhsRenderedPage('<h2 id="parking"></h2>');
+    lhsScanOutput($status);
+    expect(lhsScanOutput($anchors))->toContain('Newly broken:  1');
+
+    lhsScanOutput($status);
+    expect(lhsScanOutput($anchors))->toContain('Newly broken:  0');
 });

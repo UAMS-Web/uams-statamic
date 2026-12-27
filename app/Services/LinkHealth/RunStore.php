@@ -46,6 +46,7 @@ final class RunStore
      * @param  array<string, string>  $reasons  Why a target was not reached, by occurrence key (UAMS-Web/uams-statamic-archive#1768).
      * @param  ?string  $entry  The one entry the run was restricted to, or null.
      * @param  array<string, LinkTarget>  $targets  Where each check ended, by occurrence key (#172).
+     * @param  bool  $anchors  Whether the run looked for the sections links name (#176).
      * @return int The new run's id.
      */
     public function record(
@@ -56,6 +57,7 @@ final class RunStore
         array $reasons = [],
         ?string $entry = null,
         array $targets = [],
+        bool $anchors = false,
     ): int {
         // The cast is for drivers that return the id as a string. Every driver these tests run
         // against returns an int already, so removing it yields the same value and no fixture
@@ -66,6 +68,7 @@ final class RunStore
             'scope_site' => $site,
             'scope_collection' => $collection,
             'scope_entry' => $entry,
+            'scope_anchors' => $anchors,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -98,7 +101,7 @@ final class RunStore
             DB::table('link_health_occurrences')->insert($chunk);
         }
 
-        $this->prune($site, $collection, $entry);
+        $this->prune($site, $collection, $entry, $anchors);
 
         return $runId;
     }
@@ -110,7 +113,9 @@ final class RunStore
      * `--site` run diffed against a full one would show every occurrence outside that site as
      * absent, and a later full run would then read hundreds of links as newly broken. Comparing
      * unlike scopes produces a number that looks like news and is an artifact. A one-entry run's
-     * entry is part of its scope for the same reason (#2368).
+     * entry is part of its scope for the same reason (#2368), and so is whether the run looked for
+     * the sections links name: a status run calls such a link healthy, so diffing the two would
+     * report the same missing sections as new every time (#176).
      *
      * @return array<string, string> Raw outcome values by occurrence key.
      */
@@ -119,12 +124,14 @@ final class RunStore
         ?string $site = null,
         ?string $collection = null,
         ?string $entry = null,
+        bool $anchors = false,
     ): array {
         $previous = DB::table('link_health_runs')
             ->where('id', '<', $beforeRunId)
             ->where('scope_site', $site)
             ->where('scope_collection', $collection)
             ->where('scope_entry', $entry)
+            ->where('scope_anchors', $anchors)
             ->orderByDesc('id')
             ->first();
 
@@ -167,12 +174,13 @@ final class RunStore
      * foreign key, so pruning cannot leave orphaned rows behind, which is the failure that makes a
      * "bounded" table grow anyway.
      */
-    private function prune(?string $site, ?string $collection, ?string $entry): void
+    private function prune(?string $site, ?string $collection, ?string $entry, bool $anchors): void
     {
         $keep = DB::table('link_health_runs')
             ->where('scope_site', $site)
             ->where('scope_collection', $collection)
             ->where('scope_entry', $entry)
+            ->where('scope_anchors', $anchors)
             ->orderByDesc('id')
             ->limit($entry === null ? self::RETAINED_RUNS : self::RETAINED_ENTRY_RUNS)
             ->pluck('id')
@@ -186,6 +194,7 @@ final class RunStore
             ->where('scope_site', $site)
             ->where('scope_collection', $collection)
             ->where('scope_entry', $entry)
+            ->where('scope_anchors', $anchors)
             ->whereNotIn('id', $keep)
             ->delete();
     }

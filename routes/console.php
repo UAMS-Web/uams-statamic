@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Jobs\ScanLinkAnchors;
 use App\Jobs\ScanLinkHealth;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -34,6 +35,12 @@ Schedule::command('gbp:check-categories --api')
 // hour it does that is an operational choice rather than a code one.
 if (config('link_health.schedule.enabled')) {
     Schedule::job(new ScanLinkHealth)->cron((string) config('link_health.schedule.cron'));
+}
+
+// Look for the sections that links name, on a schedule and switch of its own because it reads
+// whole pages (#176)
+if (config('link_health.anchors.enabled')) {
+    Schedule::job(new ScanLinkAnchors)->cron((string) config('link_health.anchors.cron'));
 }
 
 // Publishing and unpublishing on `publish_at` / `unpublish_at` is scheduled by

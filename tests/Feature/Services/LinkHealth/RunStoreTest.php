@@ -280,3 +280,20 @@ it('stores where each link ended, and nulls where there is nothing to say', func
         ->and($stored('redirect_hops'))->toBe(['entry:a:moved' => 3, 'entry:a:direct' => null, 'entry:a:silent' => null])
         ->and($stored('redirect_change'))->toBe(['entry:a:moved' => 'substantive', 'entry:a:direct' => null, 'entry:a:silent' => null]);
 });
+
+it('keeps the runs that looked for sections apart from the ones that did not (#176)', function (): void {
+    $store = new RunStore;
+
+    $store->record(['entry:a:body.0' => ProbeOutcome::MissingAnchor], anchors: true);
+
+    for ($i = 0; $i < RunStore::RETAINED_RUNS; $i++) {
+        $store->record(['entry:a:body.0' => ProbeOutcome::Healthy]);
+    }
+
+    $next = $store->record(['entry:a:body.0' => ProbeOutcome::MissingAnchor], anchors: true);
+
+    expect($store->previousOutcomes($next, anchors: true))->toBe(['entry:a:body.0' => 'missing_anchor'])
+        ->and($store->previousOutcomes($next))->toBe(['entry:a:body.0' => 'healthy'])
+        ->and(DB::table('link_health_runs')->where('scope_anchors', true)->count())->toBe(2)
+        ->and(DB::table('link_health_runs')->where('scope_anchors', false)->count())->toBe(RunStore::RETAINED_RUNS);
+});

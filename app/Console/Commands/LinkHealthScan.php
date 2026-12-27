@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Services\LinkHealth\AnchorChecker;
+use App\Services\LinkHealth\AnchorFinding;
 use App\Services\LinkHealth\ExternalProber;
 use App\Services\LinkHealth\HostThrottle;
 use App\Services\LinkHealth\InternalResolver;
@@ -12,6 +14,7 @@ use App\Services\LinkHealth\LinkKind;
 use App\Services\LinkHealth\LinkOccurrence;
 use App\Services\LinkHealth\LinkTarget;
 use App\Services\LinkHealth\NewlyBrokenDiff;
+use App\Services\LinkHealth\PageRenderer;
 use App\Services\LinkHealth\ProbeOutcome;
 use App\Services\LinkHealth\RedirectChange;
 use App\Services\LinkHealth\Resolution;
@@ -28,13 +31,18 @@ use Illuminate\Console\Command;
  * probed over HTTP through `ExternalProber`, which routes every request through the outbound
  * guard. The run is persisted so the next one can be diffed against it, because a standing list
  * of every broken link is ignored within a week and "what broke since Tuesday" is not.
+ *
+ * With `--anchors` it checks only the links that name a section of a page, reads each page and looks
+ * for the section (#176). That costs a whole page rather than a `HEAD`, so it is a run of its own
+ * with its own schedule and its own history, and a run without the option never reads a page.
  */
 #[Description('Scan content for broken links and report what broke since the last run')]
 #[Signature('link-health:scan
     {--site= : Restrict the scan to one site handle}
     {--collection= : Restrict the scan to one collection handle}
     {--entry= : Restrict the scan to one entry id}
-    {--skip-external : Resolve internal targets only, issuing no outbound requests}')]
+    {--skip-external : Resolve internal targets only, issuing no outbound requests}
+    {--anchors : Check only the links to a section of a page, and look for the section}')]
 final class LinkHealthScan extends Command
 {
     /**
@@ -46,10 +54,12 @@ final class LinkHealthScan extends Command
         ExternalProber $prober,
         HostThrottle $throttle,
         RunStore $store,
+        PageRenderer $renderer,
     ): int {
         $site = $this->stringOption('site');
         $collection = $this->stringOption('collection');
         $entryId = $this->stringOption('entry');
+        $lookForAnchors = $this->option('anchors') === true;
 
         $this->info('Collecting link occurrences...');
 
@@ -64,9 +74,16 @@ final class LinkHealthScan extends Command
             $extractor->entriesLoaded() === 1 ? 'entry' : 'entries',
         ));
 
+        if ($lookForAnchors) {
+            $occurrences = array_filter($occurrences, AnchorChecker::applies(...));
+            $this->line(sprintf('  %d of them name a section of a page.', \count($occurrences)));
+        }
+
+        $anchors = new AnchorChecker($prober, $resolver, $renderer, $throttle);
         $outcomes = [];
         $values = [];
         $targets = [];
+        $findings = [];
         $bar = $this->output->createProgressBar(\count($occurrences));
 
         foreach ($occurrences as $occurrence) {
@@ -80,6 +97,13 @@ final class LinkHealthScan extends Command
                 $targets[$key] = $target;
             }
 
+            $finding = $lookForAnchors ? $anchors->check($occurrence, $outcomes[$key], $target) : null;
+
+            if ($finding instanceof AnchorFinding) {
+                $outcomes[$key] = $finding->outcome;
+                $findings[$key] = $finding->reason;
+            }
+
             $bar->advance();
         }
 
@@ -91,12 +115,13 @@ final class LinkHealthScan extends Command
 
         // Read the predecessor BEFORE recording this run, so the run being written is never its
         // own baseline.
-        $runId = $store->record($outcomes, $values, $site, $collection, $this->reasonsFor($values, $prober), $entryId, $targets);
-        $previousRaw = $store->previousOutcomes($runId, $site, $collection, $entryId);
+        $reasons = [...$this->reasonsFor($values, $prober), ...$findings];
+        $runId = $store->record($outcomes, $values, $site, $collection, $reasons, $entryId, $targets, $lookForAnchors);
+        $previousRaw = $store->previousOutcomes($runId, $site, $collection, $entryId, $lookForAnchors);
 
         $newly = NewlyBrokenDiff::between($this->rehydrate($previousRaw), $outcomes);
 
-        return $this->report($outcomes, $values, $targets, $newly, $prober);
+        return $this->report($outcomes, $values, $targets, $reasons, $newly, $prober);
     }
 
     /**
@@ -197,9 +222,10 @@ final class LinkHealthScan extends Command
      * @param  array<string, ProbeOutcome|ResolutionState>  $outcomes
      * @param  array<string, string>  $values  The stored value by occurrence key.
      * @param  array<string, LinkTarget>  $targets  Where each check ended, by occurrence key.
+     * @param  array<string, string>  $reasons  Why a link was not reached or is broken, by occurrence key.
      * @param  list<string>  $newly
      */
-    private function report(array $outcomes, array $values, array $targets, array $newly, ExternalProber $prober): int
+    private function report(array $outcomes, array $values, array $targets, array $reasons, array $newly, ExternalProber $prober): int
     {
         $broken = array_filter($outcomes, static fn (ProbeOutcome|ResolutionState $o): bool => $o->isBroken());
 
@@ -229,7 +255,13 @@ final class LinkHealthScan extends Command
         }
 
         $this->reportRedirected(array_diff_key($redirected, $cosmetic), $values);
-        $this->reportUnverifiable($unverifiable, $values, $prober);
+        $this->reportWithReasons(
+            ProbeOutcome::MissingAnchor,
+            array_filter($outcomes, static fn (ProbeOutcome|ResolutionState $o): bool => $o === ProbeOutcome::MissingAnchor),
+            $values,
+            $reasons,
+        );
+        $this->reportWithReasons(ProbeOutcome::Unverifiable, $unverifiable, $values, $reasons);
 
         // A scan that found broken links is not a failed scan — it did its job. Exiting non-zero
         // would make every scheduled run look like a tooling failure.
@@ -289,34 +321,33 @@ final class LinkHealthScan extends Command
     }
 
     /**
-     * List each unverifiable URL once, with what the outcome means and why it was not reached.
+     * List each URL with one outcome once, with what the outcome means and the reason for it.
      *
-     * Without the reason an unverifiable link reads as a fault in the checker, which is the
-     * failure this outcome exists to avoid.
+     * Without the reason an unverifiable link reads as a fault in the checker, and without its
+     * explanation a missing section sends an editor after one that a script adds (#176).
      *
-     * @param  array<string, ProbeOutcome|ResolutionState>  $unverifiable
+     * @param  ProbeOutcome  $outcome  The outcome every listed link has.
+     * @param  array<string, ProbeOutcome|ResolutionState>  $links  Those links, by occurrence key.
      * @param  array<string, string>  $values
+     * @param  array<string, string>  $reasons
      */
-    private function reportUnverifiable(array $unverifiable, array $values, ExternalProber $prober): void
+    private function reportWithReasons(ProbeOutcome $outcome, array $links, array $values, array $reasons): void
     {
-        if ($unverifiable === []) {
+        if ($links === []) {
             return;
         }
 
         $this->newLine();
-        $this->line(ProbeOutcome::Unverifiable->explanation());
+        $this->line($outcome->explanation());
 
-        // array_slice() below renumbers integer keys, so dropping array_values() lists the same
-        // URLs in the same order. Every unverifiable key was written to $values in the same loop
-        // that recorded its outcome, so the '' fallback is never read.
-        // @pest-mutate-ignore: UnwrapArrayValues, EmptyStringToNotEmpty
-        $urls = array_values(array_unique(array_map(
-            static fn (string $key): string => $values[$key] ?? '',
-            array_keys($unverifiable),
-        )));
+        $lines = [];
 
-        foreach (\array_slice($urls, 0, 20) as $url) {
-            $this->line(sprintf('  %s — %s', $url, $prober->reasonFor($url) ?? 'no reason recorded'));
+        foreach (array_keys($links) as $key) {
+            $lines[] = sprintf('  %s — %s', $values[$key], $reasons[$key]);
+        }
+
+        foreach (\array_slice(array_unique($lines), 0, 20) as $line) {
+            $this->line($line);
         }
     }
 

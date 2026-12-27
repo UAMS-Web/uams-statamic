@@ -1356,3 +1356,48 @@ it('still checks a page that carries a query like a permalink\'s', function (): 
 
     expect(irResolver()->resolve(irOccurrence('/ir/live?p=1', LinkKind::Internal))->state)->toBe(ResolutionState::Ok);
 });
+
+// --- #176: the address of the page a link leads to ----------------------------------------------------
+
+it('gives the absolute address of the page an internal link leads to, without its fragment', function (string $value, LinkKind $kind, ?string $expected): void {
+    Site::setSites([
+        'default' => ['name' => 'Default', 'url' => 'https://enterprise.example/', 'locale' => 'en_US'],
+        'health' => ['name' => 'Health', 'url' => 'https://bones.example/', 'locale' => 'en_US'],
+    ]);
+    irMakeEntry('ir-live', 'live', true);
+
+    expect(irResolver()->pageUrl(irOccurrence($value, $kind)))->toBe($expected);
+})->with([
+    'a path' => ['/ir/live?tab=1#hours', LinkKind::Internal, 'https://enterprise.example/ir/live?tab=1'],
+    'an address on its own site' => ['https://enterprise.example/ir/live#hours', LinkKind::Internal, 'https://enterprise.example/ir/live'],
+    'an address on another site' => ['https://bones.example/ir/live#hours', LinkKind::Internal, 'https://bones.example/ir/live'],
+    'an address no site serves' => ['https://klingon.example/#hours', LinkKind::Internal, null],
+    'an entry' => ['entry::ir-live#hours', LinkKind::EntryReference, 'https://enterprise.example/ir/live'],
+    'an entry that is gone' => ['entry::ir-gone#hours', LinkKind::EntryReference, null],
+    'an entry reference with no id' => ['entry::#hours', LinkKind::EntryReference, null],
+    'an entry reference with nothing after it' => ['entry::', LinkKind::EntryReference, null],
+]);
+
+it('gives the address of the entry on the site the link is on', function (): void {
+    irMakeEntry('ir-health-only', 'health-only', true, 'health');
+
+    // The entry has no localization on the default site, so a link there leads nowhere
+    expect(irResolver()->pageUrl(irOccurrence('entry::ir-health-only#hours', LinkKind::EntryReference)))->toBeNull()
+        ->and(irResolver()->pageUrl(irOccurrence('entry::ir-health-only#hours', LinkKind::EntryReference, 'health')))->toEndWith('/ir/health-only');
+});
+
+it('gives no address for an entry in a collection without pages', function (): void {
+    /** @var Collection $collection */
+    $collection = CollectionFacade::find(IR_COLLECTION);
+    $collection->routes([]);
+    $collection->save();
+    irMakeEntry('ir-live', 'live', true);
+
+    expect(irResolver()->pageUrl(irOccurrence('entry::ir-live#hours', LinkKind::EntryReference)))->toBeNull();
+});
+
+it('gives no address for the path a redirect rule is written with', function (): void {
+    $occurrence = new LinkOccurrence(ContentItemType::Global, 'redirects', 'redirects', 'default', 'redirects', [0, 'target_url'], '/ir/live#hours', LinkKind::Internal, false);
+
+    expect(irResolver()->pageUrl($occurrence))->toBeNull();
+});

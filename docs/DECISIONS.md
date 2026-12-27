@@ -4447,3 +4447,15 @@ An internal link's destination is worked out from the redirect rules, as the red
 **Rejected.** *Hiding cosmetic redirects by default*: a report that is silent about them cannot be checked. *A separate outcome for a cosmetic redirect*: every reader of the outcome would have to know both. *Reporting an internal redirect that ends at an address the checker does not know as broken*: it indexes entries only, so a term or an application route would read as broken. The target of a rule is checked where the rule is stored, except a target filled in from a pattern.
 
 **Companion.** #172; #171 (the epic); #173, #174 and #175 (the dismissals, utility and widget that read the stored result). **Residual.** A destination that needs a sign-in page is reported like any other, and whether to repoint such a link is an editor's judgment.
+
+## 2026-12-27: Sections that links name are looked for in a scan of their own (#176)
+
+**Decision.** `link-health:scan --anchors` checks only the links that name a section of a page (`/visit#hours`), reads each page and looks for the section with PHP's HTML5 parser. A link whose page works but has no such section is `missing_anchor`, which is broken, with the section named in the stored reason. A page that is not HTML, or could not be read, makes the link `unverifiable`. The scan has its own schedule, weekly by default, and its own switch in `link_health.anchors`; the nightly scan never reads a page. Its runs are marked `scope_anchors` and are compared only with each other.
+
+**Why.** Reading a page costs far more than a `HEAD`. A single history would also call the same missing section healthy every night and newly broken every week.
+
+A page this install serves is rendered through the HTTP kernel, not fetched, because its sections come from the template and the outbound guard refuses the install's own address on a private network. Only an `id`, or a `name` on a link, counts, as in a browser. An internal link that a redirect rule serves keeps the `redirected` result: it is to be repointed first, and the next scan reads the new page.
+
+**Rejected.** *A regular expression over the page*: it misses attributes without quotes and matches inside comments and scripts. *A headless browser*: the cost for each link is not justified by this check alone. *Looking for sections during the nightly scan on one day a week*: the comparison problem above. *Reporting an install page that fails to render as broken*: the lookup has already found it, and a failure under the console is not proof that visitors see one.
+
+**Companion.** #176; #171 (the epic); #174 (the utility, which shows the stored reason and `ProbeOutcome::explanation()`). **Residual.** A section that a script adds after the page loads is not seen. The explanation printed with the results says so, and `link_health.anchors.special_fragments` lists names to skip. A link that is only a fragment, such as `#hours`, is not checked.
