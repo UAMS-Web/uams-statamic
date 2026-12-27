@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// Accented surnames, the input under test. cspell:ignore garcía álvarez
 
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -475,6 +476,18 @@ describe('directory pure helpers (#570)', () => {
 		expect(matchesSearch(null, 'anything')).toBe(false);
 	});
 
+	it('finds and orders an accented name by its plain letters', () => {
+		expect(matchesSearch('hikaru garcía', 'Garcia')).toBe(true);
+		expect(matchesSearch('hikaru garcia', 'García')).toBe(true);
+		expect(matchesSearch('hikaru garcía', 'gomez')).toBe(false);
+		expect(matchesAlpha('Á', 'A')).toBe(true);
+		expect(matchesAlpha('Á', 'E')).toBe(false);
+
+		document.body.innerHTML = '<div data-sort-name="zulu"></div><div data-sort-name="álvarez"></div>';
+		expect(sortCards([...document.body.children], 'name-asc').map((card) => card.getAttribute('data-sort-name')))
+			.toEqual(['álvarez', 'zulu']);
+	});
+
 	it('matchesAlpha matches the leading letter, empty selection never constrains', () => {
 		expect(matchesAlpha('M', 'm')).toBe(true);
 		expect(matchesAlpha('M', 'K')).toBe(false);
@@ -574,8 +587,8 @@ describe('fadProviderDirectory component (#570)', () => {
 
 	it('disables an A–Z letter no rendered provider carries (pruneAlpha)', () => {
 		const { root } = mountDirectory(
-			[{ name: 'leonard mccoy', alpha: 'M' }],
-			{ alphabet: ['C', 'M', 'Z'] },
+			[{ name: 'leonard mccoy', alpha: 'M' }, { name: 'hikaru álvarez', alpha: 'Á' }],
+			{ alphabet: ['A', 'C', 'M', 'Z'] },
 		);
 
 		const buttons = Object.fromEntries(
@@ -584,6 +597,7 @@ describe('fadProviderDirectory component (#570)', () => {
 		);
 
 		expect(buttons.M.disabled).toBe(false);
+		expect(buttons.A.disabled).toBe(false);
 		expect(buttons.C.disabled).toBe(true);
 		expect(buttons.Z.disabled).toBe(true);
 	});
