@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Collection as SupportCollection;
 use Statamic\Entries\Collection;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Stache;
 use Statamic\Stache\Stores\AggregateStore;
+use Statamic\Stache\Stores\Store;
 use Tests\Support\StacheIsolatedTestCase;
 
 /**
@@ -116,8 +118,14 @@ it('reads the languages from the index, and keeps up with a person saved later',
     /** @var AggregateStore $entries */
     $entries = Stache::store('entries');
 
+    /** @var Store $people */
+    $people = $entries->store('people');
+
     // Reading a value through the index records its use; loading each person would not
-    expect($entries->store('people')->indexUsage()->all())->toContain('language');
+    /** @var SupportCollection<int, string> $usedIndexes */
+    $usedIndexes = $people->indexUsage();
+
+    expect($usedIndexes->all())->toContain('language');
 
     makeLanguageFacetPerson('b', ['title' => 'B', 'language' => ['fr']]);
 
