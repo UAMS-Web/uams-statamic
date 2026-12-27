@@ -104,7 +104,7 @@ it('creates and saves the localization, stamped with who made it and when, and a
     ]);
 });
 
-it('reports a failure to save the localization, with a toast, and logs it', function (): void {
+it('reports a failure to save the localization, with a toast, logs it, and leaves the form on the entry it came from', function (): void {
     actingAs(localizeProbeUser(super: true));
     Event::listen(EntrySaving::class, function (): void {
         throw new RuntimeException('blocked by the probe');
@@ -125,6 +125,8 @@ it('reports a failure to save the localization, with a toast, and logs it', func
 
     $response->assertOk()->assertExactJson([
         'success' => false,
+        'handle' => 'default',
+        'url' => mustBe(Entry::class, EntryFacade::find('localize-origin'), 'the origin entry')->editUrl(),
         'message' => 'blocked by the probe',
         'toast' => ['message' => 'blocked by the probe', 'type' => 'error'],
         // The Control Panel adds the toast raised during the request
