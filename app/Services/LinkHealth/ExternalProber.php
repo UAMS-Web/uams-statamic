@@ -335,26 +335,28 @@ final class ExternalProber
             // non-http(s) scheme, or a redirect hop that pivoted into private space. Anything
             // else reaching here is a transport failure, except a redirect chain that never ended:
             // every hop of it answered, so the link is broken rather than unreachable (#172).
-            return new ProbeAttempt(
-                match (true) {
-                    $this->isRefusal($throwable) => ProbeOutcome::Refused,
-                    $this->isEndlessRedirect($throwable) => ProbeOutcome::Broken,
-                    default => ProbeOutcome::Unreachable,
-                },
-                null,
-                $throwable->getMessage(),
-                $answered,
-            );
+            $outcome = ProbeOutcome::Unreachable;
+
+            if ($this->isRefusal($throwable)) {
+                $outcome = ProbeOutcome::Refused;
+            } elseif ($this->isEndlessRedirect($throwable)) {
+                $outcome = ProbeOutcome::Broken;
+            }
+
+            return new ProbeAttempt($outcome, null, $throwable->getMessage(), $answered);
         }
 
         $target = $this->targetOf([$url, ...\array_slice($visited, 1)], $response->status());
+        $outcome = ProbeOutcome::Healthy;
+
+        if (! $response->successful()) {
+            $outcome = ProbeOutcome::Broken;
+        } elseif ($target->isReportedRedirect(config()->boolean('link_health.redirects.report_cosmetic', true))) {
+            $outcome = ProbeOutcome::Redirected;
+        }
 
         return new ProbeAttempt(
-            match (true) {
-                ! $response->successful() => ProbeOutcome::Broken,
-                $target->isReportedRedirect(config()->boolean('link_health.redirects.report_cosmetic', true)) => ProbeOutcome::Redirected,
-                default => ProbeOutcome::Healthy,
-            },
+            $outcome,
             $response->status(),
             $response->status() === self::TOO_MANY_REQUESTS ? $this->rateLimitReason($response->header('Retry-After')) : null,
             // `answered` is read only for a refused or unreachable attempt, and an
