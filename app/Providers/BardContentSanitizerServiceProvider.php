@@ -12,7 +12,7 @@ use Statamic\Entries\Entry;
 use Statamic\Events\EntrySaved;
 
 // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
-// @pest-mutate-ignore: BooleanAndToBooleanOr, BooleanOrToBooleanAnd, IfNegated, RemoveMethodCall
+// @pest-mutate-ignore: BooleanAndToBooleanOr, IfNegated, RemoveMethodCall
 /**
  * Service provider for Bard content sanitization.
  *
@@ -31,8 +31,9 @@ use Statamic\Events\EntrySaved;
  * ## How It Works
  *
  * The provider hooks into Statamic's `EntrySaved` event to automatically process
- * YAML files after they are written to disk. It scans the raw file content for
- * problematic patterns and applies sanitization by quoting YAML separators.
+ * YAML files after they are written to disk. A file that parses is left as it is.
+ * A file that does not is repaired by quoting the values the parser refuses, and is
+ * written only when the repaired text parses (UAMS-Web/uams-statamic#2547).
  *
  * ## Upstream Monitoring
  *
@@ -99,21 +100,14 @@ class BardContentSanitizerServiceProvider extends ServiceProvider
                     // Read the raw file content for analysis
                     $fileContent = LaravelFileFacade::get($filePath);
 
-                    // Check if the file needs sanitization (YAML separators or unquoted
-                    // nbsp text)
-                    $needsSanitization = $sanitizer->containsYamlSeparatorsInRawFile(
-                        $fileContent
-                    )
-                    || $sanitizer->containsUnquotedNbspTextInRawFile($fileContent);
+                    // Repair the content only if the file does not parse
+                    $repairedContent = $sanitizer->repairRawFileContent($fileContent);
 
-                    if ($needsSanitization) {
-                        // Apply sanitization to the file content
-                        $sanitizedContent = $sanitizer->sanitizeRawFileContent($fileContent);
-
-                        // Write the sanitized content back to the file
+                    if ($repairedContent !== null) {
+                        // Write the repaired content back to the file
                         LaravelFileFacade::put(
                             $filePath,
-                            $sanitizedContent
+                            $repairedContent
                         );
                     }
                 }
