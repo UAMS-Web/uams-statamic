@@ -11,6 +11,7 @@ The pages are written in [`docs/wiki/`](https://github.com/UAMS-Web/uams-statami
 
 - [Deploying](Deploying.md): the deploy scripts for Ploi and Forge, step by step, and the workflow that deploys a release to the test server.
 - [Working copies of people entries](Working-copies-of-people-entries.md): turning on the review step for `people` entries, and keeping pending changes across deploys.
+- [QR code start points](QR-code-start-points.md): adding a start point for the UAMS wayfinding app, downloading its QR code, and retiring it.
 
 ## Troubleshooting
 

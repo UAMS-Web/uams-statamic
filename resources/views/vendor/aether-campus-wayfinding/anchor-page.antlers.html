@@ -1,0 +1,29 @@
+{{#
+	@name Campus wayfinding: QR code page
+	@desc The page a posted QR code opens at `/campus/at/{code}`, in place of the view
+	      `uams-web/aether-campus-wayfinding` ships (#2467). The add-on's `AnchorPage::data()`
+	      passes `title` ("You are at <place>", or "Code not in use") and `from`, the place's
+	      id, which is empty for a retired or unknown code.
+#}}
+
+{{# The add-on's own view says a walking route starts below. This site has no walkways file
+    yet, so this one names the place and promises no route. There is no entry behind the page,
+    so the shared page-header renders nothing and the <h1> is the only heading of its level. #}}
+
+{{ partial:layout/article }}
+	{{
+		partial:layout/entry-content
+		content_width="true"
+	}}
+		<h1>{{ title | entities }}</h1>
+
+		{{ if from }}
+			<p class="lead">The code you scanned is posted here.</p>
+			<p><a href="{{ aether_search:path }}">Search the site</a> to find a clinic, a person or a service.</p>
+		{{ else }}
+			<p class="lead">The code may have been taken down or typed in wrong.</p>
+
+			{{ partial:errors/recovery_aids }}
+		{{ /if }}
+	{{ /partial:layout/entry-content }}
+{{ /partial:layout/article }}

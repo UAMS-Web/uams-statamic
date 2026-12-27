@@ -4445,3 +4445,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Adding the opt-out to any campaign whose purpose is fundraising*: the add-on resolves a campaign's footer from its site and template and does not pass the campaign, so it needs a change to the add-on, which #2418 leaves out. *Shipping likely combinations for later review*: they would allow sends nobody approved.
 
 **Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** The add-on's approval does not cover the purpose, provenance or authorization basis, so changing one after approval does not void it; the rules run again at the send, but not when a scheduled send is dispatched. Its test email to typed addresses runs no preflight.
+
+## 2026-12-27: Posted QR codes open `campus/at/{code}`, and that address never changes (#2467)
+
+**Decision.** Josh Daugherty chose `campus/at`, the default of `aether-campus-wayfinding`, as the path of the page a posted QR code opens. It is set in `config/aether-campus-wayfinding.php` and is not read from the environment. The page names the place and shows no walking route. No code is printed for posting until the domain in front of the path is settled too.
+
+**Why.** The full address is printed on signs, so a later change breaks every posted code. The path is short and names no building or product. The site has no walkways file yet, and the add-on's own page says a walking route starts there, which would be untrue.
+
+**Rejected.** *A path that names the app or a building*: either can be renamed while the signs stay up. *An environment variable for the path*: one server's setting could break the posted codes. *The add-on's page as it ships*: it promises the route the site cannot give yet.
+
+**Companion.** #2467; #2441 (the add-on, with its pages off). **Residual.** The domain is open. The route can join the page once `content/wayfinding/walkways.geojson` exists. The `campus_anchors` collection is defined in the content submodule; until it is there, every code reads as not in use.

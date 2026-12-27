@@ -9,6 +9,7 @@
 
 - [Deploying](Deploying.md)
 - [Working copies of people entries](Working-copies-of-people-entries.md)
+- [QR code start points](QR-code-start-points.md)
 
 **Troubleshooting**
 

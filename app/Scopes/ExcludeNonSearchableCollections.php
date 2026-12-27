@@ -47,6 +47,7 @@ final class ExcludeNonSearchableCollections extends Scope
      */
     public const array EXCLUDED_COLLECTIONS = [
         'calculators',
+        'campus_anchors',
         'clinical_conditions',
         'clinical_specializations',
         'clinical_services',
