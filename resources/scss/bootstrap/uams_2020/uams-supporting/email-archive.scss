@@ -1,0 +1,8 @@
+// A sent campaign's archive page (`uams-web/aether-email-builder`)
+// Lines the page heading up with the text of the 600px-wide email below it,
+// which insets its own text by 32px; `main` has no padding of its own
+.aeb-archive > h1 {
+	max-width: 600px;
+	margin: 0 auto;
+	padding: 48px 32px 24px;
+}
