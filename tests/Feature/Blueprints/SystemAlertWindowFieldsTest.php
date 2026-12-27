@@ -18,14 +18,15 @@ uses(TestCase::class);
  * @command php artisan test --compact tests/Feature/Blueprints/SystemAlertWindowFieldsTest.php
  */
 it('declares each bound beside the alert as an optional Central date with a time', function (string $handle): void {
-    /** @var array{tabs: array<string, array{sections: list<array{fields: list<array{handle?: string, field?: mixed}>}>}>} $parsed */
+    /** @var array{tabs: array<string, array{sections: list<array{fields?: list<array{handle?: string, field?: mixed}>}>}>} $parsed */
     $parsed = Yaml::parseFile(resource_path('blueprints/globals/uams_fad_settings.yaml'));
 
     $alertSection = null;
 
     foreach ($parsed['tabs'] as $tab) {
         foreach ($tab['sections'] as $section) {
-            $fields = array_column($section['fields'], 'field', 'handle');
+            // A section may hold only a heading and instructions, with no fields
+            $fields = array_column($section['fields'] ?? [], 'field', 'handle');
 
             if (array_key_exists('location_alert_body', $fields)) {
                 $alertSection = $fields;
