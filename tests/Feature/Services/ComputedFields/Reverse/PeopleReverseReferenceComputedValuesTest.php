@@ -115,6 +115,6 @@ it('finds a credit in each place content stores one, a podcast guest included (#
     $credited = (new PeopleReverseReferenceComputedValues(new ReverseEntryReferenceResolver))
         ->resolveCreditedContent(peopleReverseEntry('uhura'));
 
-    expect($credited->map(fn (Entry $entry): ?string => $entry->id())->values()->all())
+    expect(array_map(static fn (mixed $entry): mixed => $entry instanceof Entry ? $entry->id() : null, $credited->values()->all()))
         ->toBe(['text-post', 'video-post', 'episode-as-guest']);
 });
