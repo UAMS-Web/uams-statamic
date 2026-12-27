@@ -43,7 +43,7 @@ final readonly class PurposeAndProvenance implements PreflightRule
         $purposes = $this->policy->purposes();
         $purpose = Audience::field($campaign->entry, PolicyFields::PURPOSE);
         if (! isset($purposes[$purpose])) {
-            return [Finding::blocker(self::ID, 'The campaign has no purpose. Pick one on the Sending tab.', self::AUTHORITY)];
+            return [Finding::blocker(self::ID, 'The campaign has no purpose the policy lists. Pick one on the Sending tab.', self::AUTHORITY)];
         }
 
         // Check the purpose against each group of addresses
@@ -51,7 +51,7 @@ final readonly class PurposeAndProvenance implements PreflightRule
         $findings = [];
         foreach (Audience::of($campaign) as $audience) {
             if (! isset($provenances[$audience->provenance])) {
-                $findings[] = Finding::blocker(self::ID, "No provenance is recorded for {$audience->name}. Record where the addresses came from.", self::AUTHORITY);
+                $findings[] = Finding::blocker(self::ID, "No provenance the policy lists is recorded for {$audience->name}. Record where the addresses came from.", self::AUTHORITY);
             } elseif (! $this->policy->permits($purpose, $audience->provenance)) {
                 $findings[] = Finding::blocker(
                     self::ID,

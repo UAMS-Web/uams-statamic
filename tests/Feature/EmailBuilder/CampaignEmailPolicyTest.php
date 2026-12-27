@@ -148,6 +148,25 @@ function campaignPolicyFieldConfig(Blueprint $blueprint, string $field, string $
     return $found instanceof Field ? $found->get($key) : null;
 }
 
+/**
+ * The handles of the fields that fail validation when these values are saved.
+ *
+ * @param  array<string, mixed>  $values
+ * @return list<string>
+ */
+function campaignPolicyErrors(Blueprint $blueprint, array $values): array
+{
+    $errors = [];
+    try {
+        $fields = $blueprint->fields()->addValues($values);
+        $fields instanceof Fields ? $fields->validate() : throw new RuntimeException('The blueprint has no fields.');
+    } catch (ValidationException $validationException) {
+        $errors = array_keys($validationException->errors());
+    }
+
+    return $errors;
+}
+
 beforeEach(function (): void {
     Storage::fake('local');
 
@@ -251,10 +270,10 @@ it('blocks a purpose the policy does not permit for the provenance', function (?
     'permitted' => ['public_information', 'self_signup', null],
     'not permitted for the provenance' => ['public_information', 'public_press', "UAMS policy does not permit the purpose 'Public information' for the list 'Crew crew-list', whose provenance is 'Public or press'."],
     'purpose with nothing permitted' => ['marketing', 'self_signup', "UAMS policy does not permit the purpose 'Marketing' for the list 'Crew crew-list', whose provenance is 'Self-signup'."],
-    'no purpose' => [null, 'self_signup', 'The campaign has no purpose. Pick one on the Sending tab.'],
-    'unknown purpose' => ['shore_leave', 'self_signup', 'The campaign has no purpose. Pick one on the Sending tab.'],
-    'no provenance' => ['public_information', null, "No provenance is recorded for the list 'Crew crew-list'. Record where the addresses came from."],
-    'unknown provenance' => ['public_information', 'unlisted_source', "No provenance is recorded for the list 'Crew crew-list'. Record where the addresses came from."],
+    'no purpose' => [null, 'self_signup', 'The campaign has no purpose the policy lists. Pick one on the Sending tab.'],
+    'unknown purpose' => ['shore_leave', 'self_signup', 'The campaign has no purpose the policy lists. Pick one on the Sending tab.'],
+    'no provenance' => ['public_information', null, "No provenance the policy lists is recorded for the list 'Crew crew-list'. Record where the addresses came from."],
+    'unknown provenance' => ['public_information', 'unlisted_source', "No provenance the policy lists is recorded for the list 'Crew crew-list'. Record where the addresses came from."],
 ]);
 
 it('checks every list a campaign goes to', function (): void {
@@ -284,7 +303,7 @@ it('holds the pasted addresses of a one-off to the same rules, from its own fiel
 
     expect(campaignPolicyBlockers(campaignPolicyCampaign(['purpose' => 'public_information', 'audience' => 'addresses', 'pasted_provenance' => $provenance, 'pasted_authorization_basis' => $basis])))->toBe($blockers);
 })->with([
-    'no provenance' => [null, null, ['uams.purpose_and_provenance: No provenance is recorded for the pasted addresses. Record where the addresses came from.']],
+    'no provenance' => [null, null, ['uams.purpose_and_provenance: No provenance the policy lists is recorded for the pasted addresses. Record where the addresses came from.']],
     'patient-derived, no basis' => ['patient_derived', null, ['uams.authorization_basis: No authorization basis is recorded for the pasted addresses, which may come from patient records. Record it beside the provenance.']],
     'patient-derived, with a basis' => ['patient_derived', 'Signed form', []],
     'permitted' => ['self_signup', null, []],
@@ -331,16 +350,40 @@ it('blocks per-recipient tracking on every template not named as not patient-fac
     'aggregate' => ['aggregate', [], false],
 ]);
 
+it('takes a campaign for a one-off only where the add-on does', function (): void {
+    // The add-on sends this one to its lists, so the pasted fields must not stand in for them
+    campaignPolicyList(['provenance' => 'patient_derived']);
+    $campaign = campaignPolicyCampaign(['purpose' => 'public_information', 'audience' => 'addresses ', 'pasted_provenance' => 'self_signup']);
+
+    expect(CampaignSending::isOneOff($campaign))->toBeFalse()
+        ->and(campaignPolicyBlockers($campaign))->toHaveCount(1);
+});
+
+it('checks an approved campaign again when it is sent', function (): void {
+    campaignPolicyList(['provenance' => 'self_signup']);
+    $campaign = campaignPolicyCampaign(['purpose' => 'public_information']);
+    $sending = app(CampaignSending::class);
+    $sending->approve($campaign, 'spock');
+
+    campaignPolicyList(['provenance' => 'public_press']);
+
+    expect(fn () => $sending->send($campaign, 'uhura'))->toThrow(SendRefused::class, 'uams.purpose_and_provenance');
+});
+
+it('requires a provenance of pasted addresses, and never of a campaign to lists', function (string $audience, bool $required): void {
+    // The Control Panel leaves out a hidden field, so neither campaign has the pasted one
+    $errors = campaignPolicyErrors(campaignPolicyBlueprint(campaignPolicyCampaign([])), ['title' => 'Bridge report', 'purpose' => 'public_information', 'audience' => $audience]);
+
+    expect(in_array('pasted_provenance', $errors, true))->toBe($required);
+})->with([
+    'lists' => ['lists', false],
+    'addresses' => ['addresses', true],
+]);
+
 it('refuses to save per-recipient tracking on a patient-facing template', function (): void {
     $blueprint = campaignPolicyBlueprint(campaignPolicyCampaign([]));
     $values = ['title' => 'Bridge report', 'subject' => 'Bridge report', 'purpose' => 'public_information', 'tracking' => 'per_recipient', 'tracking_justification' => 'Captain asked.'];
-    $errors = [];
-    try {
-        $fields = $blueprint->fields()->addValues($values);
-        $fields instanceof Fields ? $fields->validate() : throw new RuntimeException('The blueprint has no fields.');
-    } catch (ValidationException $validationException) {
-        $errors = array_keys($validationException->errors());
-    }
+    $errors = campaignPolicyErrors($blueprint, $values);
 
     expect($errors)->toContain('tracking')
         ->and(campaignPolicyFieldConfig($blueprint, 'tracking', 'options'))->toBe(['aggregate' => 'Aggregate only']);

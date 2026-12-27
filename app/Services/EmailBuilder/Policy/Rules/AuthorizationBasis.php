@@ -38,10 +38,11 @@ final readonly class AuthorizationBasis implements PreflightRule
     #[\Override]
     public function check(PreflightCampaign $campaign): array
     {
+        $provenances = $this->policy->provenances();
         $findings = [];
         foreach (Audience::of($campaign) as $audience) {
-            // An audience with no provenance is the purpose rule's to report
-            if ($audience->provenance === '' || $audience->authorizationBasis !== '' || ! $this->policy->needsAuthorization($audience->provenance)) {
+            // An audience with no known provenance is the purpose rule's to block
+            if (! isset($provenances[$audience->provenance]) || $audience->authorizationBasis !== '' || ! $this->policy->needsAuthorization($audience->provenance)) {
                 continue;
             }
 

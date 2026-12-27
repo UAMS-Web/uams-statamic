@@ -15,7 +15,9 @@ use UAMSWeb\Aether\EmailBuilder\ServiceProvider;
  * Adds the fields the health-privacy rules read to the add-on's blueprints (#2418).
  *
  * The add-on owns the campaign and list blueprints and rewrites the campaign ones, so the
- * site adds its fields to each blueprint as it is found rather than keeping a copy.
+ * site adds its fields to each blueprint as it is found rather than keeping a copy. Saving
+ * one of these blueprints in the Control Panel does write a copy, whose fields then no longer
+ * follow the policy; the rules still do.
  */
 final readonly class PolicyFields
 {
@@ -87,7 +89,12 @@ final readonly class PolicyFields
                 'options' => $this->policy->purposes(),
                 'validate' => ['required'],
             ],
-            self::PASTED_PROVENANCE => [...$this->provenance('Where the pasted addresses came from.'), ...$oneOff],
+            // Required only of a one-off: Statamic checks a hidden field's rules too
+            self::PASTED_PROVENANCE => [
+                ...$this->provenance('Where the pasted addresses came from.'),
+                ...$oneOff,
+                'validate' => ['required_if:'.CampaignSending::AUDIENCE_FIELD.','.CampaignSending::TO_ADDRESSES],
+            ],
             self::PASTED_AUTHORIZATION_BASIS => [...$this->authorizationBasis(), ...$oneOff],
         ], 'sending');
 

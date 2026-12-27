@@ -25,11 +25,13 @@ class CampaignEmailPolicyServiceProvider extends ServiceProvider
 {
     /**
      * The fundraising template's handle, which is also its preflight profile.
+     *
+     * The add-on's `templates` config must not use it: a handle registered twice throws.
      */
     public const string FUNDRAISING_TEMPLATE = 'fundraising';
 
     /**
-     * Read the policy from the config each time it is asked for.
+     * Read the policy from the config when it is resolved.
      */
     #[\Override]
     public function register(): void

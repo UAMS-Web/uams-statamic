@@ -38,8 +38,8 @@ final readonly class Audience
      */
     public static function of(PreflightCampaign $campaign): array
     {
-        // A one-off records its own addresses' provenance
-        if (self::field($campaign->entry, CampaignSending::AUDIENCE_FIELD) === CampaignSending::TO_ADDRESSES) {
+        // A one-off records its own addresses' provenance; compared untrimmed, as the add-on decides it
+        if (self::raw($campaign->entry, CampaignSending::AUDIENCE_FIELD) === CampaignSending::TO_ADDRESSES) {
             return [new self(
                 'the pasted addresses',
                 self::field($campaign->entry, PolicyFields::PASTED_PROVENANCE),
@@ -63,7 +63,18 @@ final readonly class Audience
      */
     public static function field(?Entry $entry, string $field): string
     {
-        return self::text($entry?->hasSupplement($field) === true ? $entry->getSupplement($field) : $entry?->value($field));
+        return self::text(self::raw($entry, $field));
+    }
+
+    /**
+     * A field of a campaign as stored, or the editor's unsaved value in live preview.
+     *
+     * @param  ?Entry  $entry  The campaign, or null when it was checked without an entry.
+     * @param  string  $field  The field's handle.
+     */
+    private static function raw(?Entry $entry, string $field): mixed
+    {
+        return $entry?->hasSupplement($field) === true ? $entry->getSupplement($field) : $entry?->value($field);
     }
 
     /**
