@@ -24,22 +24,7 @@ use Tests\Support\StacheIsolatedTestCase;
  */
 uses(StacheIsolatedTestCase::class);
 
-/** A resolver that records the id of each entry the listing query hands to it. */
-class RecordingPublishDependencyResolver extends PublishDependencyResolver
-{
-    /** @var list<string> */
-    public array $read = [];
-
-    public function resolve(Entry $entry): ?PublishDependencyResult
-    {
-        $id = $entry->id();
-        if (is_string($id)) {
-            $this->read[] = $id;
-        }
-
-        return parent::resolve($entry);
-    }
-}
+covers(PublishDependencyResolver::class);
 
 /**
  * Persist an entry.
@@ -67,7 +52,22 @@ function suppressionListing(): array
 {
     Blink::flush();
 
-    $resolver = new RecordingPublishDependencyResolver;
+    // A resolver that records the id of each entry the listing query hands to it
+    $resolver = new class extends PublishDependencyResolver
+    {
+        /** @var list<string> */
+        public array $read = [];
+
+        public function resolve(Entry $entry): ?PublishDependencyResult
+        {
+            $id = $entry->id();
+            if (is_string($id)) {
+                $this->read[] = $id;
+            }
+
+            return parent::resolve($entry);
+        }
+    };
     $hidden = $resolver->suppressedEntryIds();
     $read = $resolver->read;
     sort($hidden);
