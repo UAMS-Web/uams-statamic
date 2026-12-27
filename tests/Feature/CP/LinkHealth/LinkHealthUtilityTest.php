@@ -11,7 +11,9 @@ use App\Services\LinkHealth\Dismissals\FindingDismissal;
 use App\Services\LinkHealth\Dismissals\LinkFinding;
 use App\Services\LinkHealth\LinkKind;
 use App\Services\LinkHealth\LinkOccurrence;
+use App\Services\LinkHealth\LinkTarget;
 use App\Services\LinkHealth\ProbeOutcome;
+use App\Services\LinkHealth\RedirectChange;
 use App\Services\LinkHealth\Report\LinkHealthReport;
 use App\Services\LinkHealth\Report\ReportFilters;
 use App\Services\LinkHealth\Report\ReportItemLinker;
@@ -30,6 +32,7 @@ use Statamic\Auth\File\User as FileUser;
 use Statamic\Auth\PermissionCache;
 use Statamic\Entries\Entry as EntryItem;
 use Statamic\Facades\Collection as CollectionFacade;
+use Statamic\Facades\CP\Toast;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Statamic\Facades\User;
@@ -240,7 +243,7 @@ it('shows each link with its place, its result and why, and requests nothing', f
     Http::assertNothingSent();
 });
 
-it('links a row to its entry, for a user who may open the entry', function (bool $super): void {
+it('names a row by its entry and links to it, for a user who may open the entry', function (bool $super): void {
     $collection = mustBe(Statamic\Entries\Collection::class, CollectionFacade::make('pages'), 'a collection');
     $collection->sites(['kirk']);
     $collection->save();
@@ -258,7 +261,7 @@ it('links a row to its entry, for a user who may open the entry', function (bool
 
     get(cp_route('utilities.link-health'))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('list.rows.0.title', 'Engineering')
+            ->where('list.rows.0.title', $super ? 'Engineering' : 'scotty')
             ->where('list.rows.0.edit_url', $super ? $entry->editUrl() : null)
             ->etc());
 })->with(['one who may' => [true], 'one who may not' => [false]]);
@@ -412,25 +415,86 @@ it('dismisses a link in the state the scan stored, and the row says so at once',
 });
 
 it('refuses a dismissal the user may not make', function (string $case, int $status): void {
-    linkHealthRun([
-        'mccoy' => [ProbeOutcome::Broken],
-        'spock' => [ProbeOutcome::Broken, 'site' => 'spock'],
-    ]);
+    linkHealthRun(['mccoy' => [ProbeOutcome::Broken]]);
     actingAs($case === 'no permission'
         ? linkHealthUser(['access link_health utility', 'access kirk site'])
         : linkHealthSiteUser());
 
     post(cp_route('utilities.link-health.dismiss'), [
-        'id' => linkHealthRowId($case === 'another site' ? 'spock' : 'mccoy'),
+        'id' => linkHealthRowId('mccoy'),
         'scope' => $case === 'everywhere' ? 'url' : 'occurrence',
     ], ['Accept' => 'application/json'])->assertStatus($status);
 
     expect(app(DismissalStore::class)->list())->toBe([]);
 })->with([
     'without the dismissal permission' => ['no permission', 403],
-    'a link on another site' => ['another site', 404],
     'an address everywhere, from one site' => ['everywhere', 403],
 ]);
+
+it('dismisses nothing for a row that is not in the latest scan on a site the user may see, and says so', function (string $id): void {
+    linkHealthRun(['mccoy' => [ProbeOutcome::Broken]]);
+    $old = linkHealthRowId('mccoy');
+    linkHealthRun([
+        'mccoy' => [ProbeOutcome::Broken],
+        'spock' => [ProbeOutcome::Broken, 'site' => 'spock'],
+    ]);
+    actingAs(linkHealthSiteUser());
+
+    post(cp_route('utilities.link-health.dismiss'), [
+        'id' => $id === 'old' ? $old : linkHealthRowId('spock'),
+        'scope' => 'occurrence',
+    ])->assertRedirect();
+
+    $toasts = Toast::toArray();
+
+    expect(app(DismissalStore::class)->list())->toBe([])
+        ->and($toasts)->toHaveCount(1)
+        ->and($toasts[0]['type'])->toBe('error')
+        ->and($toasts[0]['message'])->toContain('nothing was dismissed');
+})->with(['a scan finished since' => ['old'], 'a link on another site' => ['another site']]);
+
+it('tells only a user of every site who dismissed an address everywhere, and why', function (bool $super): void {
+    linkHealthRun(['mccoy' => [ProbeOutcome::Broken]]);
+    app(DismissalStore::class)->dismiss(
+        new LinkFinding(linkHealthKey('mccoy'), 'https://example.com/mccoy', ProbeOutcome::Broken->value),
+        DismissalScope::Url,
+        linkHealthSuperUser(),
+        'Spock College asked for it',
+    );
+    actingAs($super ? linkHealthSuperUser() : linkHealthSiteUser());
+
+    get(cp_route('utilities.link-health'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('list.rows.0.dismissal.stands', true)
+            ->where('list.rows.0.dismissal.by', $super ? 'Kirk' : null)
+            ->where('list.rows.0.dismissal.reason', $super ? 'Spock College asked for it' : null)
+            ->etc());
+})->with(['every site' => [true], 'one site' => [false]]);
+
+it('sets apart a redirect to the same address in another form', function (): void {
+    $keys = [linkHealthKey('scotty'), linkHealthKey('sulu')];
+    $places = [];
+
+    foreach (['scotty', 'sulu'] as $id) {
+        $places[linkHealthKey($id)] = new LinkOccurrence(
+            ContentItemType::Entry, 'pages', $id, 'kirk', 'page_builder', [2, 'cta', 'url'], "http://example.com/{$id}", LinkKind::External, false,
+        );
+    }
+
+    $store = app(RunStore::class);
+    $run = $store->record(array_fill_keys($keys, ProbeOutcome::Redirected), targets: [
+        $keys[0] => new LinkTarget(200, 'https://example.com/scotty', 1, RedirectChange::Cosmetic),
+        $keys[1] => new LinkTarget(200, 'https://example.com/helm', 1, RedirectChange::Substantive),
+    ], occurrences: $places);
+    $store->complete($run, [], []);
+    actingAs(linkHealthSuperUser());
+
+    get(cp_route('utilities.link-health'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('list.rows.0.cosmetic_redirect', true)
+            ->where('list.rows.1.cosmetic_redirect', false)
+            ->etc());
+});
 
 it('lets a user of every site dismiss an address everywhere', function (): void {
     linkHealthRun(['mccoy' => [ProbeOutcome::Broken]]);
@@ -501,7 +565,7 @@ it('queues a scan and returns, and opening the report queues none', function ():
     get(cp_route('utilities.link-health'))->assertOk();
     Queue::assertNothingPushed();
 
-    // A second click while the first scan waits adds nothing
+    // A second click while the first scan waits or runs adds nothing
     post(cp_route('utilities.link-health.scan'))->assertRedirect();
     post(cp_route('utilities.link-health.scan'))->assertRedirect();
     Queue::assertPushed(ScanLinkHealth::class, 1);

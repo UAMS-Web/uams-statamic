@@ -7,6 +7,7 @@
 - Saving a form submission stalls until the notification email finishes sending (the mailer round-trip happens inside the request).
 - Generating a news-release PDF blocks the request on the headless-browser render ([`app/Services/NewsRelease/NewsReleasePdfGenerator.php`](../../app/Services/NewsRelease/NewsReleasePdfGenerator.php)).
 - The `pubmed:warm` scheduled command runs the whole NCBI warm inline (one HTTP call + pacing sleep per PMID), so a slow batch holds the scheduler — and any one PMID's failure, absent isolation, would abort the rest (the [`WarmPubMedSummaries`](../../app/Jobs/WarmPubMedSummaries.php) job isolates per PMID for exactly this reason).
+- **Scan now** in the Link Health utility runs the scan of every site inside the request.
 - Static-cache warming (`STATAMIC_STATIC_WARM_QUEUE*`) and search-index updates serialize into whatever triggered them.
 
 ## Fix: a real driver + running workers

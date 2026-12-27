@@ -164,15 +164,14 @@ const dismiss = (row) =>
                             <tr v-for="row in list.rows" :key="row.id" class="border-t border-gray-200 align-top dark:border-gray-700" data-link-health-row>
                                 <td class="p-2 break-all">
                                     <code>{{ row.value }}</code>
-                                    <p v-if="row.final_url" class="mt-1 text-xs">Now at <code>{{ row.final_url }}</code></p>
+                                    <p v-if="row.final_url" class="mt-1 text-xs">Now at <code>{{ row.final_url }}</code><template v-if="row.cosmetic_redirect">, which is the same address in another form</template></p>
                                     <p v-if="row.reason" class="mt-1 text-xs">{{ row.reason }}</p>
                                 </td>
                                 <td class="p-2">
                                     {{ states[row.outcome] ?? row.outcome }}<template v-if="row.status"> ({{ row.status }})</template>
                                     <Badge v-if="row.newly_broken" text="Newly broken" color="red" class="ms-1" />
                                     <p v-if="row.dismissal" class="mt-1 text-xs" data-link-health-dismissal>
-                                        {{ row.dismissal.stands ? 'Dismissed' : 'Changed since it was dismissed' }}
-                                        by {{ row.dismissal.by }}, {{ when(row.dismissal.at) }}<template v-if="row.dismissal.reason">: {{ row.dismissal.reason }}</template>
+                                        {{ row.dismissal.stands ? 'Dismissed' : 'Changed since it was dismissed' }}<template v-if="row.dismissal.by"> by {{ row.dismissal.by }}</template>, {{ when(row.dismissal.at) }}<template v-if="row.dismissal.reason">: {{ row.dismissal.reason }}</template>
                                     </p>
                                 </td>
                                 <td class="p-2">

@@ -192,7 +192,7 @@ it('never shows one user what was cached for another', function (): void {
 
     // This one may see the site's findings and may not open the entry
     linkHealthWidgetUser('rand', ['access link_health utility', 'access kirk site']);
-    expect(linkHealthWidgetHtml())->toContain('Sickbay')->not->toContain($editUrl);
+    expect(linkHealthWidgetHtml())->toContain('mccoy')->not->toContain('Sickbay')->not->toContain($editUrl);
 });
 
 it('keeps one user\'s view until the time set, or until the next scan', function (): void {

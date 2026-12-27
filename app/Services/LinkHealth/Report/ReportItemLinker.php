@@ -21,10 +21,12 @@ use Statamic\Taxonomies\Term as TermItem;
 final class ReportItemLinker
 {
     /**
-     * The item's title, and its edit screen where the user may open it.
+     * The item's title and edit screen where the user may view it, and its id otherwise.
+     *
+     * A title may be one of a draft, so it needs the same permission as the item.
      *
      * @param  string  $itemType  `entry`, `global` or `term`.
-     * @param  string  $itemId  The stored item id, which is also the title once the item is gone.
+     * @param  string  $itemId  The stored item id.
      * @param  string  $site  The site whose version of the item holds the link.
      * @return array{title: string, edit_url: string|null}
      */
@@ -37,12 +39,12 @@ final class ReportItemLinker
             default => null,
         };
 
-        if ($item === null) {
+        if ($item === null || ! $user->can('view', $item)) {
             return ['title' => $itemId, 'edit_url' => null];
         }
 
         $title = $item instanceof EntryItem ? $item->value('title') : $item->title();
-        $url = $user->can('view', $item) ? $item->editUrl() : null;
+        $url = $item->editUrl();
 
         return [
             'title' => is_string($title) && $title !== '' ? $title : $itemId,

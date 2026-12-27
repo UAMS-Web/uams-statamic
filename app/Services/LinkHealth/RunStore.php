@@ -171,6 +171,10 @@ final class RunStore
      * skipped: such a run records them as refused, which counts as healthy, and every broken one
      * would read as newly broken in the next full run (#174).
      *
+     * A run that never finished is passed over: its rows may be incomplete, and it never reported
+     * what it found, so a link that broke in it would never be called newly broken. Runs stored
+     * before `completed_at` existed are passed over too, so the first scan after it has no baseline.
+     *
      * @return array<string, string> Raw outcome values by occurrence key.
      */
     public function previousOutcomes(
@@ -186,6 +190,7 @@ final class RunStore
             ->where('scope_collection', $collection)
             ->where('scope_entry', $entry)
             ->where('skipped_external', $skippedExternal)
+            ->whereNotNull('completed_at')
             ->orderByDesc('id')
             ->first();
 
