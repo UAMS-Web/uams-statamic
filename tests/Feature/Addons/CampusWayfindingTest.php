@@ -86,6 +86,13 @@ it('answers a route once there is a walkways file', function (): void {
         ->and($response->json('route.geometry.coordinates.0'))->toBe([-92.32, 34.749]);
 })->coversNothing();
 
+it('lists no QR code while the site keeps none', function (): void {
+    $this->getJson('/!/aether-campus-wayfinding/anchors')
+        ->assertOk()
+        ->assertJsonPath('status', 'ok')
+        ->assertJsonPath('anchors', []);
+})->coversNothing();
+
 it('reads the walkways from the content submodule', function (): void {
     expect(config('aether-campus-wayfinding.routing.paths'))->toBe('content/wayfinding/walkways.geojson');
 })->coversNothing();
@@ -94,6 +101,7 @@ it('adds the endpoints to the site and no page, block or asset container', funct
     $names = array_filter(array_keys(Route::getRoutes()->getRoutesByName()), static fn (string $name): bool => str_contains($name, 'campus-wayfinding'));
 
     expect(array_values($names))->toEqualCanonicalizing([
+        'statamic.aether-campus-wayfinding.anchors',
         'statamic.aether-campus-wayfinding.beacons',
         'statamic.aether-campus-wayfinding.places',
         'statamic.aether-campus-wayfinding.route',

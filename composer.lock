@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9b481c96b29b134a1c60405150798aa4",
+    "content-hash": "aacf8e87a028581907adc79952f3e41c",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -11990,16 +11990,16 @@
         },
         {
             "name": "uams-web/aether-campus-wayfinding",
-            "version": "v0.2.0",
+            "version": "v0.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-campus-wayfinding.git",
-                "reference": "91967d6d223ac36e3697c6ea6ef8f67510af44fe"
+                "reference": "f8b71f0ba2acfb5ab85295bbbc68ff42d2dc7972"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-campus-wayfinding/zipball/91967d6d223ac36e3697c6ea6ef8f67510af44fe",
-                "reference": "91967d6d223ac36e3697c6ea6ef8f67510af44fe",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-campus-wayfinding/zipball/f8b71f0ba2acfb5ab85295bbbc68ff42d2dc7972",
+                "reference": "f8b71f0ba2acfb5ab85295bbbc68ff42d2dc7972",
                 "shasum": ""
             },
             "require": {
@@ -12069,8 +12069,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-campus-wayfinding/issues",
                 "source": "https://github.com/UAMS-Web/aether-campus-wayfinding"
             },
-            "time": "2026-12-26T11:16:50+00:00",
-            "published-time": "2026-12-26T14:10:29+00:00"
+            "time": "2026-12-27T01:54:46+00:00",
+            "published-time": "2026-12-27T02:50:06+00:00"
         },
         {
             "name": "uams-web/aether-classifieds",
