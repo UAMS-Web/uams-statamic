@@ -38,15 +38,20 @@
  * The pure facet-matching / option-pruning helpers are exported for unit testing.
  */
 
+import { trackDirectory } from './fad-directory-events.js';
+
 /** The Providers block's facet keys (also the `fadFilter()` default). */
 export const PROVIDER_FACET_KEYS = ['expertise', 'specialty', 'region'];
 
 /**
  * The provider **directory**'s facet keys (UAMS-Web/uams-statamic-archive#570) — WP `archive-physicians.php`
  * parity (which carries no clinical-title/specialty facet, so neither does this).
- * Order matches the rendered filter controls. `patient_types` and `primary_care`
- * keep their underscores, which is why the engine reads facets with
- * `getAttribute('data-<key>')` (literal), never the camel-cased `dataset`.
+ * Order matches the rendered filter controls. `patient_types`, `primary_care` and
+ * `accepting_patients` keep their underscores, which is why the engine reads facets
+ * with `getAttribute('data-<key>')` (literal), never the camel-cased `dataset`.
+ *
+ * A key with no control on the page never constrains, so `accepting_patients` (#81)
+ * can be listed here before the installed `uams-web/aether-clinical` renders its control.
  */
 export const DIRECTORY_FACET_KEYS = [
 	'expertise',
@@ -58,6 +63,7 @@ export const DIRECTORY_FACET_KEYS = [
 	'location',
 	'region',
 	'primary_care',
+	'accepting_patients',
 ];
 
 /**
@@ -594,6 +600,17 @@ export function registerFadFilter(Alpine) {
 
 	Alpine.data(
 		'fadProviderDirectory',
-		() => createFadFilter(DIRECTORY_FACET_KEYS, 'provider', 'providers'),
+		() => {
+			const directory = createFadFilter(DIRECTORY_FACET_KEYS, 'provider', 'providers');
+			const { init } = directory;
+
+			// Report what the reader does once the directory is ready, so its first state is no event (#67)
+			directory.init = function initDirectory() {
+				init.call(this);
+				trackDirectory(this);
+			};
+
+			return directory;
+		},
 	);
 }

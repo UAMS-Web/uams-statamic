@@ -4458,9 +4458,19 @@ An internal link's destination is worked out from the redirect rules, as the red
 
 **Companion.** #172; #171 (the epic); #173, #174 and #175 (the dismissals, utility and widget that read the stored result). **Residual.** A destination that needs a sign-in page is reported like any other, and whether to repoint such a link is an editor's judgment.
 
+## 2026-12-27: A link-health dismissal is a database row that is ended, never deleted (#173)
+
+**Decision.** Each accepted link-health finding is one row in a `link_health_dismissals` table, beside the scan's own tables. The row records the user (id and name), the time, an optional reason, and the state that was accepted: the outcome, the HTTP status and the address a redirect ended at. It covers either one occurrence (its item, site, field path and target) or, as a separate choice, the target everywhere. Revoking a dismissal, or accepting a changed state, ends the row with who did it and when. No row is deleted. A finding whose state no longer matches is reported again, with the original attribution. A redirect's destination is compared without its query, and only for a link reported as a redirect. Dismissing and revoking both need the `dismiss link health findings` permission, which no default role holds.
+
+**Why.** A dismissal is evidence that someone reviewed a link, so it has to outlive a cache flush and the pruning of old scans, and it has to be listed by person, scope and state. A single insert for each dismissal means two editors working at once cannot overwrite each other, and a unique key on what stands stops both from dismissing the same finding twice.
+
+**Rejected.** *A YAML or JSON file in the content repository*: each dismissal rewrites a shared file, which is how two editors lose each other's entries, and it would add a content commit for every click. *The cache*: a flush would erase the record. *A column on the scan's occurrence rows*: old scans are pruned, and the acceptance with them. *Deleting a row on revocation*: it removes the record of who accepted the link.
+
+**Companion.** #173; #171 (the epic); #172 (redirect destinations). **Residual.** The table is not in the content repository, so it is backed up with the database. A field path includes the position of a set, so moving a set within a page changes the occurrence and its finding is reported again. A redirect whose destination changes only in its query stays dismissed; comparing the query would bring back every link behind a sign-in page, whose address carries a new token each time.
+
 ## 2026-12-27: Sections that links name are looked for in a scan of their own (#176)
 
-**Decision.** `link-health:scan --anchors` checks only the links that name a section of a page (`/visit#hours`), reads each page and looks for the section with PHP's HTML5 parser. A link whose page works but has no such section is `missing_anchor`, which is broken, with the section named in the stored reason. A page that is not HTML, or could not be read, makes the link `unverifiable`. The scan has its own schedule, weekly by default, and its own switch in `link_health.anchors`; the nightly scan never reads a page. Its runs are marked `scope_anchors` and are compared only with each other.
+**Decision.** `link-health:scan --anchors` checks only the links that name a section of a page (`/visit#hours`), reads each page and looks for the section with PHP's HTML5 parser. A link whose page works but has no such section is `missing_anchor`, which is broken, with the section named in the stored reason. A page that is not HTML, or could not be read, makes the link `unverifiable`. The scan has its own schedule, weekly by default, and its own switch in `link_health.anchors`; the nightly scan never reads a page. Its runs are marked `scope_anchors` and are compared only with each other. A dismissal of a missing section stands beside a dismissal of the same link's redirect, and neither replaces the other.
 
 **Why.** Reading a page costs far more than a `HEAD`. A single history would also call the same missing section healthy every night and newly broken every week.
 
