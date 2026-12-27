@@ -40,4 +40,4 @@ it('declares each bound beside the alert as an optional Central date with a time
         ->toHaveKey('timezone', 'America/Chicago')
         ->toHaveKey('localizable', false)
         ->not->toHaveKey('validate');
-})->with(['location_alert_start', 'location_alert_end']);
+})->with(['location_alert_start', 'location_alert_end'])->coversNothing();
