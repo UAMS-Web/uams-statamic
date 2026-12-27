@@ -70,6 +70,7 @@ it('reads midnight UTC as a time when the entry always stores one', function (st
 ]);
 
 it('leaves midnight UTC on its day when the entry does not say it is a time', function (?string $published, ?array $field): void {
+    /** @var array<string, mixed>|null $field */
     $date = DisplayDate::from(Carbon::parse('2026-01-16', 'UTC'), displayDateEntryValue($published, $field));
 
     expect($date->format('Y-m-d H:i e'))->toBe('2026-01-16 00:00 UTC');
