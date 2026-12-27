@@ -4435,3 +4435,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Keeping the file as a record that OAuth is off*: Statamic's own default already reads `STATAMIC_OAUTH_ENABLED` as false, so the tracked file changes nothing.
 
 **Companion.** #2320; #2319 (requires the add-on). **Residual.** `statamic:install`, which runs after a Composer install, publishes Statamic's default at that path again, so the path is ignored. That default still applies, so setting `STATAMIC_OAUTH_ENABLED` would turn its OAuth on, with no provider configured. The add-on does not sign anyone in until its protocol is decided (`UAMS-Web/aether-sso#15`), which is the open protocol decision.
+
+## 2026-12-26 — Campaign email health-privacy rules: an unset policy value blocks the send (#2418)
+
+**Decision.** The site's rule pack for `aether-email-builder` reads its values from `config/campaign-email-policy.php`, and a missing value blocks the send it bears on. The permitted purpose and provenance combinations and the fundraising opt-out language ship empty, so no campaign can be sent until the privacy office supplies them. A provenance not classified as patient-derived or not needs an authorization basis, and a template not named as not patient-facing may not use per-recipient tracking. The opt-out language is carried by a Fundraising template, whose footer no campaign field can change, and a campaign with the fundraising purpose on any other template is blocked. A one-off to pasted addresses records its own provenance and authorization basis, since it names no list.
+
+**Why.** The values are UAMS privacy policy, which a build cannot derive (`UAMS-Web/uams-operations#361`), and a guessed value reports a send as checked when it was not. Without its own provenance a one-off would pass every list rule.
+
+**Rejected.** *Adding the opt-out to any campaign whose purpose is fundraising*: the add-on resolves a campaign's footer from its site and template and does not pass the campaign, so it needs a change to the add-on, which #2418 leaves out. *Shipping likely combinations for later review*: they would allow sends nobody approved.
+
+**Companion.** #2418; the campaign email decision of 2026-07-30 (#177).
