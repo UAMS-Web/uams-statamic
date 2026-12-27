@@ -1,0 +1,159 @@
+# Scratch proof for #2582, never merged. The smoke's script is the one of `ci.yml`; Pest is a stand-in.
+name: Scratch planted fault
+on:
+  push:
+    branches: [2578-scratch-proof]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  green:
+    name: Smoke green
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          ini-values: opcache.enable_cli=on, opcache.jit_buffer_size=64M, opcache.jit=tracing
+      - name: Stand-in for Pest
+        run: |
+          mkdir -p vendor/bin
+          cat > vendor/bin/pest <<'PEST'
+          #!/usr/bin/env bash
+          printf '\033[32m  8 Mutations for 1 Files created\033[0m\n  Score:     100.00%%\n'
+          PEST
+          chmod +x vendor/bin/pest
+          php -r 'echo extension_loaded("pcov") ? "pcov before\n" : "no pcov before\n";'
+      - name: Band
+        run: true
+      - uses: shivammathur/setup-php@v2
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        with:
+          php-version: '8.4'
+          coverage: pcov
+          ini-values: opcache.enable_cli=off, opcache.jit_buffer_size=0
+      - name: Smoke
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: &mutation-smoke |
+          set -o pipefail
+
+          # Refuse before Pest when no coverage driver is active (UAMS-Web/uams-statamic-archive#3213), with a
+          # message that names it rather than the generic no-summary line. The
+          # local mutate job has no probe: a run without a driver creates no mutations,
+          # which its `mutation.minScore` fails.
+          DRIVER="$(php -r 'echo extension_loaded("pcov") && filter_var(ini_get("pcov.enabled"), FILTER_VALIDATE_BOOLEAN) ? "pcov" : (extension_loaded("xdebug") && str_contains((string) ini_get("xdebug.mode"), "coverage") ? "xdebug" : "none");')"
+          if [ "$DRIVER" = none ]; then
+            echo "::error::No coverage driver is active in this PHP (PCOV, or Xdebug with xdebug.mode including coverage), so the mutation run cannot start. This is a workstation condition, not a branch defect, and it is not a pass. See .claude/skills/pcov-setup/SKILL.md."
+            exit 1
+          fi
+
+          vendor/bin/pest tests/Unit/Support/UamsAlert/AlertSiteKeyResolverTest.php \
+            --mutate --path=app/Support/UamsAlert \
+            --class="App\Support\UamsAlert\AlertSiteKeyResolver" 2>&1 | tee mutate.log
+          PLAIN="$(sed -r 's/\x1b\[[0-9;]*m//g' mutate.log)"
+
+          if ! grep -qiE '[1-9][0-9]* Mutations? for [1-9][0-9]* Files? created' <<<"$PLAIN"; then
+            echo "::error::The mutation tooling found nothing to mutate. This is the UAMS-Web/uams-statamic-archive#1728 false green, not a pass."
+            grep -iE 'Mutations? for .* Files? created' <<<"$PLAIN" || echo "No mutation summary line was printed at all."
+            exit 1
+          fi
+
+          if ! grep -qE 'Score:[[:space:]]+100\.00%' <<<"$PLAIN"; then
+            echo "::error::Mutation score is below 100% on the smoke's subject."
+            grep -E 'Score:' <<<"$PLAIN" || true
+            exit 1
+          fi
+  empty:
+    name: Smoke created no mutation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          ini-values: opcache.enable_cli=on, opcache.jit_buffer_size=64M, opcache.jit=tracing
+      - name: Stand-in for Pest
+        run: |
+          mkdir -p vendor/bin
+          cat > vendor/bin/pest <<'PEST'
+          #!/usr/bin/env bash
+          echo '  0 Mutations for 0 Files created'
+          PEST
+          chmod +x vendor/bin/pest
+          php -r 'echo extension_loaded("pcov") ? "pcov before\n" : "no pcov before\n";'
+      - name: Band
+        run: true
+      - uses: shivammathur/setup-php@v2
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        with:
+          php-version: '8.4'
+          coverage: pcov
+          ini-values: opcache.enable_cli=off, opcache.jit_buffer_size=0
+      - name: Smoke
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: *mutation-smoke
+  survivor:
+    name: Smoke with a survivor
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          ini-values: opcache.enable_cli=on, opcache.jit_buffer_size=64M, opcache.jit=tracing
+      - name: Stand-in for Pest
+        run: |
+          mkdir -p vendor/bin
+          cat > vendor/bin/pest <<'PEST'
+          #!/usr/bin/env bash
+          printf '  8 Mutations for 1 Files created\n  Score:     87.50%%\n'
+          PEST
+          chmod +x vendor/bin/pest
+          php -r 'echo extension_loaded("pcov") ? "pcov before\n" : "no pcov before\n";'
+      - name: Band
+        run: true
+      - uses: shivammathur/setup-php@v2
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        with:
+          php-version: '8.4'
+          coverage: pcov
+          ini-values: opcache.enable_cli=off, opcache.jit_buffer_size=0
+      - name: Smoke
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: *mutation-smoke
+  band:
+    name: Smoke green after a red band
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          ini-values: opcache.enable_cli=on, opcache.jit_buffer_size=64M, opcache.jit=tracing
+      - name: Stand-in for Pest
+        run: |
+          mkdir -p vendor/bin
+          cat > vendor/bin/pest <<'PEST'
+          #!/usr/bin/env bash
+          printf '\033[32m  8 Mutations for 1 Files created\033[0m\n  Score:     100.00%%\n'
+          PEST
+          chmod +x vendor/bin/pest
+          php -r 'echo extension_loaded("pcov") ? "pcov before\n" : "no pcov before\n";'
+      - name: Band
+        run: false
+      - uses: shivammathur/setup-php@v2
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        with:
+          php-version: '8.4'
+          coverage: pcov
+          ini-values: opcache.enable_cli=off, opcache.jit_buffer_size=0
+      - name: Smoke
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: *mutation-smoke
