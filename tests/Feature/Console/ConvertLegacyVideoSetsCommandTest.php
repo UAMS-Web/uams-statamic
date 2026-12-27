@@ -6,7 +6,9 @@ use App\Console\Commands\Concerns\SavesRepairedEntries;
 use App\Console\Commands\ConvertLegacyVideoSets;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Statamic\Entries\Entry as EntryInstance;
+use Statamic\Events\EntrySaved;
 use Statamic\Events\EntrySaving;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
@@ -169,7 +171,7 @@ it('keeps walking past an entry with nothing to convert', function (): void {
     expect(convertLegacyVideoStoredValues($id)[0]['type'])->toBe('vimeo');
 });
 
-it('names an entry whose save is refused, repairs the others and fails', function (?string $message, string $reason): void {
+it('names an entry whose save is refused, repairs the others and fails', function (?string $message, string $named, string $closing): void {
     $refused = convertLegacyVideoPage('kirk', convertLegacyVideoContent(['https://vimeo.com/9']));
     $saved = convertLegacyVideoPage('spock', convertLegacyVideoContent(['https://vimeo.com/9']));
 
@@ -185,17 +187,44 @@ it('names an entry whose save is refused, repairs the others and fails', functio
     });
 
     pendingArtisan('content:convert-legacy-video-sets')
-        ->expectsOutput('Not saved: '.$refused.' ('.$reason.')')
+        ->expectsOutput(sprintf($named, $refused))
         ->expectsOutput('Converted '.$saved.' (1 block)')
         ->expectsOutput('Converted 1 block(s) across 1 entry.')
-        ->expectsOutput('1 entry was not saved. Correct what is named above, then run this command again.')
+        ->expectsOutput($closing)
         ->assertExitCode(1);
 
     expect(convertLegacyVideoStoredValues($saved))->toBe([['type' => 'vimeo', 'url' => 'https://vimeo.com/9', 'embed_mode' => 'simple']]);
 })->with([
-    'a listener that throws' => ['The parent is not allowed.', 'The parent is not allowed.'],
-    'a listener that answers false' => [null, 'the save was refused'],
+    'a listener that throws' => [
+        'The parent is not allowed.',
+        'Save failed: %s (The parent is not allowed.). It may be partly saved.',
+        '1 entry failed while saving and may be partly saved. Check what is named above.',
+    ],
+    'a listener that answers false' => [
+        null,
+        'Not saved: %s (the save was refused)',
+        '1 entry was not saved. Correct what is named above, then run this command again.',
+    ],
 ]);
+
+it('says an entry may be partly saved when the work after the write throws', function (): void {
+    Exceptions::fake();
+
+    $refused = convertLegacyVideoPage('kirk', convertLegacyVideoContent(['https://vimeo.com/9']));
+
+    Event::listen(EntrySaved::class, static function (): void {
+        throw new RuntimeException('The address could not be updated.');
+    });
+
+    pendingArtisan('content:convert-legacy-video-sets')
+        ->expectsOutput('Save failed: '.$refused.' (The address could not be updated.). It may be partly saved.')
+        ->assertExitCode(1);
+
+    Exceptions::assertReported(RuntimeException::class);
+
+    // The file holds the repair
+    expect(convertLegacyVideoStoredValues($refused))->toBe([['type' => 'vimeo', 'url' => 'https://vimeo.com/9', 'embed_mode' => 'simple']]);
+});
 
 it('counts the refused entries in the plural', function (): void {
     convertLegacyVideoPage('kirk', convertLegacyVideoContent(['https://vimeo.com/9']));

@@ -6,7 +6,9 @@ use App\Console\Commands\BackfillBardRelNoopener;
 use App\Console\Commands\Concerns\SavesRepairedEntries;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Statamic\Entries\Entry as EntryInstance;
+use Statamic\Events\EntrySaved;
 use Statamic\Events\EntrySaving;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
@@ -151,7 +153,7 @@ it('keeps walking past an entry with nothing to fix', function (): void {
     expect(backfillBardRelStoredValues($id))->toBe(['noopener noreferrer']);
 });
 
-it('names an entry whose save is refused, repairs the others and fails', function (?string $message, string $reason): void {
+it('names an entry whose save is refused, repairs the others and fails', function (?string $message, string $named, string $closing): void {
     $refused = backfillBardRelPage('kirk', backfillBardRelContent([null]));
     $saved = backfillBardRelPage('spock', backfillBardRelContent([null]));
 
@@ -167,17 +169,44 @@ it('names an entry whose save is refused, repairs the others and fails', functio
     });
 
     pendingArtisan('content:backfill-bard-rel')
-        ->expectsOutput('Not saved: '.$refused.' ('.$reason.')')
+        ->expectsOutput(sprintf($named, $refused))
         ->expectsOutput('Fixed '.$saved.' (1 link)')
         ->expectsOutput('Fixed 1 link(s) across 1 entry.')
-        ->expectsOutput('1 entry was not saved. Correct what is named above, then run this command again.')
+        ->expectsOutput($closing)
         ->assertExitCode(1);
 
     expect(backfillBardRelStoredValues($saved))->toBe(['noopener noreferrer']);
 })->with([
-    'a listener that throws' => ['The parent is not allowed.', 'The parent is not allowed.'],
-    'a listener that answers false' => [null, 'the save was refused'],
+    'a listener that throws' => [
+        'The parent is not allowed.',
+        'Save failed: %s (The parent is not allowed.). It may be partly saved.',
+        '1 entry failed while saving and may be partly saved. Check what is named above.',
+    ],
+    'a listener that answers false' => [
+        null,
+        'Not saved: %s (the save was refused)',
+        '1 entry was not saved. Correct what is named above, then run this command again.',
+    ],
 ]);
+
+it('says an entry may be partly saved when the work after the write throws', function (): void {
+    Exceptions::fake();
+
+    $refused = backfillBardRelPage('kirk', backfillBardRelContent([null]));
+
+    Event::listen(EntrySaved::class, static function (): void {
+        throw new RuntimeException('The address could not be updated.');
+    });
+
+    pendingArtisan('content:backfill-bard-rel')
+        ->expectsOutput('Save failed: '.$refused.' (The address could not be updated.). It may be partly saved.')
+        ->assertExitCode(1);
+
+    Exceptions::assertReported(RuntimeException::class);
+
+    // The file holds the repair
+    expect(backfillBardRelStoredValues($refused))->toBe(['noopener noreferrer']);
+});
 
 it('counts the refused entries in the plural', function (): void {
     backfillBardRelPage('kirk', backfillBardRelContent([null]));
