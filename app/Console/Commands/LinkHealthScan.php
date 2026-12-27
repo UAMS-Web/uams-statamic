@@ -232,6 +232,8 @@ final class LinkHealthScan extends Command
         $findings = [];
 
         foreach ($outcomes as $key => $outcome) {
+            // Equivalent: an enum case equals only itself, loosely compared or strictly.
+            // @pest-mutate-ignore: TrueToFalse
             if ($outcome->isBroken() || \in_array($outcome, $advisory, true)) {
                 $target = $targets[$key] ?? null;
                 $findings[] = new LinkFinding($key, $values[$key], $outcome->value, $target?->status, $target?->finalUrl);
@@ -337,7 +339,7 @@ final class LinkHealthScan extends Command
         $this->newLine();
         $this->line('These links were dismissed before, and have changed since:');
 
-        foreach (\array_slice($changed, 0, 20, true) as $key => $covered) {
+        foreach (\array_slice($changed, 0, 20) as $key => $covered) {
             $dismissal = $covered->dismissal;
 
             $this->line(sprintf(
