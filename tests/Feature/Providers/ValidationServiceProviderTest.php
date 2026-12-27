@@ -293,8 +293,10 @@ it('leaves the CMS Specialty Code and Health Care Provider Taxonomy Code rules t
 ]);
 
 it('registers no extension under a Laravel date rule name', function (): void {
-    expect(array_keys(Validator::make([], [])->extensions))
-        ->not->toContain('after', 'after_or_equal', 'before', 'before_or_equal', 'date_equals');
+    $dateRules = ['after', 'after_or_equal', 'before', 'before_or_equal', 'date_equals'];
+
+    // A negated `toContain()` with several values fails only when all of them are present.
+    expect(array_values(array_intersect($dateRules, array_keys(Validator::make([], [])->extensions))))->toBe([]);
 });
 
 it('stores the display names boot() gives, on the provider and statically', function (): void {
