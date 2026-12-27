@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { closeItem, createDesktopNav, enhanceItem, openItem } from './desktop-nav.js';
 
@@ -250,5 +250,35 @@ describe('multi-level keyboard handling', () => {
         expect(l3Menu.classList.contains('show')).toBe(false);
         expect(l1Menu.classList.contains('show')).toBe(true);
         expect(document.activeElement).toBe(l2aLink);
+    });
+});
+
+describe('the "More" menu on a touch device', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('opens on the first tap and closes on the second', () => {
+        const { root } = mountNav();
+
+        // jsdom has no layout: everything after the nav's first item wraps
+        vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function () {
+            return this.parentElement === root && root.firstElementChild !== this ? 40 : 0;
+        });
+        createDesktopNav(root, { doc: document, hoverCapable: false });
+
+        const more = root.querySelector('.nav-more');
+        const menu = more.querySelector(':scope > .dropdown-menu');
+        const link = more.querySelector(':scope > a');
+        const tap = () => link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+
+        expect(menu.children.length).toBeGreaterThan(0);
+
+        tap();
+        expect(menu.classList.contains('show')).toBe(true);
+        expect(link.getAttribute('aria-expanded')).toBe('true');
+
+        tap();
+        expect(menu.classList.contains('show')).toBe(false);
     });
 });
