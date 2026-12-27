@@ -9,6 +9,7 @@ use App\Services\LinkHealth\ContentItemType;
 use App\Services\LinkHealth\Dismissals\DismissalScope;
 use App\Services\LinkHealth\Dismissals\DismissalStore;
 use App\Services\LinkHealth\Dismissals\LinkDismissal;
+use App\Services\LinkHealth\RedirectChange;
 use App\Services\LinkHealth\Report\LinkHealthReport;
 use App\Services\LinkHealth\Report\ReportFilters;
 use App\Services\LinkHealth\Report\ReportRow;
@@ -155,7 +156,14 @@ final class LinkHealthController extends CpController
 
         $run = $this->report->run();
         $row = $run === null ? null : $this->report->find($run['id'], array_keys($this->sites()), $request->integer('id'));
-        abort_if($row === null, 404);
+
+        // A scan that finished while the page was open replaced its rows. A row on a site this user may
+        // not see gets the same answer, so it does not tell them the row exists
+        if ($row === null) {
+            Toast::error(__('That link is not in the latest scan, so nothing was dismissed. The list now shows the latest scan.'));
+
+            return back();
+        }
 
         $this->dismissals->dismiss($row->finding, $scope, $this->user(), $request->string('reason')->toString());
         Toast::success(__('Link dismissed. It leaves the report after the next scan.'));
@@ -188,7 +196,8 @@ final class LinkHealthController extends CpController
         abort_unless($this->seesEverySite(), 403);
 
         ScanLinkHealth::dispatch();
-        Toast::success(__('Scan queued. The report changes when it finishes.'));
+        // One already waiting or running keeps a second from being queued
+        Toast::success(__('A scan is queued or already running. The report changes when it finishes.'));
 
         return back();
     }
@@ -205,9 +214,13 @@ final class LinkHealthController extends CpController
         // Read now, not from the scan, so a link dismissed a moment ago says so
         $covered = $this->dismissals->cover(array_map(static fn (ReportRow $row) => $row->finding, $rows));
 
-        return array_map(function (ReportRow $row) use ($sites, $covered): array {
+        $everySite = $this->seesEverySite();
+
+        return array_map(function (ReportRow $row) use ($sites, $covered, $everySite): array {
             $finding = $row->finding;
             $dismissal = $covered[$finding->occurrenceKey] ?? null;
+            // Who dismissed an address everywhere, and why, may concern a site this user may not see
+            $shown = $dismissal?->dismissal->scope === DismissalScope::Occurrence || $everySite;
             $item = $this->item($row);
 
             return [
@@ -216,6 +229,7 @@ final class LinkHealthController extends CpController
                 'outcome' => $finding->outcome,
                 'status' => $finding->status,
                 'final_url' => $finding->finalUrl,
+                'cosmetic_redirect' => $row->redirectChange === RedirectChange::Cosmetic->value,
                 'reason' => $row->reason,
                 'kind' => $row->kind,
                 'site' => $sites[$row->site] ?? $row->site,
@@ -226,9 +240,9 @@ final class LinkHealthController extends CpController
                 'newly_broken' => $row->newlyBroken,
                 'dismissal' => $dismissal === null ? null : [
                     'stands' => $dismissal->suppressed,
-                    'by' => $dismissal->dismissal->dismissedByName,
+                    'by' => $shown ? $dismissal->dismissal->dismissedByName : null,
                     'at' => $dismissal->dismissal->dismissedAt->toIso8601String(),
-                    'reason' => $dismissal->dismissal->reason,
+                    'reason' => $shown ? $dismissal->dismissal->reason : null,
                 ],
             ];
         }, $rows);
@@ -252,8 +266,13 @@ final class LinkHealthController extends CpController
             return null;
         }
 
+        // A title may be one of a draft, so it needs the same permission as the item
+        if (! $this->user()->can('view', $item)) {
+            return null;
+        }
+
         $title = $item instanceof EntryItem ? $item->value('title') : $item->title();
-        $url = $this->user()->can('view', $item) ? $item->editUrl() : null;
+        $url = $item->editUrl();
 
         return [
             'title' => is_string($title) && $title !== '' ? $title : $row->itemId,

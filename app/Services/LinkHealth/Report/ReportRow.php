@@ -22,7 +22,7 @@ final readonly class ReportRow
      * @param  string  $kind  The stored classification.
      * @param  string|null  $reason  Why the address was not reached.
      * @param  bool  $newlyBroken  True when it broke since the scan before.
-     * @param  bool  $previouslyDismissed  True when it was dismissed in a state it is no longer in.
+     * @param  string|null  $redirectChange  `cosmetic` or `substantive`, for a link that redirects.
      */
     public function __construct(
         public int $id,
@@ -35,6 +35,6 @@ final readonly class ReportRow
         public string $kind,
         public ?string $reason,
         public bool $newlyBroken,
-        public bool $previouslyDismissed,
+        public ?string $redirectChange,
     ) {}
 }

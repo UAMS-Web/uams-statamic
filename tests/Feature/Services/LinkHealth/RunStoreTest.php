@@ -24,6 +24,16 @@ use Tests\TestCase;
  */
 uses(TestCase::class, RefreshDatabase::class);
 
+/**
+ * Mark a stored run finished, as the scan does once it has compared it.
+ */
+function finishedLinkRun(RunStore $store, int $runId): int
+{
+    $store->complete($runId, [], []);
+
+    return $runId;
+}
+
 it('stamps a run with its creation timestamps', function (): void {
     $store = new RunStore;
 
@@ -54,11 +64,22 @@ it('stores an empty value for an occurrence that carries none', function (): voi
 it('reads back the outcomes of the previous run', function (): void {
     $store = new RunStore;
 
-    $first = $store->record(['entry:a:body.0' => ProbeOutcome::Healthy]);
+    $first = finishedLinkRun($store, $store->record(['entry:a:body.0' => ProbeOutcome::Healthy]));
     $second = $store->record(['entry:a:body.0' => ProbeOutcome::Broken]);
 
     expect($store->previousOutcomes($second))->toBe(['entry:a:body.0' => 'healthy'])
         ->and($first)->toBeLessThan($second);
+});
+
+it('passes over a run that never finished', function (): void {
+    $store = new RunStore;
+
+    finishedLinkRun($store, $store->record(['entry:a:body.0' => ProbeOutcome::Healthy]));
+    // This one died after storing the break, so nobody was told of it
+    $store->record(['entry:a:body.0' => ProbeOutcome::Broken]);
+    $next = $store->record(['entry:a:body.0' => ProbeOutcome::Broken]);
+
+    expect($store->previousOutcomes($next))->toBe(['entry:a:body.0' => 'healthy']);
 });
 
 it('returns nothing when there is no earlier run', function (): void {
@@ -76,7 +97,7 @@ it('returns nothing when there is no earlier run', function (): void {
 it('never diffs a scoped run against a differently scoped one', function (): void {
     $store = new RunStore;
 
-    $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], [], null, null);
+    finishedLinkRun($store, $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], [], null, null));
     $scoped = $store->record(['entry:b:body.0' => ProbeOutcome::Broken], [], 'health', null);
 
     // The full run is not this scoped run's predecessor.
@@ -87,7 +108,7 @@ it('separates two runs that differ only by collection scope', function (): void 
     $store = new RunStore;
 
     // Same site, different collections: neither is the other's predecessor.
-    $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], [], 'health', 'pages');
+    finishedLinkRun($store, $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], [], 'health', 'pages'));
     $posts = $store->record(['entry:b:body.0' => ProbeOutcome::Broken], [], 'health', 'posts');
 
     expect($store->previousOutcomes($posts, 'health', 'posts'))->toBe([]);
@@ -101,8 +122,8 @@ it('separates two runs that differ only by collection scope', function (): void 
 it('finds the previous run with a matching scope', function (): void {
     $store = new RunStore;
 
-    $store->record(['entry:b:body.0' => ProbeOutcome::Healthy], [], 'health', null);
-    $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], [], null, null);
+    finishedLinkRun($store, $store->record(['entry:b:body.0' => ProbeOutcome::Healthy], [], 'health', null));
+    finishedLinkRun($store, $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], [], null, null));
     $second = $store->record(['entry:b:body.0' => ProbeOutcome::Broken], [], 'health', null);
 
     // Skips the intervening full run rather than taking the most recent by id.
@@ -155,7 +176,7 @@ it('drops a pruned run occurrences with it', function (): void {
 it('keeps the last full run when more than ten one-entry runs follow it', function (): void {
     $store = new RunStore;
 
-    $full = $store->record(['entry:a:body.0' => ProbeOutcome::Healthy]);
+    $full = finishedLinkRun($store, $store->record(['entry:a:body.0' => ProbeOutcome::Healthy]));
 
     for ($i = 0; $i < 11; $i++) {
         $store->record(['entry:b:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages');
@@ -222,8 +243,8 @@ it('stores the reason a target was not reached, and null where there is none', f
 it('diffs a one-entry run only against the previous run of the same entry', function (): void {
     $store = new RunStore;
 
-    $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages', entry: 'a');
-    $store->record(['entry:b:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages', entry: 'b');
+    finishedLinkRun($store, $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages', entry: 'a'));
+    finishedLinkRun($store, $store->record(['entry:b:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages', entry: 'b'));
     $next = $store->record(['entry:a:body.0' => ProbeOutcome::Broken], site: 'default', collection: 'pages', entry: 'a');
 
     expect($store->previousOutcomes($next, 'default', 'pages', 'a'))->toBe(['entry:a:body.0' => 'healthy']);
@@ -232,8 +253,8 @@ it('diffs a one-entry run only against the previous run of the same entry', func
 it('never diffs a site and collection run against a one-entry run', function (): void {
     $store = new RunStore;
 
-    $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages');
-    $store->record(['entry:b:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages', entry: 'b');
+    finishedLinkRun($store, $store->record(['entry:a:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages'));
+    finishedLinkRun($store, $store->record(['entry:b:body.0' => ProbeOutcome::Healthy], site: 'default', collection: 'pages', entry: 'b'));
     $next = $store->record(['entry:a:body.0' => ProbeOutcome::Broken], site: 'default', collection: 'pages');
 
     expect($store->previousOutcomes($next, 'default', 'pages'))->toBe(['entry:a:body.0' => 'healthy']);
@@ -327,8 +348,8 @@ it('stores where each link is and what kind it is, and nulls where that was not 
 it('never diffs a run that checked external links against one that skipped them', function (): void {
     $store = new RunStore;
 
-    $store->record(['entry:a:body.0' => ProbeOutcome::Broken]);
-    $store->record(['entry:a:body.0' => ProbeOutcome::Refused], skippedExternal: true);
+    finishedLinkRun($store, $store->record(['entry:a:body.0' => ProbeOutcome::Broken]));
+    finishedLinkRun($store, $store->record(['entry:a:body.0' => ProbeOutcome::Refused], skippedExternal: true));
     $full = $store->record(['entry:a:body.0' => ProbeOutcome::Broken]);
     $skipping = $store->record(['entry:a:body.0' => ProbeOutcome::Refused], skippedExternal: true);
 

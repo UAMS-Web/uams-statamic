@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
-use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Artisan;
@@ -27,17 +27,20 @@ use Illuminate\Support\Facades\Log;
  * `database` with no worker, a dispatched job is written to the table and never executed,
  * silently (UAMS-Web/uams-statamic-archive#2297).
  *
- * Unique while it waits in the queue, because the Link Health utility lets a person ask for a scan
+ * Unique until it finishes, because the Link Health utility lets a person ask for a scan
  * too (#174), and a second click must not queue a second crawl of every site.
  */
-final class ScanLinkHealth implements ShouldBeUniqueUntilProcessing, ShouldQueue
+final class ScanLinkHealth implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
     /**
-     * How long a queued scan keeps another from being queued, in seconds, should it never start.
+     * How long one scan keeps another from being queued, in seconds, should it die unfinished.
+     *
+     * A scan that ends releases this itself. It has to outlast the longest scan, or a second one could
+     * be queued beside it.
      */
-    public int $uniqueFor = 3600;
+    public int $uniqueFor = 21600;
 
     public function handle(): void
     {

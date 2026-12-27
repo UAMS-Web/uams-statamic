@@ -4460,10 +4460,12 @@ An internal link's destination is worked out from the redirect rules, as the red
 
 ## 2026-12-28: The Link Health utility shows each user the sites they may open, and only what a full scan stored (#174)
 
-**Decision.** The utility is behind the permission Statamic makes for it, `access link_health utility`. Inside it, a user sees the findings of the sites they may open in the Control Panel. Two actions reach every site and so need every site: dismissing an address everywhere, and starting a scan. The report reads the last finished scan of everything; a scan of one site, collection or entry is not shown, nor is one that skipped external links. Newly broken and dismissed are stored on each row when the scan finishes.
+**Decision.** The utility is behind the permission Statamic makes for it, `access link_health utility`. Inside it, a user sees the findings of the sites they may open in the Control Panel. Two actions reach every site and so need every site: dismissing an address everywhere, and starting a scan. The report reads the last finished scan of everything; a scan of one site, collection or entry is not shown, nor is one that skipped external links. Newly broken and dismissed are stored on each row when the scan finishes, and a scan is compared only with one that finished.
+
+Access is by site, not by collection. A user who may open a site sees the address, collection and field of every link found on it, drafts included. The item's title needs permission to view the item; without it the row shows the item's id. Who dismissed an address everywhere, and why, is shown only to a user of every site.
 
 **Why.** A finding quotes the content it was found in, so showing it to someone who may not open that site would disclose it. Storing both marks with the run lets the database filter and cut pages, where a full scan holds tens of thousands of rows.
 
 **Rejected.** *Super users only*: a site's own editors are the people who can fix its links. *Working out newly broken when the page opens*: it compares two whole runs on every page view. *Accepting the outcome from the request when a link is dismissed*: a request could then accept a state no scan found, so the row is named by id and its state is read from the database.
 
-**Companion.** #174; #171 (the epic); #173 (dismissals). **Residual.** A dismissal of a place that the last full scan no longer found is listed only to a user of every site, because its site is read from that scan.
+**Companion.** #174; #171 (the epic); #173 (dismissals). **Residual.** A dismissal of a place that the last full scan no longer found is listed only to a user of every site, because its site is read from that scan. The first scan after this change has nothing to compare with, because earlier runs did not record that they finished.

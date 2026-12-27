@@ -252,7 +252,7 @@ final class LinkHealthReport
             $text('kind'),
             $orNull('reason'),
             (bool) ($data['newly_broken'] ?? false),
-            isset($data['dismissal_id']) && ! ($data['dismissed'] ?? false),
+            $orNull('redirect_change'),
         );
     }
 
