@@ -1,0 +1,214 @@
+name: Probe form names
+on:
+  push:
+    branches: [probe-form-names]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # Asset containers, taxonomies, entries, and globals live in the private
+      # `content/` submodule. Without it, `statamic:stache:warm` discovers
+      # nothing and content-dependent tests fail with null lookups (e.g.
+      # `Asset::container()` returning null in the augmented hook).
+      #
+      # `users/` is checked out too (UAMS-Web/uams-statamic-archive#2477). Since UAMS-Web/uams-statamic-archive#2454 it holds only the two
+      # seed accounts and the `.gitignore` allowlist that keeps registrant
+      # records out of git -- a 2 KB pack and no user data -- and checking it
+      # out is what lets tests/Feature/Users/RegistrantRecordsAreGitIgnoredTest.php
+      # run here rather than skip, so a reverted allowlist reds this job instead
+      # of passing it.
+      #
+      # `resources/forms` is checked out too (UAMS-Web/uams-statamic-archive#2818): the form configurations live
+      # in the private forms repository, and the tests that read the real forms
+      # skip without it.
+      #
+      # The other two submodules (public/assets, app/private/assets)
+      # hold binary assets and user data the PHPUnit suite does not need, so they
+      # stay un-initialized to keep checkout cheap. The token reuse works because
+      # these submodules live in the same UAMS-Web org as the private composer
+      # package COMPOSER_AUTH_TOKEN is already scoped for.
+      - name: Check out the content, users and forms submodules
+        env:
+          SUBMODULE_TOKEN: ${{ secrets.COMPOSER_AUTH_TOKEN }}
+        run: |
+          git -c "url.https://x-access-token:${SUBMODULE_TOKEN}@github.com/.insteadOf=https://github.com/" \
+              submodule update --init --depth 1 content users resources/forms
+
+      # `shivammathur/setup-php` disables OPcache for the CLI by default. For a
+      # framework-booted test suite this is the single biggest perf lever — every
+      # `Tests\TestCase`-derived class re-bootstraps Laravel + Statamic, and the
+      # bulk of that cost is parsing vendor sources. OPcache + JIT bring CI
+      # within range of local PHP-with-OPcache wall-clock times.
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          # imagick: the app runs IMAGE_MANIPULATION_DRIVER=imagick, and the brand logo
+          # rasterizer in uams-web/aether-multisite-identities needs it (UAMS-Web/uams-statamic-archive#1744).
+          extensions: intl, mbstring, sqlite3, pdo_sqlite, dom, gd, fileinfo, bcmath, imagick, zip, exif, sockets
+          coverage: none
+          tools: composer:v2
+          # `zend.assertions` and `pcre.jit` are the values the local gate also passes
+          # to both bands, from SUITE_PHP_INI in scripts/gate-pest.mjs (#688), whatever
+          # the machine's php.ini says. They are set because four tests are written to run only under those values and
+          # self-skip otherwise: two assert an AssertionError and need assertions
+          # compiled in, two induce a PCRE failure the JIT does not produce. The
+          # runner's defaults (-1 and 1) made all four skip, which took the parallel
+          # band to 5 skips against a baseline of 3 and failed
+          # scripts/check-skip-baseline.php. Raising the baseline would have recorded
+          # the coverage loss instead of fixing it, which that file's own header
+          # forbids; setting the two values restores the four tests.
+          # CLI OPcache stays off on Windows (#348): a long run there ended in an access
+          # violation with it on, JIT or no JIT.
+          # PARITY: the `zend.assertions` and `pcre.jit` values below mirror SUITE_PHP_INI
+          # in scripts/gate-pest.mjs (#699). The OPcache values share the line and have no
+          # local counterpart, so a change to them alone also asks for a matching change.
+          ini-values: opcache.enable_cli=on, opcache.jit_buffer_size=64M, opcache.jit=tracing, zend.assertions=1, pcre.jit=0
+          # PARITY-END
+
+      - name: Determine Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config --global cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Configure Composer auth for private GitHub packages
+        run: composer config --global --auth github-oauth.github.com "${{ secrets.COMPOSER_AUTH_TOKEN }}"
+
+      - name: Prepare environment file
+        run: cp .env.example .env
+
+      - name: Install Composer dependencies
+        run: composer install --no-scripts --no-interaction --no-progress --prefer-dist
+
+      - name: Generate application key
+        run: php artisan key:generate
+
+      - name: Run Composer post-autoload-dump scripts
+        run: composer run-script post-autoload-dump --no-interaction
+
+      # Run the Unit+Feature suite in parallel (paratest), turning a ~3h
+      # single-process run into ~5 min by using every core. Two pieces keep the
+      # split correct:
+      #   - config/cache.php gives each worker an isolated per-TEST_TOKEN file
+      #     cache, so a concurrent cache clear in one worker can't corrupt another;
+      #     the existing per-process stache warm in tests/CreatesApplication.php
+      #     then populates each worker's own cache, so no separate
+      #     `statamic:stache:warm` step is needed.
+      #   - phpunit.xml forces Statamic's NullCacher, whose lock is a no-op, so the
+      #     static-cache middleware's per-URL lock can't 503 under cross-worker
+      #     contention. It disables the Stache warming lock for the same reason:
+      #     that one is a flock over the single, non-tokenized
+      #     storage/statamic/stache-locks, held for the duration of a warm or a
+      #     Duplicates::find(), so whoever holds it 503s every other worker's
+      #     front-end request (UAMS-Web/uams-statamic-archive#1689). The seed step below makes a warm the
+      #     fallback rather than the norm here, which narrows that window without
+      #     closing it.
+      # A few tests are parallel-fragile (an unpinnable race, or a hardcoded shared
+      # path); they are tagged `->group('serial')` and run in the serial tail step
+      # below rather than the parallel pass — see tests/README.md for the
+      # convention. `-d pcov.enabled=0` keeps the gate coverage-free (a no-op here —
+      # setup-php installs no coverage driver — but mirrors the local runner, where
+      # PCOV is present). paratest auto-detects the runner's (stable) core count;
+      # CI's CLI memory_limit is the -1 (unlimited) default, so workers need no
+      # tuning.
+      # Build the Stache seed once, in the testing env, before the parallel
+      # suite. Each of the ~12 paratest workers otherwise runs
+      # statamic:stache:warm at startup, and because all warm concurrently they
+      # saturate the disk (~168s each vs 21s alone) — the dominant parallel cost
+      # (UAMS-Web/uams-statamic-archive#1537). test:seed-stache warms once and snapshots; each worker then
+      # copies the snapshot into its own per-worker cache (CreatesApplication)
+      # instead of re-warming. Built as APP_ENV=testing so the snapshot matches
+      # the env the workers read. DB_DATABASE=:memory: mirrors phpunit.xml: the
+      # warm builds computed-field indexes that probe the DB (e.g. Schema::hasTable
+      # in the article-engagement computed), so it needs a connectable database —
+      # the tests use in-memory SQLite, and a fresh checkout has no sqlite file.
+      # PARITY: mirrored by scripts/gate-pest.mjs.
+      - name: Build Stache seed (testing env)
+        run: 'DB_DATABASE=:memory: APP_ENV=testing php artisan test:seed-stache'
+
+      # Build the route cache in the testing env before the suite so the URL
+      # generator uses the compiled O(1) RouteCollection instead of scanning the
+      # full table. mitydigital/sitemapamic registers one sitemap route per site
+      # (255 on this multisite), and uncached URL generation scales with route
+      # count, ~2x slower on the render-heavy suite (UAMS-Web/uams-statamic-archive#1537). Built as
+      # APP_ENV=testing so an env-conditional route (e.g. the local-only dev
+      # preview route) is baked exactly as the tests expect; a failure here also
+      # surfaces a route the prod deploy's route:cache could not serialize.
+      # Built AFTER the Stache seed (UAMS-Web/uams-statamic-archive#3106): routes/web.php registers each site's
+      # feed.xml only when `Collection::findByHandle('posts')` resolves as the
+      # route file loads, and against a cold Stache it does not, so the compiled
+      # table would omit every feed route and PostsFeedRouteTest would 404.
+      # PARITY: mirrored by scripts/gate-pest.mjs.
+      - name: Build route cache (testing env)
+        run: APP_ENV=testing php artisan route:cache
+
+      # The timings Pest balances the shards on (#387). Each push to main writes
+      # them, from that run's merged report, to the Actions cache (see
+      # `pest-report`); a pull request reads one main wrote, since a branch can read
+      # its base branch's cache. Every shard of a run must read the same entry, so
+      # each one chooses it by the same rule: the newest entry created at or before
+      # the run's FIRST attempt started. Restoring the newest entry by prefix instead
+      # let a main push that saved an entry while a run's shards were starting split
+      # them across two entries, and `pest-report` refused the run (#519). The first
+      # attempt's start, not this attempt's, because "Re-run failed jobs" re-runs one
+      # shard and merges it with the reports the others left in attempt 1.
+      #
+      # Each operating system chooses among its own timings, saved under
+      # pest-shard-timings-<os>- (#516). Every leg of `pest-report` saves on Linux
+      # (#1148), so the restore below sets `enableCrossOsArchive`: without it a
+      # Windows runner cannot restore an entry a Linux runner saved, and every
+      # Windows shard fell back to the committed file ("Cache not found" on #514's
+      # run 41440485266).
+      #
+      # With no entry from before that start (a new repository, or an evicted cache)
+      # a committed copy is used instead: .github/pest-shards.<os>.json where one
+      # exists, and .github/pest-shards.json otherwise.
+      #
+      # Both `gh api` calls go through scripts/gh-api-retry.php (#1510): an empty
+      # or truncated response once failed a Windows shard here before Pest started
+      # (run 45466456000), so a call is retried up to four times, and the step
+      # fails naming the call and its last output only when every try fails.
+      #
+      # REMOTE-ONLY: the local runner runs the parallel band whole, so it reads
+      # no timings.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Pin npm to the min-release-age floor
+        run: npm install -g npm@^11.10.0
+
+      - run: npm ci
+      - name: Without the fixes (the new cases must fail)
+        continue-on-error: true
+        run: |
+          mkdir keep && cp resources/js/kb-article-engagement.js resources/views/vendor/statamic/forms/fields.antlers.html keep/
+          git fetch -q --depth 1 origin main
+          git show origin/main:resources/js/kb-article-engagement.js > resources/js/kb-article-engagement.js
+          git show origin/main:resources/views/vendor/statamic/forms/fields.antlers.html > resources/views/vendor/statamic/forms/fields.antlers.html
+          npx vitest run resources/js/kb-article-engagement.test.js || true
+          vendor/bin/pest tests/Feature/Forms/FormQuestionNamesTest.php || true
+          cp keep/kb-article-engagement.js resources/js/ && cp keep/fields.antlers.html resources/views/vendor/statamic/forms/ && rm -r keep
+          git diff --exit-code
+      - name: Rating script, with the fix
+        if: always()
+        run: npx vitest run resources/js/kb-article-engagement.test.js
+      - name: Form questions, with the fix
+        if: always()
+        run: vendor/bin/pest tests/Feature/Forms/FormQuestionNamesTest.php
+      - name: Other form tests, with the fix
+        if: always()
+        run: vendor/bin/pest tests/Feature/Forms
