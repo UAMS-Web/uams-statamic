@@ -69,7 +69,7 @@ function linkHealthWidgetUser(string $id, array $permissions): void
  * @param  list<array{string, string, ProbeOutcome}>  $links
  * @param  list<int>  $newlyBroken  Positions in the list.
  */
-function linkHealthWidgetRun(array $links, array $newlyBroken = []): void
+function linkHealthWidgetRun(array $links, array $newlyBroken = [], bool $sections = false): void
 {
     $outcomes = [];
     $occurrences = [];
@@ -81,7 +81,7 @@ function linkHealthWidgetRun(array $links, array $newlyBroken = []): void
     }
 
     $store = app(RunStore::class);
-    $run = $store->record($outcomes, occurrences: $occurrences);
+    $run = $store->record($outcomes, occurrences: $occurrences, anchors: $sections);
     $keys = array_keys($outcomes);
     $store->complete($run, array_map(static fn (int $index): string => $keys[$index], $newlyBroken), []);
 }
@@ -155,6 +155,18 @@ it('lists no more than the five entries with the most broken links', function ()
     linkHealthWidgetUser('uhura', ['super']);
 
     expect(substr_count(linkHealthWidgetHtml(), '<li>'))->toBe(5);
+});
+
+it('counts the full scan, not a later scan for page sections', function (): void {
+    linkHealthWidgetRun([['mccoy', 'kirk', ProbeOutcome::Broken]]);
+    linkHealthWidgetRun([
+        ['sulu', 'kirk', ProbeOutcome::MissingAnchor],
+        ['rand', 'kirk', ProbeOutcome::MissingAnchor],
+    ], sections: true);
+    linkHealthWidgetUser('uhura', ['super']);
+
+    expect(linkHealthWidgetHtml())->toContain('1 broken, 0 of them since the scan before.')
+        ->not->toContain('sulu');
 });
 
 it('checks no link and starts no scan', function (): void {
