@@ -43,6 +43,7 @@
         }
 
         &.full-color-light {
+            --uams-focus-ring: #{$uams-focus-ring};
             color: $body-color;
 
             &:after {
