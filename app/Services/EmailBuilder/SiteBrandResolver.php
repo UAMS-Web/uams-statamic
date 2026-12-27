@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\EmailBuilder;
 
+use App\Providers\CampaignEmailPolicyServiceProvider;
+use App\Services\EmailBuilder\Policy\SendingPolicy;
 use Statamic\Facades\Asset as AssetFacade;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site as SiteFacade;
@@ -34,6 +36,9 @@ use UAMSWeb\Aether\MultisiteIdentities\Support\LogoSettings;
  * The postal address is the site's own Mailing Address (`mailing_address`), never an
  * ancestor's and never another address field. A site without one gets no address, and the
  * add-on's preflight blocks its campaigns, naming where to set it.
+ *
+ * A campaign on the fundraising template carries the policy's opt-out language as footer
+ * notices, which no field of the campaign can change (#2418).
  */
 final readonly class SiteBrandResolver implements BrandResolver
 {
@@ -49,26 +54,30 @@ final readonly class SiteBrandResolver implements BrandResolver
     private const string POSTAL_ADDRESS_SOURCE = "the Mailing Address in the site's UAMS Multisite Settings global (Contact Information)";
 
     /**
-     * Hold the rasterizer that turns an SVG lockup into a PNG.
+     * Hold the rasterizer that turns an SVG lockup into a PNG, and the sending policy.
      *
      * @param  BrandLogoRasterizer  $rasterizer  The identities add-on's logo rasterizer.
+     * @param  SendingPolicy  $policy  The site's policy, for the fundraising opt-out language.
      */
-    public function __construct(private BrandLogoRasterizer $rasterizer) {}
+    public function __construct(private BrandLogoRasterizer $rasterizer, private SendingPolicy $policy) {}
 
     /**
      * The brand values a campaign from a site, on a template, carries.
      *
      * @param  Site  $site  The sending site.
-     * @param  EmailTemplate  $template  The campaign's template; no site notice depends on it yet.
+     * @param  EmailTemplate  $template  The campaign's template, whose profile decides the footer notices.
      */
     #[\Override]
     public function resolve(Site $site, EmailTemplate $template): BrandValues
     {
+        // The fundraising template's footer carries the opt-out language
+        $notices = $template->profile === CampaignEmailPolicyServiceProvider::FUNDRAISING_TEMPLATE ? $this->policy->fundraisingNotices() : [];
+
         // Read the site's identity variables; without them the site has only its name
         $siteName = self::nameOf($site);
         $variables = GlobalSet::findByHandle(IdentityGlobalSet::handle())?->in($site->handle());
         if (! $variables instanceof Variables) {
-            return new BrandValues(siteName: $siteName, postalAddressSource: self::POSTAL_ADDRESS_SOURCE);
+            return new BrandValues(siteName: $siteName, postalAddressSource: self::POSTAL_ADDRESS_SOURCE, notices: $notices);
         }
 
         // Pick the site's lockup and, for a sub-entity, its parent's
@@ -83,6 +92,7 @@ final readonly class SiteBrandResolver implements BrandResolver
             parentLogoUrl: $parent['logo_url'] ?? null,
             postalAddress: EmailBrandFormat::addressLines($variables->get('mailing_address')),
             postalAddressSource: self::POSTAL_ADDRESS_SOURCE,
+            notices: $notices,
         );
     }
 
