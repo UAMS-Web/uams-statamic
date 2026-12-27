@@ -2,8 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\Concerns\SavesRepairedEntries;
 use App\Console\Commands\ConvertLegacyVideoSets;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Event;
 use Statamic\Entries\Entry as EntryInstance;
+use Statamic\Events\EntrySaving;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
@@ -18,7 +22,7 @@ use Tests\Support\StacheIsolatedTestCase;
  */
 uses(StacheIsolatedTestCase::class);
 
-covers(ConvertLegacyVideoSets::class);
+covers(ConvertLegacyVideoSets::class, SavesRepairedEntries::class);
 
 beforeEach(function (): void {
     $pages = CollectionFacade::make('pages');
@@ -163,4 +167,58 @@ it('keeps walking past an entry with nothing to convert', function (): void {
         ->assertExitCode(0);
 
     expect(convertLegacyVideoStoredValues($id)[0]['type'])->toBe('vimeo');
+});
+
+it('names an entry whose save is refused, repairs the others and fails', function (?string $message, string $reason): void {
+    $refused = convertLegacyVideoPage('kirk', convertLegacyVideoContent(['https://vimeo.com/9']));
+    $saved = convertLegacyVideoPage('spock', convertLegacyVideoContent(['https://vimeo.com/9']));
+
+    // A listener that answers null lets the save go on
+    Event::listen(EntrySaving::class, static function (EntrySaving $event) use ($refused, $message): ?bool {
+        if ($event->entry->id() !== $refused) {
+            return null;
+        }
+
+        throw_if($message !== null, RuntimeException::class, (string) $message);
+
+        return false;
+    });
+
+    pendingArtisan('content:convert-legacy-video-sets')
+        ->expectsOutput('Not saved: '.$refused.' ('.$reason.')')
+        ->expectsOutput('Converted '.$saved.' (1 block)')
+        ->expectsOutput('Converted 1 block(s) across 1 entry.')
+        ->expectsOutput('1 entry was not saved. Correct what is named above, then run this command again.')
+        ->assertExitCode(1);
+
+    expect(convertLegacyVideoStoredValues($saved))->toBe([['type' => 'vimeo', 'url' => 'https://vimeo.com/9', 'embed_mode' => 'simple']]);
+})->with([
+    'a listener that throws' => ['The parent is not allowed.', 'The parent is not allowed.'],
+    'a listener that answers false' => [null, 'the save was refused'],
+]);
+
+it('counts the refused entries in the plural', function (): void {
+    convertLegacyVideoPage('kirk', convertLegacyVideoContent(['https://vimeo.com/9']));
+    convertLegacyVideoPage('spock', convertLegacyVideoContent(['https://vimeo.com/9']));
+
+    Event::listen(EntrySaving::class, static fn (): bool => false);
+
+    pendingArtisan('content:convert-legacy-video-sets')
+        ->expectsOutput('Converted 0 block(s) across 0 entries.')
+        ->expectsOutput('2 entries were not saved. Correct what is named above, then run this command again.')
+        ->assertExitCode(1);
+});
+
+it('marks each save as a bulk write, and drops the mark afterward', function (): void {
+    convertLegacyVideoPage('kirk', convertLegacyVideoContent(['https://vimeo.com/9']));
+    $marks = [];
+
+    Event::listen(EntrySaving::class, static function () use (&$marks): void {
+        $marks[] = Context::getHidden('bulk_write');
+    });
+
+    pendingArtisan('content:convert-legacy-video-sets')->assertExitCode(0);
+
+    expect($marks)->toBe([true])
+        ->and(Context::getHidden('bulk_write'))->toBeNull();
 });

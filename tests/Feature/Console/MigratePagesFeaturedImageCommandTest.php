@@ -106,6 +106,7 @@ it('renames the key in the entry file, leaving every other byte identical', func
 
     pendingArtisan('content:migrate-pages-featured-image')
         ->expectsOutputToContain('Moved 1 entry')
+        ->expectsOutputToContain('Run `php artisan statamic:stache:clear` now.')
         ->assertSuccessful();
 
     $after = migratePagesFiRead('about-uams.md');
@@ -120,6 +121,7 @@ it('writes nothing on a dry run', function (): void {
 
     pendingArtisan('content:migrate-pages-featured-image --dry-run')
         ->expectsOutputToContain('Would move 1 entry')
+        ->doesntExpectOutputToContain('statamic:stache:clear')
         ->assertSuccessful();
 
     expect(migratePagesFiRead('about-uams.md'))->toBe($before);
@@ -132,7 +134,9 @@ it('scopes the query to pages so collections that still define the handle are sa
     $scopedTo = null;
     migratePagesFiFakeQuery([], $scopedTo);
 
-    pendingArtisan('content:migrate-pages-featured-image')->assertSuccessful();
+    pendingArtisan('content:migrate-pages-featured-image')
+        ->doesntExpectOutputToContain('statamic:stache:clear')
+        ->assertSuccessful();
 
     expect($scopedTo)->toBe('pages');
 });

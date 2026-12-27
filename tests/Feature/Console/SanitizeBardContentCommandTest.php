@@ -141,6 +141,7 @@ it('rewrites every flagged file in every collection, skips missing files, and co
         '- Total entries processed: 6',
         '- Entries with Bard content issues: 2',
         '- Entries updated: 2',
+        '- Run `php artisan statamic:stache:clear` now. Until then the site reads its stored copy, and a save in the Control Panel can write the old text back.',
     ])
         ->and(File::get($kirkPath))->toBe("content:\n  - type: text\n    text: '...'\n")
         ->and(File::get($spockPath))->toBe("content:\n  - type: text\n    text: \"logic\\_first\"\n")

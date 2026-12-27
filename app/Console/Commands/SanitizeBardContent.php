@@ -227,6 +227,12 @@ class SanitizeBardContent extends Command
         } else { // Otherwise
             // Display count of updated entries
             $this->info('  - Entries updated: '.$entriesUpdated);
+
+            // The files were written past the Stache, which does not watch them in production
+            if ($entriesUpdated > 0) {
+                // Name the command that makes the site read them
+                $this->warn('  - Run `php artisan statamic:stache:clear` now. Until then the site reads its stored copy, and a save in the Control Panel can write the old text back.');
+            }
         }
 
         // Return success exit code
