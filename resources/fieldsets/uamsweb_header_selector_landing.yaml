@@ -38,7 +38,7 @@ fields:
     field:
       type: group
       display: 'Marketing Landing Page Header Options'
-      instructions: 'The Marketing Landing Page header option should only be used for marketing landing pages.'
+      instructions: 'The Marketing Landing Page header option should only be used for marketing landing pages. A marketing landing page is a page that receives paid marketing traffic, such as visitors from an ad, sent by the Office of Communications and Marketing. For any other page, choose a different header option.'
       if:
         title_options: 'equals marketing-landing-page'
       localizable: false
