@@ -83,7 +83,8 @@ it('rejects a ten-digit value whose check digit is wrong without calling the reg
 ]);
 
 it('reports a failed registry request', function (int $status): void {
-    Http::fake(['npiregistry.cms.hhs.gov/*' => Http::response(['result_count' => 1], $status)]);
+    // With a count of 0, going on past the failed status would add the "not found" message
+    Http::fake(['npiregistry.cms.hhs.gov/*' => Http::response(['result_count' => 0], $status)]);
 
     expect(npiRuleMessages(NPI_RULE_VALID))->toBe([__('statamic::validation.npi.api_error')]);
     Http::assertSentCount(1);
