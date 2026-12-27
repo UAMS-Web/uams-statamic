@@ -4435,3 +4435,17 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Keeping the file as a record that OAuth is off*: Statamic's own default already reads `STATAMIC_OAUTH_ENABLED` as false, so the tracked file changes nothing.
 
 **Companion.** #2320; #2319 (requires the add-on). **Residual.** `statamic:install`, which runs after a Composer install, publishes Statamic's default at that path again, so the path is ignored. That default still applies, so setting `STATAMIC_OAUTH_ENABLED` would turn its OAuth on, with no provider configured. The add-on does not sign anyone in until its protocol is decided (`UAMS-Web/aether-sso#15`), which is the open protocol decision.
+
+## 2026-12-26: Campaign emails list news, people and events by this site's own rules (#2429, #2427)
+
+**Decision.** The site registers its own source for each of the email add-on's three content sets. A campaign lists an entry only when every visitor may open its page: published, not Editors Only, not password-protected or behind a protection scheme, not suppressed by a source or parent page that is down. The answer never depends on who is signed in.
+
+- **News** lists the sending site's posts and, where the editor chooses it, the News site's, each linked to the address it is published at. The default is the sending site's own.
+- **People** link to the profile the sending site shows: the person's own page on the site that holds them, else the first people lens whose gate admits them there. A person the sending site has no profile for is left out. People are picked, never listed automatically.
+- **Events** come from the calendar's JSON feed for one group, which the editor names on the set.
+
+**Why.** A sent campaign cannot be recalled and keeps a public archive page, so it is held to what an anonymous visitor sees. The add-on's default source reads one site's published entries and knows none of these rules.
+
+**Rejected.** *Leaving the add-on's default source with a narrower query*: people exist on one site only, so every other site would list nobody. *Reusing the page builder's LiveWhale widget number for events*: the widget is drawn by the visitor's browser, and the feed ignores a widget number and a group number alike, answering with every group's events. *Listing every group's events when no group is named*: a campaign would carry events its site does not show.
+
+**Companion.** #177 (the epic); `UAMS-Web/aether-email-builder#20` (the seam). **Residual.** No site setting names a site's calendar group, so the editor types it on each set. A name the calendar does not know lists nothing, and preflight warns that the block is empty.

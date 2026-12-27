@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Policies\CustomUserPolicy;
+use App\Services\EmailBuilder\Content\LiveWhaleEventsSource;
+use App\Services\EmailBuilder\Content\NewsSource;
+use App\Services\EmailBuilder\Content\PeopleSource;
 use App\Services\EmailBuilder\SiteBrandResolver;
 use App\Services\LinkHealth\LinkClassifier;
 use App\Services\Seo\SyndicationCanonical;
@@ -23,6 +26,7 @@ use Statamic\Sites\Site;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Statamic;
 use UAMSWeb\Aether\EmailBuilder\Brand\BrandResolver;
+use UAMSWeb\Aether\EmailBuilder\Content\ContentSources;
 use UAMSWeb\Aether\Forms\Settings\Contracts\SubmissionSite;
 use UAMSWeb\Aether\Publishing\ScheduledPublishingCollections;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
@@ -150,6 +154,14 @@ class AppServiceProvider extends ServiceProvider
 
         // A syndicated clinical resource's canonical URL is its external source (UAMS-Web/uams-statamic#2323)
         $this->app->make(CanonicalUrl::class)->register(new SyndicationCanonical);
+
+        // Campaign emails list news, people and events by this site's own rules (#2429, #2427).
+        // Registered when first asked for, so an ordinary request builds none of them
+        $this->callAfterResolving(ContentSources::class, function (ContentSources $sources): void {
+            $sources->register('email_news', $this->app->make(NewsSource::class));
+            $sources->register('email_people', $this->app->make(PeopleSource::class));
+            $sources->register('email_events', new LiveWhaleEventsSource);
+        });
     }
 
     /**
