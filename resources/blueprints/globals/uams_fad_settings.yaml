@@ -16,15 +16,6 @@ tabs:
                 - required
               localizable: false
       -
-        display: 'API Keys'
-        fields:
-          -
-            handle: fad_google_key
-            field:
-              type: text
-              display: 'Google Maps API Key'
-              localizable: false
-      -
         display: 'Brand Organizations'
         fields:
           -
