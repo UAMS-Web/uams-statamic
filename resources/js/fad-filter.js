@@ -394,7 +394,12 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 				this.reorder(this.sort ? sortCards(this.cards, this.sort) : this.cards);
 			}
 
-			this.announcement = `${this.visibleCount} ${this.visibleCount === 1 ? this.itemNoun : this.itemNounPlural} shown`;
+			// The count is the same on every page, so the page has to be in the text for a page change
+			// to be announced (#2536)
+			const found = `${this.visibleCount} ${this.visibleCount === 1 ? this.itemNoun : this.itemNounPlural}`;
+			this.announcement = this.totalPages > 1
+				? `${found}, page ${this.page} of ${this.totalPages}`
+				: `${found} shown`;
 			this.writeToQueryString();
 		},
 
@@ -419,9 +424,19 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 				return;
 			}
 
+			const pressed = document.activeElement;
+
 			this.page = clamped;
 			this.apply();
 			this.scrollToResults();
+
+			// "Previous" and "Next" are disabled on the first and last page, and a disabled button
+			// loses the focus, so hand it to the current page's button (#2536)
+			this.$nextTick(() => {
+				if (pressed?.disabled && this.$root.contains(pressed)) {
+					this.$root.querySelector('button[aria-current="page"]')?.focus({ preventScroll: true });
+				}
+			});
 		},
 
 		/** Previous / next page helpers for the pager controls. */
@@ -447,13 +462,16 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 			return numbers;
 		},
 
-		/** Bring the results back into view after a pager click (no-op without a window). */
+		/** Bring the results back into view after a pager click (no-op without a window), without
+		 *  the smooth scroll for a reader who asked for less motion. */
 		scrollToResults() {
 			if (typeof window === 'undefined' || ! this.$root || typeof this.$root.scrollIntoView !== 'function') {
 				return;
 			}
 
-			this.$root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+
+			this.$root.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
 		},
 
 		/** Set (or toggle off) the active A–Z letter — the alpha bar buttons (UAMS-Web/uams-statamic-archive#570). */
@@ -463,12 +481,27 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 
 		/** Clear every facet selection, the search, and the alpha letter; back to page 1. */
 		reset() {
+			this.keepFocusOnReset();
+
 			this.facetKeys.forEach((key) => {
 				this.filters[key] = '';
 			});
 			this.search = '';
 			this.alpha = '';
 			this.page = 1;
+		},
+
+		/** The "no results" message holds its own Reset button and is hidden once there are
+		 *  results, so move the focus from there to the list they come back to (#2536). */
+		keepFocusOnReset() {
+			const list = this.cards.length ? this.cards[0].parentElement : null;
+
+			if (! list || ! document.activeElement?.closest('.ajax-filter-message')) {
+				return;
+			}
+
+			list.setAttribute('tabindex', '-1');
+			list.focus();
 		},
 
 		/** Clear any seeded filter whose slug no rendered card carries. */

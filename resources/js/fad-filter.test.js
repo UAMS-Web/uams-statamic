@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Accented surnames, the input under test. cspell:ignore garcía álvarez
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
 	DIRECTORY_FACET_KEYS,
@@ -457,6 +457,7 @@ function mountDirectory(cards, chrome = {}) {
 	component.$root = root;
 	component.__watchers = [];
 	component.$watch = (expr, cb) => component.__watchers.push({ expr, cb });
+	component.$nextTick = (cb) => cb();
 	component.init();
 
 	return { component, root };
@@ -825,5 +826,85 @@ describe('AoE section filter instance (#1490)', () => {
 		expect(component.visibleCount).toBe(1);
 		expect(cards[0].hidden).toBe(false);
 		expect(cards[1].hidden).toBe(true);
+	});
+});
+
+describe('directory page changes and focus (#2536)', () => {
+	const crew = ['kirk', 'spock', 'uhura', 'sulu', 'chekov'].map((name) => ({ name, gender: 'any' }));
+
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	/** Add a pager to a mounted directory, drawn as Alpine draws the listing's own. */
+	function addPager(component, root) {
+		const pager = document.createElement('nav');
+		pager.innerHTML = '<button id="previous"></button><button id="current" aria-current="page"></button><button id="next"></button>';
+		root.append(pager);
+
+		const draw = () => {
+			pager.querySelector('#previous').disabled = component.page === 1;
+			pager.querySelector('#next').disabled = component.page === component.totalPages;
+		};
+		draw();
+		component.$nextTick = (cb) => {
+			draw();
+			cb();
+		};
+	}
+
+	it('announces the page after a page change, and the number after filtering', () => {
+		const { component } = mountDirectory(crew, { pageSize: 2 });
+		expect(component.announcement).toBe('5 providers, page 1 of 3');
+
+		component.goToPage(2);
+		expect(component.announcement).toBe('5 providers, page 2 of 3');
+
+		component.search = 'uhura';
+		fireExprWatcher(component, 'search');
+		expect(component.announcement).toBe('1 provider shown');
+	});
+
+	it.each([
+		[true, 'instant'],
+		[false, 'smooth'],
+	])('scrolls to the results with reduced motion %s: %s', (matches, behavior) => {
+		vi.stubGlobal('matchMedia', vi.fn((query) => ({ matches: matches && query === '(prefers-reduced-motion: reduce)' })));
+		const { component, root } = mountDirectory(crew, { pageSize: 2 });
+		root.scrollIntoView = vi.fn();
+
+		component.goToPage(2);
+
+		expect(root.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ behavior, block: 'start' });
+	});
+
+	it('moves the focus to the current page only when the pressed button is disabled', () => {
+		const { component, root } = mountDirectory(crew, { pageSize: 2 });
+		addPager(component, root);
+
+		document.getElementById('next').focus();
+		component.nextPage();
+		expect(document.activeElement.id).toBe('next');
+
+		component.nextPage();
+		expect(document.activeElement.id).toBe('current');
+
+		component.goToPage(2);
+		document.getElementById('previous').focus();
+		component.prevPage();
+		expect(document.activeElement.id).toBe('current');
+	});
+
+	it('moves the focus from the "no results" message to the list on reset, and from nowhere else', () => {
+		const { component, root } = mountDirectory(crew, { pageSize: 2 });
+		root.insertAdjacentHTML('beforeend', '<p class="ajax-filter-message"><button id="reset"></button></p><button id="other-reset"></button>');
+
+		document.getElementById('other-reset').focus();
+		component.reset();
+		expect(document.activeElement.id).toBe('other-reset');
+
+		document.getElementById('reset').focus();
+		component.reset();
+		expect(document.activeElement).toBe(root.querySelector('.card-list'));
 	});
 });
