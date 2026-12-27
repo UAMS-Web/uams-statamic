@@ -23,6 +23,8 @@ use function Pest\Laravel\actingAs;
 
 uses(EntriesTermsAndTreesIsolatedTestCase::class);
 
+covers(ValidateClinicalExpertiseEntry::class);
+
 /**
  * The Control Panel's Duplicate action on the `clinical_expertise` collection (#2505).
  *
