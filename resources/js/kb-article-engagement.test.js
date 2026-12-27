@@ -190,6 +190,33 @@ describe('unchanged counts', () => {
 	});
 });
 
+describe('live regions around the counts', () => {
+	it('keeps them off while the page corrects its counts, and turns them on for a rating', async () => {
+		const root = mountArticle('kb-15');
+		root.querySelectorAll('[data-reaction-count]').forEach((count) => {
+			count.outerHTML = `<div class="count" aria-live="polite" aria-atomic="true">${count.outerHTML}</div>`;
+		});
+		const politeness = () => Array.from(root.querySelectorAll('.count'), (el) => el.getAttribute('aria-live'));
+		const request = vi.fn().mockResolvedValue(snapshot({ likes: 4 }));
+
+		initKbArticleEngagement(document, request);
+		await vi.waitFor(() => expect(root.querySelector('[data-reaction-count="like"]').textContent).toBe('4'));
+		expect(politeness()).toEqual(['off', 'off']);
+
+		root.querySelector('[data-reaction="like"]').click();
+		expect(politeness()).toEqual(['polite', 'polite']);
+	});
+
+	it('adds none where the add-on prints none', () => {
+		const root = mountArticle('kb-16');
+
+		wireReactions(root, vi.fn().mockResolvedValue(snapshot()));
+		root.querySelector('[data-reaction="like"]').click();
+
+		expect(root.querySelector('[aria-live]')).toBeNull();
+	});
+});
+
 describe('fireViewBeacon', () => {
 	it('posts a view for the article and hydrates the UI', async () => {
 		const root = mountArticle('kb-7');

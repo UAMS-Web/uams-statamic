@@ -99,6 +99,20 @@ function setText(el, text) {
 }
 
 /**
+ * Turn the live regions around the counts on or off, for an add-on release that prints them.
+ * They are off until the visitor rates: the view beacon corrects counts that a cached page
+ * holds, and nobody asked to hear that.
+ *
+ * @param {ParentNode} root  The scope holding the counts.
+ * @param {'off'|'polite'} politeness  The `aria-live` value to set.
+ */
+function setCountPoliteness(root, politeness) {
+	root.querySelectorAll('[data-reaction-count]').forEach((el) => {
+		el.closest('[aria-live]')?.setAttribute('aria-live', politeness);
+	});
+}
+
+/**
  * Apply an engagement snapshot to the DOM: update each reaction's count span, keep
  * its pluralized label in agreement with the new count, and reflect the visitor's
  * active vote on the two triggers' `aria-pressed`.
@@ -160,6 +174,8 @@ export function endpointUrl(id, action) {
 export function wireReactions(root, request, state = { userActed: false }) {
 	const triggers = root.querySelectorAll(REACTION_SELECTOR);
 
+	setCountPoliteness(root, 'off');
+
 	// One shared guard: there is a single reactions block per article page
 	let inFlight = false;
 
@@ -178,6 +194,7 @@ export function wireReactions(root, request, state = { userActed: false }) {
 
 			// The visitor has now voted — the view beacon must not revert this
 			state.userActed = true;
+			setCountPoliteness(root, 'polite');
 			inFlight = true;
 
 			try {
