@@ -1396,6 +1396,17 @@ it('gives no address for an entry in a collection without pages', function (): v
     expect(irResolver()->pageUrl(irOccurrence('entry::ir-live#hours', LinkKind::EntryReference)))->toBeNull();
 });
 
+it('gives no address for an entry that redirects', function (): void {
+    irMakeEntry('ir-live', 'live', true);
+    /** @var Statamic\Entries\Entry $entry */
+    $entry = Entry::find('ir-live');
+    $entry->set('redirect', 'https://klingon.example/');
+    $entry->saveQuietly();
+
+    // The address it leads to is on another host, so this install has no page to render for it
+    expect(irResolver()->pageUrl(irOccurrence('entry::ir-live#hours', LinkKind::EntryReference)))->toBeNull();
+});
+
 it('gives no address for the path a redirect rule is written with', function (): void {
     $occurrence = new LinkOccurrence(ContentItemType::Global, 'redirects', 'redirects', 'default', 'redirects', [0, 'target_url'], '/ir/live#hours', LinkKind::Internal, false);
 

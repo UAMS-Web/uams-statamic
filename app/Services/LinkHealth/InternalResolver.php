@@ -95,7 +95,7 @@ final class InternalResolver
      * The absolute address of the page a link leads to, without its fragment (#176).
      *
      * A redirect rule's own address has none, because it is written relative to its site and is
-     * not a link on a page.
+     * not a link on a page. An entry that redirects has none either, because it serves no page.
      *
      * @param  LinkOccurrence  $occurrence  An internal URL or an entry reference.
      * @return string|null The address, or null when this install serves no page for it.
@@ -105,7 +105,14 @@ final class InternalResolver
         if ($occurrence->kind === LinkKind::EntryReference) {
             $id = $this->entryIdOf($occurrence);
             $entry = $id === null ? null : Entry::find($id);
-            $url = $entry instanceof EntryItem ? $this->servedEntry($entry, $occurrence)?->absoluteUrl() : null;
+            $served = $entry instanceof EntryItem ? $this->servedEntry($entry, $occurrence) : null;
+
+            // An entry that redirects gives the address it redirects to, which can be on another host
+            if (! $served instanceof EntryItem || $served->isRedirect()) {
+                return null;
+            }
+
+            $url = $served->absoluteUrl();
 
             return \is_string($url) ? $url : null;
         }
