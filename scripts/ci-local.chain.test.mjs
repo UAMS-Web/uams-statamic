@@ -78,7 +78,8 @@ const LINUX_ONLY = ['browser', 'browser-report', 'class-file-guard', 'content-po
 
 // ci.yml jobs that run on Linux and Windows but not macOS (#1171): each has a
 // Windows-only path (CRLF, `\` paths, `.cmd` spawns) and macOS takes the Linux one.
-const LINUX_AND_WINDOWS = ['spell', 'encoding-guard', 'test-isolation-guard', 'build', 'js']
+// `mutate` is here too: its macOS run is the last step of `pest-serial`.
+const LINUX_AND_WINDOWS = ['mutate', 'spell', 'encoding-guard', 'test-isolation-guard', 'build', 'js']
 
 // The `checks` job calls the shared chain in UAMS-Web/uams-ci-workflows (#580), whose
 // jobs this file cannot see. Of them, these are the ones the local runner mirrors, by
@@ -381,7 +382,17 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         // equivalent, and without it Pest's exit status alone passes an empty run.
         const mutate = config.jobs.find((job) => job.name === 'mutate')
         expect(mutate.mutation).toEqual({ minScore: 100 })
-        expect(jobText(workflow, 'mutate')).toContain('vendor/bin/pest tests/Unit/Support/UamsAlert/AlertSiteKeyResolverTest.php')
+        // `pest-serial` holds the script, for its macOS leg, and `mutate` runs the same one by its alias
+        const serial = jobText(workflow, 'pest-serial')
+        const smoke = serial.slice(serial.indexOf('      - name: Run the mutation-tooling smoke (macOS)\n'))
+        expect(smoke).toContain('        run: &mutation-smoke |\n')
+        expect(smoke).toContain('vendor/bin/pest tests/Unit/Support/UamsAlert/AlertSiteKeyResolverTest.php')
+        expect(smoke).not.toContain('--covered-only')
+        expect(jobText(workflow, 'mutate')).toContain('      - name: Run the mutation-tooling smoke\n        run: *mutation-smoke\n')
+        // It needs a coverage driver, and runs on macOS alone, after a failed band too
+        const onMac = "        if: ${{ !cancelled() && runner.os == 'macOS' }}\n"
+        expect(serial.split(onMac)).toHaveLength(3)
+        expect(serial.slice(serial.indexOf(onMac))).toContain('          coverage: pcov\n')
         expect(mutate.run).toContain('vendor/bin/pest tests/Unit/Support/UamsAlert/AlertSiteKeyResolverTest.php --mutate --path=app/Support/UamsAlert')
         // The gate scripts' memory limit (#3212); the runner adds none of its own
         expect(mutate.run).toMatch(/^php -d memory_limit=4G vendor\/bin\/pest /)

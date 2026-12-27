@@ -105,7 +105,7 @@ defaults:
 #   pest-serial -> "Run Pest (serial tail for the serial group)"
 #   pest-report -> no counterpart: it merges the shards' reports, and its two
 #                     band checks are the local pest job's parallel-band checks
-#   mutate         -> "Run the mutation-tooling smoke"
+#   mutate         -> "Run the mutation-tooling smoke" (on macOS, the last step of `pest-serial`)
 #   build          -> "Build site assets" + "Build CP assets"
 #   js             -> "Run JS unit tests"
 #   spell          -> "Run cspell"
@@ -135,7 +135,7 @@ defaults:
 #                     tests/Feature/Config/TrackedFileGuardTest.php, which the local
 #                     pest job runs, reads the tracked files against the same
 #                     patterns and holds the exemption list to exactly what matches.
-# THREE LEGS (#348): `pest`, `pest-serial` and `mutate` run on ubuntu-latest,
+# THREE LEGS (#348): `pest` and `pest-serial` run on ubuntu-latest,
 # windows-latest and macos-latest, with `fail-fast: false` so one leg's failure does not
 # cancel the others, and `ci` needs every job below whatever its legs. `pest-report` keeps
 # one leg per operating system's shards and runs each on ubuntu-latest (#1148): its
@@ -144,6 +144,7 @@ defaults:
 # - Linux only: `class-file-guard` and `content-pointer-guard` read PHP tokens,
 #   class names and git objects, and `browser` and `browser-report`
 #   check the same assets in Chromium everywhere (#521).
+# - Linux and Windows: `mutate`, whose macOS run is the last step of `pest-serial`.
 # - Linux and Windows: `spell` (the `.cmd` spawn arm of `spawn-helpers.mjs`),
 #   `encoding-guard` (`PHP_EOL` and CRLF), `test-isolation-guard` (drive letters and
 #   backslashes), `build` and `js` (Vite and Vitest resolve `\` paths and spawn
@@ -991,6 +992,55 @@ jobs:
           done
           exit "$code"
 
+      # The macOS leg of the `mutate` job, which runs on Linux and Windows only. macOS runners
+      # queue longest, often for longer than either job takes, so the smoke, about a minute,
+      # uses the runner this job already has. It runs after a red serial band too, since the
+      # two report different faults. The bands above run without a coverage driver, so PHP is
+      # set up again here, with PCOV and without the bands' OPcache and JIT settings.
+      - name: Set up PHP 8.4 with PCOV (macOS)
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, mbstring, sqlite3, pdo_sqlite, dom, gd, fileinfo, bcmath, imagick, zip, exif, sockets
+          coverage: pcov
+          ini-values: opcache.enable_cli=off, opcache.jit_buffer_size=0
+          tools: composer:v2
+
+      # PARITY: mirrored by the mutate job in local-ci.json. The `mutate` job below runs this
+      # same script through the `*mutation-smoke` alias; why it checks what it does is written there.
+      - name: Run the mutation-tooling smoke (macOS)
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        run: &mutation-smoke |
+          set -o pipefail
+
+          # Refuse before Pest when no coverage driver is active (UAMS-Web/uams-statamic-archive#3213), with a
+          # message that names it rather than the generic no-summary line. The
+          # local mutate job has no probe: a run without a driver creates no mutations,
+          # which its `mutation.minScore` fails.
+          DRIVER="$(php -r 'echo extension_loaded("pcov") && filter_var(ini_get("pcov.enabled"), FILTER_VALIDATE_BOOLEAN) ? "pcov" : (extension_loaded("xdebug") && str_contains((string) ini_get("xdebug.mode"), "coverage") ? "xdebug" : "none");')"
+          if [ "$DRIVER" = none ]; then
+            echo "::error::No coverage driver is active in this PHP (PCOV, or Xdebug with xdebug.mode including coverage), so the mutation run cannot start. This is a workstation condition, not a branch defect, and it is not a pass. See .claude/skills/pcov-setup/SKILL.md."
+            exit 1
+          fi
+
+          vendor/bin/pest tests/Unit/Support/UamsAlert/AlertSiteKeyResolverTest.php \
+            --mutate --path=app/Support/UamsAlert \
+            --class="App\Support\UamsAlert\AlertSiteKeyResolver" 2>&1 | tee mutate.log
+          PLAIN="$(sed -r 's/\x1b\[[0-9;]*m//g' mutate.log)"
+
+          if ! grep -qiE '[1-9][0-9]* Mutations? for [1-9][0-9]* Files? created' <<<"$PLAIN"; then
+            echo "::error::The mutation tooling found nothing to mutate. This is the UAMS-Web/uams-statamic-archive#1728 false green, not a pass."
+            grep -iE 'Mutations? for .* Files? created' <<<"$PLAIN" || echo "No mutation summary line was printed at all."
+            exit 1
+          fi
+
+          if ! grep -qE 'Score:[[:space:]]+100\.00%' <<<"$PLAIN"; then
+            echo "::error::Mutation score is below 100% on the smoke's subject."
+            grep -E 'Score:' <<<"$PLAIN" || true
+            exit 1
+          fi
+
   pest-report:
     name: Pest (parallel band report)
     # Every leg runs on Linux (#1148). The job only merges XML and runs PHP over it,
@@ -1128,7 +1178,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS runs the smoke at the end of `pest-serial`, on that job's runner
+        os: [ubuntu-latest, windows-latest]
     # Local-chain cost rank: after Rector. Cheap (~9s of work) so it sits ahead
     # of the two 2-min+ jobs there.
     # Budget kill-switch (see RUN_REMOTE_CI note in the header).
@@ -1193,36 +1244,9 @@ jobs:
       # zero — and if one ever does, the count assertion turns this red instead
       # of letting it pass as a silent no-op. It is also the class UAMS-Web/uams-statamic-archive#1730 used to
       # verify the fix for UAMS-Web/uams-statamic-archive#1728, so these numbers are comparable to that ticket.
+      # The commands are the ones `pest-serial` runs on macOS, named there by `&mutation-smoke`.
       - name: Run the mutation-tooling smoke
-        run: |
-          set -o pipefail
-
-          # Refuse before Pest when no coverage driver is active (UAMS-Web/uams-statamic-archive#3213), with a
-          # message that names it rather than the generic no-summary line. The
-          # local mutate job has no probe: a run without a driver creates no mutations,
-          # which its `mutation.minScore` fails.
-          DRIVER="$(php -r 'echo extension_loaded("pcov") && filter_var(ini_get("pcov.enabled"), FILTER_VALIDATE_BOOLEAN) ? "pcov" : (extension_loaded("xdebug") && str_contains((string) ini_get("xdebug.mode"), "coverage") ? "xdebug" : "none");')"
-          if [ "$DRIVER" = none ]; then
-            echo "::error::No coverage driver is active in this PHP (PCOV, or Xdebug with xdebug.mode including coverage), so the mutation run cannot start. This is a workstation condition, not a branch defect, and it is not a pass. See .claude/skills/pcov-setup/SKILL.md."
-            exit 1
-          fi
-
-          vendor/bin/pest tests/Unit/Support/UamsAlert/AlertSiteKeyResolverTest.php \
-            --mutate --path=app/Support/UamsAlert \
-            --class="App\Support\UamsAlert\AlertSiteKeyResolver" 2>&1 | tee mutate.log
-          PLAIN="$(sed -r 's/\x1b\[[0-9;]*m//g' mutate.log)"
-
-          if ! grep -qiE '[1-9][0-9]* Mutations? for [1-9][0-9]* Files? created' <<<"$PLAIN"; then
-            echo "::error::The mutation tooling found nothing to mutate. This is the UAMS-Web/uams-statamic-archive#1728 false green, not a pass."
-            grep -iE 'Mutations? for .* Files? created' <<<"$PLAIN" || echo "No mutation summary line was printed at all."
-            exit 1
-          fi
-
-          if ! grep -qE 'Score:[[:space:]]+100\.00%' <<<"$PLAIN"; then
-            echo "::error::Mutation score is below 100% on the smoke's subject."
-            grep -E 'Score:' <<<"$PLAIN" || true
-            exit 1
-          fi
+        run: *mutation-smoke
 
   build:
     name: Vite build
