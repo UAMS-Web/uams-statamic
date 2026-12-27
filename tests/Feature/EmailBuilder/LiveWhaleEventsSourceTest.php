@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Providers\EmailBuilderServiceProvider;
 use App\Services\EmailBuilder\Content\LiveWhaleEventsSource;
+use App\Services\EmailBuilder\Content\NewsSource;
+use App\Services\EmailBuilder\Content\PeopleSource;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Log\Events\MessageLogged;
@@ -21,7 +24,7 @@ use UAMSWeb\Aether\EmailBuilder\Fieldtypes\EmailContent;
  * @command php artisan test --compact tests/Feature/EmailBuilder/LiveWhaleEventsSourceTest.php
  */
 uses(StacheIsolatedTestCase::class);
-covers(LiveWhaleEventsSource::class);
+covers(LiveWhaleEventsSource::class, EmailBuilderServiceProvider::class);
 
 /**
  * A row as the calendar's JSON feed writes it.
@@ -190,4 +193,12 @@ it('offers editors the events set, with a required group', function (): void {
         ->and(data_get($sets->all(), 'email_events.fields.0.handle'))->toBe('calendar_group')
         ->and(data_get($sets->all(), 'email_events.fields.0.field.type'))->toBe('text')
         ->and(data_get($sets->all(), 'email_events.fields.0.field.validate'))->toBe(['required']);
+});
+
+it('lists by the site\'s own source in every content set', function (): void {
+    $sources = app(ContentSources::class);
+
+    expect($sources->find('email_news'))->toBeInstanceOf(NewsSource::class)
+        ->and($sources->find('email_people'))->toBeInstanceOf(PeopleSource::class)
+        ->and($sources->find('email_events'))->toBeInstanceOf(LiveWhaleEventsSource::class);
 });

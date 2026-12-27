@@ -3,11 +3,9 @@
 declare(strict_types=1);
 
 use App\Services\EmailBuilder\Content\PeopleSource;
-use Statamic\Entries\Entry;
-use Statamic\Sites\Site;
+use Tests\Support\Doubles\EmailPeopleMedicalGate;
 use Tests\Support\EmailCampaignFixtures as Campaigns;
 use Tests\Support\StacheIsolatedTestCase;
-use UAMSWeb\Aether\People\Lenses\LensGate;
 
 /**
  * A campaign lists people at the profile its own site shows (#2429).
@@ -16,17 +14,6 @@ use UAMSWeb\Aether\People\Lenses\LensGate;
  */
 uses(StacheIsolatedTestCase::class);
 covers(PeopleSource::class);
-
-/**
- * Admits only the person whose slug is `leonard-mccoy`, and only on the site `spock`.
- */
-final class EmailPeopleMedicalGate implements LensGate
-{
-    public function passes(Entry $person, Site $site): bool
-    {
-        return $person->slug() === 'leonard-mccoy' && $site->handle() === 'spock';
-    }
-}
 
 beforeEach(function (): void {
     Campaigns::sites();

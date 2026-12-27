@@ -8,6 +8,7 @@ use App\Providers\BardMutatorServiceProvider;
 use App\Providers\ComputedPropertiesProvider;
 use App\Providers\CustomEntryServiceProvider;
 use App\Providers\CustomFieldComposerServiceProvider;
+use App\Providers\EmailBuilderServiceProvider;
 use App\Providers\EventServiceProvider;
 use App\Providers\KnowledgeBaseServiceProvider;
 use App\Providers\ListingsManagementServiceProvider;
@@ -33,6 +34,7 @@ return [
     CustomEntryServiceProvider::class,
     ListingsManagementServiceProvider::class,
     MapsServiceProvider::class,
+    EmailBuilderServiceProvider::class,
     ValidationServiceProvider::class,
     CustomFieldComposerServiceProvider::class,
     SchemaServiceProvider::class,
