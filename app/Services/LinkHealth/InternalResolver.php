@@ -406,10 +406,7 @@ final class InternalResolver
      */
     private function withoutHost(string $address): string
     {
-        if (str_starts_with($address, '/') && ! str_starts_with($address, '//')) {
-            return $address;
-        }
-
+        // The pattern needs `//` at the start, so an address that begins with one `/` keeps its text
         /** @var string $rest */
         $rest = preg_replace('~^(?:[a-z][a-z0-9+.-]*:)?//[^/?#]*~i', '', $address);
 
