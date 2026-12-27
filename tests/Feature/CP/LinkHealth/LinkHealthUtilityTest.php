@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 use Statamic\Auth\File\User as FileUser;
 use Statamic\Auth\PermissionCache;
+use Statamic\Entries\Collection;
 use Statamic\Entries\Entry as EntryItem;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\CP\Toast;
@@ -244,7 +245,7 @@ it('shows each link with its place, its result and why, and requests nothing', f
 });
 
 it('names a row by its entry and links to it, for a user who may open the entry', function (bool $super): void {
-    $collection = mustBe(Statamic\Entries\Collection::class, CollectionFacade::make('pages'), 'a collection');
+    $collection = mustBe(Collection::class, CollectionFacade::make('pages'), 'a collection');
     $collection->sites(['kirk']);
     $collection->save();
 
@@ -477,7 +478,15 @@ it('sets apart a redirect to the same address in another form', function (): voi
 
     foreach (['scotty', 'sulu'] as $id) {
         $places[linkHealthKey($id)] = new LinkOccurrence(
-            ContentItemType::Entry, 'pages', $id, 'kirk', 'page_builder', [2, 'cta', 'url'], "http://example.com/{$id}", LinkKind::External, false,
+            ContentItemType::Entry,
+            'pages',
+            $id,
+            'kirk',
+            'page_builder',
+            [2, 'cta', 'url'],
+            "http://example.com/{$id}",
+            LinkKind::External,
+            false,
         );
     }
 

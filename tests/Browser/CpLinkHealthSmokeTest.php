@@ -47,7 +47,15 @@ it('shows a stored link as text, dismisses it, and lists the dismissal', functio
         [$key => ProbeOutcome::Broken],
         [$key => $value],
         occurrences: [$key => new LinkOccurrence(
-            ContentItemType::Entry, 'pages', 'scotty', $site, 'page_builder', [2, 'cta', 'url'], $value, LinkKind::External, false,
+            ContentItemType::Entry,
+            'pages',
+            'scotty',
+            $site,
+            'page_builder',
+            [2, 'cta', 'url'],
+            $value,
+            LinkKind::External,
+            false,
         )],
     );
     $store->complete($run, [$key], []);
