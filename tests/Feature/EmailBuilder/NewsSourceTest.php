@@ -93,7 +93,7 @@ it('reads past posts it may not list, however many come first', function (): voi
 
 it('reads posts twenty at a time, and stops once it has enough or there are no more', function (): void {
     foreach (range(1, 20) as $number) {
-        emailNewsPost('spock', "locked-{$number}", $number, ['password_protected' => true]);
+        emailNewsPost('spock', "locked-{$number}", $number + 1, ['password_protected' => true]);
     }
     emailNewsPost('spock', 'open', 30);
     $reads = [];
@@ -112,7 +112,7 @@ it('reads posts twenty at a time, and stops once it has enough or there are no m
 
     // Enough on the first read
     foreach (range(1, 3) as $number) {
-        emailNewsPost('spock', "fresh-{$number}", 0);
+        emailNewsPost('spock', "fresh-{$number}", 1);
     }
     $reads = [];
 
