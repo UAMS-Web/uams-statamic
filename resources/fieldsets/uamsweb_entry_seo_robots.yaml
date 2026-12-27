@@ -6,11 +6,11 @@ fields:
     config:
       display: 'Do not display this page in search engine results (noindex)'
       instructions: |-
-        By enabling this option, you will add a meta robots tag with the value "noindex".
+        By enabling this option, "noindex" is added to the page's meta robots tag, together with any other directive chosen here. While the site is set to discourage search engines, every page carries "noindex, nofollow" instead.
 
         Search engines will not index this URL in the search results.
 
-        `<meta name="robots" content="noindex" />`
+        `<meta name="robots" content="noindex">`
       default: false
   -
     handle: robots_follow_meta
@@ -18,11 +18,11 @@ fields:
     config:
       display: 'Do not follow links for this page (nofollow)'
       instructions: |-
-        By enabling this option, you will add a meta robots tag with the value "nofollow".
+        By enabling this option, "nofollow" is added to the page's meta robots tag, together with any other directive chosen here. While the site is set to discourage search engines, every page carries "noindex, nofollow" instead.
 
         Search engines will not follow links from this URL.
 
-        `<meta name="robots" content="nofollow" />`
+        `<meta name="robots" content="nofollow">`
       default: false
   -
     handle: robots_odp_meta
@@ -30,11 +30,7 @@ fields:
     config:
       display: 'Do not use Open Directory project metadata for titles or excerpts for this page (noodp)'
       instructions: |-
-        By enabling this option, you will add a meta robots tag with the value "noodp".
-
-        Note that Google and Yahoo have stopped considering this tag since the closing of DMOZ directory.
-
-        `<meta name="robots" content="noodp" />`
+        This setting is kept with the page but is not written to the page: no search engine reads "noodp" since the DMOZ directory closed, so turning it on changes nothing.
       default: false
   -
     handle: robots_imageindex_meta
@@ -42,11 +38,11 @@ fields:
     config:
       display: 'Do not index images for this page (noimageindex)'
       instructions: |-
-        By enabling this option, you will add a meta robots tag with the value "noimageindex".
+        By enabling this option, "noimageindex" is added to the page's meta robots tag, together with any other directive chosen here. While the site is set to discourage search engines, every page carries "noindex, nofollow" instead.
 
-          Note that your images can always be indexed if they are linked from other pages.
+        Note that your images can always be indexed if they are linked from other pages.
 
-        `<meta name="google" content="noimageindex" />`
+        `<meta name="robots" content="noimageindex">`
       default: false
   -
     handle: robots_archive_meta
@@ -54,9 +50,9 @@ fields:
     config:
       display: 'Do not display a "Cached" link in the Google search results (noarchive)'
       instructions: |-
-        By enabling this option, you will add a meta robots tag with the value "noarchive".
+        By enabling this option, "noarchive" is added to the page's meta robots tag, together with any other directive chosen here. While the site is set to discourage search engines, every page carries "noindex, nofollow" instead.
 
-        `<meta name="robots" content="noarchive" />`
+        `<meta name="robots" content="noarchive">`
       default: false
   -
     handle: robots_snippet_meta
@@ -64,9 +60,9 @@ fields:
     config:
       display: 'Do not display a description in search results for this page (nosnippet)'
       instructions: |-
-        By enabling this option, you will add a meta robots tag with the value "nosnippet".
+        By enabling this option, "nosnippet" is added to the page's meta robots tag, together with any other directive chosen here. While the site is set to discourage search engines, every page carries "noindex, nofollow" instead.
 
-        `<meta name="robots" content="nosnippet" />`
+        `<meta name="robots" content="nosnippet">`
       default: false
   -
     handle: robots_canonical_meta
