@@ -75,6 +75,8 @@ it('lists only the links turned on, in a labeled group below the primary list', 
 });
 
 it('leaves the group out when there is nothing to list', function (array $links, array $data): void {
+    /** @var array<int, array<string, mixed>> $links */
+    /** @var array<string, mixed> $data */
     $html = renderMobileMenu($links, $data);
 
     expect($html)->toContain('Providers')
