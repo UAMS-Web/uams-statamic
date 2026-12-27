@@ -631,7 +631,7 @@ describe('the weekly scheduled mutation pass in ci.yml (#640)', () => {
     })
 
     it('skips the aggregate on a scheduled run, where its needed jobs skip by design', () => {
-        expect(jobIf('ci')).toBe("always() && github.event_name != 'schedule'")
+        expect(jobIf('ci')).toBe("${{ !cancelled() && github.event_name != 'schedule' }}")
     })
 })
 
@@ -710,9 +710,11 @@ describe('the aggregate `CI` job in ci.yml (#337)', () => {
         }
     })
 
-    it('runs whatever the needed jobs did, and never carries the `RUN_REMOTE_CI` gate', () => {
+    it('runs whatever the needed jobs did, except in a cancelled run, and never carries the `RUN_REMOTE_CI` gate', () => {
         expect(ci).toContain('    name: CI\n')
-        expect(ci).toContain("    if: always() && github.event_name != 'schedule'\n")
+        // `always()` would keep a replaced run open until this job had a runner (#2578)
+        expect(ci).toContain("    if: ${{ !cancelled() && github.event_name != 'schedule' }}\n")
+        expect(ci).not.toMatch(/^ {4}if: .*always\(\)/m)
         expect(ci).not.toContain('RUN_REMOTE_CI')
     })
 

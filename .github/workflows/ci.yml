@@ -2106,7 +2106,12 @@ jobs:
     # Skipped on the weekly scheduled run (#640), whose only purpose is the full mutation pass:
     # every needed job but `checks` skips there, so this job would fail a run that did what it
     # was for. A schedule runs on `main` only, where no ruleset requires this check.
-    if: always() && github.event_name != 'schedule'
+    # `!cancelled()` rather than `always()` (#2578): it still runs this job when a needed job
+    # failed, was skipped or was cancelled by itself, and leaves it out only when the whole run is
+    # cancelled. With `always()` a run replaced by a newer push stayed open until this job had
+    # waited for a runner, and the newer run waited for it. A cancelled check does not satisfy
+    # the ruleset.
+    if: ${{ !cancelled() && github.event_name != 'schedule' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
