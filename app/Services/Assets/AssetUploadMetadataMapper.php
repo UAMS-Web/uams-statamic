@@ -246,12 +246,13 @@ class AssetUploadMetadataMapper
             $updates['caption'] = $caption;
         }
 
-        // Apply alt and exempt flag when alt text is present
+        // Apply alt when present
         if ($alt !== null) {
             $updates['alt'] = $alt;
 
-            // Mark alt as sourced so dashboard / validation rules can treat it accordingly
-            $updates['exempt_from_alt'] = true;
+            // The image has alternative text, so it is not exempt from having one: an exempt
+            // image hides the field from editors and prints an empty `alt` on the page
+            $updates['exempt_from_alt'] = false;
         }
 
         // Return the updates map
