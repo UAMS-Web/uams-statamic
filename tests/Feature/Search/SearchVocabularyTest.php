@@ -183,6 +183,14 @@ it('leaves out a synonym that would pass the number of words the engine reads', 
     'room for none' => [1, null],
 ]);
 
+it('looks for terms only in the words the engine reads', function (): void {
+    saveUsualSearchVocabulary();
+
+    // "kidney" is the third word, so its synonyms are left out and the phrase is not one term
+    expect(resolve(SearchVocabulary::class)->prepare('heart doctor kidney', 2))
+        ->toEqual(new PreparedQuery('heart doctor kidney', '"Cardiology"'));
+});
+
 it('changes nothing when the lists are absent, empty or malformed', function (mixed $synonyms, mixed $stopWords): void {
     if ($synonyms !== 'absent') {
         saveSearchVocabulary($synonyms, $stopWords);
@@ -238,7 +246,7 @@ it('ranks an entry with the word typed above an entry with a synonym in the same
     expect($hits->pluck('title')->first())->toBe($first)
         ->and($hits)->toHaveCount(3)
         ->and($hits->keys()->all())->toBe([0, 1, 2])
-        ->and($scores[0])->toBeGreaterThan($scores[1]);
+        ->and($scores[0] > $scores[1])->toBeTrue();
 })->with([
     ['kidney', 'Kidney'],
     ['nephrology', 'Nephrology'],

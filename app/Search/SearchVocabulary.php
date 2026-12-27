@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Search;
 
 use Statamic\Facades\GlobalSet;
+use Statamic\Globals\Variables;
 
 /**
  * The synonym groups and stop words of the site search (#414).
@@ -50,7 +51,10 @@ final class SearchVocabulary
 
         $prepared = $kept === $words ? $query : implode(' ', [...$kept, ...$syntax]);
 
-        [$rest, $synonyms, $matches] = $this->matchGroups($kept, $stopWords);
+        // The engine reads no further than this, so a very long phrase costs no more to match
+        $read = \array_slice($kept, 0, max(0, $maxWords));
+
+        [$rest, $synonyms, $matches] = $this->matchGroups($read, $stopWords);
 
         // The reader's own words come first, so a long list of synonyms never pushes one of them out
         $parts = [...$rest, ...$syntax];
@@ -71,7 +75,7 @@ final class SearchVocabulary
         }
 
         return $added
-            ? new PreparedQuery($prepared, implode(' ', $parts), $matches === 1 && $rest === [] && $syntax === [])
+            ? new PreparedQuery($prepared, implode(' ', $parts), $matches === 1 && $rest === [] && $syntax === [] && $read === $kept)
             : new PreparedQuery($prepared);
     }
 
@@ -109,16 +113,12 @@ final class SearchVocabulary
 
         while ($position < $count) {
             $length = min($longest, $count - $position);
+            $key = self::runKey($words, $position, $length);
 
             // Shorten the run of words until a group holds it
-            while ($length > 0) {
-                $key = implode(' ', array_map(self::normalize(...), \array_slice($words, $position, $length)));
-
-                if (isset($byTerm[$key])) {
-                    break;
-                }
-
+            while ($length > 0 && ! isset($byTerm[$key])) {
                 $length--;
+                $key = self::runKey($words, $position, $length);
             }
 
             if ($length === 0) {
@@ -148,6 +148,16 @@ final class SearchVocabulary
     }
 
     /**
+     * A run of typed words, normalized and joined by spaces as the terms are.
+     *
+     * @param  list<string>  $words  The words, in the order typed.
+     */
+    private static function runKey(array $words, int $position, int $length): string
+    {
+        return implode(' ', array_map(self::normalize(...), \array_slice($words, $position, $length)));
+    }
+
+    /**
      * Split what was typed into its plain words and the parts that use the engine's search syntax.
      *
      * @param  string  $query  What the reader typed.
@@ -161,7 +171,7 @@ final class SearchVocabulary
         $syntax = [];
 
         // Text that is not valid UTF-8 has no parts, so it is searched for as typed
-        foreach ($found[0] ?? [] as $part) {
+        foreach ($found[0] as $part) {
             // Skip a part with no letter or digit in it, such as a dash between two words
             if (self::fold($part) === '') {
                 continue;
@@ -255,7 +265,9 @@ final class SearchVocabulary
      */
     private function value(string $field): mixed
     {
-        return GlobalSet::findByHandle(self::GLOBAL_HANDLE)?->inDefaultSite()?->get($field);
+        $variables = GlobalSet::findByHandle(self::GLOBAL_HANDLE)?->inDefaultSite();
+
+        return $variables instanceof Variables ? $variables->get($field) : null;
     }
 
     /**
