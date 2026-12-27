@@ -45,6 +45,7 @@ final class RunStore
      * @param  array<string, string>  $values  The stored value by occurrence key.
      * @param  array<string, string>  $reasons  Why a target was not reached, by occurrence key (UAMS-Web/uams-statamic-archive#1768).
      * @param  ?string  $entry  The one entry the run was restricted to, or null.
+     * @param  array<string, LinkTarget>  $targets  Where each check ended, by occurrence key (#172).
      * @return int The new run's id.
      */
     public function record(
@@ -54,6 +55,7 @@ final class RunStore
         ?string $collection = null,
         array $reasons = [],
         ?string $entry = null,
+        array $targets = [],
     ): int {
         // The cast is for drivers that return the id as a string. Every driver these tests run
         // against returns an int already, so removing it yields the same value and no fixture
@@ -71,12 +73,18 @@ final class RunStore
         $rows = [];
 
         foreach ($outcomes as $key => $outcome) {
+            $target = $targets[$key] ?? null;
+
             $rows[] = [
                 'run_id' => $runId,
                 'occurrence_key' => $key,
                 'value' => $values[$key] ?? '',
                 'outcome' => $outcome->value,
                 'reason' => $reasons[$key] ?? null,
+                'status' => $target?->status,
+                'final_url' => $target?->finalUrl,
+                'redirect_hops' => $target?->hops,
+                'redirect_change' => $target?->change?->value,
             ];
         }
 

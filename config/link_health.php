@@ -94,4 +94,22 @@ return [
         static fn (string $host): bool => $host !== '',
     )),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Redirected links
+    |--------------------------------------------------------------------------
+    |
+    | A link that works only because its address redirects is reported as
+    | `redirected`, with the address it ends at (#172). A redirect that changes
+    | nothing but a trailing slash, `http` to `https`, or a `www` prefix is
+    | stored as `cosmetic`, so a report can set it apart. Set `report_cosmetic`
+    | to false to record such a link as healthy instead; where it ended is
+    | still stored.
+    |
+    */
+
+    'redirects' => [
+        'report_cosmetic' => (bool) env('LINK_HEALTH_REPORT_COSMETIC_REDIRECTS', true),
+    ],
+
 ];
