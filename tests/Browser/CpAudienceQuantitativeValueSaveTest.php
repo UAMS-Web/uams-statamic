@@ -74,6 +74,8 @@ function audienceQuantitativeValueInput($page, string $idSuffix): mixed
 /**
  * Save the open term and wait until the stored term meets a condition.
  *
+ * A save the form rejects fails here with the messages the form shows.
+ *
  * @param  AwaitableWebpage|Webpage|PendingAwaitablePage|ArrayablePendingAwaitablePage  $page  The page showing the publish form.
  * @param  Closure(LocalizedTerm): bool  $isSaved  Whether the stored term shows the save.
  */
@@ -84,12 +86,15 @@ function saveAudienceQuantitativeValueTerm($page, Closure $isSaved): LocalizedTe
     for ($waited = 0.0; $waited <= 15.0; $waited += 0.5) {
         $page->wait(0.5);
 
-        if ($isSaved(audienceQuantitativeValueTerm())) {
-            break;
+        $term = audienceQuantitativeValueTerm();
+        if ($isSaved($term)) {
+            return $term;
         }
     }
 
-    return audienceQuantitativeValueTerm();
+    $errors = $page->script('(() => JSON.stringify([...document.querySelectorAll("[data-ui-error-message]")].map((e) => e.textContent.trim())))()');
+
+    throw new RuntimeException('The term was not saved. The form shows: '.mustBeString($errors, 'the form errors'));
 }
 
 beforeEach(function () {
@@ -111,6 +116,9 @@ beforeEach(function () {
         ],
         'measurement_suggested' => AUDIENCE_STORED_MEASUREMENT,
         'age_suggested' => AUDIENCE_STORED_AGE,
+        // Both share the person field, whose rule requires an answer while they show
+        'gender_suggested' => 'Other',
+        'gender_required' => 'Other',
         'updated_at' => 1_000_000_000,
     ]);
     $term->save();
