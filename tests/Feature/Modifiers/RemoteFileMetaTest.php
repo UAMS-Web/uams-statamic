@@ -218,6 +218,7 @@ it('leaves the extension empty for a URL it cannot parse', function (): void {
 });
 
 it('asks the host once and keeps the answer for a day', function (array $headers): void {
+    /** @var array<string, string> $headers */
     Carbon::setTestNow('2026-01-15 12:00:00');
 
     $first = remoteFileMetaWithHeaders($headers);
