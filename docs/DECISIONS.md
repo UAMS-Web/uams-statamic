@@ -4435,3 +4435,13 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Keeping the file as a record that OAuth is off*: Statamic's own default already reads `STATAMIC_OAUTH_ENABLED` as false, so the tracked file changes nothing.
 
 **Companion.** #2320; #2319 (requires the add-on). **Residual.** `statamic:install`, which runs after a Composer install, publishes Statamic's default at that path again, so the path is ignored. That default still applies, so setting `STATAMIC_OAUTH_ENABLED` would turn its OAuth on, with no provider configured. The add-on does not sign anyone in until its protocol is decided (`UAMS-Web/aether-sso#15`), which is the open protocol decision.
+
+## 2026-12-27: Search synonyms and stop words are applied to the query, from a global set (#414)
+
+**Decision.** The `search_vocabulary` global set holds the synonym groups and the stop words. `App\Search\SearchVocabulary` applies both to what the reader types, for the results page and the type-ahead alike. A phrase that holds a term of a group is looked up twice: as typed, and with the group's other terms in place of the one typed. The two results are merged by entry, and a synonym's score is held below the score of the typed word in the same place. Stop words are left out, unless the search has no other word.
+
+**Why.** Loupe has no synonym setting. Its stop words are part of the index configuration, so changing them means building the index again, while a list applied to the query takes effect at once and an editor can change it. One lookup with every term added would let an entry that lists many synonyms outrank the entry named for the word typed.
+
+**Rejected.** *Loupe's own `stop_words` setting*: it needs a reindex for each change, and a config file an editor cannot reach. *Adding the synonyms to the indexed text*: it needs a reindex too, and a match on a synonym cannot then be told from a match on the entry's own words. *Adding the synonyms to one lookup*: Loupe scores by the share of the phrase's words found, so each added term lowers the score of the exact match.
+
+**Companion.** #414; the starting lists ship in the `content` submodule. **Residual.** "At least as high" holds for a match in the same place: an entry with a synonym in its title can rank above one with the typed word in its text only. A search that holds a term of a group costs two lookups, and that has not been timed at the launch size of the index. Loupe reads 10 words of a phrase, so the last terms of a long group can be left out. Only super users can edit the set, because no role grants it.

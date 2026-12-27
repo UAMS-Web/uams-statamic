@@ -1,0 +1,290 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Search\Loupe\SiteFilteredLoupeIndex;
+use App\Search\PreparedQuery;
+use App\Search\SearchVocabulary;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Statamic\Assets\AssetContainer as StatamicAssetContainer;
+use Statamic\Entries\Entry as StatamicEntry;
+use Statamic\Facades\AssetContainer;
+use Statamic\Facades\Collection;
+use Statamic\Facades\Entry;
+use Statamic\Facades\GlobalSet;
+use Statamic\Facades\Search;
+use Statamic\Facades\Site;
+use Statamic\Globals\GlobalSet as StatamicGlobalSet;
+use Statamic\Globals\Variables;
+use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Search\Http\Controllers\SuggestionsController;
+
+uses(StacheIsolatedTestCase::class);
+
+covers(SearchVocabulary::class, PreparedQuery::class, SiteFilteredLoupeIndex::class);
+
+/**
+ * The synonym groups and stop words the site search applies to what a reader types (#414).
+ *
+ * The first tests read what {@see SearchVocabulary::prepare()} makes of a phrase. The rest search
+ * real Loupe indexes built from this test's own entries, with nothing stubbed.
+ *
+ * @command  php artisan test --compact tests/Feature/Search/SearchVocabularyTest.php
+ */
+
+/**
+ * Save the global set that holds the lists.
+ *
+ * @param  mixed  $synonyms  The stored `synonyms` value: a list of rows, each with its `terms`.
+ * @param  mixed  $stopWords  The stored `stop_words` value.
+ */
+function saveSearchVocabulary(mixed $synonyms, mixed $stopWords): void
+{
+    $set = mustBe(StatamicGlobalSet::class, GlobalSet::make(SearchVocabulary::GLOBAL_HANDLE), 'the search vocabulary set');
+    $set->title('Search Vocabulary');
+    $set->sites(['default' => null]);
+    $set->save();
+
+    $variables = mustBe(Variables::class, $set->makeLocalization('default'), 'the search vocabulary values');
+    $variables->data(['synonyms' => $synonyms, 'stop_words' => $stopWords]);
+    $variables->save();
+}
+
+/**
+ * Save the lists most tests here use.
+ */
+function saveUsualSearchVocabulary(): void
+{
+    saveSearchVocabulary(
+        [
+            ['id' => 'heart', 'terms' => ['Cardiology', 'heart doctor', 'heart care']],
+            ['id' => 'kidney', 'terms' => ['nephrology', 'kidney', 'renal']],
+            ['id' => 'ent', 'terms' => ['otolaryngology', 'ENT', 'ear, nose and throat']],
+        ],
+        ['a', 'and', 'for', 'me', 'near', 'the', 'who']
+    );
+}
+
+/**
+ * Save a published `people` entry, without touching any search index.
+ */
+function searchVocabularyEntry(string $slug, string $title, string $content = ''): StatamicEntry
+{
+    /** @var StatamicEntry $entry */
+    $entry = Entry::make();
+    $entry->collection('people');
+    $entry->locale('default');
+    $entry->slug($slug);
+    $entry->published(true);
+    $entry->data(['title' => $title, 'content' => $content]);
+    $entry->saveQuietly();
+
+    return $entry;
+}
+
+/**
+ * The titles a search returns, best first, from an index built from this test's entries.
+ *
+ * @return list<string>
+ */
+function searchVocabularyTitles(string $query): array
+{
+    $titles = [];
+
+    foreach (searchVocabularyIndex()->lookupInSites($query, null) as $hit) {
+        $titles[] = mustBeString($hit['title'] ?? null, 'a hit title');
+    }
+
+    return $titles;
+}
+
+/**
+ * A `loupe` index over the entries' title and content, rebuilt from this test's entries.
+ */
+function searchVocabularyIndex(): SiteFilteredLoupeIndex
+{
+    config()->set('statamic.search.indexes.vocabulary', [
+        'driver' => 'loupe',
+        'searchables' => 'collection:people',
+        'fields' => ['title', 'content'],
+        'highlight_attributes' => ['title'],
+        'highlight_tags' => ['<b>', '</b>'],
+    ]);
+
+    $index = mustBe(SiteFilteredLoupeIndex::class, Search::index('vocabulary'), 'the vocabulary search index');
+    $index->update();
+
+    return $index;
+}
+
+beforeEach(function (): void {
+    Site::setSites(['default' => ['name' => 'Starfleet Academy', 'url' => '/', 'locale' => 'en_US']]);
+
+    $collection = Collection::make('people');
+    $collection->routes('/people/{slug}');
+    $collection->sites(['default']);
+    $collection->save();
+
+    // A suggestion renders the person's portrait field, which names this container
+    Storage::fake('portraits');
+    $portraits = mustBe(StatamicAssetContainer::class, AssetContainer::make('portraits'), 'the portraits container');
+    $portraits->disk('portraits');
+    $portraits->save();
+});
+
+it('prepares a query from the stored lists', function (string $typed, string $query, ?string $synonyms, bool $isOneTerm): void {
+    saveUsualSearchVocabulary();
+
+    expect(resolve(SearchVocabulary::class)->prepare($typed, 10))->toEqual(new PreparedQuery($query, $synonyms, $isOneTerm));
+})->with([
+    'no listed word' => ['sickbay hours', 'sickbay hours', null, false],
+    'a stop word' => ['the sickbay', 'sickbay', null, false],
+    'only stop words' => ['The Who', 'The Who', null, false],
+    'only stop words and an excluded word' => ['the who -band', 'the who -band', null, false],
+    'a stop word beside a quoted phrase' => ['the "captain\'s log"', '"captain\'s log"', null, false],
+    'one term' => ['kidney', 'kidney', '"nephrology" "renal"', true],
+    'a term with a final s, capitals and punctuation' => ['Kidneys?', 'Kidneys?', '"nephrology" "renal"', true],
+    'a term of two words' => ['heart doctor', 'heart doctor', '"Cardiology" "heart care"', true],
+    'a term of two words among stop words' => ['a heart doctor near me', 'heart doctor', '"Cardiology" "heart care"', true],
+    'part of a term of two words' => ['heart rate', 'heart rate', null, false],
+    'a term that holds a stop word' => ['ear nose throat', 'ear nose throat', '"otolaryngology" "ENT"', true],
+    'a term with a stop word typed in it' => ['ear, nose, and throat', 'ear, nose, throat', '"otolaryngology" "ENT"', true],
+    'a term and another word' => ['pediatric kidney', 'pediatric kidney', 'pediatric "nephrology" "renal"', false],
+    'two terms of one group' => ['renal kidney', 'renal kidney', '"nephrology"', false],
+    'terms of two groups' => ['kidney cardiology', 'kidney cardiology', '"nephrology" "renal" "heart doctor" "heart care"', false],
+    'a term and an excluded word' => ['kidney -beans', 'kidney -beans', '-beans "nephrology" "renal"', false],
+    'a dash between words' => ['kidney - ', 'kidney - ', '"nephrology" "renal"', true],
+    'a quoted term' => ['"kidney"', '"kidney"', null, false],
+    'an excluded term' => ['sickbay -kidney', 'sickbay -kidney', null, false],
+    'an unclosed quotation mark' => ['sickbay "kidney', 'sickbay "kidney', null, false],
+    'nothing' => ['', '', null, false],
+    'text that is not valid UTF-8' => ["kidney \xB1", "kidney \xB1", null, false],
+]);
+
+it('leaves out a synonym that would pass the number of words the engine reads', function (int $maxWords, ?string $synonyms): void {
+    saveUsualSearchVocabulary();
+
+    // "ENT" counts as one word and "ear, nose and throat" as four
+    expect(resolve(SearchVocabulary::class)->prepare('pediatric otolaryngology', $maxWords)->synonyms)->toBe($synonyms);
+})->with([
+    'room for both' => [6, 'pediatric "ENT" "ear, nose and throat"'],
+    'room for the short one' => [5, 'pediatric "ENT"'],
+    'room for none' => [1, null],
+]);
+
+it('changes nothing when the lists are absent, empty or malformed', function (mixed $synonyms, mixed $stopWords): void {
+    if ($synonyms !== 'absent') {
+        saveSearchVocabulary($synonyms, $stopWords);
+    }
+
+    expect(resolve(SearchVocabulary::class)->prepare('the kidney', 10))->toEqual(new PreparedQuery('the kidney'));
+})->with([
+    'no global set' => ['absent', null],
+    'no values' => [null, null],
+    'empty lists' => [[], []],
+    'values that are not lists' => ['kidney', 'the'],
+    'rows without a list of terms' => [['kidney', ['id' => 'a'], ['terms' => 'kidney']], [['the'], null, ' ']],
+    'a group of one term' => [[['terms' => ['kidney', ' ', '""']]], []],
+    'a group of the same term twice' => [[['terms' => ['kidney', 'Kidneys']]], []],
+]);
+
+it('searches for both forms of a term, except the one typed', function (string $typed, string $synonyms): void {
+    saveSearchVocabulary([['terms' => ['pediatric', 'Pediatrics', 'children', 'Children']]], []);
+
+    expect(resolve(SearchVocabulary::class)->prepare($typed, 10)->synonyms)->toBe($synonyms);
+})->with([
+    'another term' => ['children', '"pediatric" "Pediatrics"'],
+    'one of the forms' => ['pediatrics', '"children"'],
+]);
+
+it('reads a term stored as a number', function (): void {
+    saveSearchVocabulary([['terms' => [911, 'emergency']]], []);
+
+    expect(resolve(SearchVocabulary::class)->prepare('emergency', 10)->synonyms)->toBe('"911"')
+        ->and(resolve(SearchVocabulary::class)->prepare('911', 10)->synonyms)->toBe('"emergency"');
+});
+
+it('finds entries by any other term of the group', function (string $query): void {
+    saveUsualSearchVocabulary();
+    searchVocabularyEntry('nephrology', 'Nephrology');
+    searchVocabularyEntry('kidney', 'Kidney Care');
+    searchVocabularyEntry('renal', 'Renal Unit');
+    searchVocabularyEntry('sickbay', 'Sickbay');
+
+    expect(searchVocabularyTitles($query))->toHaveCount(3)->not->toContain('Sickbay');
+})->with(['nephrology', 'kidney', 'renal', 'the kidneys']);
+
+it('ranks an entry with the word typed above an entry with a synonym in the same place', function (string $query, string $first): void {
+    saveUsualSearchVocabulary();
+    searchVocabularyEntry('renal', 'Renal');
+    searchVocabularyEntry('nephrology', 'Nephrology');
+    searchVocabularyEntry('kidney', 'Kidney');
+
+    $hits = searchVocabularyIndex()->lookupInSites($query, null);
+    $scores = $hits->pluck('search_score')->all();
+
+    // The first hit also leads by the whole-number score, which is what Statamic sorts by
+    expect($hits->pluck('title')->first())->toBe($first)
+        ->and($hits)->toHaveCount(3)
+        ->and($hits->keys()->all())->toBe([0, 1, 2])
+        ->and($scores[0])->toBeGreaterThan($scores[1]);
+})->with([
+    ['kidney', 'Kidney'],
+    ['nephrology', 'Nephrology'],
+    ['renal', 'Renal'],
+]);
+
+it('ranks an entry named for a synonym above entries that hold one word of the phrase typed', function (): void {
+    saveUsualSearchVocabulary();
+    searchVocabularyEntry('doctor', 'Doctor Leonard McCoy');
+    searchVocabularyEntry('cardiology', 'Cardiology');
+    searchVocabularyEntry('heart-doctor', 'Heart Doctor');
+
+    expect(searchVocabularyTitles('heart doctor near me'))->toBe(['Heart Doctor', 'Cardiology', 'Doctor Leonard McCoy']);
+});
+
+it('returns an entry that holds both terms once, highlighting the word typed', function (): void {
+    saveUsualSearchVocabulary();
+    searchVocabularyEntry('both', 'Kidney and Renal Care');
+
+    $hits = searchVocabularyIndex()->lookupInSites('kidney', null);
+    $formatted = mustBeArray($hits->first()['_formatted'] ?? null, 'the formatted hit');
+
+    expect($hits)->toHaveCount(1)
+        ->and($formatted['title'] ?? null)->toBe('<b>Kidney</b> and Renal Care');
+});
+
+it('ignores stop words for matching, unless there is nothing else', function (string $query, array $titles): void {
+    saveUsualSearchVocabulary();
+    searchVocabularyEntry('sickbay', 'Sickbay');
+    searchVocabularyEntry('who', 'Who We Are');
+
+    expect(searchVocabularyTitles($query))->toBe($titles);
+})->with([
+    'a stop word and another word' => ['who sickbay', ['Sickbay']],
+    'only a stop word' => ['who', ['Who We Are']],
+]);
+
+it('applies a changed list to an index that was not rebuilt', function (): void {
+    searchVocabularyEntry('nephrology', 'Nephrology');
+    $index = searchVocabularyIndex();
+
+    expect($index->lookupInSites('kidney', null))->toHaveCount(0);
+
+    saveUsualSearchVocabulary();
+
+    expect($index->lookupInSites('kidney', null))->toHaveCount(1);
+});
+
+it('applies the lists to the type-ahead', function (): void {
+    saveUsualSearchVocabulary();
+    searchVocabularyEntry('nephrology', 'Nephrology');
+    searchVocabularyEntry('who', 'Who We Are');
+    mustBe(SiteFilteredLoupeIndex::class, Search::index('default'), 'the default search index')->update();
+
+    $response = resolve(SuggestionsController::class)(Request::create('/!/search/suggestions', 'GET', ['q' => 'who kidney']));
+    $body = mustBeArray($response->getData(true), 'the suggestions body');
+
+    expect(array_column(mustBeArray($body['results'] ?? null, 'the suggestions'), 'title'))->toBe(['Nephrology']);
+});

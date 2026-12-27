@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Search\Loupe;
 
 use App\Providers\SearchServiceProvider;
+use App\Search\SearchVocabulary;
 use Daun\StatamicLoupe\Loupe\Index;
 use Illuminate\Support\Collection;
 use Loupe\Loupe\Configuration;
@@ -37,6 +38,12 @@ class SiteFilteredLoupeIndex extends Index
      * The Loupe attribute each document's site handle is stored under.
      */
     public const string SITE_ATTRIBUTE = 'site';
+
+    /**
+     * The share of its score a hit found only by a synonym keeps, so that an entry using the
+     * reader's own words comes first among equal matches (#414).
+     */
+    public const float SYNONYM_WEIGHT = 0.95;
 
     /**
      * Run the search through the query builder that passes the site filter to Loupe.
@@ -90,16 +97,16 @@ class SiteFilteredLoupeIndex extends Index
     }
 
     /**
-     * Look up a query, limited to the documents of the given sites.
+     * Look up a query, limited to the documents of the given sites, with the site's stop words
+     * left out and its synonyms added (#414).
      *
-     * The add-on's `lookup()` builds its search parameters inline, so this repeats them with the
-     * filter added. It mirrors `Daun\StatamicLoupe\Loupe\Index::lookup()` in `daun/statamic-loupe`
-     * 4.2.0 (`f0b6f70f`), less its `array_unique()` on the attributes to highlight: Loupe sorts that
-     * list and tests it with `in_array()`, so a repeat or a gap in its keys changes nothing.
+     * A query that holds a term of a synonym group is looked up twice: as typed, and with the
+     * group's other terms in place of the one typed. A document both lookups find keeps its better
+     * score and the highlights of the words typed.
      *
      * @param  string  $query  The search phrase.
      * @param  list<string>|null  $sites  The site handles to keep, or null for every site.
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, array<string, mixed>> The hits, best first when synonyms were added.
      */
     public function lookupInSites(string $query, ?array $sites): Collection
     {
@@ -108,6 +115,87 @@ class SiteFilteredLoupeIndex extends Index
             return collect();
         }
 
+        $prepared = resolve(SearchVocabulary::class)->prepare($query, $this->configuration()->getMaxQueryTokens());
+        $hits = $this->lookupPhrase($prepared->query, $sites);
+
+        if ($prepared->synonyms === null) {
+            return $hits->values();
+        }
+
+        $merged = $hits->all();
+
+        foreach (self::weighSynonymHits($this->lookupPhrase($prepared->synonyms, $sites), $prepared->isOneTerm) as $reference => $hit) {
+            $typed = $merged[$reference] ?? null;
+
+            if ($typed === null) {
+                $merged[$reference] = $hit;
+            } elseif (self::rankingScore($hit) > self::rankingScore($typed)) {
+                $merged[$reference] = self::withRankingScore($typed, self::rankingScore($hit));
+            }
+        }
+
+        // Statamic reads the hits by position when it returns them without their entries
+        return collect($merged)->sortByDesc(self::rankingScore(...))->values();
+    }
+
+    /**
+     * Lower the scores of the hits a synonym lookup found.
+     *
+     * Loupe scores a hit by the share of the phrase's words it holds, so an entry named for one
+     * term of a long group scores low although it answers the whole search. When the reader typed
+     * one term and nothing else, the scores are therefore measured from the best hit.
+     *
+     * @param  Collection<string, array<string, mixed>>  $hits  The hits of the synonym lookup.
+     * @param  bool  $isOneTerm  Whether the reader typed one term of a group and nothing else.
+     * @return Collection<string, array<string, mixed>>
+     */
+    private static function weighSynonymHits(Collection $hits, bool $isOneTerm): Collection
+    {
+        $best = $isOneTerm ? $hits->map(self::rankingScore(...))->max() : null;
+        $weight = \is_float($best) && $best > 0.0 ? self::SYNONYM_WEIGHT / $best : self::SYNONYM_WEIGHT;
+
+        return $hits->map(fn (array $hit): array => self::withRankingScore($hit, self::rankingScore($hit) * $weight));
+    }
+
+    /**
+     * A hit's ranking score.
+     *
+     * @param  array<string, mixed>  $hit  A hit of a lookup.
+     */
+    private static function rankingScore(array $hit): float
+    {
+        // Loupe sets `_rankingScore` as a float on every hit, since the search asks for it, so the
+        // cast changes nothing and the 0.0 fallback is never read; it only narrows the type.
+        // owner: @joshdaugherty, review: 2027-01-26
+        // @pest-mutate-ignore: RemoveDoubleCast, DecrementFloat, IncrementFloat
+        return is_numeric($hit['_rankingScore'] ?? null) ? (float) $hit['_rankingScore'] : 0.0;
+    }
+
+    /**
+     * A hit with the given ranking score, and the whole-number score Statamic sorts by.
+     *
+     * @param  array<string, mixed>  $hit  A hit of a lookup.
+     * @return array<string, mixed>
+     */
+    private static function withRankingScore(array $hit, float $score): array
+    {
+        return [...$hit, '_rankingScore' => $score, 'search_score' => floor($score * 100)];
+    }
+
+    /**
+     * Look up one phrase as it stands, limited to the documents of the given sites.
+     *
+     * The add-on's `lookup()` builds its search parameters inline, so this repeats them with the
+     * filter added. It mirrors `Daun\StatamicLoupe\Loupe\Index::lookup()` in `daun/statamic-loupe`
+     * 4.2.0 (`f0b6f70f`), less its `array_unique()` on the attributes to highlight: Loupe sorts that
+     * list and tests it with `in_array()`, so a repeat or a gap in its keys changes nothing.
+     *
+     * @param  string  $query  The search phrase.
+     * @param  non-empty-list<string>|null  $sites  The site handles to keep, or null for every site.
+     * @return Collection<string, array<string, mixed>> The hits by reference, best first.
+     */
+    private function lookupPhrase(string $query, ?array $sites): Collection
+    {
         $highlightTags = $this->configStrings('highlight_tags');
 
         if (\count($highlightTags) !== 2) {
@@ -140,15 +228,18 @@ class SiteFilteredLoupeIndex extends Index
 
         $primaryKey = $this->configuration()->getPrimaryKey();
 
-        return collect($result->getHits())
-            ->map(fn (array $hit): array => [
-                ...$hit,
-                'reference' => $hit[$primaryKey],
-                // Loupe sets `_rankingScore` as a float on every hit, since the search asks for it, so the
-                // cast changes nothing and the 0.0 fallback is never read; it only narrows the type.
-                // @pest-mutate-ignore: RemoveDoubleCast, DecrementFloat, IncrementFloat
-                'search_score' => floor((is_numeric($hit['_rankingScore'] ?? null) ? (float) $hit['_rankingScore'] : 0.0) * 100),
-            ]);
+        $hits = [];
+
+        foreach ($result->getHits() as $hit) {
+            $reference = $hit[$primaryKey];
+
+            // A searchable's reference is always a string, so this only narrows the type
+            if (\is_string($reference)) {
+                $hits[$reference] = self::withRankingScore([...$hit, 'reference' => $reference], self::rankingScore($hit));
+            }
+        }
+
+        return collect($hits);
     }
 
     /**
