@@ -12,6 +12,10 @@
  * typed. A chosen condition or treatment says something about the reader's health, and the
  * container passes what it is given to outside services.
  *
+ * The page's own address does hold the choices and the typed text, and a Google Analytics tag sends
+ * that address with each event unless it is given another. So every event carries `page_location`,
+ * the address without its query string, for the container's tags to send instead.
+ *
  * Opening the page pushes nothing, whether or not its address already carries filters.
  */
 
@@ -28,7 +32,8 @@ export const SEARCH_PAUSE = 1000;
  */
 export function pushEvent(event, values) {
 	if (Array.isArray(window.dataLayer)) {
-		window.dataLayer.push({ event, ...values });
+		const { origin, pathname } = window.location;
+		window.dataLayer.push({ event, page_location: origin + pathname, ...values });
 	}
 }
 

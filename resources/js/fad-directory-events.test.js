@@ -5,6 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SEARCH_PAUSE } from './fad-directory-events.js';
 import { registerFadFilter } from './fad-filter.js';
 
+/** The address of the page each test opens, as the events carry it. */
+const PAGE = `${window.location.origin}/`;
+
 /**
  * Mount one of the registered components on a directory of three providers, two to a page.
  *
@@ -67,7 +70,7 @@ describe('provider directory events (#67)', () => {
 		expect(window.dataLayer).toEqual([]);
 
 		root.querySelector('input').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-		expect(window.dataLayer).toEqual([{ event: 'fad_search_focus' }]);
+		expect(window.dataLayer).toEqual([{ event: 'fad_search_focus', page_location: PAGE }]);
 	});
 
 	it('pushes one search once typing stops, without the text', () => {
@@ -79,7 +82,7 @@ describe('provider directory events (#67)', () => {
 		expect(window.dataLayer).toEqual([]);
 
 		vi.advanceTimersByTime(1);
-		expect(window.dataLayer).toEqual([{ event: 'fad_search', fad_filters: '', fad_results: 1 }]);
+		expect(window.dataLayer).toEqual([{ event: 'fad_search', page_location: PAGE, fad_filters: '', fad_results: 1 }]);
 	});
 
 	it('pushes no search for a cleared or blank one', () => {
@@ -99,8 +102,21 @@ describe('provider directory events (#67)', () => {
 		vi.runAllTimers();
 
 		expect(window.dataLayer).toEqual([
-			{ event: 'fad_filter', fad_filters: 'region', fad_results: 2 },
-			{ event: 'fad_filter', fad_filters: 'last_name_letter,region', fad_results: 1 },
+			{ event: 'fad_filter', page_location: PAGE, fad_filters: 'region', fad_results: 2 },
+			{ event: 'fad_filter', page_location: PAGE, fad_filters: 'last_name_letter,region', fad_results: 1 },
+		]);
+	});
+
+	it('gives the address of the page without the choices and the text in it', () => {
+		window.history.replaceState(null, '', '/?region=north&q=chapel#results');
+		const { set } = mount();
+		set({ alpha: 'C' });
+		vi.runAllTimers();
+
+		// The page's own address still holds them, so the event has something to leave out
+		expect(window.location.search).toContain('chapel');
+		expect(window.dataLayer).toEqual([
+			{ event: 'fad_filter', page_location: PAGE, fad_filters: 'last_name_letter,region', fad_results: 1 },
 		]);
 	});
 
@@ -120,7 +136,7 @@ describe('provider directory events (#67)', () => {
 		component.goToPage(2);
 		root.querySelector('a[href="#mitchell"] b').click();
 
-		expect(window.dataLayer).toEqual([{ event: 'fad_result_select', fad_filters: '', fad_results: 3, fad_position: 3 }]);
+		expect(window.dataLayer).toEqual([{ event: 'fad_result_select', page_location: PAGE, fad_filters: '', fad_results: 3, fad_position: 3 }]);
 	});
 
 	it('pushes nothing for a click on a card outside its link', () => {
@@ -137,8 +153,8 @@ describe('provider directory events (#67)', () => {
 		vi.runAllTimers();
 
 		expect(window.dataLayer).toEqual([
-			{ event: 'fad_search', fad_filters: '', fad_results: 1 },
-			{ event: 'fad_result_select', fad_filters: '', fad_results: 1, fad_position: 1 },
+			{ event: 'fad_search', page_location: PAGE, fad_filters: '', fad_results: 1 },
+			{ event: 'fad_result_select', page_location: PAGE, fad_filters: '', fad_results: 1, fad_position: 1 },
 		]);
 	});
 
