@@ -111,7 +111,7 @@ request state only when no context was captured (normal page/template use):
 | `{{ global_origin handle="…" }}` | `Site::current()` | Origin site handle, captured |
 
 The remaining tags do **not** depend on request context and resolve identically regardless of mode:
-`{{ all_fields }}` (submission `fields` from context), `{{ today }}` (server clock),
+`{{ all_fields }}` (submission `fields` from context), `{{ today }}` (current time in `statamic.system.display_timezone`),
 `{{ admin_email }}` (`mail.from.address`), `{{ form_data }}` (form YAML),
 `{{ quiz:* }}` / `{{ survey:* }}` (currently fixed placeholders — see [#199](https://github.com/UAMS-Web/uams-statamic-archive/issues/199)).
 

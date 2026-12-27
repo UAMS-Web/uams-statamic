@@ -8,6 +8,7 @@ use App\Support\PartialDateStorageSlots;
 use Illuminate\Support\Carbon;
 use Statamic\Fields\Value;
 use Statamic\Modifiers\Modifier;
+use Statamic\Statamic;
 
 /**
  * Antlers modifier: decide whether a partial-date completion token represents
@@ -16,7 +17,8 @@ use Statamic\Modifiers\Modifier;
  * Gates residency/fellowship credential emission. A present completion date is
  * treated as completed; partial precision (year-only or year-month, including
  * the current year) always counts as completed, and only a fully-specified
- * date strictly after today is excluded as future. An absent or unusable date
+ * date strictly after today, in the site's display time zone, is excluded as
+ * future. An absent or unusable date
  * (no usable year) means in-progress training, which emits no credential.
  *
  * Usage: `{{ if ( activity_end_date | partial_date_completed ) }}…{{ /if }}`
@@ -86,6 +88,6 @@ class PartialDateCompleted extends Modifier
         }
 
         // Compare a fully-specified date against today (zero-padded ISO order)
-        return sprintf('%s-%s-%s', $yearPart, $monthPart, $dayPart) <= Carbon::now()->format('Y-m-d');
+        return sprintf('%s-%s-%s', $yearPart, $monthPart, $dayPart) <= Carbon::now(Statamic::displayTimezone())->format('Y-m-d');
     }
 }
