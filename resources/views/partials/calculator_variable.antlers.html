@@ -23,6 +23,9 @@
           The composite's handle and kind are captured into local variables
           (`composite_handle`, `composite_kind`) before the `{{ split }}` loop
           shadows them with each split's own `handle` and `kind`.
+
+          Calculators on one page often share a handle, so every `id` starts
+          with `calculator_id`, which `partials/calculator` passes in.
 #}}
 
 {{# Cross-calculator sync opts the input into mirroring its value with
@@ -46,7 +49,12 @@
 	{{ composite_decimals = decimals }}
 	{{ composite_label = label }}
 
-	<div class="calculator-composite form-group" data-composite-handle="{{ composite_handle }}">
+	<div
+		class="calculator-composite form-group"
+		role="group"
+		aria-labelledby="calculator-{{ calculator_id }}-{{ composite_handle }}-label"
+		data-composite-handle="{{ composite_handle }}"
+	>
 		{{# `data-composite-label-for` advertises the composite's display label
 		    to `formula-caption-engine.js` so caption pretty-printing can
 		    substitute the composite handle with its label (the composite has
@@ -54,6 +62,7 @@
 		    interactive). The visual styling is handled by the
 		    `.calculator-composite-label` class. #}}
 		<div
+			id="calculator-{{ calculator_id }}-{{ composite_handle }}-label"
 			class="font-weight-bold calculator-composite-label"
 			data-composite-label-for="{{ composite_handle }}"
 		>{{ composite_label }}</div>
@@ -66,7 +75,7 @@
 				<div class="form-group calculator-composite-split">
 					{{ if unit }}<div class="input-group">{{ /if }}
 						<input
-							id="{{ handle }}"
+							id="calculator-{{ calculator_id }}-{{ handle }}"
 							name="{{ handle }}"
 							class="form-control"
 							type="text"
@@ -83,7 +92,7 @@
 							</div>
 						{{ /if }}
 					{{ if unit }}</div>{{ /if }}
-					<label for="{{ handle }}" class="calculator-composite-split-label">{{ label }}</label>
+					<label for="calculator-{{ calculator_id }}-{{ handle }}" class="calculator-composite-split-label">{{ label }}</label>
 				</div>
 			{{ /split }}
 		</div>
@@ -120,10 +129,10 @@
 	</div>
 {{ else }}
 	<div class="form-group">
-		<label for="{{ handle }}" class="font-weight-bold">{{ label }}</label>
+		<label for="calculator-{{ calculator_id }}-{{ handle }}" class="font-weight-bold">{{ label }}</label>
 		{{ if unit }}<div class="input-group">{{ /if }}
 			<input
-				id="{{ handle }}"
+				id="calculator-{{ calculator_id }}-{{ handle }}"
 				name="{{ handle }}"
 				class="form-control"
 				type="text"
