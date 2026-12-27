@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tags;
 
 use App\Modifiers\ApStyleDate;
+use App\Support\Dates\DisplayDate;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
 use Statamic\Entries\Entry as StatamicEntry;
@@ -281,7 +282,7 @@ class Dateline extends Tags
         // Format date/time objects for the AP style modifier input
         if ($contextDate instanceof DateTimeInterface) {
             // Serialize to an unambiguous string for parsing
-            return $contextDate->format('Y-m-d H:i:s');
+            return DisplayDate::from($contextDate)->format('Y-m-d H:i:s');
         }
 
         // Accept string and numeric scalar dates from context

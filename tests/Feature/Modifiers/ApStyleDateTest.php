@@ -170,7 +170,7 @@ it('formats a date object through the Carbon path', function (array $params, str
     expect((new ApStyleDate)->index(Carbon::parse('1986-01-14T12:30:00Z'), $params, []))->toBe($expected);
 })->with([
     'default' => [[], 'Jan. 14, 1986'],
-    'with time' => [[true], "Jan. 14, 1986, at 12:30\u{00A0}p.m."],
+    'with time, in Central time' => [[true], "Jan. 14, 1986, at 6:30\u{00A0}a.m."],
     'tabular' => [[false, true], 'Jan 14, 1986'],
 ]);
 
@@ -257,3 +257,21 @@ it('uses tabular months without a known year', function (string $input, string $
     'leading dashes with day' => ['-----01-04', 'Jan 4'],
     'leading dashes, month only' => ['-----01', 'Jan'],
 ]);
+
+it('shows a stored time on its day in Central time', function (string $stored, string $expected) {
+    config(['statamic.system.display_timezone' => 'America/Chicago']);
+
+    expect((new ApStyleDate)->index(Carbon::parse($stored, 'UTC'), [], []))->toBe($expected);
+})->with([
+    'winter evening, stored on the next day' => ['2026-01-15 01:30:00', 'Jan. 14, 2026'],
+    'summer evening, stored on the next day' => ['2026-07-01 00:30:00', 'June 30, 2026'],
+    'new year' => ['2026-01-01 05:59:59', 'Dec. 31, 2025'],
+    'daytime' => ['2026-01-15 15:00:00', 'Jan. 15, 2026'],
+    'no time' => ['2026-01-15 00:00:00', 'Jan. 15, 2026'],
+]);
+
+it('reads a string as written, whatever the time zones', function () {
+    config(['statamic.system.display_timezone' => 'America/Chicago']);
+
+    expect((new ApStyleDate)->index('2026-01-15 01:30:00', [], []))->toBe('Jan. 15, 2026');
+});

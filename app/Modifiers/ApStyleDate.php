@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modifiers;
 
+use App\Support\Dates\DisplayDate;
 use App\Support\PartialDateStorageSlots;
 use Carbon\Carbon;
 use Carbon\Month;
@@ -21,6 +22,7 @@ use UAMSWeb\Aether\Enums\ApStyleGregorianMonth;
  * Supports Statamic partial-date storage strings (hyphen slots, placeholders),
  * compact digit-only tokens (`YYYYMM`, `YYYYMMDD`), plain `YYYY`, and
  * Carbon/datetime values. Returns null when a partial token cannot be shown.
+ * A date object is shown on its day in the site's display time zone.
  *
  * Month labels (running text and tabular material) are defined on
  * `ApStyleGregorianMonth` per the AP Stylebook. In running text, abbreviated
@@ -208,7 +210,10 @@ class ApStyleDate extends Modifier
             // Normalize objects through Carbon for formatting helpers; $value is a
             // genuinely mixed modifier input whose unparseable shapes are caught below
             /** @var Month|WeekDay|DateTimeInterface|float|int|string|null $value */
-            $date = Carbon::parse($value);
+            // A stored time is shown on its day in the display time zone; a string is read as written
+            $date = $value instanceof DateTimeInterface
+                ? DisplayDate::from($value)
+                : Carbon::parse($value);
         } catch (Throwable) {
             // Treat broken prose timestamps as missing output
             return '';
@@ -238,7 +243,7 @@ class ApStyleDate extends Modifier
 
             // Render AP clock phrase from the parsed instant
             $timeString = $timeModifier->index(
-                $value,
+                $date,
                 [],
                 $context
             );
