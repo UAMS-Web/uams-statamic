@@ -28,7 +28,7 @@
             "path": "app/Providers/ComputedPropertiesProvider.php",
             "marker": "// @pest-mutate-ignore: RemoveMethodCall",
             "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "RemoveMethodCall=9"
+            "detail": "RemoveMethodCall=8"
         },
         {
             "path": "app/Providers/CustomEntryServiceProvider.php",
