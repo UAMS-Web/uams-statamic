@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\AllowWayfindingApp;
 use App\Http\Middleware\ReportPageCacheMode;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustHosts;
@@ -31,6 +32,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
 
         // Add security headers middleware
         $middleware->append(SecurityHeaders::class);
+
+        // Let the wayfinding app read the campus wayfinding endpoints. Global rather than on their
+        // routes, so it also answers a preflight request, which no route takes (#2466)
+        $middleware->append(AllowWayfindingApp::class);
 
         // The vanity redirect domains' requests (UAMS-Web/uams-statamic-archive#2813) are answered by
         // the `uams-web/aether-redirects` add-on, whose provider pushes its own global
