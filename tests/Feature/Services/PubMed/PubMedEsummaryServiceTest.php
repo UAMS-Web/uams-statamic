@@ -295,16 +295,34 @@ it('leaves a set that is not a list alone, and gives a set without a PMID an emp
 });
 
 it('reads a numeric PMID as its digits', function () {
-    Cache::put('pubmed_esummary_row_v1:456', ['title' => 'A Study'], 60);
+    Cache::store('kept')->put('pubmed_esummary_row_v1:456', ['title' => 'A Study'], 60);
 
     $out = (new PubMedEsummaryService)->enrichResearchPublicationSelectSets([['pmid' => 456]]);
 
     expect(data_get($out, '0.pubmed_information'))->toBe('. A Study . '.pubmedCitationTail('456'));
 });
 
+it('keeps a citation when a deploy clears the cache', function () {
+    Http::fake(['eutils.ncbi.nlm.nih.gov/*' => Http::response(['result' => ['456' => ['title' => 'A Study']]], 200)]);
+
+    $service = new PubMedEsummaryService;
+    $service->rememberSummaryRow('456');
+
+    // What `php artisan cache:clear` does to the default store
+    Cache::flush();
+
+    $out = $service->enrichResearchPublicationSelectSets([['pmid' => '456']]);
+
+    expect(data_get($out, '0.pubmed_information'))->toBe('. A Study . '.pubmedCitationTail('456'));
+
+    // The row is still fresh as well, so the next run does not ask for it again
+    $service->rememberSummaryRow('456');
+    Http::assertSentCount(1);
+});
+
 it('reads a PMID that is not text as an empty one', function () {
     // Only an entry cached under the empty PMID can show which key was read
-    Cache::put('pubmed_esummary_row_v1:', ['title' => 'Empty key'], 60);
+    Cache::store('kept')->put('pubmed_esummary_row_v1:', ['title' => 'Empty key'], 60);
 
     $out = (new PubMedEsummaryService)->enrichResearchPublicationSelectSets([['pmid' => ['not' => 'text']]]);
 
@@ -312,7 +330,7 @@ it('reads a PMID that is not text as an empty one', function () {
 });
 
 it('gives an empty citation for a cached miss', function () {
-    Cache::put('pubmed_esummary_row_v1:456', false, 60);
+    Cache::store('kept')->put('pubmed_esummary_row_v1:456', false, 60);
 
     $out = (new PubMedEsummaryService)->enrichResearchPublicationSelectSets([['pmid' => '456']]);
 

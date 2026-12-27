@@ -120,7 +120,7 @@ function gbpApiLeaks(string $output, array $logged): array
 }
 
 beforeEach(function (): void {
-    Cache::forget(CategoryCheckLog::CACHE_KEY);
+    Cache::store('kept')->forget(CategoryCheckLog::CACHE_KEY);
     Carbon::setTestNow(Carbon::parse('2026-10-15 06:00:00', 'UTC'));
     config()->set('services.google_business_profile', GBP_API_CREDENTIALS);
 
