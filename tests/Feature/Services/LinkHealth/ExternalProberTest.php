@@ -640,7 +640,7 @@ it('reads the page when the probe named no type', function (): void {
 });
 
 it('says why a page could not be read', function (): void {
-    Http::fake(['https://example.com/gone' => Http::response('', 500), '*' => Http::failedConnection('cURL error 28: timed out')]);
+    Http::fake(['https://example.com/gone' => Http::response('', 500), 'https://example.com/slow' => Http::failedConnection('cURL error 28: timed out')]);
     $prober = new ExternalProber;
 
     expect($prober->pageAnchors('https://example.com/gone#hours')->problem)->toContain('status 500')
