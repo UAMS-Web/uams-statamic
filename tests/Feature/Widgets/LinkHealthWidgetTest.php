@@ -123,7 +123,7 @@ it('shows the selected site only, newly broken apart, and links to the report fo
         ['mccoy', 'kirk', ProbeOutcome::Unreachable],
         ['scotty', 'kirk', ProbeOutcome::Broken],
         ['sulu', 'kirk', ProbeOutcome::Redirected],
-        ['tuvok', 'spock', ProbeOutcome::Broken],
+        ['sulu', 'spock', ProbeOutcome::Broken],
     ], [2]);
     linkHealthWidgetUser('uhura', ['super']);
 
@@ -135,7 +135,7 @@ it('shows the selected site only, newly broken apart, and links to the report fo
         ->toMatch('/mccoy.*\(2\).*scotty.*\(1\)/s')
         ->toContain('site=kirk')
         ->toContain('outcome=broken')
-        ->and($html)->not->toContain('tuvok')
+        ->and($html)->not->toContain('sulu')
         ->and($html)->not->toContain('sulu');
 
     // Another site, once it is the one selected
@@ -143,7 +143,7 @@ it('shows the selected site only, newly broken apart, and links to the report fo
 
     expect(linkHealthWidgetHtml())->toContain('Spock College')
         ->toContain('1 broken, 0 of them since the scan before.')
-        ->toContain('tuvok')
+        ->toContain('sulu')
         ->toContain('site=spock');
 });
 
