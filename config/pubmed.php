@@ -47,9 +47,11 @@ return [
     | Cached E-summary row TTL
     |--------------------------------------------------------------------------
     |
-    | Seconds to cache successful or negative PubMed E-summary lookups. Keys use
-    | the `pubmed_esummary_row_v1:` prefix so they do not collide with legacy
-    | `pubmed_{pmid}` entries.
+    | Seconds before a PubMed E-summary row, or the answer that a PMID has no
+    | record, is fetched again. The row itself is kept for twice as long, so a page
+    | keeps its citation while a refresh waits or fails. A failed request is not
+    | cached. Keys use the `pubmed_esummary_row_v1:` prefix so they do not collide
+    | with legacy `pubmed_{pmid}` entries.
     |
     */
     'cache_ttl_seconds' => (int) env('PUBMED_API_CACHE_TTL', 604_800),

@@ -105,3 +105,24 @@ it('isolates a failing pmid and still warms the rest (#865 review)', function ()
     expect($service->cachedSummaryRow('222'))->toBeArray();
     expect($service->cachedSummaryRow('111'))->toBeNull();
 });
+
+it('asks again for a pmid whose request failed on the last run (#2504)', function () {
+    Http::fake([
+        'eutils.ncbi.nlm.nih.gov/*' => Http::sequence()
+            ->push('', 429)
+            ->push(['result' => ['456' => ['title' => 'A Study']]], 200),
+    ]);
+    $service = new PubMedEsummaryService;
+
+    (new WarmPubMedSummaries(['456']))->handle($service);
+    expect($service->cachedSummaryRow('456'))->toBeNull();
+
+    (new WarmPubMedSummaries(['456']))->handle($service);
+    expect($service->cachedSummaryRow('456'))->toBe(['title' => 'A Study']);
+});
+
+it('stops before the queue would hand the job to a second worker (#2504)', function () {
+    // The connections read their `retry_after` from the environment, so this compares with the
+    // default of 90 seconds that config/queue.php gives each of them.
+    expect((new WarmPubMedSummaries([]))->timeout)->toBeGreaterThan(60)->toBeLessThan(90);
+});
