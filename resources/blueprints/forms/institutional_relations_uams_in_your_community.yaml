@@ -133,7 +133,8 @@ tabs:
             field:
               type: files
               display: 'Attach a file if needed'
+              instructions: 'Accepted file types: PDF, Word (.doc or .docx) and JPEG.'
               max_files: 1
               localizable: false
               validate:
-                - 'mimetypes:application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg'
+                - 'mimes:pdf,doc,docx,jpg,jpeg'
