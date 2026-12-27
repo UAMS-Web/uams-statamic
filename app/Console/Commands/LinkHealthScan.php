@@ -228,6 +228,7 @@ final class LinkHealthScan extends Command
 
         foreach ($outcomes as $key => $outcome) {
             // Equivalent: an enum case equals only itself, loosely compared or strictly.
+            // owner: @joshdaugherty, review: 2027-01-27
             // @pest-mutate-ignore: TrueToFalse
             if ($outcome->isBroken() || \in_array($outcome, $advisory, true)) {
                 $target = $targets[$key] ?? null;
