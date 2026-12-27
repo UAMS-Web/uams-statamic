@@ -122,7 +122,7 @@ it('registers the link-health dismissal permission in its own group', function (
     $permission = Permission::get(DismissalStore::PERMISSION);
 
     expect($permission->label())->toBe('Dismiss link health findings')
-        ->and($permission->group())->toBe('link_health');
+        ->and($permission->group())->toBe('link_health_findings');
 });
 
 it('limits the api to sixty requests a minute, keyed by user or address', function (): void {

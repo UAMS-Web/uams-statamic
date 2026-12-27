@@ -172,7 +172,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Accepting a broken link, and withdrawing that, which no default role may do (#173)
-        Permission::group('link_health', 'Link Health', function (): void {
+        Permission::group('link_health_findings', 'Link Health', function (): void {
             Permission::register(DismissalStore::PERMISSION)
                 ->label(__('Dismiss link health findings'));
         });
