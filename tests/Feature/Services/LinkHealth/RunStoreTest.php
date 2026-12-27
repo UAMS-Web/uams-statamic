@@ -71,16 +71,25 @@ it('reads back the outcomes of the previous run', function (): void {
         ->and($first)->toBeLessThan($second);
 });
 
-it('passes over a run that never finished', function (): void {
+it('passes over runs that never finished, however many they are', function (?string $entry, int $died): void {
     $store = new RunStore;
+    $scan = static fn (ProbeOutcome $outcome): int => $store->record(['entry:a:body.0' => $outcome], entry: $entry);
 
-    finishedLinkRun($store, $store->record(['entry:a:body.0' => ProbeOutcome::Healthy]));
-    // This one died after storing the break, so nobody was told of it
-    $store->record(['entry:a:body.0' => ProbeOutcome::Broken]);
-    $next = $store->record(['entry:a:body.0' => ProbeOutcome::Broken]);
+    $older = finishedLinkRun($store, $scan(ProbeOutcome::Broken));
+    finishedLinkRun($store, $scan(ProbeOutcome::Healthy));
 
-    expect($store->previousOutcomes($next))->toBe(['entry:a:body.0' => 'healthy']);
-});
+    // Each of these died after storing the break, so nobody was told of it
+    for ($i = 0; $i < $died; $i++) {
+        $scan(ProbeOutcome::Broken);
+    }
+
+    // Only the newest finished run outlives the bound
+    expect($store->previousOutcomes($scan(ProbeOutcome::Broken), entry: $entry))->toBe(['entry:a:body.0' => 'healthy'])
+        ->and(DB::table('link_health_runs')->where('id', $older)->exists())->toBeFalse();
+})->with([
+    'every site' => [null, RunStore::RETAINED_RUNS],
+    'one entry' => ['a', RunStore::RETAINED_ENTRY_RUNS],
+]);
 
 it('returns nothing when there is no earlier run', function (): void {
     $store = new RunStore;
