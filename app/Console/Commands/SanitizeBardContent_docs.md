@@ -115,8 +115,8 @@ Summary:
 This command works alongside the automatic sanitization system:
 
 ### Automatic Protection
-- **BardContentSanitizerServiceProvider**: Hooks into entry saving to automatically sanitize files after save
-- **Real-time Protection**: New content is automatically protected when entries are saved
+- **BardContentSanitizerServiceProvider**: Checks each entry file after a save, and repairs it only when it does not parse
+- **Files that parse stay as they are**: Statamic quotes the values it writes, so a saved file normally needs nothing
 
 ### Manual Cleanup
 - **This Command**: Cleans up existing problematic content in YAML files
@@ -129,6 +129,8 @@ The command automatically escapes these YAML document separators in text fields:
 
 - `text: ...` → `text: '...'`
 - `text: ---` → `text: '---'`
+
+Only a separator that is the whole value is quoted. A longer value, such as `text: ....` or `text: ...continued`, is valid YAML and stays as it is.
 
 ## Safety Features
 
@@ -211,9 +213,9 @@ The command processes YAML files directly rather than working with parsed entry 
 The service provider hooks into Statamic's `EntrySaved` event:
 
 1. **Event Listening**: Listens for `EntrySaved` events
-2. **File Checking**: Reads saved files to check for YAML separators
-3. **Automatic Sanitization**: Applies sanitization if needed
-4. **File Updates**: Updates files with sanitized content
+2. **File Checking**: Parses the saved file, and stops there when it parses
+3. **Automatic Repair**: Quotes the values the parser refuses
+4. **File Updates**: Writes the repaired content only when it parses
 
 ## Upstream Monitoring
 
