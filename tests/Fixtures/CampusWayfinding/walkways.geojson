@@ -1,0 +1,10 @@
+{
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "type": "Feature",
+            "properties": {"name": "Bridge Walk"},
+            "geometry": {"type": "LineString", "coordinates": [[-92.3200, 34.7490], [-92.3190, 34.7490], [-92.3180, 34.7490]]}
+        }
+    ]
+}
