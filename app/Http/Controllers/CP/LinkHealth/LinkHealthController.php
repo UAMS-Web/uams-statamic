@@ -9,6 +9,7 @@ use App\Services\LinkHealth\ContentItemType;
 use App\Services\LinkHealth\Dismissals\DismissalScope;
 use App\Services\LinkHealth\Dismissals\DismissalStore;
 use App\Services\LinkHealth\Dismissals\LinkDismissal;
+use App\Services\LinkHealth\ProbeOutcome;
 use App\Services\LinkHealth\RedirectChange;
 use App\Services\LinkHealth\Report\LinkHealthReport;
 use App\Services\LinkHealth\Report\ReportFilters;
@@ -70,7 +71,7 @@ final class LinkHealthController extends CpController
         $sites = $this->sites();
         $handles = array_keys($sites);
         $filters = ReportFilters::fromRequest($request);
-        $run = $this->report->run();
+        $run = $this->report->run($filters->sections);
         $page = $run === null ? null : $this->report->page($run['id'], $handles, $filters, $request->integer('page', 1));
 
         return Inertia::render('uams::LinkHealth', [
@@ -81,6 +82,7 @@ final class LinkHealthController extends CpController
             ],
             'list' => $page === null ? null : [...$page, 'rows' => $this->rows($page['rows'], $sites)],
             'filters' => $filters->toArray(),
+            'explanation' => $filters->sections ? ProbeOutcome::MissingAnchor->explanation() : null,
             'sites' => $sites,
             'collections' => $run === null ? [] : $this->report->collections($run['id'], $handles),
             'can' => [
@@ -89,6 +91,7 @@ final class LinkHealthController extends CpController
             ],
             'urls' => [
                 'index' => cp_route('utilities.link-health'),
+                'sections' => cp_route('utilities.link-health', ['sections' => 1]),
                 'dismissals' => cp_route('utilities.link-health.dismissals'),
                 'dismiss' => cp_route('utilities.link-health.dismiss'),
                 'scan' => cp_route('utilities.link-health.scan'),
@@ -154,8 +157,12 @@ final class LinkHealthController extends CpController
         // An address dismissed everywhere is hidden on sites this user may not see
         abort_if($scope === DismissalScope::Url && ! $this->seesEverySite(), 403);
 
-        $run = $this->report->run();
-        $row = $run === null ? null : $this->report->find($run['id'], array_keys($this->sites()), $request->integer('id'));
+        // A row is in one of the two reports: the scan of every link, or the scan for sections
+        $row = null;
+        foreach ([false, true] as $sections) {
+            $run = $this->report->run($sections);
+            $row ??= $run === null ? null : $this->report->find($run['id'], array_keys($this->sites()), $request->integer('id'));
+        }
 
         // A scan that finished while the page was open replaced its rows. A row on a site this user may
         // not see gets the same answer, so it does not tell them the row exists

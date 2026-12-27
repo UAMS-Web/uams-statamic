@@ -115,7 +115,7 @@ function linkHealthSiteUser(string $site = 'kirk'): FileUser
  * @param  list<string>  $newlyBroken  Entry ids.
  * @param  array<string, FindingDismissal>  $dismissals  By occurrence key.
  */
-function linkHealthRun(array $links, array $newlyBroken = [], array $dismissals = [], bool $skippedExternal = false): int
+function linkHealthRun(array $links, array $newlyBroken = [], array $dismissals = [], bool $skippedExternal = false, bool $sections = false): int
 {
     $outcomes = [];
     $values = [];
@@ -139,7 +139,7 @@ function linkHealthRun(array $links, array $newlyBroken = [], array $dismissals 
     }
 
     $store = app(RunStore::class);
-    $run = $store->record($outcomes, $values, occurrences: $occurrences, skippedExternal: $skippedExternal);
+    $run = $store->record($outcomes, $values, occurrences: $occurrences, skippedExternal: $skippedExternal, anchors: $sections);
     $store->complete($run, array_map(linkHealthKey(...), $newlyBroken), $dismissals);
 
     return $run;
@@ -411,6 +411,52 @@ it('dismisses a link in the state the scan stored, and the row says so at once',
             ->where('list.rows.0.dismissal.by', 'Uhura')
             ->where('list.rows.0.dismissal.reason', 'The archive is closed')
             ->etc());
+});
+
+it('shows the scan for sections apart from the scan of every link', function (): void {
+    linkHealthRun(['sulu' => [ProbeOutcome::MissingAnchor]], sections: true);
+    linkHealthRun(['mccoy' => [ProbeOutcome::Broken]]);
+    linkHealthRun(['sulu' => [ProbeOutcome::MissingAnchor], 'rand' => [ProbeOutcome::MissingAnchor]], ['rand'], sections: true);
+    actingAs(linkHealthSuperUser());
+
+    expect(linkHealthListed())->toBe(['mccoy'])
+        ->and(linkHealthListed(['sections' => '1']))->toBe(['rand', 'sulu']);
+
+    get(cp_route('utilities.link-health'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('run.counts.broken', 1)
+            ->where('run.previous', null)
+            ->where('filters.sections', false)
+            ->where('explanation', null)
+            ->etc());
+
+    get(cp_route('utilities.link-health', ['sections' => '1']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('run.counts.broken', 2)
+            ->where('run.previous.broken', 1)
+            ->where('filters.sections', true)
+            ->where('explanation', ProbeOutcome::MissingAnchor->explanation())
+            ->etc());
+});
+
+it('dismisses a missing section, and leaves the same link in the other report alone', function (): void {
+    linkHealthRun(['sulu' => [ProbeOutcome::MissingAnchor]], sections: true);
+    $section = linkHealthRowId('sulu');
+    linkHealthRun(['sulu' => [ProbeOutcome::Redirected]]);
+    actingAs(linkHealthSiteUser());
+
+    post(cp_route('utilities.link-health.dismiss'), ['id' => $section, 'scope' => 'occurrence'])->assertRedirect();
+
+    $standing = app(DismissalStore::class)->list(standing: true);
+
+    expect($standing)->toHaveCount(1)
+        ->and($standing[0]->outcome)->toBe('missing_anchor');
+
+    get(cp_route('utilities.link-health', ['sections' => '1']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('list.rows.0.dismissal.stands', true)->etc());
+
+    get(cp_route('utilities.link-health'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('list.rows.0.dismissal', null)->etc());
 });
 
 it('refuses a dismissal the user may not make', function (string $case, int $status): void {

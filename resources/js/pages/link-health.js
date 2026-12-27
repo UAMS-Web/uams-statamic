@@ -26,6 +26,7 @@ export const states = {
     missing: 'Page not found',
     unpublished: 'Not published',
     missing_file: 'File missing',
+    missing_anchor: 'Section not found',
     redirect_loop: 'Redirects in a loop',
     redirected: 'Redirected',
     unverifiable: 'Could not be checked',
