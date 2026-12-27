@@ -4436,7 +4436,7 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 
 **Companion.** #2320; #2319 (requires the add-on). **Residual.** `statamic:install`, which runs after a Composer install, publishes Statamic's default at that path again, so the path is ignored. That default still applies, so setting `STATAMIC_OAUTH_ENABLED` would turn its OAuth on, with no provider configured. The add-on does not sign anyone in until its protocol is decided (`UAMS-Web/aether-sso#15`), which is the open protocol decision.
 
-## 2026-12-26 — Campaign email health-privacy rules: an unset policy value blocks the send (#2418)
+## 2026-12-26: Campaign email health-privacy rules: an unset policy value blocks the send (#2418)
 
 **Decision.** The site's rule pack for `aether-email-builder` reads its values from `config/campaign-email-policy.php`, and a missing value blocks the send it bears on. The permitted purpose and provenance combinations and the fundraising opt-out language ship empty, so no campaign can be sent until the privacy office supplies them. A provenance not classified as patient-derived or not needs an authorization basis, and a template not named as not patient-facing may not use per-recipient tracking. The opt-out language is carried by a Fundraising template, whose footer no campaign field can change, and a campaign with the fundraising purpose on any other template is blocked. A one-off to pasted addresses records its own provenance and authorization basis, since it names no list.
 
