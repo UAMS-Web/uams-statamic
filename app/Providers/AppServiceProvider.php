@@ -10,7 +10,6 @@ use App\Services\EmailBuilder\SiteBrandResolver;
 use App\Services\LinkHealth\Dismissals\DismissalStore;
 use App\Services\LinkHealth\LinkClassifier;
 use App\Services\Seo\PaginatedCanonical;
-use App\Services\Seo\SyndicationCanonical;
 use App\Support\Forms\MultisiteSubmissionSite;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable; // Added by studio1902/statamic-peak
@@ -155,8 +154,6 @@ class AppServiceProvider extends ServiceProvider
         $this->bootPermissions();
         $this->bootUtilities();
 
-        // A syndicated clinical resource's canonical URL is its external source (UAMS-Web/uams-statamic#2323)
-        $this->app->make(CanonicalUrl::class)->register(new SyndicationCanonical);
         // Page 2 of a listing is its own canonical page (#2591)
         $this->app->make(CanonicalUrl::class)->register(new PaginatedCanonical);
     }

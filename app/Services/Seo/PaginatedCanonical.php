@@ -17,7 +17,7 @@ use UAMSWeb\Aether\Shared\Contracts\DepartmentHubOrganizationLookup;
  * Gives page 2 and later of a paginated listing its own canonical URL (#2591). The add-on
  * builds the canonical from the page's `permalink`, which carries no query string, so
  * without this every later page declares page 1. Registered on the `uams-web/aether-seo`
- * canonical URL after {@see SyndicationCanonical}; a stored override still wins.
+ * canonical URL after the one `aether-clinical` adds for syndicated resources; a stored override still wins.
  */
 final class PaginatedCanonical implements CanonicalResolver
 {
