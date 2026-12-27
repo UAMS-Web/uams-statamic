@@ -212,7 +212,7 @@ class ApStyleDate extends Modifier
             /** @var Month|WeekDay|DateTimeInterface|float|int|string|null $value */
             // A stored time is shown on its day in the display time zone; a string is read as written
             $date = $value instanceof DateTimeInterface
-                ? DisplayDate::from($value)
+                ? DisplayDate::from($value, $context['date'] ?? null)
                 : Carbon::parse($value);
         } catch (Throwable) {
             // Treat broken prose timestamps as missing output

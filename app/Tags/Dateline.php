@@ -273,6 +273,9 @@ class Dateline extends Tags
     private function normalizeContextDateForApStyle(
         mixed $contextDate
     ): ?string {
+        // Keep the wrapper, which knows the entry the date belongs to
+        $entryDate = $contextDate;
+
         // Unwrap Statamic field Value objects
         if ($contextDate instanceof Value) {
             // Replace wrapper with underlying raw value
@@ -282,7 +285,7 @@ class Dateline extends Tags
         // Format date/time objects for the AP style modifier input
         if ($contextDate instanceof DateTimeInterface) {
             // Serialize to an unambiguous string for parsing
-            return DisplayDate::from($contextDate)->format('Y-m-d H:i:s');
+            return DisplayDate::from($contextDate, $entryDate)->format('Y-m-d H:i:s');
         }
 
         // Accept string and numeric scalar dates from context
