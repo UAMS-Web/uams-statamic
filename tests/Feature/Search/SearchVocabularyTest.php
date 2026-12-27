@@ -277,8 +277,26 @@ it('returns an entry that holds both terms once, highlighting the word typed', f
     $hits = searchVocabularyIndex()->lookupInSites('kidney', null);
     $formatted = mustBeArray($hits->first()['_formatted'] ?? null, 'the formatted hit');
 
+    // The synonym alone would score 0.85
     expect($hits)->toHaveCount(1)
-        ->and($formatted['title'] ?? null)->toBe('<b>Kidney</b> and Renal Care');
+        ->and($formatted['title'] ?? null)->toBe('<b>Kidney</b> and Renal Care')
+        ->and($hits->first()['_rankingScore'] ?? null)->toBe(1.0);
+});
+
+it('scores an entry by its synonym where that is the better match', function (): void {
+    searchVocabularyEntry('cardiology', 'Cardiology', 'Ask a doctor about your visit.');
+    $index = searchVocabularyIndex();
+
+    // With no lists, only the word "doctor" in the text matches
+    $typed = $index->lookupInSites('heart doctor', null);
+
+    saveUsualSearchVocabulary();
+    $synonym = $index->lookupInSites('heart doctor', null);
+
+    expect($synonym)->toHaveCount(1)
+        ->and($typed)->toHaveCount(1)
+        ->and($typed->first()['_rankingScore'] ?? null)->toBeLessThan(0.8)
+        ->and($synonym->first()['_rankingScore'] ?? null)->toEqualWithDelta(SiteFilteredLoupeIndex::SYNONYM_WEIGHT, 0.0001);
 });
 
 it('ignores stop words for matching, unless there is nothing else', function (string $query, array $titles): void {

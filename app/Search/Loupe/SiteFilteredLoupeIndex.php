@@ -131,11 +131,9 @@ class SiteFilteredLoupeIndex extends Index
         foreach (self::weighSynonymHits($this->lookupPhrase($prepared->synonyms, $sites), $prepared->isOneTerm) as $reference => $hit) {
             $typed = $merged[$reference] ?? null;
 
-            if ($typed === null) {
-                $merged[$reference] = $hit;
-            } elseif (self::rankingScore($hit) > self::rankingScore($typed)) {
-                $merged[$reference] = self::withRankingScore($typed, self::rankingScore($hit));
-            }
+            $merged[$reference] = $typed === null
+                ? $hit
+                : self::withRankingScore($typed, max(self::rankingScore($typed), self::rankingScore($hit)));
         }
 
         // Statamic reads the hits by position when it returns them without their entries
@@ -147,7 +145,8 @@ class SiteFilteredLoupeIndex extends Index
      *
      * Loupe scores a hit by the share of the phrase's words it holds, so an entry named for one
      * term of a long group scores low although it answers the whole search. When the reader typed
-     * one term and nothing else, the scores are therefore measured from the best hit.
+     * one term and nothing else, the scores are therefore measured from the best hit. A synonym
+     * always holds a word, and Loupe scores a hit that matches one above zero.
      *
      * @param  Collection<string, array<string, mixed>>  $hits  The hits of the synonym lookup.
      * @param  bool  $isOneTerm  Whether the reader typed one term of a group and nothing else.
@@ -156,7 +155,7 @@ class SiteFilteredLoupeIndex extends Index
     private static function weighSynonymHits(Collection $hits, bool $isOneTerm): Collection
     {
         $best = $isOneTerm ? $hits->map(self::rankingScore(...))->max() : null;
-        $weight = \is_float($best) && $best > 0.0 ? self::SYNONYM_WEIGHT / $best : self::SYNONYM_WEIGHT;
+        $weight = \is_float($best) ? self::SYNONYM_WEIGHT / $best : self::SYNONYM_WEIGHT;
 
         return $hits->map(fn (array $hit): array => self::withRankingScore($hit, self::rankingScore($hit) * $weight));
     }
