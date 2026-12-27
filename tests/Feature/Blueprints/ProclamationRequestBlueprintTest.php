@@ -55,6 +55,7 @@ it('asks for the date only after the visitor answers Yes', function (): void {
 })->coversNothing();
 
 it('refuses the date question only when it was shown and left empty', function (array $submitted, bool $refused): void {
+    /** @var array<string, string> $submitted */
     expect(proclamationDateIsRefused($submitted))->toBe($refused);
 })->with([
     'No, date not shown' => [[PREVIOUS_PROCLAMATION_QUERY => 'No'], false],
