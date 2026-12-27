@@ -103,12 +103,30 @@ describe('uamsalert displayAlert (integration)', () => {
         ['fyi-uams', 'status'],
     ])('gives a %s banner the %s role, with its title and text inside', (slug, role) => {
         window.displayAlert(feed({ categories: { Alerts: { slug } } }));
+        vi.runAllTimers();
 
         const region = banner().querySelector(`[role="${role}"]`);
         expect(region).not.toBeNull();
         expect(region.textContent).toContain('Campus Closure');
         expect(region.textContent).toContain('Roads are icy.');
         expect(banner().querySelectorAll('[role]')).toHaveLength(1);
+    });
+
+    it('puts an FYI banner on the page empty, and its text in afterwards, once (#2563)', () => {
+        window.displayAlert(feed({ categories: { Alerts: { slug: 'fyi-uams' } } }));
+
+        const region = banner().querySelector('[role="status"]');
+        expect(region.childNodes).toHaveLength(0);
+
+        vi.runAllTimers();
+        expect(region.querySelectorAll('h2')).toHaveLength(1);
+        expect(region.textContent).toContain('Roads are icy.');
+    });
+
+    it.each(['urgent-uams', 'alert-uams'])('puts a %s banner on the page with its text', (slug) => {
+        window.displayAlert(feed({ categories: { Alerts: { slug } } }));
+
+        expect(banner().querySelector('[role="alert"]').textContent).toContain('Roads are icy.');
     });
 
     it('rewrites a javascript: feed URL to the safe fallback on the Read More link', () => {
