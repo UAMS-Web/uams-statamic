@@ -16,17 +16,26 @@ uses(StacheIsolatedTestCase::class);
 
 covers(AllowWayfindingApp::class);
 
+// The endpoints count requests by visitor address, and the count outlives a test
+beforeEach(function (): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '198.51.'.random_int(0, 255).'.'.random_int(1, 254)]);
+});
+
 dataset('wayfinding app addresses', [
     'Android' => ['https://localhost'],
     'iPhone' => ['capacitor://localhost'],
 ]);
 
 it('lets the app read each endpoint', function (string $origin, string $endpoint, int $status): void {
-    $this->getJson('/!/aether-campus-wayfinding/'.$endpoint, ['Origin' => $origin])
-        ->assertStatus($status)
+    $response = $this->getJson('/!/aether-campus-wayfinding/'.$endpoint, ['Origin' => $origin]);
+
+    $response->assertStatus($status)
         ->assertHeader('Access-Control-Allow-Origin', $origin)
         ->assertHeader('Access-Control-Expose-Headers', 'Retry-After')
         ->assertHeaderMissing('Access-Control-Allow-Credentials');
+
+    // Without this, a shared cache could give one address the answer meant for another
+    expect($response->baseResponse->getVary())->toContain('Origin');
 })->with('wayfinding app addresses')->with([
     'places' => ['places', 200],
     'anchors' => ['anchors', 200],
@@ -65,6 +74,11 @@ it('names no other address', function (string $origin): void {
         ->assertOk()
         ->assertHeaderMissing('Access-Control-Allow-Origin')
         ->assertHeaderMissing('Access-Control-Expose-Headers');
+
+    $this->call('OPTIONS', '/!/aether-campus-wayfinding/places', server: [
+        'HTTP_ORIGIN' => $origin,
+        'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET',
+    ])->assertHeaderMissing('Access-Control-Allow-Origin');
 })->with([
     'another site' => ['https://romulan.example'],
     'the app\'s address without encryption' => ['http://localhost'],
