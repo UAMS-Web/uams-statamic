@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 use UAMSWeb\Aether\People\Contracts\PublicationCitations;
 
 /**
@@ -163,7 +165,7 @@ class PubMedEsummaryService implements PublicationCitations
             Log::warning(
                 'PubMedEsummaryService: Could not reach PubMed to verify PMID: '.$pmid,
                 [
-                    'message' => $connectionException->getMessage(),
+                    'message' => self::messageForLog($connectionException),
                 ]
             );
 
@@ -172,6 +174,21 @@ class PubMedEsummaryService implements PublicationCitations
 
         // Return true if the summary row exists
         return $row !== false;
+    }
+
+    /**
+     * A failure's message as it may be written to the log.
+     *
+     * A connection failure ends its message with the address requested, and the
+     * query string of that address does not belong in a log. The message is cut
+     * there, which keeps the reason and the address before it.
+     *
+     * @param  Throwable  $throwable  The failure being logged
+     * @return string The message up to its first `?`
+     */
+    public static function messageForLog(Throwable $throwable): string
+    {
+        return Str::before($throwable->getMessage(), '?');
     }
 
     /**

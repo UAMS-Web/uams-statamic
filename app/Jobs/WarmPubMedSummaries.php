@@ -60,7 +60,7 @@ final class WarmPubMedSummaries implements ShouldQueue
             } catch (\Throwable $throwable) {
                 Log::warning('WarmPubMedSummaries: failed to warm PMID', [
                     'pmid' => $pmid,
-                    'message' => $throwable->getMessage(),
+                    'message' => PubMedEsummaryService::messageForLog($throwable),
                 ]);
             }
         }

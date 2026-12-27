@@ -193,6 +193,17 @@ it('reports a PMID as not verified when PubMed cannot be reached (#2504)', funct
     expect((new PubMedEsummaryService)->pmidExists('789'))->toBeFalse();
 });
 
+it('warns that PubMed cannot be reached without the query string of the request (#2521)', function () {
+    $reason = 'cURL error 28: Operation timed out for https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi';
+    Http::fake(fn () => throw new ConnectionException($reason.'?id=789&email=a%40example.org&api_key=sample-key'));
+    Log::shouldReceive('warning')->once()->with(
+        'PubMedEsummaryService: Could not reach PubMed to verify PMID: 789',
+        ['message' => $reason],
+    );
+
+    expect((new PubMedEsummaryService)->pmidExists('789'))->toBeFalse();
+});
+
 /**
  * A summary row with every citation field set.
  *
