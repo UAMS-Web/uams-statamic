@@ -73,7 +73,8 @@ it('fails for asset that does not satisfy validation', function (): void {
         ['asset' => $asset],
         ['asset' => [new AssetValidationSatisfied]]
     );
-    expect($validator->passes())->toBeFalse();
+    expect($validator->passes())->toBeFalse()
+        ->and($validator->errors()->first('asset'))->toContain('fill in its required fields');
 });
 
 it('passes for empty asset value', function (): void {
