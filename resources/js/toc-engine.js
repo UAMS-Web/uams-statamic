@@ -39,7 +39,7 @@
  * exactly like the sibling engines.
  */
 
-import { registerAlpineEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/alpine.js';
+import { registerAlpineEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/alpine-engine.js';
 
 /** Selector for table-of-contents navs the render partial emitted. */
 export const TOC_SELECTOR = '[data-toc]';
