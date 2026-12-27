@@ -17,12 +17,13 @@ use UAMSWeb\Aether\People\ComputedFields\Reverse\ReverseEntryReferenceResolver;
  * - **Credited content** — content credits a person through the `creator` group, whose
  *   per-role sub-fields (`writer`, `editor`, `host`, `guest`, `videographer`, …) are each
  *   an `entries` pointer to `people`. The group is authored on the content-bearing
- *   collections `posts`, `clinical_resources`, and `knowledge_bases`, at TWO stored
+ *   collections `posts`, `clinical_resources`, and `knowledge_bases`, at THREE stored
  *   locations: a **top-level** `creator` group (text posts, KB / clinical-resource
- *   articles) and, on video posts, a `creator` group nested **inside each `segments`
- *   replicator set** (a per-segment videographer / host / guest / … credit). The reverse
+ *   articles), on video posts a `creator` group nested **inside each `segments`
+ *   replicator set** (a per-segment videographer / host / guest / … credit), and on audio
+ *   episodes, a **`podcast_credits`** group with the same per-role sub-fields (#170). The reverse
  *   is the content this person is credited on in any creator role, matched by deep-collecting
- *   the person ids nested in BOTH fields (hence {@see ReverseEntryReferenceResolver::resolveNested()}).
+ *   the person ids nested in ALL THREE fields (hence {@see ReverseEntryReferenceResolver::resolveNested()}).
  *   Scanning the whole `segments` value is safe: segments reference assets and URLs, never a
  *   `people` entry except through their creator group, so no non-credit id can false-match.
  *
@@ -51,14 +52,16 @@ class PeopleReverseReferenceComputedValues
 
     /**
      * The fields whose nested per-role `entries` sub-fields point at people: the
-     * top-level `creator` group, and the `segments` replicator that carries a per-segment
-     * `creator` group on video posts. Deep-collected together (see the class docblock).
+     * top-level `creator` group, the `segments` replicator that carries a per-segment
+     * `creator` group on video posts, and the `podcast_credits` group on audio episodes.
+     * Deep-collected together (see the class docblock).
      *
      * @var list<string>
      */
     private const array CREDITED_CONTENT_FIELDS = [
         'creator',
         'segments',
+        'podcast_credits',
     ];
 
     /**
@@ -71,7 +74,8 @@ class PeopleReverseReferenceComputedValues
     /**
      * Published `posts` / `clinical_resources` / `knowledge_bases` entries that credit
      * this person in any `creator` role (writer, editor, host, guest, videographer, …),
-     * whether the credit is on the top-level `creator` group or nested per-segment.
+     * whether the credit is on the top-level `creator` group, nested per-segment, or among an
+     * audio episode's `podcast_credits`.
      *
      * @return EntryCollection<int, Entry>
      */
