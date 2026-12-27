@@ -84,9 +84,31 @@ describe('uamsalert displayAlert (integration)', () => {
     it('renders the feed title as inert text, not markup', () => {
         window.displayAlert(feed({ title: '<img src=x onerror=alert(1)>' }));
 
-        const heading = banner().querySelector('h1');
+        const heading = banner().querySelector('h2');
         expect(heading.querySelector('img')).toBeNull();
         expect(heading.textContent).toBe('<img src=x onerror=alert(1)>');
+    });
+
+    it('names the banner by its title and adds no second h1 to the page', () => {
+        window.displayAlert(feed());
+
+        expect(banner().querySelector('h1')).toBeNull();
+        expect(banner().querySelector('h2').textContent).toBe('Campus Closure');
+        expect(banner().getAttribute('aria-label')).toBe('Campus Closure');
+    });
+
+    it.each([
+        ['urgent-uams', 'alert'],
+        ['alert-uams', 'alert'],
+        ['fyi-uams', 'status'],
+    ])('gives a %s banner the %s role, with its title and text inside', (slug, role) => {
+        window.displayAlert(feed({ categories: { Alerts: { slug } } }));
+
+        const region = banner().querySelector(`[role="${role}"]`);
+        expect(region).not.toBeNull();
+        expect(region.textContent).toContain('Campus Closure');
+        expect(region.textContent).toContain('Roads are icy.');
+        expect(banner().querySelectorAll('[role]')).toHaveLength(1);
     });
 
     it('rewrites a javascript: feed URL to the safe fallback on the Read More link', () => {

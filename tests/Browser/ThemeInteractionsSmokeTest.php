@@ -58,8 +58,8 @@ beforeEach(function () use (&$themeFixture): void {
 
         <section class="carousel slide" data-keyboard="true" tabindex="0" aria-label="Hero banner">
             <ol class="carousel-indicators">
-                <li data-slide-to="0" class="active"></li>
-                <li data-slide-to="1"></li>
+                <li><button type="button" data-slide-to="0" class="active" aria-label="Show slide 1 of 2"></button></li>
+                <li><button type="button" data-slide-to="1" aria-label="Show slide 2 of 2"></button></li>
             </ol>
             <div class="carousel-inner">
                 <div class="carousel-item active">Slide 1</div>

@@ -11,16 +11,17 @@ import { createCarousel } from './carousel.js';
  */
 function mountCarousel(slides = 3) {
     const items = Array.from({ length: slides }, (_, i) =>
-        `<div class="carousel-item${i === 0 ? ' active' : ''}">Slide ${i}</div>`).join('');
+        `<div class="carousel-item${i === 0 ? ' active' : ''}"><h2>Topic ${i}</h2><a href="#topic-${i}">Read more</a></div>`).join('');
     const indicators = Array.from({ length: slides }, (_, i) =>
-        `<li data-slide-to="${i}"${i === 0 ? ' class="active"' : ''}></li>`).join('');
+        `<li><button type="button" data-slide-to="${i}"${i === 0 ? ' class="active"' : ''}></button></li>`).join('');
 
     document.body.innerHTML = `
         <section class="carousel slide" data-keyboard="true" tabindex="0">
             <ol class="carousel-indicators">${indicators}</ol>
             <div class="carousel-inner">${items}</div>
-            <a class="carousel-control-prev" data-slide="prev" href="#">prev</a>
-            <a class="carousel-control-next" data-slide="next" href="#">next</a>
+            <a class="carousel-control-prev" role="button" data-slide="prev" href="#">prev</a>
+            <a class="carousel-control-next" role="button" data-slide="next" href="#">next</a>
+            <p aria-live="polite" data-carousel-status></p>
         </section>`;
 
     return document.querySelector('.carousel');
@@ -107,6 +108,86 @@ describe('createCarousel', () => {
         root.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
 
         expect(activeIndex(root)).toBe(0);
+    });
+
+    it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('leaves an arrow pressed with %s to the browser', (modifier) => {
+        const root = mountCarousel();
+        createCarousel(root);
+        const event = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true, [modifier]: true });
+
+        root.dispatchEvent(event);
+
+        expect(activeIndex(root)).toBe(0);
+        expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('answers Space on the prev/next controls without scrolling the page', () => {
+        const root = mountCarousel();
+        createCarousel(root);
+        const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+
+        root.querySelector('[data-slide="next"]').dispatchEvent(event);
+
+        expect(activeIndex(root)).toBe(1);
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('moves focus to the root when the focused link is in the outgoing slide', () => {
+        const root = mountCarousel();
+        createCarousel(root);
+        const link = root.querySelector('.carousel-item.active a');
+
+        link.focus();
+        link.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+
+        expect(activeIndex(root)).toBe(1);
+        expect(document.activeElement).toBe(root);
+    });
+
+    it('leaves focus on the control that changed the slide', () => {
+        const root = mountCarousel();
+        createCarousel(root);
+        const indicator = root.querySelector('[data-slide-to="2"]');
+
+        indicator.focus();
+        indicator.click();
+
+        expect(activeIndex(root)).toBe(2);
+        expect(document.activeElement).toBe(indicator);
+        expect(indicator.getAttribute('aria-current')).toBe('true');
+        expect(root.querySelector('[data-slide-to="0"]').getAttribute('aria-current')).toBe('false');
+    });
+
+    it('writes the new slide to the live region, and nothing before a change', () => {
+        const root = mountCarousel();
+        const carousel = createCarousel(root);
+        const status = root.querySelector('[data-carousel-status]');
+
+        expect(status.textContent).toBe('');
+
+        carousel.next();
+
+        expect(status.textContent).toBe('Slide 2 of 3: Topic 1');
+    });
+
+    it('names only the position when a slide has no heading', () => {
+        const root = mountCarousel();
+        root.querySelectorAll('h2').forEach((heading) => heading.remove());
+        const carousel = createCarousel(root);
+
+        carousel.next();
+
+        expect(root.querySelector('[data-carousel-status]').textContent).toBe('Slide 2 of 3');
+    });
+
+    it('changes slides without a live region', () => {
+        const root = mountCarousel();
+        root.querySelector('[data-carousel-status]').remove();
+        const carousel = createCarousel(root);
+
+        carousel.next();
+
+        expect(activeIndex(root)).toBe(1);
     });
 });
 
