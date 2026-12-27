@@ -122,7 +122,17 @@ function retiredClinicalArea(string $id, bool $published = true, string $bluepri
  */
 function storedRetiredClinicalRules(): array
 {
-    return array_column(app(MarketingRedirectStore::class)->all(), null, 'source');
+    $rules = [];
+
+    foreach (app(MarketingRedirectStore::class)->all() as $row) {
+        $source = $row['source'] ?? null;
+
+        if (is_string($source)) {
+            $rules[$source] = $row;
+        }
+    }
+
+    return $rules;
 }
 
 /**
@@ -243,6 +253,7 @@ it('takes the first published area of expertise in the stored order', function (
 });
 
 it('sends an entry with no published area of expertise to the index, and names it', function (array $data): void {
+    /** @var array<string, mixed> $data */
     retiredClinicalArea('draft-area', published: false);
     retiredClinicalEntry('clinical_conditions', 'flu', ['data' => [
         'original_wordpress_url' => 'https://uamshealth.com/condition/flu/',

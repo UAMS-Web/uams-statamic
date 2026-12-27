@@ -38,8 +38,8 @@ class GenerateRetiredClinicalRedirects extends Command
             if (! $dryRun) {
                 $redirects->write($plan['rows']);
             }
-        } catch (RuntimeException $exception) {
-            $this->error($exception->getMessage());
+        } catch (RuntimeException $runtimeException) {
+            $this->error($runtimeException->getMessage());
 
             return self::FAILURE;
         }

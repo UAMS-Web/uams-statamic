@@ -239,13 +239,12 @@ class RetiredClinicalRedirects
     {
         /** @var EntryQueryBuilder $query */
         $query = EntryFacade::query();
+        $query->where('collection', $collection);
+        $query->where('published', true);
+        $query->orderBy('slug');
 
         /** @var Collection<int, Entry> $entries */
-        $entries = $query
-            ->where('collection', $collection)
-            ->where('published', true)
-            ->orderBy('slug')
-            ->get();
+        $entries = $query->get();
 
         return $entries;
     }
