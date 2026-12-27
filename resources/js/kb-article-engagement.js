@@ -19,7 +19,7 @@
  *
  * The DOM hooks (set by the Antlers partials):
  * - `article.knowledge_bases[data-article-id]` — the article, id for the view beacon.
- * - `a[data-kb-reaction][data-reaction][data-article-id]` — a like / dislike trigger.
+ * - `[data-kb-reaction][data-reaction][data-article-id]` — a like / dislike trigger.
  * - `[data-reaction-count="like|dislike"]` — the count span to update in place.
  *
  * The pure/DOM helpers are exported for unit testing.
@@ -28,8 +28,8 @@
 /** Selector for the article element carrying the id the view beacon reports. */
 export const ARTICLE_SELECTOR = 'article.knowledge_bases[data-article-id]';
 
-/** Selector for the like / dislike triggers. */
-export const REACTION_SELECTOR = 'a[data-kb-reaction][data-reaction]';
+/** Selector for the like / dislike triggers, links or buttons: the add-on's release decides which. */
+export const REACTION_SELECTOR = '[data-kb-reaction][data-reaction]';
 
 /**
  * Format a tally for display, grouping thousands (mirrors the Antlers
@@ -152,7 +152,7 @@ export function wireReactions(root, request, state = { userActed: false }) {
 
 	triggers.forEach((trigger) => {
 		trigger.addEventListener('click', async (event) => {
-			// The triggers are anchors (stretched-link); never navigate
+			// A trigger may be an anchor (stretched-link); never navigate
 			event.preventDefault();
 
 			const id = trigger.getAttribute('data-article-id');
