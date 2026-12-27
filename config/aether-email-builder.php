@@ -13,7 +13,7 @@ declare(strict_types=1);
 |
 | Brand values (logo lockup, parent entity and postal address) are not set
 | here: App\Services\EmailBuilder\SiteBrandResolver reads them from each
-| site's identity global and brand organization. Senders, DKIM selectors and
+| site's identity global and nowhere else. Senders, DKIM selectors and
 | signup lists come from the environment, as JSON, so no address or key is
 | committed. A queued send runs on the app's default queue connection
 | (QUEUE_CONNECTION).
@@ -38,12 +38,14 @@ return [
 
     // The handle of the collection whose entries are campaigns. Each registered template is
     // served as one of its blueprints, so the collection's blueprint picker is the template
-    // picker. Create the collection in your site; the add-on supplies only its blueprints.
+    // picker. The add-on ships this collection; a site that has its own collection of the same
+    // handle uses that one instead, with the add-on's blueprints.
     'campaign_collection' => 'campaigns',
 
     // The handle of the collection whose entries register the sending service's lists: the
-    // list's ID in Sendy and its metadata, never its members. Create the collection in your
-    // site (localized if your sites own different lists); the add-on supplies its blueprint.
+    // list's ID in Sendy and its metadata, never its members. The add-on ships this collection
+    // in every site, so each site can hold its own lists; a site that has its own collection of
+    // the same handle uses that one instead, with the add-on's blueprint.
     'list_collection' => 'campaign_lists',
 
     // Templates your site adds beside the add-on's own, by handle, such as:
@@ -99,13 +101,15 @@ return [
 
     // The public archive: a page for each sent campaign, one-off sends to pasted addresses
     // included, at `<site address>/<path>/<campaign id>`, which the email links to as
-    // "View this email in your browser". `layout` is the view the page is shown inside, such as your site's
-    // `layout`; print `{{ archive_head }}` in its head for the canonical and OpenGraph tags.
-    // Null uses the add-on's own plain layout. Set `enabled` to false to publish nothing.
+    // "View this email in your browser". The archive is on for this site: every sent campaign keeps
+    // a permanent public page, which is also the record of what was sent (#177). Set `enabled` to
+    // false to publish nothing. `layout` is the view the page is shown inside: the site's own
+    // `layout`, whose head prints `{{ archive_head }}` for the canonical and OpenGraph tags in
+    // place of the site's SEO partials. Null uses the add-on's own plain layout.
     'archive' => [
         'enabled' => true,
         'path' => 'email-archive',
-        'layout' => null,
+        'layout' => 'layout',
     ],
 
     // Where the News and People email sets read from. Each lists the entries picked, or else the
