@@ -35,7 +35,7 @@ covers(DismissalStore::class, LinkDismissal::class);
 /**
  * A user who may do anything. Never saved, so no account file is written.
  */
-function dismissalSuperUser(string $id, ?string $name): FileUser
+function dismissalSuperUser(int|string $id, ?string $name): FileUser
 {
     $user = mustBe(FileUser::class, User::make(), 'a user');
     $user->id($id);
@@ -180,11 +180,18 @@ it('keeps no reason when none was given', function (?string $reason): void {
     expect($this->store->dismiss(dismissalFinding(), DismissalScope::Occurrence, $this->uhura, $reason)->reason)->toBeNull();
 })->with(['none' => [null], 'blank' => ['   ']]);
 
-it('names a user by id when they have no name', function (): void {
-    $dismissal = $this->store->dismiss(dismissalFinding(), DismissalScope::Occurrence, dismissalSuperUser('chekov', null));
+it('names a user by id when they have no name', function (?string $name): void {
+    $dismissal = $this->store->dismiss(dismissalFinding(), DismissalScope::Occurrence, dismissalSuperUser('chekov', $name));
 
     expect($dismissal->dismissedByName)->toBe('chekov')
         ->and($dismissal->dismissedBy)->toBe('chekov');
+})->with(['none' => [null], 'empty' => ['']]);
+
+it('records a numeric user id as text', function (): void {
+    $dismissal = $this->store->dismiss(dismissalFinding(), DismissalScope::Occurrence, dismissalSuperUser(1701, null));
+
+    expect($dismissal->dismissedBy)->toBe('1701')
+        ->and($dismissal->dismissedByName)->toBe('1701');
 });
 
 it('suppresses only the dismissed occurrence of a URL', function (): void {
@@ -383,6 +390,28 @@ it('tries again when the database refuses a dismissal because another write is u
 
         expect($refused)->toBe(1)
             ->and($on('dismissals_uhura', fn (): array => $this->store->list()))->toHaveCount(1);
+    });
+});
+
+it('gives up after five tries while another write stays under way', function (): void {
+    withTwoDismissalConnections(function (Closure $on): void {
+        $other = DB::connection('dismissals_scott');
+        $other->beginTransaction();
+        $other->table('link_health_dismissals')->update(['reason' => null]);
+
+        $refused = 0;
+        Event::listen(function (TransactionRolledBack $event) use (&$refused): void {
+            $refused += $event->connectionName === 'dismissals_uhura' ? 1 : 0;
+        });
+
+        expect(fn (): mixed => $on('dismissals_uhura', fn (): LinkDismissal => $this->store->dismiss(
+            dismissalFinding(),
+            DismissalScope::Occurrence,
+            $this->uhura,
+        )))->toThrow(QueryException::class, 'database is locked')
+            ->and($refused)->toBe(5);
+
+        $other->rollBack();
     });
 });
 
