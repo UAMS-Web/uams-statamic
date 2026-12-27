@@ -6,6 +6,9 @@ import { gzipSync } from 'node:zlib';
 import postcss from 'postcss';
 import { chromium } from 'playwright';
 
+// The log is public and the content is not: an error's message can quote a page, so print its name only
+process.on('uncaughtException', (e) => { console.log(`stopped: ${e.name}`); process.exit(1); });
+
 const BUILDS = { before: '.probe/before', after: '.probe/after' };
 const manifest = Object.fromEntries(Object.entries(BUILDS).map(([k, d]) => [k, JSON.parse(fs.readFileSync(`${d}/manifest.json`, 'utf8'))]));
 const APP = 'resources/scss/bootstrap/uams_2020/app.scss';
@@ -164,7 +167,7 @@ async function drive(url) {
   const page = await open(url);
   const read = () => page.evaluate(() => [...document.querySelectorAll('input')].map((i) => `${i.name}=${i.value}`).join('&'));
   const trace = [await read()];
-  const inputs = page.locator('input:visible:not([readonly])');
+  const inputs = page.locator('input:visible:not([readonly]):not([type=radio]):not([type=checkbox]):not([type=range]):not([type=date]):not([type=hidden])');
   for (let i = 0; i < await inputs.count(); i++) { await inputs.nth(i).fill(String(3 + (i * 7) % 11)); await page.waitForTimeout(40); trace.push(await read()); }
   const reset = page.locator('[data-calculator-reset="local"]');
   if (await reset.count()) { await reset.first().click(); await page.waitForTimeout(60); trace.push(await read()); }

@@ -77,7 +77,10 @@ jobs:
           cp -r public/build .probe/before
       - name: Without the fixes (the new tests must fail)
         run: |
-          npx vitest run scripts/theme-stylesheet-selectors.test.mjs resources/js/calculator-engines-loader.test.js && { echo 'FAIL: they passed'; exit 1; } || echo 'They failed, as they should'
+          for t in scripts/theme-stylesheet-selectors.test.mjs resources/js/calculator-engines-loader.test.js; do
+            if npx vitest run "$t"; then echo "FAIL: $t passed"; exit 1; fi
+            echo "$t failed, as it should"
+          done
       - name: With each fix alone undone
         if: always()
         run: |
@@ -86,7 +89,9 @@ jobs:
           for c in primary white; do
             sed -i "s/@include button-outline-variant(\$$c);/@extend .btn-outline-$c;/; " "$M"
             git diff --stat -- "$M"
-            npx vitest run scripts/theme-stylesheet-selectors.test.mjs && { echo "FAIL: passed with the $c line back"; exit 1; } || echo 'Failed, as it should'
+            git diff --quiet -- "$M" && { echo "FAIL: the $c line was not changed"; exit 1; }
+            if npx vitest run scripts/theme-stylesheet-selectors.test.mjs; then echo "FAIL: passed with the $c line back"; exit 1; fi
+            echo 'Failed, as it should'
             git checkout -q HEAD -- "$M"
           done
       - name: With the fixes, every script test
@@ -98,7 +103,11 @@ jobs:
           npx vitest run
       - name: Write the pages
         if: always()
-        run: vendor/bin/pest tests/Feature/ProbePagesTest.php
+        run: |
+          rc=0
+          vendor/bin/pest tests/Feature/ProbePagesTest.php > "$RUNNER_TEMP/pages.log" 2>&1 || rc=$?
+          grep -E '^(calculators|site pages): ' "$RUNNER_TEMP/pages.log" || true
+          exit "$rc"
       - name: Compare
         if: always()
         run: node .probe/compare.mjs
