@@ -524,9 +524,9 @@ return [
     //
     // Quantitative Value (`quantitative_value`): nested keys use dotted paths
     // like `{handle}.value` / `{handle}.unit_code`. Friendly labels come from
-    // `statamic::fieldtypes.quantitative_value.field.*` and
-    // `statamic::fieldtypes.quantitative_value.validation.duration_subfield`
-    // in `lang/vendor/statamic/en/fieldtypes.php` via the fieldtype’s
+    // `aether-fieldtypes::fieldtypes.quantitative_value.field.*` and
+    // `aether-fieldtypes::fieldtypes.quantitative_value.validation.duration_subfield`
+    // in that add-on's language file via the fieldtype’s
     // `extraValidationAttributes()`, not from this `attributes` map.
 
     'attributes' => [

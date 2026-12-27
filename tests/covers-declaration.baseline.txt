@@ -201,7 +201,6 @@ tests/Feature/Fieldtypes/PartialDateFieldtypeTest.php
 tests/Feature/Fieldtypes/PasswordFieldtypeTest.php
 tests/Feature/Fieldtypes/PhoneFieldtypeTest.php
 tests/Feature/Fieldtypes/ProductFieldtypeTest.php
-tests/Feature/Fieldtypes/QuantitativeValueFieldtypeTest.php
 tests/Feature/Fieldtypes/RadioFieldtypeConfigTest.php
 tests/Feature/Fieldtypes/ReplicatorFieldtypeTest.php
 tests/Feature/Fieldtypes/RoleTitleFieldtypeTest.php
@@ -824,8 +823,6 @@ tests/Unit/Support/Multisite/SiteTreeSnapshotTest.php
 tests/Unit/Support/MutatePaddingTest.php
 tests/Unit/Support/ParallelParentTest.php
 tests/Unit/Support/People/PersonKnowsAboutComputerTest.php
-tests/Unit/Support/QuantitativeValueConfigTest.php
-tests/Unit/Support/QuantitativeValueDurationTotalYearsTest.php
 tests/Unit/Support/ReplicatorSetFlattenerTest.php
 tests/Unit/Support/ReplicatorVueSetTest.php
 tests/Unit/Support/RetiredFeaturedImageMigratorTest.php
