@@ -1,0 +1,143 @@
+name: Probe local fixes
+on:
+  push:
+    branches: [probe-set-a]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  fixes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check out the content, users and forms submodules
+        env:
+          SUBMODULE_TOKEN: ${{ secrets.COMPOSER_AUTH_TOKEN }}
+        run: |
+          git -c "url.https://x-access-token:${SUBMODULE_TOKEN}@github.com/.insteadOf=https://github.com/" \
+              submodule update --init --depth 1 content users resources/forms
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, mbstring, sqlite3, pdo_sqlite, dom, gd, fileinfo, bcmath, imagick, zip, exif, sockets
+          coverage: none
+          tools: composer:v2
+          ini-values: opcache.enable_cli=on, opcache.jit_buffer_size=64M, opcache.jit=tracing, zend.assertions=1, pcre.jit=0
+
+      - name: Determine Composer cache directory
+        id: composer-cache
+        run: echo "dir=$(composer config --global cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Configure Composer auth for private GitHub packages
+        run: composer config --global --auth github-oauth.github.com "${{ secrets.COMPOSER_AUTH_TOKEN }}"
+
+      - name: Prepare environment file
+        run: cp .env.example .env
+
+      - name: Install Composer dependencies
+        run: composer install --no-scripts --no-interaction --no-progress --prefer-dist
+
+      - name: Generate application key
+        run: php artisan key:generate
+
+      - name: Run Composer post-autoload-dump scripts
+        run: composer run-script post-autoload-dump --no-interaction
+      - name: Build Stache seed (testing env)
+        run: 'DB_DATABASE=:memory: APP_ENV=testing php artisan test:seed-stache'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Pin npm to the min-release-age floor
+        run: npm install -g npm@^11.10.0
+      - run: npm ci
+      - name: Install Playwright Chromium
+        run: |
+          sudo rm -f $(grep -rlF 'packages.microsoft.com' /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null || true)
+          npx playwright install --with-deps chromium
+      - name: Build
+        run: npm run build > "$RUNNER_TEMP/build.log" 2>&1 || { tail -40 "$RUNNER_TEMP/build.log"; exit 1; }
+      - name: Every script test
+        if: always()
+        run: npx vitest run
+      - name: The site tests of the changed files
+        if: always()
+        run: |
+          mapfile -t files <<'LIST'
+          tests/Feature/Blueprints/ClinicalLocationParentOverrideTest.php
+          tests/Feature/BreadcrumbTitleXssTest.php
+          tests/Feature/CP/Collections/LocalizeEntryControllerLocalizationTest.php
+          tests/Feature/CP/Collections/LocalizeEntryControllerTest.php
+          tests/Feature/ClinicalLocations/LocationProfileAddressParkingTest.php
+          tests/Feature/ClinicalLocationsTemplatesTest.php
+          tests/Feature/CollectionTreeIsolationTest.php
+          tests/Feature/Config/ExampleEnvironmentNamesTest.php
+          tests/Feature/Console/PubMedWarmingScheduleTest.php
+          tests/Feature/Console/SanitizeBardContentCommandTest.php
+          tests/Feature/CoverImageFieldSetStandardizationTest.php
+          tests/Feature/Entries/EntryRepositoryFindPreservesDatedEntryTimeTest.php
+          tests/Feature/Entries/KnowledgeBaseEntryLocalizationTest.php
+          tests/Feature/Fieldtypes/DateFieldtypeTest.php
+          tests/Feature/Forms/StoredFormRecipientKeysTest.php
+          tests/Feature/Listeners/PreventMountingToTreeRootTest.php
+          tests/Feature/Listeners/SetAssetMetadataFromUploadTest.php
+          tests/Feature/LmsCertificateSettingsTest.php
+          tests/Feature/LmsCourseBlocksOffTest.php
+          tests/Feature/MediaSetStylesTest.php
+          tests/Feature/NewWindowIndicatorTest.php
+          tests/Feature/PageBuilder/ProviderCardLocationCityTest.php
+          tests/Feature/PageBuilder/TableOfContentsBlockTest.php
+          tests/Feature/Providers/BardContentSanitizerServiceProviderTest.php
+          tests/Feature/Providers/EventServiceProviderTest.php
+          tests/Feature/Providers/ValidationServiceProviderTest.php
+          tests/Feature/Redirects/TaggedUrlLookupDataTest.php
+          tests/Feature/Routing/ImageSignatureTest.php
+          tests/Feature/Routing/RegisteredRouteClassesTest.php
+          tests/Feature/Rules/AssetValidationSatisfiedRuleTest.php
+          tests/Feature/Rules/UniqueIdentifierWiringTest.php
+          tests/Feature/Scopes/PostsInPostCategoryBySlugScopeTest.php
+          tests/Feature/Services/Assets/AssetUploadMetadataMapperTest.php
+          tests/Feature/Services/Posts/NewsSyndicationQueryServiceTest.php
+          tests/Feature/Views/CalculatorInputLabelsTest.php
+          tests/Feature/Views/ClinicalExpertiseCardTest.php
+          tests/Feature/Views/ClinicalResourcesArchiveFilterTest.php
+          tests/Feature/Views/ClinicalResourcesProviderFilterViewTest.php
+          tests/Feature/Views/CoverImagePartialTest.php
+          tests/Feature/Views/CoverImageSizesTest.php
+          tests/Feature/Views/FadProviderCardTest.php
+          tests/Feature/Views/FooterBackgroundImageTest.php
+          tests/Feature/Views/FooterContactPhoneFormatTest.php
+          tests/Feature/Views/FooterTaxIdAndActionLinkTest.php
+          tests/Feature/Views/FormsFieldsValueSanitizationTest.php
+          tests/Feature/Views/GivingFooterValuesContentTest.php
+          tests/Feature/Views/HeroCarouselA11yTest.php
+          tests/Feature/Views/HeroGlideAssetIdTest.php
+          tests/Feature/Views/MediaCreditDisplayTest.php
+          tests/Feature/Views/MediaCreditOverlayTest.php
+          tests/Feature/Views/PeopleAudienceLensProfileTest.php
+          tests/Feature/Views/PodcastDualRenditionRenderTest.php
+          tests/Feature/Views/ProviderLensAppointmentCtaTest.php
+          tests/Feature/Views/StandaloneErrorPageTest.php
+          tests/Unit/Services/BardContentSanitizerTest.php
+          LIST
+          echo "${#files[@]} files"
+          vendor/bin/pest "${files[@]}"
+      - name: The browser tests of the changed parts
+        if: always()
+        run: vendor/bin/pest tests/Browser/NonFormAlpineControlsTest.php tests/Browser/ThemeInteractionsSmokeTest.php tests/Browser/ChoiceDynamicDefaultPublicFormTest.php tests/Browser/PublicFormControlsTest.php
+      - name: Rector
+        if: always()
+        run: vendor/bin/rector process --dry-run --no-progress-bar app/Http/Controllers/CP/Collections/LocalizeEntryController.php app/Listeners app/Providers/BardContentSanitizerServiceProvider.php app/Services/Assets app/Services/BardContentSanitizer.php
+      - name: PHPStan
+        if: always()
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=4G
