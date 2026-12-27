@@ -9,7 +9,7 @@ use App\Modifiers\ReadTimeUams;
  * estimate whole minutes (default) or whole seconds to read text, resolving WPM and
  * the return unit from named (`wpm`/`unit`) and positional params, with strip-tags
  * preprocessing and case-insensitive unit aliases. The word counting/timing lives in
- * WhitespaceDelimitedWordMetrics (covered by its own test); this covers the modifier's
+ * WhitespaceDelimitedWordMetrics (in `uams-web/aether-shared`, tested there); this covers the modifier's
  * param resolution + unit normalization. Default WPM is 200; "one two three four" is
  * four words -> ceil(4/200*60) = 2 true seconds -> ceil(2/60) = 1 minute.
  *

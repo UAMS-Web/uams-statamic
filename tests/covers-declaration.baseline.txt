@@ -250,7 +250,6 @@ tests/Feature/Forms/SignatureSubmissionTest.php
 tests/Feature/Forms/StoredFormEmailMessagesTest.php
 tests/Feature/Forms/SubmissionDataAddOnTest.php
 tests/Feature/Forms/SubmissionMetadataTest.php
-tests/Feature/Forms/SubmittedFieldDisplayTest.php
 tests/Feature/GallerySetTest.php
 tests/Feature/GatesInitializeUsersSubmoduleTest.php
 tests/Feature/GeographicLocationsCollectionTest.php
@@ -820,7 +819,6 @@ tests/Unit/Support/RetiredFeaturedImageMigratorTest.php
 tests/Unit/Support/Statamic/Assets/Concerns/ComputesAssetIptcDigitalSourceValuesTest.php
 tests/Unit/Support/Statamic/Assets/CreditTextResolverTest.php
 tests/Unit/Support/Statamic/AugmentedEntryIdsTest.php
-tests/Unit/Support/Statamic/Modifiers/WhitespaceDelimitedWordMetricsTest.php
 tests/Unit/Support/Statamic/Modifiers/WordMetricsModifierInputTest.php
 tests/Unit/Support/Statamic/NewsSectionGridTest.php
 tests/Unit/Support/TestingWriteRootsTest.php

@@ -166,6 +166,15 @@ it('renders the field list cell through the display resolver', function () {
         ->and($html)->toEndWith('</tbody></table>');
 });
 
+it('shows a single option label without turning its line break into markup', function (string $fieldtype) {
+    // The text branch would turn the newline into a `<br>`; an option label is shown as stored
+    $html = allFieldsTagRender([
+        ['display' => 'Color', 'value' => new LabeledValue('red', "Deep\nRed"), 'fieldtype' => $fieldtype, 'config' => []],
+    ]);
+
+    expect($html)->toContain(">Deep\nRed</td>");
+})->with(['radio', 'select']);
+
 it('escapes the stored value and its braces under show_value', function () {
     $html = allFieldsTagRender(
         [['display' => 'Note', 'value' => '<b>{{ form:title }}</b>', 'fieldtype' => 'text']],
