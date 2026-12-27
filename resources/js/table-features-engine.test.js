@@ -77,6 +77,31 @@ describe('table-features-engine', () => {
 			expect(visibleFirstColumn(table)).toEqual(['Bob', 'Dave']);
 		});
 
+		it('keeps focus in the pager when a page button is used', () => {
+			buildTable({ 'data-table-features': true, 'data-table-paginate': true, 'data-table-page-length': '1' }, PEOPLE);
+
+			const press = (name) => {
+				const button = document.querySelector(`.page-link[aria-label="${name}"]`);
+				button.focus();
+				button.click();
+
+				return document.activeElement.getAttribute('aria-label');
+			};
+
+			expect(press('Next page')).toBe('Next page');
+			expect(press('Page 3')).toBe('Page 3');
+			// The last page has no next page, so its own number takes the focus
+			expect(press('Next page')).toBe('Page 4');
+		});
+
+		it('leaves focus alone when the pager did not have it', () => {
+			buildTable({ 'data-table-features': true, 'data-table-paginate': true, 'data-table-page-length': '1' }, PEOPLE);
+
+			document.querySelector('.page-link[aria-label="Next page"]').click();
+
+			expect(document.activeElement).toBe(document.body);
+		});
+
 		it('disables the previous button on the first page', () => {
 			buildTable({ 'data-table-features': true, 'data-table-paginate': true, 'data-table-page-length': '2' }, PEOPLE);
 
@@ -129,6 +154,22 @@ describe('table-features-engine', () => {
 
 			ageButton.click();
 			expect(visibleFirstColumn(table)).toEqual(['Bob', 'Dave', 'Carol', 'Alice']); // 40,35,30,25
+		});
+
+		it.each([
+			['thousands separators', ['300', '1,200', '45', '1,000,000'], ['45', '300', '1,200', '1,000,000']],
+			['dollar amounts', ['$1,200.50', '$45', '$300'], ['$45', '$300', '$1,200.50']],
+			['slash dates', ['2/1/2027', '12/15/2026', '3/5/2026'], ['3/5/2026', '12/15/2026', '2/1/2027']],
+			['ISO dates in one year', ['2026-12-01', '2026-02-01'], ['2026-02-01', '2026-12-01']],
+			['decimals with a unit', ['1.5 mg', '1.25 mg', '10 mg'], ['1.25 mg', '1.5 mg', '10 mg']],
+		])('sorts a column of %s by value', (kind, values, sorted) => {
+			const table = buildTable({ 'data-table-features': true, 'data-table-sort': true }, values.map((value) => [value]), ['Value']);
+
+			table.querySelector('.table-features__sort-btn').click();
+			expect(visibleFirstColumn(table)).toEqual(sorted);
+
+			table.querySelector('.table-features__sort-btn').click();
+			expect(visibleFirstColumn(table)).toEqual([...sorted].reverse());
 		});
 
 		it('sorts a text column alphabetically', () => {
