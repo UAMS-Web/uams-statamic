@@ -258,6 +258,7 @@ it('still debounces at the smallest window that is not zero', function (): void 
     publishSaved(fakeEntry('entry-8'));
 
     Queue::assertPushed(ScanEntryLinks::class, 1);
+    Queue::assertPushed(ScanEntryLinks::class, fn (ScanEntryLinks $job): bool => $job->delay === 1);
 });
 
 it('holds a one-second window until the next second and no longer', function (): void {
