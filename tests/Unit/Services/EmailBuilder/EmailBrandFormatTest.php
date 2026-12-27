@@ -15,6 +15,18 @@ covers(EmailBrandFormat::class);
 it('formats a mailing address as footer lines', function (mixed $address, array $lines): void {
     expect(EmailBrandFormat::addressLines($address))->toBe($lines);
 })->with([
+    'the state as the fieldtype stores it' => [
+        ['street_address' => '4301 W. Markham St.', 'city' => 'Little Rock', 'state_province_region' => 'AR', 'postal_code' => '72205', 'preset' => 'american'],
+        ['4301 W. Markham St.', 'Little Rock, AR 72205'],
+    ],
+    'the stored state wins over a preset subfield' => [
+        ['city' => 'Riverside', 'state_province_region' => 'IA', 'state_province_region_american' => 'AR'],
+        ['Riverside, IA'],
+    ],
+    'a blank stored state falls back to the preset subfield' => [
+        ['city' => 'Riverside', 'state_province_region' => ' ', 'state_province_region_american' => 'IA'],
+        ['Riverside, IA'],
+    ],
     'a full United States address' => [
         ['street_address' => ' 4301 W. Markham St. ', 'address_line_2' => 'Slot 600', 'city' => 'Little Rock', 'state_province_region_american' => 'AR', 'postal_code' => '72205', 'country' => 'US'],
         ['4301 W. Markham St., Slot 600', 'Little Rock, AR 72205'],

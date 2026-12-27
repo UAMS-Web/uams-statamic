@@ -14,7 +14,9 @@ final class EmailBrandFormat
      * The lines of a mailing address, as the address fieldtype stores it.
      *
      * The street and second line join on one line, then "City, ST 00000", then the
-     * country code when it is not the United States. Missing parts are left out.
+     * country code when it is not the United States. Missing parts are left out. The
+     * fieldtype stores the state, province or region as `state_province_region` whatever
+     * the preset; the preset's own subfield handle is read only when that is absent.
      *
      * @param  mixed  $address  The stored address: subfield handles to values.
      * @return list<string>
@@ -26,7 +28,7 @@ final class EmailBrandFormat
 
         // Street and second line, then "City, ST 00000", then a country other than the United States
         $street = implode(', ', array_filter([$value('street_address'), $value('address_line_2')]));
-        $state = $value('state_province_region_american') ?? $value('state_province_region_canadian') ?? $value('state_province_region_international');
+        $state = $value('state_province_region') ?? $value('state_province_region_american') ?? $value('state_province_region_canadian') ?? $value('state_province_region_international');
         $region = implode(' ', array_filter([$state, $value('postal_code')]));
         $locality = implode(', ', array_filter([$value('city'), $region]));
         $country = $value('country');
