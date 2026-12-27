@@ -168,6 +168,9 @@ it('keeps the uniqueness rule out of the shared fieldset, which is what protects
     // rule placed here would reach the widget too.
     $rules = identifierRulesIn(identifierYaml('vendor/uams-web/aether-clinical/resources/fieldsets/uamsweb_common_fad.yaml'));
 
+    // The fieldset does carry rules, so the loop below has something to check
+    expect($rules)->toContain(['handle' => 'dep', 'rule' => 'required']);
+
     foreach ($rules as $row) {
         expect(str_starts_with($row['rule'], 'unique_identifier'))->toBeFalse();
     }

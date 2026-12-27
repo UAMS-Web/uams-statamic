@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\File;
 use Statamic\Facades\Antlers;
+use Statamic\Fieldtypes\Radio;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -163,26 +164,61 @@ function formFieldBreakoutPayload(): string
     return '"\'><img src=x onerror=alert(1)>';
 }
 
+/**
+ * The directories the site serves form field views from, relative to the repository root.
+ *
+ * The site's own directory is last, because its copy shadows an add-on's.
+ *
+ * @return list<string>
+ */
+function formFieldViewDirectories(): array
+{
+    return [
+        'vendor/uams-web/aether-fieldtypes/resources/views/forms/fields',
+        'vendor/uams-web/aether-form-settings/resources/field-views/forms/fields',
+        'vendor/uams-web/aether-people/resources/field-views/forms/fields',
+        'resources/views/vendor/statamic/forms/fields',
+    ];
+}
+
+/**
+ * The field view files of one directory, as absolute paths.
+ *
+ * Resolved from __DIR__ (tests/Feature/Views -> repo root) and not with base_path(),
+ * because a dataset closure runs before the app boots.
+ *
+ * @param  string  $directory  One of {@see formFieldViewDirectories()}.
+ * @return list<string>
+ */
+function formFieldViewsIn(string $directory): array
+{
+    return glob(dirname(__DIR__, 3).'/'.$directory.'/*.antlers.html') ?: [];
+}
+
+it('finds field views in every directory the guard below reads', function (string $directory): void {
+    // A view that moves to another package must take its place in the list with it
+    expect(formFieldViewsIn($directory))->not->toBeEmpty();
+})->with(formFieldViewDirectories());
+
 dataset('all form field views', function () {
-    // Dataset closures resolve before the app boots, so compute the path from __DIR__
-    // (tests/Feature/Views -> repo root) rather than the resource_path() helper.
-    $dir = dirname(__DIR__, 3).'/resources/views/vendor/statamic/forms/fields';
+    // Keyed by file name, so a later directory's copy replaces an earlier one's
+    $views = [];
 
-    // The person-name field views ship in `uams-web/aether-people` (#696) and are served too
-    $addonDir = dirname(__DIR__, 3).'/vendor/uams-web/aether-people/resources/field-views/forms/fields';
+    foreach (formFieldViewDirectories() as $directory) {
+        foreach (formFieldViewsIn($directory) as $path) {
+            $views[basename($path)] = [$path];
+        }
+    }
 
-    return array_values(array_unique(array_map('basename', [
-        ...(glob($dir.'/*.antlers.html') ?: []),
-        ...(glob($addonDir.'/*.antlers.html') ?: []),
-    ])));
+    return $views;
 });
 
-it('reflects no breakout payload as live HTML in any field view', function (string $file): void {
+it('reflects no breakout payload as live HTML in any field view', function (string $path): void {
     // Completeness guard: the per-view tests above are an enumerated allow-list, so a
     // view they forget (the `list` x-data sink was exactly this) stays green. This renders
     // EVERY field view with a breakout payload and fails if any reflects it as live HTML.
     $payload = formFieldBreakoutPayload();
-    $template = File::get(servedResourcePath("views/vendor/statamic/forms/fields/{$file}"));
+    $template = File::get($path);
 
     // Provide the payload as a scalar and under every subfield key / index a composite
     // view might echo, so each view reflects it somewhere it can.
@@ -206,17 +242,28 @@ it('reflects no breakout payload as live HTML in any field view', function (stri
         'subfield' => 'first_name',
         'label' => 'Label',
         'autocomplete' => 'name',
+        // The quiz view renders through the choice view its fieldtype names
+        'question_view' => (new Radio)->view(),
         'pair_value' => ['text' => $payload, 'phonetic_text' => $payload],
     ];
+
+    $rendered = 0;
+    $lastError = '';
 
     foreach ([$payload, $arrayValue] as $value) {
         try {
             $out = (string) Antlers::parse($template, array_merge($scopeBase, ['value' => $value]), true);
-        } catch (Throwable) {
-            // View needs a value shape we did not supply; the explicit per-view tests cover it.
+        } catch (Throwable $e) {
+            // One of the two shapes may not suit this view; the count below requires the other
+            $lastError = $e->getMessage();
+
             continue;
         }
 
+        $rendered++;
+
         expect($out)->not->toContain('<img src=x onerror=alert(1)>');
     }
+
+    expect($rendered)->toBeGreaterThan(0, basename($path).' rendered with neither value shape: '.$lastError);
 })->with('all form field views');

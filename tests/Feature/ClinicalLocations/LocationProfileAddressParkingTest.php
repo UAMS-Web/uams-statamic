@@ -94,7 +94,8 @@ it('ignores the stored unit fields, which a child may carry without owning them'
         'suite' => 'STORED-SUITE',
     ]);
 
-    expect($html)->not->toContain('STORED-LEVEL')
+    expect($html)->toContain('Little Rock')
+        ->and($html)->not->toContain('STORED-LEVEL')
         ->and($html)->not->toContain('STORED-SUITE')
         ->and($html)->not->toContain('location-within-facility');
 });
@@ -102,10 +103,14 @@ it('ignores the stored unit fields, which a child may carry without owning them'
 it('escapes the facility, level and suite', function () {
     $html = locationProfileRender([
         'resolved_facility_name' => 'Hall <script>alert(3)</script>',
+        'resolved_facility_level' => 'Level <script>alert(6)</script>',
         'resolved_suite' => 'Suite <img src=x onerror=alert(4)>',
     ]);
 
-    expect($html)->not->toContain('<script>alert(3)')
+    expect($html)->toContain('location-facility-name">Hall &lt;script&gt;alert(3)&lt;/script&gt;')
+        ->and($html)->toContain('location-facility-level">Level &lt;script&gt;alert(6)&lt;/script&gt;')
+        ->and($html)->toContain('location-suite">Suite &lt;img src=x onerror=alert(4)&gt;')
+        ->and($html)->not->toContain('<script>')
         ->and($html)->not->toContain('<img src=x');
 });
 
@@ -151,7 +156,7 @@ it('escapes the parking facility name (#3172)', function () {
         'resolved_parking_facility_name' => 'Deck <script>alert(5)</script>',
     ]);
 
-    expect($html)->toContain('location-parking-facility')
+    expect($html)->toContain('location-parking-facility">Deck &lt;script&gt;alert(5)&lt;/script&gt;')
         ->and($html)->not->toContain('<script>alert(5)');
 });
 
@@ -179,6 +184,8 @@ it('escapes address values carrying markup', function () {
         'resolved_city' => 'Town <script>alert(2)</script>',
     ]);
 
-    expect($html)->not->toContain('<img src=x')
+    expect($html)->toContain('location-street">1 Main &lt;img src=x onerror=alert(1)&gt;')
+        ->and($html)->toContain('location-city">Town &lt;script&gt;alert(2)&lt;/script&gt;')
+        ->and($html)->not->toContain('<img src=x')
         ->and($html)->not->toContain('<script>alert(2)');
 });

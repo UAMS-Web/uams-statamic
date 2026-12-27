@@ -186,7 +186,8 @@ it('sanitizes the institutional lens contact email href against attribute breako
     ]);
 
     // The `"` that would break out of the mailto href is HTML-encoded, so no live tag escapes.
-    expect($html)->not->toContain('<svg onload')
+    expect($html)->toContain('href="mailto:a@b.com&quot;&gt;&lt;svg onload=alert(1)&gt;"')
+        ->and($html)->not->toContain('<svg onload')
         ->and($html)->not->toContain('"><svg');
 });
 

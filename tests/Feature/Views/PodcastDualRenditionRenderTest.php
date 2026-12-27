@@ -211,12 +211,7 @@ it('still honors media_type for a row that carries no set type', function (strin
 ]);
 
 it('adds no frame host: the video sets need only what the video posts already allow', function () {
-    $frameSrc = config('security-headers.csp.directives.frame-src')
-        ?? config('security-headers.csp.frame-src')
-        ?? [];
-
-    expect($frameSrc)
+    expect(config('security-headers.csp.directives.frame-src'))
         ->toContain('https://www.youtube.com')
         ->toContain('https://player.vimeo.com');
-})->skip(fn () => config('security-headers.csp.directives.frame-src') === null
-    && config('security-headers.csp.frame-src') === null, 'frame-src not at an expected config path');
+});

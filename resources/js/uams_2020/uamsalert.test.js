@@ -128,5 +128,7 @@ describe('uamsalert displayAlert (integration)', () => {
         expect(text.querySelector('form')).toBeNull();
         expect(text.querySelector('input')).toBeNull();
         expect(text.querySelector('[style]')).toBeNull();
+        // The alert's own words stay: a banner emptied by the filter would tell nobody anything
+        expect(text.textContent).toContain('x');
     });
 });

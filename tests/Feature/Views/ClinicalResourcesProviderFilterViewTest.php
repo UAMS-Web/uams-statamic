@@ -69,8 +69,10 @@ it('escapes a provider slug arriving from the query string', function (): void {
     // The slug is request input rendered into an href, and Antlers is raw by default.
     $html = renderProviderAwareTypeFilter(['filter_provider' => '" onmouseover=alert(1) x="']);
 
+    // The slug stays in the links, with its quotes encoded so it cannot leave the attribute
     expect($html)->not->toContain('" onmouseover=alert(1)')
-        ->and($html)->not->toContain('javascript:');
+        ->and($html)->toContain('href="/health/resources?provider=&quot; onmouseover=alert(1) x=&quot;"')
+        ->and($html)->toContain('href="/health/resources?type=video&amp;provider=&quot; onmouseover=alert(1) x=&quot;"');
 });
 
 // --- The provider lens CTA -----------------------------------------------------
