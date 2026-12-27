@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Seo;
 
 use Statamic\Contracts\Entries\Collection;
+use Statamic\Contracts\Entries\Entry as EntryContract;
+use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
+use UAMSWeb\Aether\Clinical\Scopes\FadBlockChoices;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalResolver;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
 use UAMSWeb\Aether\Shared\Contracts\DepartmentHubOrganizationLookup;
@@ -22,6 +25,11 @@ final class PaginatedCanonical implements CanonicalResolver
     private const string POSTS_INDEX = 'posts/index';
 
     private const string DEPARTMENT_HUB = 'pages/department_hub';
+
+    private const string LOCATIONS_BLOCK = 'uamsweb_block_fad_locations';
+
+    /** The cards a page of the locations directory block holds, as `aether-clinical` renders it. */
+    private const int LOCATIONS_PER_PAGE = 12;
 
     /**
      * The add-ons' archive templates, each with the query parameters that narrow its listing (#2597).
@@ -58,7 +66,7 @@ final class PaginatedCanonical implements CanonicalResolver
             return null;
         }
 
-        if (! $this->listsInPages($context)) {
+        if (! $this->listsInPages($context) && ! $this->hasDirectoryPage($context, (int) $page)) {
             return null;
         }
 
@@ -93,6 +101,71 @@ final class PaginatedCanonical implements CanonicalResolver
         return $collection instanceof Collection
             && \is_array($archives)
             && \array_key_exists($collection->handle(), $archives);
+    }
+
+    /**
+     * Whether the page carries a locations directory block that reaches the requested page (#2600).
+     * The block in table form is not paged by the address.
+     *
+     * @param  array<array-key, mixed>  $context  The page context.
+     * @param  int  $page  The requested page, 2 or more.
+     */
+    private function hasDirectoryPage(array $context, int $page): bool
+    {
+        $id = CanonicalUrl::value($context, 'id');
+        $entry = \is_string($id) ? Entry::find($id) : null;
+        $blocks = $entry instanceof EntryContract ? $entry->value('page_builder') : null;
+
+        if (! \is_array($blocks)) {
+            return false;
+        }
+
+        return \array_any(
+            $blocks,
+            fn (mixed $block): bool => \is_array($block)
+                && $this->isCardDirectory($block)
+                && $this->countLocations($block) > ($page - 1) * self::LOCATIONS_PER_PAGE,
+        );
+    }
+
+    /**
+     * Whether a block is a locations directory that renders as cards.
+     *
+     * @param  array<array-key, mixed>  $block  The stored block.
+     */
+    private function isCardDirectory(array $block): bool
+    {
+        return ($block['type'] ?? null) === self::LOCATIONS_BLOCK
+            && ($block['enabled'] ?? true) !== false
+            && ($block['layout'] ?? null) !== 'table'
+            && ! empty($block['block_heading'])
+            && ! empty($block['background_color'])
+            && (empty($block['more_query'])
+                || (! empty($block['more_heading']) && ! empty($block['more_button_text']) && ! empty($block['more_button_url'])));
+    }
+
+    /**
+     * How many locations a directory block lists, by the block's own choices.
+     *
+     * @param  array<array-key, mixed>  $block  The stored block.
+     */
+    private function countLocations(array $block): int
+    {
+        $query = Entry::query()
+            ->where('collection', 'clinical_locations')
+            ->where('site', Site::current()->handle())
+            ->whereStatus('published')
+            ->where('editors_only', '!=', true);
+
+        new FadBlockChoices()->apply($query, [
+            'fad_collection' => 'clinical_locations',
+            'fad_ids' => $block['clinical_locations'] ?? [],
+            'fad_types' => $block['location_types'] ?? [],
+            'fad_regions' => $block['regions'] ?? [],
+            'fad_expertise' => $block['expertise'] ?? [],
+        ]);
+
+        return $query->count();
     }
 
     /**

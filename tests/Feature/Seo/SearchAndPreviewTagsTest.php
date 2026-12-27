@@ -106,6 +106,31 @@ it('keeps the bare address for a narrowed or reordered add-on archive', function
     'oldest resources first' => ['?sort=oldest&page=2', 'clinical_resources/index'],
 ]);
 
+it('follows the locations directory block onto its later pages', function (int $locations, array $block, string $expected): void {
+    Collection::make('clinical_locations')->title('Clinical Locations')->save();
+    Collection::make('pages')->title('Pages')->save();
+
+    foreach (range(1, $locations) as $number) {
+        Entry::make()->collection('clinical_locations')->slug('location-'.$number)->data(['title' => 'Location '.$number])->save();
+    }
+
+    $page = Entry::make()->collection('pages')->slug('directory')->data(['page_builder' => [[
+        'type' => 'uamsweb_block_fad_locations',
+        'block_heading' => 'Locations',
+        'background_color' => 'bg-auto',
+        ...$block,
+    ]]]);
+    $page->save();
+
+    expect(canonicalForQuery('?page=2', ['id' => $page->id()]))
+        ->toBe('<link rel="canonical" href="'.$expected.'">');
+})->with([
+    'a second page of cards' => [13, [], 'https://x.test/news?page=2'],
+    'twelve locations' => [12, [], 'https://x.test/news'],
+    'the table form' => [13, ['layout' => 'table'], 'https://x.test/news'],
+    'a disabled block' => [13, ['enabled' => false], 'https://x.test/news'],
+]);
+
 it('keeps the bare address on a department hub, which lists nothing in pages', function (): void {
     app()->instance(DepartmentHubOrganizationLookup::class, new class implements DepartmentHubOrganizationLookup
     {
