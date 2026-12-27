@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Arr;
 use PHPUnit\Framework\Assert;
 use Tests\TestCase;
 
@@ -49,7 +50,7 @@ it('asserts every locklisted patch file exists and matches its sha256', function
 
     // The loop below passes on an empty lock, so compare it with what is registered
     $composer = json_decode((string) file_get_contents(base_path('composer.json')), true);
-    $registered = collect(data_get($composer, 'extra.patches'))->flatMap(fn (mixed $package): array => array_values((array) $package));
+    $registered = collect(Arr::wrap(data_get($composer, 'extra.patches')))->flatMap(fn (mixed $package): array => array_values((array) $package));
     $locked = collect($patches)->flatten(1)->pluck('url');
 
     expect($registered)->not->toBeEmpty()
