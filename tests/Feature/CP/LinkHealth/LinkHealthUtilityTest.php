@@ -22,6 +22,7 @@ use App\Services\LinkHealth\Report\ReportOutcome;
 use App\Services\LinkHealth\Report\ReportRow;
 use App\Services\LinkHealth\ResolutionState;
 use App\Services\LinkHealth\RunStore;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -728,4 +729,196 @@ it('shows the id of an entry whose title is empty, and still links to it', funct
 
     expect(app(ReportItemLinker::class)->describe('entry', 'scotty', 'kirk', $user))
         ->toBe(['title' => 'scotty', 'edit_url' => $entry->editUrl()]);
+});
+
+it('reads one page in whole numbers, and keeps the page number in range', function (): void {
+    $report = app(LinkHealthReport::class);
+    $empty = linkHealthRun([]);
+
+    expect($report->page($empty, ['kirk'], new ReportFilters, 0))->toBe(['rows' => [], 'total' => 0, 'page' => 1, 'pages' => 1]);
+
+    $links = [];
+
+    foreach (range(1, LinkHealthReport::PER_PAGE + 1) as $number) {
+        $links[sprintf('ensign-%02d', $number)] = [ProbeOutcome::Broken];
+    }
+
+    $run = linkHealthRun($links);
+    $second = $report->page($run, ['kirk'], new ReportFilters, 2);
+
+    expect([$second['total'], $second['page'], $second['pages'], count($second['rows'])])->toBe([26, 2, 2, 1])
+        ->and($report->page($run, ['kirk'], new ReportFilters, 0)['page'])->toBe(1);
+});
+
+it('reads a column that holds nothing as empty text', function (): void {
+    $run = linkHealthRun(['mccoy' => [ProbeOutcome::Broken]]);
+    DB::table('link_health_occurrences')->update(['location' => null]);
+
+    expect(app(LinkHealthReport::class)->page($run, ['kirk'], new ReportFilters, 1)['rows'][0]->location)->toBe('');
+});
+
+it('lists the items with the most broken links, with the count of each', function (): void {
+    $run = linkHealthRun(['mccoy' => [ProbeOutcome::Broken], 'scotty' => [ProbeOutcome::Broken]]);
+
+    expect(app(LinkHealthReport::class)->worst($run, ['kirk'], 5))->toBe([
+        ['item_type' => 'entry', 'item_id' => 'mccoy', 'links' => 1],
+        ['item_type' => 'entry', 'item_id' => 'scotty', 'links' => 1],
+    ]);
+});
+
+it('looks up places in groups of five hundred, and keeps what each group finds', function (): void {
+    $run = linkHealthRun(['scotty' => [ProbeOutcome::Broken], 'sulu' => [ProbeOutcome::Broken]]);
+    $keys = [
+        linkHealthKey('scotty'),
+        ...array_map(static fn (int $number): string => linkHealthKey("ensign-{$number}"), range(1, 499)),
+        linkHealthKey('sulu'),
+    ];
+    $bindings = [];
+    DB::listen(function (QueryExecuted $query) use (&$bindings): void {
+        $bindings[] = count($query->bindings);
+    });
+
+    expect(app(LinkHealthReport::class)->visibleKeys($run, ['kirk'], $keys))
+        ->toBe([linkHealthKey('scotty'), linkHealthKey('sulu')])
+        // The run, the site and the keys of each group
+        ->and($bindings)->toBe([502, 3]);
+});
+
+/**
+ * The properties the page was given.
+ *
+ * @param  array<string, mixed>  $query
+ * @return array<array-key, mixed>
+ */
+function linkHealthProps(string $route, array $query = []): array
+{
+    $props = [];
+
+    get(linkHealthRoute($route, $query))
+        ->assertOk()
+        ->assertInertia(function (AssertableInertia $page) use (&$props): void {
+            $props = mustBeArray($page->toArray()['props'] ?? null, 'the properties');
+        });
+
+    return $props;
+}
+
+it('gives the page every part of a row', function (): void {
+    linkHealthRun(['mccoy' => [ProbeOutcome::Broken]]);
+    mustBeDismissal('mccoy');
+    actingAs(linkHealthSuperUser());
+
+    $row = mustBeArray(data_get(linkHealthProps('utilities.link-health'), 'list.rows.0'), 'a row');
+
+    expect(array_keys($row))->toBe([
+        'id', 'value', 'outcome', 'status', 'final_url', 'cosmetic_redirect', 'reason', 'kind', 'site',
+        'container', 'location', 'title', 'edit_url', 'newly_broken', 'dismissal',
+    ])->and(array_keys(mustBeArray($row['dismissal'], 'a dismissal')))->toBe(['stands', 'by', 'at', 'reason']);
+});
+
+it('gives the dismissals page each dismissal, what may be done and where', function (): void {
+    linkHealthRun(['mccoy' => [ProbeOutcome::Broken]]);
+    mustBeDismissal('mccoy');
+    actingAs(linkHealthSuperUser());
+
+    $dismissal = app(DismissalStore::class)->list(standing: true)[0];
+    $props = linkHealthProps('utilities.link-health.dismissals');
+
+    expect(data_get($props, 'list.rows.0'))->toBe([
+        'id' => $dismissal->id,
+        'everywhere' => false,
+        'place' => linkHealthKey('mccoy'),
+        'value' => 'https://example.com/mccoy',
+        'outcome' => 'broken',
+        'status' => $dismissal->status,
+        'final_url' => $dismissal->finalUrl,
+        'by' => 'Kirk',
+        'at' => $dismissal->dismissedAt->toIso8601String(),
+        'reason' => 'Known',
+    ])
+        ->and(array_keys(mustBeArray($props['list'] ?? null, 'the list')))->toBe(['rows', 'total', 'page', 'pages'])
+        ->and($props['can'] ?? null)->toBe(['revoke' => true])
+        ->and($props['urls'] ?? null)->toBe([
+            'index' => linkHealthRoute('utilities.link-health.dismissals'),
+            'report' => linkHealthRoute('utilities.link-health'),
+            'revoke' => linkHealthRoute('utilities.link-health.revoke'),
+        ]);
+});
+
+it('cuts the dismissals into pages, and lists all of them to a user of every site', function (): void {
+    actingAs(linkHealthSuperUser());
+
+    $shape = static function (array $query = []): array {
+        $list = mustBeArray(linkHealthProps('utilities.link-health.dismissals', $query)['list'] ?? null, 'the list');
+
+        return [count(mustBeArray($list['rows'] ?? null, 'the rows')), $list['total'] ?? null, $list['page'] ?? null, $list['pages'] ?? null];
+    };
+
+    expect($shape())->toBe([0, 0, 1, 1]);
+
+    // No scan has stored any of these places
+    foreach (range(1, 26) as $number) {
+        mustBeDismissal("ensign-{$number}");
+    }
+
+    expect($shape())->toBe([25, 26, 1, 2])
+        ->and($shape(['page' => 2]))->toBe([1, 26, 2, 2])
+        ->and($shape(['page' => 99]))->toBe([1, 26, 2, 2])
+        ->and($shape(['page' => 0]))->toBe([25, 26, 1, 2]);
+});
+
+it('says what is wrong with a dismissal it cannot read', function (array $input, string $field): void {
+    linkHealthRun(['mccoy' => [ProbeOutcome::Broken]]);
+    actingAs(linkHealthSuperUser());
+
+    /** @var array<string, mixed> $input */
+    post(linkHealthRoute('utilities.link-health.dismiss'), $input, ['Accept' => 'application/json'])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors($field);
+
+    expect(app(DismissalStore::class)->list())->toBe([]);
+})->with([
+    'no row' => [['scope' => 'occurrence'], 'id'],
+    'a row that is no number' => [['id' => 'warp', 'scope' => 'occurrence'], 'id'],
+    'no scope' => [['id' => 1], 'scope'],
+    'a scope it does not know' => [['id' => 1, 'scope' => 'galaxy'], 'scope'],
+    'a reason that is no text' => [['id' => 1, 'scope' => 'occurrence', 'reason' => ['warp']], 'reason'],
+    'a reason that is too long' => [['id' => 1, 'scope' => 'occurrence', 'reason' => str_repeat('w', 1001)], 'reason'],
+]);
+
+it('takes a dismissal with no reason, and says it was made', function (): void {
+    linkHealthRun(['mccoy' => [ProbeOutcome::Broken]]);
+    actingAs(linkHealthSuperUser());
+
+    post(linkHealthRoute('utilities.link-health.dismiss'), ['id' => linkHealthRowId('mccoy'), 'scope' => 'occurrence', 'reason' => null])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $toasts = Toast::toArray();
+
+    expect(app(DismissalStore::class)->list(standing: true))->toHaveCount(1)
+        ->and(data_get($toasts, '0.type'))->toBe('success')
+        ->and(data_get($toasts, '0.message'))->toContain('Link dismissed');
+});
+
+it('says what is wrong with a withdrawal it cannot read', function (array $input): void {
+    actingAs(linkHealthSuperUser());
+
+    /** @var array<string, mixed> $input */
+    post(linkHealthRoute('utilities.link-health.revoke'), $input, ['Accept' => 'application/json'])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('id');
+})->with(['nothing named' => [[]], 'no number' => [['id' => 'warp']]]);
+
+it('says that a dismissal was withdrawn', function (): void {
+    mustBeDismissal('mccoy');
+    actingAs(linkHealthSuperUser());
+
+    post(linkHealthRoute('utilities.link-health.revoke'), ['id' => app(DismissalStore::class)->list(standing: true)[0]->id])
+        ->assertRedirect();
+
+    $toasts = Toast::toArray();
+
+    expect(data_get($toasts, '0.type'))->toBe('success')
+        ->and(data_get($toasts, '0.message'))->toContain('Dismissal withdrawn');
 });

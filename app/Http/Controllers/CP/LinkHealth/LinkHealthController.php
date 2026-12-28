@@ -100,8 +100,11 @@ final class LinkHealthController extends CpController
     public function dismissals(Request $request): Response
     {
         $visible = $this->visibleDismissals();
+        // Equivalent: the page sends a whole float and an integer as the same JSON
+        // @pest-mutate-ignore: RemoveIntegerCast
         $pages = max(1, (int) ceil(count($visible) / self::DISMISSALS_PER_PAGE));
-        $page = min(max(1, $request->integer('page', 1)), $pages);
+        // A missing page number reads as 0, which the lower limit makes the first page
+        $page = min(max(1, $request->integer('page')), $pages);
 
         return Inertia::render('uams::LinkHealthDismissals', [
             'list' => [
@@ -267,12 +270,18 @@ final class LinkHealthController extends CpController
         }
 
         $run = $this->report->run();
-        $keys = array_values(array_filter(array_map(
-            static fn (LinkDismissal $dismissal): ?string => $dismissal->occurrenceKey,
-            $standing,
-        )));
+        $keys = [];
+
+        foreach ($standing as $dismissal) {
+            if ($dismissal->occurrenceKey !== null) {
+                $keys[] = $dismissal->occurrenceKey;
+            }
+        }
+
         $visible = $run === null ? [] : $this->report->visibleKeys($run['id'], array_keys($this->sites()), $keys);
 
+        // Equivalent: every caller reindexes the list, or only counts or searches it
+        // @pest-mutate-ignore: UnwrapArrayValues
         return array_values(array_filter(
             $standing,
             static fn (LinkDismissal $dismissal): bool => in_array($dismissal->occurrenceKey, $visible, true),

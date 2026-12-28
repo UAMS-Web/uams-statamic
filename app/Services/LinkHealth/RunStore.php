@@ -136,6 +136,8 @@ final class RunStore
         $groups = [];
 
         foreach ($dismissals as $key => $covered) {
+            // Equivalent: PHP makes a boolean array key an integer by itself
+            // @pest-mutate-ignore: RemoveIntegerCast
             $groups[$covered->dismissal->id][(int) $covered->suppressed][] = $key;
         }
 

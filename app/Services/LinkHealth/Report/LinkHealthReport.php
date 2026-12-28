@@ -77,8 +77,14 @@ final class LinkHealthReport
             ->forPage($page, self::PER_PAGE)
             ->get();
 
+        $found = [];
+
+        foreach ($rows as $row) {
+            $found[] = $this->row($row);
+        }
+
         return [
-            'rows' => array_values(array_map($this->row(...), $rows->all())),
+            'rows' => $found,
             'total' => $total,
             'page' => $page,
             'pages' => $pages,
@@ -115,11 +121,16 @@ final class LinkHealthReport
 
         foreach ($groups as $group) {
             $data = (array) $group;
+            // Equivalent: adding a numeric string to a count gives the same whole number
+            // @pest-mutate-ignore: RemoveIntegerCast
             $links = (int) self::text($data['links'] ?? null);
             $outcome = self::text($data['outcome'] ?? null);
 
             // A dismissed link is counted once, as dismissed
+            // Equivalent: the column is selected above and is never null, so neither default is read
+            // @pest-mutate-ignore: FalseToTrue
             $counts[$this->outcomeOf($outcome, (bool) ($data['dismissed'] ?? false))->value] += $links;
+            // @pest-mutate-ignore: FalseToTrue
             $counts['newly_broken'] += ($data['newly_broken'] ?? false) ? $links : 0;
         }
 
@@ -168,10 +179,15 @@ final class LinkHealthReport
             ->where('item_type', 'entry')
             ->distinct()
             ->orderBy('container')
-            ->pluck('container')
-            ->all();
+            ->pluck('container');
 
-        return array_values(array_map(self::text(...), $handles));
+        $collections = [];
+
+        foreach ($handles as $handle) {
+            $collections[] = self::text($handle);
+        }
+
+        return $collections;
     }
 
     /**
@@ -190,10 +206,11 @@ final class LinkHealthReport
                 ->where('run_id', $runId)
                 ->whereIn('site', $sites)
                 ->whereIn('occurrence_key', $chunk)
-                ->pluck('occurrence_key')
-                ->all();
+                ->pluck('occurrence_key');
 
-            $visible = [...$visible, ...array_map(self::text(...), array_values($found))];
+            foreach ($found as $key) {
+                $visible[] = self::text($key);
+            }
         }
 
         return $visible;
@@ -283,6 +300,8 @@ final class LinkHealthReport
             $text('location'),
             $text('kind'),
             $orNull('reason'),
+            // Equivalent: the column is never null
+            // @pest-mutate-ignore: FalseToTrue
             (bool) ($data['newly_broken'] ?? false),
             $orNull('redirect_change'),
         );
