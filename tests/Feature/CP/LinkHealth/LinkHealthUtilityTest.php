@@ -42,6 +42,8 @@ use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Statamic\Facades\User;
 use Statamic\Globals\GlobalSet as GlobalSetItem;
+use Statamic\Globals\Variables;
+use Statamic\Taxonomies\LocalizedTerm;
 use Statamic\Taxonomies\Taxonomy as TaxonomyItem;
 use Statamic\Taxonomies\Term as TermItem;
 use Tests\Support\StacheIsolatedTestCase;
@@ -675,7 +677,7 @@ it('names a global set and links to it, on a site the set is on', function (): v
     actingAs($user);
 
     expect($linker->describe('global', 'notices', 'kirk', $user))
-        ->toBe(['title' => 'Sickbay Notices', 'edit_url' => $set->in('kirk')?->editUrl()])
+        ->toBe(['title' => 'Sickbay Notices', 'edit_url' => mustBe(Variables::class, $set->in('kirk'), 'the values')->editUrl()])
         ->and($linker->describe('global', 'notices', 'spock', $user))
         ->toBe(['title' => 'notices', 'edit_url' => null]);
 });
@@ -695,7 +697,7 @@ it('names a term and links to it', function (): void {
     actingAs($user);
 
     expect(app(ReportItemLinker::class)->describe('term', 'topics::warp', 'kirk', $user))
-        ->toBe(['title' => 'Warp Theory', 'edit_url' => $term->in('kirk')->editUrl()]);
+        ->toBe(['title' => 'Warp Theory', 'edit_url' => mustBe(LocalizedTerm::class, $term->in('kirk'), 'the term')->editUrl()]);
 });
 
 it('shows the stored id for an item that is not there', function (string $type, string $id): void {
@@ -848,8 +850,8 @@ it('gives the dismissals page each dismissal, what may be done and where', funct
 it('cuts the dismissals into pages, and lists all of them to a user of every site', function (): void {
     actingAs(linkHealthSuperUser());
 
-    $shape = static function (array $query = []): array {
-        $list = mustBeArray(linkHealthProps('utilities.link-health.dismissals', $query)['list'] ?? null, 'the list');
+    $shape = static function (?int $number = null): array {
+        $list = mustBeArray(linkHealthProps('utilities.link-health.dismissals', $number === null ? [] : ['page' => $number])['list'] ?? null, 'the list');
 
         return [count(mustBeArray($list['rows'] ?? null, 'the rows')), $list['total'] ?? null, $list['page'] ?? null, $list['pages'] ?? null];
     };
@@ -862,9 +864,9 @@ it('cuts the dismissals into pages, and lists all of them to a user of every sit
     }
 
     expect($shape())->toBe([25, 26, 1, 2])
-        ->and($shape(['page' => 2]))->toBe([1, 26, 2, 2])
-        ->and($shape(['page' => 99]))->toBe([1, 26, 2, 2])
-        ->and($shape(['page' => 0]))->toBe([25, 26, 1, 2]);
+        ->and($shape(2))->toBe([1, 26, 2, 2])
+        ->and($shape(99))->toBe([1, 26, 2, 2])
+        ->and($shape(0))->toBe([25, 26, 1, 2]);
 });
 
 it('says what is wrong with a dismissal it cannot read', function (array $input, string $field): void {

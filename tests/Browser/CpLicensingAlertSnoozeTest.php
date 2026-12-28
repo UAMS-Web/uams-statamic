@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Pest\Browser\Api\ArrayablePendingAwaitablePage;
 use Pest\Browser\Api\AwaitableWebpage;
 use Pest\Browser\Api\PendingAwaitablePage;
@@ -26,6 +27,9 @@ use Statamic\Licensing\LicenseManager;
  |
  | @command vendor/bin/pest tests/Browser/CpLicensingAlertSnoozeTest.php
  */
+
+// The dashboard's widgets read the database
+uses(RefreshDatabase::class);
 
 /**
  * How long a page gets to open the alert. It opened about 7 seconds after navigation
