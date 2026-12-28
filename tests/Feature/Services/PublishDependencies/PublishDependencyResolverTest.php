@@ -420,6 +420,7 @@ it('collects the ids of every suppressed dependent across opted-in collections',
 
     $builder = Mockery::mock(Builder::class);
     $builder->shouldReceive('where')->with('collection', 'test_dependents')->once()->andReturnSelf();
+    $builder->shouldReceive('whereNotNull')->with('publish_depends_on')->once()->andReturnSelf();
     // Live entry first so the down entry is only reached if the scan `continue`s
     // past a non-suppressed entry rather than breaking out of the loop.
     $builder->shouldReceive('get')->andReturn(collect([$live, $down]));
@@ -605,6 +606,7 @@ it('scans only the enabled collections that declare the tether, past every other
 
     $builder = Mockery::mock(Builder::class);
     $builder->shouldReceive('where')->with('collection', 'test_dependents')->once()->andReturnSelf();
+    $builder->shouldReceive('whereNotNull')->with('publish_depends_on')->once()->andReturnSelf();
     $builder->shouldReceive('get')->andReturn(collect([$down]));
     EntryFacade::shouldReceive('query')->andReturn($builder);
 
@@ -625,6 +627,7 @@ it('lists each suppressed id once, as a list', function (): void {
     // A repeated entry ahead of a second one: dropping the repeat leaves a gap in the keys
     $builder = Mockery::mock(Builder::class);
     $builder->shouldReceive('where')->with('collection', 'test_dependents')->andReturnSelf();
+    $builder->shouldReceive('whereNotNull')->with('publish_depends_on')->once()->andReturnSelf();
     $builder->shouldReceive('get')->andReturn(collect([$first, $first, $second]));
     EntryFacade::shouldReceive('query')->andReturn($builder);
 

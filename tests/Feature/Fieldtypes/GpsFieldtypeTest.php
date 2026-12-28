@@ -92,8 +92,8 @@ it('reuses the Latitude and Longitude rules keyed by the field handle', function
     $rules = gpsFieldtype('map')->extraRules();
 
     expect($rules)->toHaveKeys(['map.lat', 'map.lng'])
-        ->and($rules['map.lat'])->toContain('nullable', 'required_with:map.lng')
-        ->and($rules['map.lng'])->toContain('nullable', 'required_with:map.lat')
+        ->and($rules['map.lat'])->toContain('nullable', 'required_with:{this}.map.lng')
+        ->and($rules['map.lng'])->toContain('nullable', 'required_with:{this}.map.lat')
         ->and(collect($rules['map.lat'])->contains(fn ($rule) => $rule instanceof Latitude))->toBeTrue()
         ->and(collect($rules['map.lng'])->contains(fn ($rule) => $rule instanceof Longitude))->toBeTrue();
 });

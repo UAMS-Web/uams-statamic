@@ -141,6 +141,82 @@ describe('wireReactions', () => {
 	});
 });
 
+describe('button triggers', () => {
+	/** Build the article with a button for each rating, as `aether-knowledge-base` is to print them. */
+	function mountButtonArticle(id) {
+		const root = mountArticle(id);
+		root.querySelectorAll('[data-kb-reaction]').forEach((link) => {
+			link.outerHTML = link.outerHTML
+				.replace('<a href="#"', '<button type="button"')
+				.replace('</a>', '</button>');
+		});
+
+		return root;
+	}
+
+	it('records a rating from a button and presses only that button', async () => {
+		const root = mountButtonArticle('kb-12');
+		const request = vi.fn().mockResolvedValue(snapshot({ dislikes: 1, reaction: 'dislike' }));
+		const dislike = root.querySelector('button[data-reaction="dislike"]');
+
+		wireReactions(root, request);
+		dislike.click();
+		await vi.waitFor(() => expect(dislike.getAttribute('aria-pressed')).toBe('true'));
+
+		expect(request).toHaveBeenCalledWith('/!/kb/articles/kb-12/react', { reaction: 'dislike' });
+		expect(root.querySelector('button[data-reaction="like"]').getAttribute('aria-pressed')).toBe('false');
+	});
+
+	it('shows the vote already cast when the page loads', async () => {
+		const root = mountButtonArticle('kb-13');
+		const request = vi.fn().mockResolvedValue(snapshot({ likes: 1, reaction: 'like' }));
+
+		await fireViewBeacon(document, request);
+
+		expect(root.querySelector('button[data-reaction="like"]').getAttribute('aria-pressed')).toBe('true');
+	});
+});
+
+describe('unchanged counts', () => {
+	it('leaves the text of a count that did not change, so a live region stays quiet', () => {
+		const root = mountArticle('kb-14');
+		applySnapshot(root, snapshot({ likes: 3, dislikes: 1 }));
+		const unchanged = root.querySelector('[data-reaction-count="like"]').firstChild;
+
+		applySnapshot(root, snapshot({ likes: 3, dislikes: 2 }));
+
+		expect(root.querySelector('[data-reaction-count="like"]').firstChild).toBe(unchanged);
+		expect(root.querySelector('[data-reaction-count="dislike"]').textContent).toBe('2');
+	});
+});
+
+describe('live regions around the counts', () => {
+	it('keeps them off while the page corrects its counts, and turns them on for a rating', async () => {
+		const root = mountArticle('kb-15');
+		root.querySelectorAll('[data-reaction-count]').forEach((count) => {
+			count.outerHTML = `<div class="count" aria-live="polite" aria-atomic="true">${count.outerHTML}</div>`;
+		});
+		const politeness = () => Array.from(root.querySelectorAll('.count'), (el) => el.getAttribute('aria-live'));
+		const request = vi.fn().mockResolvedValue(snapshot({ likes: 4 }));
+
+		initKbArticleEngagement(document, request);
+		await vi.waitFor(() => expect(root.querySelector('[data-reaction-count="like"]').textContent).toBe('4'));
+		expect(politeness()).toEqual(['off', 'off']);
+
+		root.querySelector('[data-reaction="like"]').click();
+		expect(politeness()).toEqual(['polite', 'polite']);
+	});
+
+	it('adds none where the add-on prints none', () => {
+		const root = mountArticle('kb-16');
+
+		wireReactions(root, vi.fn().mockResolvedValue(snapshot()));
+		root.querySelector('[data-reaction="like"]').click();
+
+		expect(root.querySelector('[aria-live]')).toBeNull();
+	});
+});
+
 describe('fireViewBeacon', () => {
 	it('posts a view for the article and hydrates the UI', async () => {
 		const root = mountArticle('kb-7');

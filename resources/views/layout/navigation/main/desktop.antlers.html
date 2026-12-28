@@ -75,15 +75,17 @@
 					] | classes | collapse_whitespace }}"
 				>
 					<a
+						id="menu-link-{{ id }}"
 						title="{{ nav_alt_name ?? title }}"
 						href="{{ $nav_item_href }}"
 						class="{{ [
 							'nav-link' => true,
 							'on' => ( is_current || is_parent ) ?? false
 						] | classes | collapse_whitespace }}"
+						{{ ( is_current ? 'page' : '' ) | attribute:aria-current }}
 					>{{ nav_alt_name ?? title }}</a>
 					{{ if children }}
-						<ul class="dropdown-menu" aria-labelledby="menu-item-{{ id }}">
+						<ul class="dropdown-menu" aria-labelledby="menu-link-{{ id }}">
 							{{ *recursive children* }}
 						</ul>
 					{{ /if }}

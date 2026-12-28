@@ -180,6 +180,7 @@ parameters:
                 - tests/Browser/TextPhoneticPairAddOnTest.php
                 - tests/Feature/Forms/AlpineCspFormsAddonTest.php
                 - tests/Feature/Forms/DateDefaultNowPublicFormTest.php
+                - tests/Feature/Forms/FormQuestionNamesTest.php
                 - tests/Feature/Forms/FormScoringAddOnTest.php
                 - tests/Feature/Forms/NestedReplicatorSubfieldConditionsTest.php
                 - tests/Feature/Forms/ProductFormRoundTripTest.php

@@ -195,8 +195,8 @@ it('marks the sections Find-a-Doc links to on each profile', function (string $f
     expect(substr_count($source, 'data-jump-link=').substr_count($source, 'jump_link="'))->not->toBe('00')
         ->and(substr_count($source, 'data-jump-link=') + substr_count($source, ' jump_link="'))->toBe($marked);
 })->with([
-    'location details: alert, closing, service areas, parking, appointment, prescription, telemedicine' => ['clinical_locations/_profile_details.antlers.html', 7],
-    'location About' => ['clinical_locations/_profile_overview.antlers.html', 1],
+    'location details: alert, closing, opening, service areas, parking, appointment, prescription, telemedicine' => ['clinical_locations/_profile_details.antlers.html', 8],
+    'location About and Schedule' => ['clinical_locations/_profile_overview.antlers.html', 2],
     'location child clinics' => ['clinical_locations/_child_locations.antlers.html', 1],
     'location related lists' => ['clinical_locations/show.antlers.html', 5],
     'expertise Areas Within' => ['clinical_expertise/_areas_within.antlers.html', 1],

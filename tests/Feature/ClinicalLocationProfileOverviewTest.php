@@ -11,9 +11,10 @@ uses(TestCase::class);
 /**
  * Render coverage for the opening blocks of the `clinical_locations` profile
  * (UAMS-Web/uams-statamic#1578), in
- * {@see clinical_locations/_profile_overview.antlers.html}: the Get Directions and
- * parking links, the photo gallery, and the About section with its video and
- * description sections. Each case is driven hermetically through a fixture scope;
+ * {@see clinical_locations/_profile_overview.antlers.html}: the photo gallery, and the
+ * About section with its video and description sections. The Get Directions and
+ * parking links are in {@see clinical_locations/_action_bar.antlers.html}, which the
+ * profile renders above the map. Each case is driven hermetically through a fixture scope;
  * the Find-a-Doc Settings global is passed in that scope as `uams_fad_settings`, the
  * handle the cascade gives it on a page. The gallery is passed as the list of assets
  * `resolved_gallery_image` resolves to, each reduced to the `url` and `alt` it reads.
@@ -32,6 +33,16 @@ function renderLocationOverview(array $location): string
 }
 
 /**
+ * Render the profile action bar as a location profile calls it.
+ *
+ * @param  array<array-key, mixed>  $location  The location's fields, keyed by handle.
+ */
+function renderLocationActionBar(array $location): string
+{
+    return (string) Antlers::parse('{{ partial:clinical_locations/action_bar :name="title" show_parking="true" }}', ['title' => 'Enterprise Clinic', ...$location]);
+}
+
+/**
  * A standard-content modification's augmented value.
  */
 function standardModification(string $key): LabeledValue
@@ -42,7 +53,7 @@ function standardModification(string $key): LabeledValue
 it('renders nothing for a location with none of the fields', function (): void {
     $html = renderLocationOverview([]);
 
-    expect($html)->not->toContain('location-actions')
+    expect(trim(renderLocationActionBar([])))->toBe('')
         ->and($html)->not->toContain('location-gallery')
         ->and($html)->not->toContain('location-about')
         ->and(trim($html))->toBe('');
@@ -55,18 +66,18 @@ it('links Get Directions to the same destination the card builds', function (): 
         'resolved_state' => 'IA',
         'resolved_postal_code' => '52327',
     ];
-    $profile = renderLocationOverview($address);
+    $profile = renderLocationActionBar($address);
     $card = (string) Antlers::parse('{{ partial:clinical_locations/card }}', ['title' => 'Enterprise Clinic', 'url' => '/health/locations/enterprise', ...$address]);
 
     $destination = 'https://www.google.com/maps/dir/?api=1&amp;destination='.rawurlencode('1701 Starfleet Blvd, Riverside, IA 52327');
-    expect($profile)->toContain('<a href="'.$destination.'" class="btn btn-primary"')
+    expect($profile)->toContain('<a href="'.$destination.'" class="btn btn-outline-primary"')
         ->and($profile)->toContain('aria-label="Get directions to Enterprise Clinic">Get Directions</a>')
         ->and($card)->toContain('<a href="'.$destination.'" class="btn btn-outline-primary"')
         ->and($profile)->not->toContain('#parking-info');
 });
 
 it('links to the parking section when parking information exists, and not otherwise', function (string $field): void {
-    $html = renderLocationOverview([$field => 'Garage B']);
+    $html = renderLocationActionBar([$field => 'Garage B']);
 
     expect($html)->toContain('<a class="btn btn-outline-primary" href="#parking-info"')
         ->and($html)->not->toContain('Get Directions');

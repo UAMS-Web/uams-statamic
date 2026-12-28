@@ -110,14 +110,33 @@
 				<div>{{ field }}</div>
 			</template>
 		{{ elseif type != 'spacer' }}
+			{{# How the question names the field (WCAG 1.3.1). One input with the id `{{ id }}` takes a
+				`<label for>`. A field with several inputs has no such id, so its wrapper is a group named
+				by the question. A single-row Likert scale names its own radio group. #}}
+			{{ $field_type = type }}
+			{{ $question_names = 'input' }}
+			{{ if ['address', 'checkboxes', 'group', 'list', 'name', 'partial_date', 'person_name', 'radio', 'replicator', 'signature', 'text_phonetic_pair', 'total'] | in_array($field_type) }}
+				{{ $question_names = 'group' }}
+			{{ elseif type == 'date' && mode == 'range' }}
+				{{ $question_names = 'group' }}
+			{{ elseif type == 'option' && ( input_type == 'radio' || input_type == 'checkbox' ) }}
+				{{ $question_names = 'group' }}
+			{{ elseif type == 'product' && selection_type != 'multiple' }}
+				{{ $question_names = 'group' }}
+			{{ elseif type == 'quiz' && question_fieldtype != 'select' }}
+				{{ $question_names = 'group' }}
+			{{ elseif type == 'likert_scale' }}
+				{{ $question_names = enable_multiple_rows ? 'group' : 'nothing' }}
+			{{ /if }}
 			<template x-if="{{ show_field }}">
-				<div class="form-group">
-					<label for="{{ id }}" class="font-weight-bold">
+				<div class="form-group"{{ if $question_names == 'group' }} role="group" aria-labelledby="{{ id }}-label"{{ /if }}>
+					{{# The classes give the `<span>` the look Bootstrap gives a `<label>` element #}}
+					{{ if $question_names == 'input' }}<label for="{{ id }}" class="font-weight-bold">{{ else }}<span id="{{ id }}-label" class="d-inline-block mb-2 font-weight-bold">{{ /if }}
 						{{ display }}
 						{{ if validate | contains:required }}
 							<sup aria-label="{{ trans:Required }}" class="text-danger">*</sup>
 						{{ /if }}
-					</label>
+					{{ if $question_names == 'input' }}</label>{{ else }}</span>{{ /if }}
 					{{ if instructions }}
 						<small class="form-text text-muted" id="{{ id }}-instructions">{{ instructions }}</small>
 					{{ /if }}

@@ -107,6 +107,8 @@ it('reports an internal target that went missing', function (ResolutionState $no
     'file gone' => [ResolutionState::MissingFile, ['entry:a:body.0']],
     // A path served by a redirect resolves. Nothing broke.
     'redirected' => [ResolutionState::Redirected, []],
+    // A visitor sent round in a loop never reaches a page.
+    'sent round in a loop' => [ResolutionState::RedirectLoop, ['entry:a:body.0']],
     // Not examined is not a verdict, so it cannot be a transition to one.
     'not checked' => [ResolutionState::NotChecked, []],
 ]);
@@ -147,4 +149,19 @@ it('does not report a still-healthy ResolutionState pair', function (): void {
         ['entry:a:body.0' => ResolutionState::Redirected],
         ['entry:a:body.0' => ResolutionState::Ok],
     ))->toBe([]);
+});
+
+it('does not report an external link that started redirecting', function (): void {
+    expect(NewlyBrokenDiff::between(
+        ['entry:a:body.0' => ProbeOutcome::Healthy],
+        ['entry:a:body.0' => ProbeOutcome::Redirected],
+    ))->toBe([]);
+});
+
+it('reports a redirected link that then broke', function (): void {
+    // The redirect behind it was retired, which is the break the advice was there to prevent.
+    expect(NewlyBrokenDiff::between(
+        ['entry:a:body.0' => ProbeOutcome::Redirected],
+        ['entry:a:body.0' => ProbeOutcome::Broken],
+    ))->toBe(['entry:a:body.0']);
 });

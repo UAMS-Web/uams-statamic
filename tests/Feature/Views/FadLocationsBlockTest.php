@@ -19,9 +19,9 @@ use Tests\Support\StacheIsolatedTestCase;
  * Coverage for the Find-a-Doc Locations page-builder block (UAMS-Web/uams-statamic-archive#63):
  * resources/views/page_builder/_uamsweb_block_fad_locations.antlers.html. The
  * block renders the clinical_locations collection as a card directory through the
- * shared `clinical_locations/_list_body`, with the region / location-type filter
- * UI gated pending the shared AJAX facet engine (UAMS-Web/uams-statamic-archive#1242) — each card still carries
- * the facet data-* that engine consumes.
+ * shared `clinical_locations/_list_body`. Readers can filter by location type and
+ * region when the block's `enable_filtering` is on; each card carries the facet
+ * data-* the `fadFilter` engine consumes.
  *
  * The structural assertions read the block source; the render assertions build an
  * isolated Stache (StacheIsolatedTestCase) with the collection + taxonomies so the
@@ -69,7 +69,7 @@ function fadLocationsRender(): string
     ], true);
 }
 
-it('wires the block to the shared list body, gating the filter, with no ontology delegation', function (): void {
+it('wires the block to the shared list body, filtering on request, with no ontology delegation', function (): void {
     $src = file_get_contents(
         servedResourcePath('views/page_builder/_uamsweb_block_fad_locations.antlers.html')
     );
@@ -83,22 +83,21 @@ it('wires the block to the shared list body, gating the filter, with no ontology
         ->and($src)->toContain('partial:clinical_locations/list_body')
         ->and($src)->toContain('fad_facet="true"');
 
-    // The filter UI is gated behind a disabled flag pending UAMS-Web/uams-statamic-archive#1242.
-    expect($src)->toContain('{{ $fad_locations_filter_implemented = false }}')
-        ->and($src)->toContain('{{ if $fad_locations_filter_implemented }}')
-        ->and($src)->toContain('#1242');
+    // The filter UI renders only when the editor turns filtering on.
+    expect($src)->toContain('{{ if enable_filtering }}')
+        ->and($src)->toContain("x-data=\"fadFilter(['location_type', 'region'], 'location', 'locations')\"");
 
     // It is bespoke now: it no longer delegates to the shared ontology partial.
     expect($src)->not->toContain('block_fad_ontology_list');
 });
 
-it('renders the empty state and NOT the gated filter when there are no locations', function (): void {
+it('renders the empty state and no filter when filtering is off and there are no locations', function (): void {
     $out = fadLocationsRender();
 
     // The block shell renders, with the empty state from the shared list body.
     expect($out)->toContain('location-list')
         ->and($out)->toContain('No locations found.')
-        // The filter UI is gated off — no ajax-filter markup ships.
+        // Filtering is off, so no ajax-filter markup ships.
         ->and($out)->not->toContain('ajax-filter');
 });
 

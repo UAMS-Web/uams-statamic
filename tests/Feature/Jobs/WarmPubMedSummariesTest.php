@@ -6,6 +6,7 @@ use App\Jobs\WarmPubMedSummaries;
 use App\Services\PubMed\PubMedEsummaryService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -105,3 +106,37 @@ it('isolates a failing pmid and still warms the rest (#865 review)', function ()
     expect($service->cachedSummaryRow('222'))->toBeArray();
     expect($service->cachedSummaryRow('111'))->toBeNull();
 });
+
+it('logs the pmid and the reason without the query string of the request (#2521)', function () {
+    $address = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi';
+    $reason = 'cURL error 28: Operation timed out for '.$address;
+    Http::fake(fn () => throw new ConnectionException($reason.'?id=111&email=a%40example.org&api_key=sample-key'));
+    Log::shouldReceive('warning')->once()->with(
+        'WarmPubMedSummaries: failed to warm PMID',
+        ['pmid' => '111', 'message' => $reason],
+    );
+
+    (new WarmPubMedSummaries(['111']))->handle(new PubMedEsummaryService);
+});
+
+it('asks again for a pmid whose request failed on the last run (#2504)', function () {
+    Http::fake([
+        'eutils.ncbi.nlm.nih.gov/*' => Http::sequence()
+            ->push('', 429)
+            ->push(['result' => ['456' => ['title' => 'A Study']]], 200),
+    ]);
+    $service = new PubMedEsummaryService;
+
+    (new WarmPubMedSummaries(['456']))->handle($service);
+    expect($service->cachedSummaryRow('456'))->toBeNull();
+
+    (new WarmPubMedSummaries(['456']))->handle($service);
+    expect($service->cachedSummaryRow('456'))->toBe(['title' => 'A Study']);
+});
+
+it('may run for 80 seconds, less than any queue waits before a second worker takes the job (#2504)', function (string $connection) {
+    $timeout = (new ReflectionClass(WarmPubMedSummaries::class))->getAttributes(Timeout::class)[0]->newInstance()->timeout;
+
+    expect($timeout)->toBe(80)
+        ->and(config()->integer("queue.connections.{$connection}.retry_after"))->toBeGreaterThan($timeout);
+})->with(['database', 'beanstalkd', 'redis']);

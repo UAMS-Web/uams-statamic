@@ -65,6 +65,7 @@ function structuredNewEntry(mixed $parentField): Entry&MockInterface
     $entry = Mockery::mock(Entry::class);
     $entry->shouldReceive('id')->andReturn('new-entry');
     $entry->shouldReceive('get')->with('parent')->andReturn($parentField);
+    $entry->shouldReceive('get')->with('duplicated_from')->andReturnNull();
 
     EntryFacade::shouldReceive('find')->with('new-entry')->andReturn(null);
 

@@ -2,6 +2,22 @@
 
 // Article reactions block: "Was This Article Helpful?" like/dislike.
 #article-reactions {
+    // A rating printed as a `<button>` looks like the link it replaces. This sits outside
+    // `.card-deck` so the active-vote color below outranks it, on hover too.
+    button[data-kb-reaction] {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: $link-color;
+        font-weight: inherit;
+        text-decoration: $link-decoration;
+
+        &:hover {
+            color: $link-hover-color;
+            text-decoration: $link-hover-decoration;
+        }
+    }
+
     .card-deck {
         justify-content: center;
 
