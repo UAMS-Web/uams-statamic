@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b56785481a8625055f477001c8c81de2",
+    "content-hash": "9de2f5c9ec8cf7a83074d301a9f960c3",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -17430,16 +17430,16 @@
         },
         {
             "name": "fruitcake/laravel-debugbar",
-            "version": "v4.4.5",
+            "version": "v4.4.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/fruitcake/laravel-debugbar.git",
-                "reference": "679c389306cd6255dbb3d2a9350d846c2e991dcc"
+                "reference": "c090cacd2cfc657c11a93adc2cfdad7f8c55604a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/fruitcake/laravel-debugbar/zipball/679c389306cd6255dbb3d2a9350d846c2e991dcc",
-                "reference": "679c389306cd6255dbb3d2a9350d846c2e991dcc",
+                "url": "https://api.github.com/repos/fruitcake/laravel-debugbar/zipball/c090cacd2cfc657c11a93adc2cfdad7f8c55604a",
+                "reference": "c090cacd2cfc657c11a93adc2cfdad7f8c55604a",
                 "shasum": ""
             },
             "require": {
@@ -17517,7 +17517,7 @@
             ],
             "support": {
                 "issues": "https://github.com/fruitcake/laravel-debugbar/issues",
-                "source": "https://github.com/fruitcake/laravel-debugbar/tree/v4.4.5"
+                "source": "https://github.com/fruitcake/laravel-debugbar/tree/v4.4.6"
             },
             "funding": [
                 {
@@ -17529,7 +17529,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-28T13:25:29+00:00"
+            "time": "2026-12-27T16:21:27+00:00",
+            "published-time": "2026-12-27T16:22:50+00:00"
         },
         {
             "name": "hamcrest/hamcrest-php",
