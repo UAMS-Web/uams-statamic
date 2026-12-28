@@ -150,6 +150,8 @@ This order was reversed on 2026-09-05 (UAMS-Web/uams-statamic-archive#2236). It 
 
 ## 2026-07-06 — Related providers: bidirectional sync via stillat/relationships (#135)
 
+**Superseded (2026-12-27, #135).** The provider-to-provider relationship is dropped, together with its "Care team" wording: no field, no profile section, no sync mapping and no backfill. Nothing in this entry is to be built.
+
 **Decision.** Import an `entries` field (collection `people`, `create: false`, `exclude_self`, e.g. `related_providers`) onto `person.yaml`, rendered as a section that hides when empty; register a self-referential **`Relate::manyToMany('entry:people.related_providers','entry:people.related_providers')`** in `StillatRelationshipsServiceProvider::boot()`; run `relate:fill` to backfill. True stored bidirectional symmetry.
 
 **Why.** `stillat/relationships` `^2.4` is already a dependency with a centralizing provider (precedent: certifications↔credentials `oneToOne`) and `relate:list`/`relate:fill` helpers — so stored symmetry comes from adding one mapping, not a dependency, and the addon owns the sync + delete-cleanup a hand-rolled `EntrySaved` listener would get wrong (loops, orphan back-refs, drift on a file backend). The field itself already exists as the `uamsweb_common_fad.providers` fieldset.
