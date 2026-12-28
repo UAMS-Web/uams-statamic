@@ -4460,6 +4460,16 @@ An internal link's destination is worked out from the redirect rules, as the red
 
 **Companion.** #172; #171 (the epic); #173, #174 and #175 (the dismissals, utility and widget that read the stored result). **Residual.** A destination that needs a sign-in page is reported like any other, and whether to repoint such a link is an editor's judgment.
 
+## 2026-12-27: A link-health dismissal is a database row that is ended, never deleted (#173)
+
+**Decision.** Each accepted link-health finding is one row in a `link_health_dismissals` table, beside the scan's own tables. The row records the user (id and name), the time, an optional reason, and the state that was accepted: the outcome, the HTTP status and the address a redirect ended at. It covers either one occurrence (its item, site, field path and target) or, as a separate choice, the target everywhere. Revoking a dismissal, or accepting a changed state, ends the row with who did it and when. No row is deleted. A finding whose state no longer matches is reported again, with the original attribution. A redirect's destination is compared without its query, and only for a link reported as a redirect. Dismissing and revoking both need the `dismiss link health findings` permission, which no default role holds.
+
+**Why.** A dismissal is evidence that someone reviewed a link, so it has to outlive a cache flush and the pruning of old scans, and it has to be listed by person, scope and state. A single insert for each dismissal means two editors working at once cannot overwrite each other, and a unique key on what stands stops both from dismissing the same finding twice.
+
+**Rejected.** *A YAML or JSON file in the content repository*: each dismissal rewrites a shared file, which is how two editors lose each other's entries, and it would add a content commit for every click. *The cache*: a flush would erase the record. *A column on the scan's occurrence rows*: old scans are pruned, and the acceptance with them. *Deleting a row on revocation*: it removes the record of who accepted the link.
+
+**Companion.** #173; #171 (the epic); #172 (redirect destinations). **Residual.** The table is not in the content repository, so it is backed up with the database. A field path includes the position of a set, so moving a set within a page changes the occurrence and its finding is reported again. A redirect whose destination changes only in its query stays dismissed; comparing the query would bring back every link behind a sign-in page, whose address carries a new token each time.
+
 ## 2026-12-27: The add-on's `assets_by_file_type` scope is the only one (#2568)
 
 **Decision.** Decided by Josh on 2026-12-27. The site's `App\Scopes\AssetsByFileType` is deleted and `uams-web/aether-fieldtypes` moves to v0.9.2, so the handle resolves to the add-on's class. This follows the UAMS-Web/uams-statamic-archive#2152 entry, which recorded that the site's copy registers first and keeps the handle.
