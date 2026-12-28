@@ -95,8 +95,9 @@ class PublishDependencyResolver
      * collections, for the listing-exclusion query scope
      * ({@see ExcludeSuppressedDependents}). Ids are globally unique,
      * so excluding this set from any collection's listing query is safe. Memoized
-     * once per request; each collection's entries are scanned only when at least
-     * one of its blueprints declares the tether field.
+     * once per request; a collection is queried only when at least one of its
+     * blueprints declares the tether field, and only its entries that name a source
+     * are loaded (#2540).
      *
      * @return list<string>
      */
@@ -110,6 +111,10 @@ class PublishDependencyResolver
                 /** @var EntryQueryBuilder $query */
                 $query = EntryFacade::query();
                 $query->where('collection', $handle);
+
+                // Read only the entries that name a source. The index holds null for an
+                // empty relationship, so this leaves the others on disk.
+                $query->whereNotNull(self::FIELD_HANDLE);
 
                 /** @var SupportCollection<int, Entry> $entries */
                 $entries = $query->get();

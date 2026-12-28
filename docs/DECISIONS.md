@@ -4493,3 +4493,11 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Super users only*: a site's own editors are the people who can fix its links. *Working out newly broken when the page opens*: it compares two whole runs on every page view. *Accepting the outcome from the request when a link is dismissed*: a request could then accept a state no scan found, so the row is named by id and its state is read from the database.
 
 **Companion.** #174; #171 (the epic); #173 (dismissals). **Residual.** A dismissal of a place that the last full scan no longer found is listed only to a user of every site, because its site is read from that scan. The first scan after this change has nothing to compare with, because earlier runs did not record that they finished.
+
+## 2026-12-27: The add-on's `assets_by_file_type` scope is the only one (#2568)
+
+**Decision.** Decided by Josh on 2026-12-27. The site's `App\Scopes\AssetsByFileType` is deleted and `uams-web/aether-fieldtypes` moves to v0.9.2, so the handle resolves to the add-on's class. This follows the UAMS-Web/uams-statamic-archive#2152 entry, which recorded that the site's copy registers first and keeps the handle.
+
+**Why.** The two had grown apart. The site's copy compared a file's extension with the list `aether-enums` holds for a type; the add-on compares the stored MIME type, which is what the field's validation is about. The site's copy also registered one alias for each category and MIME type; the add-on registers none. v0.9.2 is required: the v0.9.1 scope stops with a `TypeError` on assets kept in the database.
+
+**Consequence.** An asset is offered by its stored MIME type. An asset with none is not offered by a restricted field. Every row of the asset metadata in the repository carried one on this date. The count of 3,593 registered scopes in the 2026-12-17 entry no longer includes these aliases.
