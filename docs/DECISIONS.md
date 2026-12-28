@@ -4501,3 +4501,13 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Why.** The two had grown apart. The site's copy compared a file's extension with the list `aether-enums` holds for a type; the add-on compares the stored MIME type, which is what the field's validation is about. The site's copy also registered one alias for each category and MIME type; the add-on registers none. v0.9.2 is required: the v0.9.1 scope stops with a `TypeError` on assets kept in the database.
 
 **Consequence.** An asset is offered by its stored MIME type. An asset with none is not offered by a restricted field. Every row of the asset metadata in the repository carried one on this date. The count of 3,593 registered scopes in the 2026-12-17 entry no longer includes these aliases.
+
+## 2026-12-27: Old condition and treatment addresses are the singular ones, and each rule targets the area's entry (#159)
+
+**Decision.** `content:generate-retired-clinical-redirects` writes one `301` rule per published condition and treatment, and one per archive, into the `redirects` global. The addresses are `/condition/{slug}` and `/treatment/{slug}`, read from each entry's `original_wordpress_url`. When an entry lists several areas of expertise, the first published one in the stored order is the target. An entry with no published area goes to the expertise index, and the command names it. `utm_source` always starts with `uamshealth.com`.
+
+**Why.** The 2026-07-11 entry names plural addresses and leaves the tie-break open. The uamshealth.com sitemaps list 749 conditions and 639 treatments under the singular paths, which are also what the Find-a-Doc plugin registers. A rule with an entry target follows the page when it moves, and is served only where the request would be a 404. The stored order is the one the import carries over from WordPress, so it needs no new field. The stamped URL can carry the host an export was taken from.
+
+**Rejected.** *Adding the plural addresses*: neither the sitemaps, the plugin nor any of the 259 site exports has them. *A primary-area field*: an editor would have to fill it for every condition that lists more than one area. *Leaving an entry with no area as a 404*: it loses the link, which is what the redirects are for. *Building it into `aether-wordpress-migration-redirects`*: the destination is a UAMS decision, and that add-on is meant for any site.
+
+**Companion.** #159; the entry of 2026-07-11. **Residual.** A rule is not rewritten when an entry's areas change later. Delete the rule and run the command again.
