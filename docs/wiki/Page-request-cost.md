@@ -55,6 +55,10 @@ With no saved copy of a page's JSON-LD, the request builds it while the visitor 
 
 The desktop and mobile menus each call `{{ nav }}` with the same parameters. `statamic/cms` v6.43.2 keeps a built navigation tree for the rest of the request, keyed by the tag's handle, site, parameters and the tree's contents, so the second call reuses the first one's tree: after one homepage request, each tree key had been built once. Removing the mobile menu, which renders second, saved at most 0.13 s, with its median inside the spread of unedited runs. Building the tree once for both menus would save nothing measurable, so it is not planned ([#2149](https://github.com/UAMS-Web/uams-statamic/issues/2149)).
 
+## The header looks its subsection up once per request
+
+The brand, the desktop menu and the mobile menu each ask which subsection the page belongs to. The first answer is kept for the rest of the request, for its page and site. Before that, the three lookups took 250 ms on one person's profile; a trial that reused the answer brought the median render from 2.331 s to 2.114 s over six rounds, on Linux with PHP 8.4.29, `statamic/cms` v6.43.2 and page caching off ([#2273](https://github.com/UAMS-Web/uams-statamic/issues/2273)).
+
 ## The Antlers tracer cannot attribute render time
 
 Statamic's Antlers tracer (`RuntimeTracerContract`, registered through `statamic.antlers.tracers`) does not send an exit for every enter. On one homepage request with `statamic/cms` v6.43.2:

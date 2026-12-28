@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Support\Navigation\SubsectionResolver;
+use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
+use Statamic\Facades\Entry as EntryFacade;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
 
@@ -103,3 +106,36 @@ it('marks the current page, and names a submenu by its own link', function (): v
         expect($home)->toMatch('/<a\s+id="'.preg_quote($id, '/').'"/');
     }
 });
+
+it('looks the subsection up once for the brand and both menus (#2273)', function (string $entryId): void {
+    subsectionNavRequirePages();
+
+    // Neither page starts a subsection itself, so each lookup walks its ancestors once
+    $resolver = new class extends SubsectionResolver
+    {
+        /** @var list<int|string> */
+        public array $walked = [];
+
+        protected function ancestorIds(int|string $entryId): array
+        {
+            $this->walked[] = $entryId;
+
+            return parent::ancestorIds($entryId);
+        }
+    };
+    app()->instance(SubsectionResolver::class, $resolver);
+
+    $url = mustBeString(mustBe(Entry::class, EntryFacade::find($entryId), 'the page')->url(), 'the page address');
+
+    /** @var TestCase $test */
+    $test = $this->withoutVite();
+    $test->get($url)->assertOk();
+    expect($resolver->walked)->toBe([$entryId]);
+
+    // The next request starts fresh
+    $test->get($url)->assertOk();
+    expect($resolver->walked)->toBe([$entryId, $entryId]);
+})->with([
+    'a page below a subsection root' => ['d40fd687-233e-436e-a1b1-c3713a1228fd'],
+    'a page outside any subsection' => ['home'],
+]);
