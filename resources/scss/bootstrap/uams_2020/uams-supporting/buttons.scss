@@ -2,6 +2,9 @@
 
 .btn {
     text-decoration: none;
+
+    // Bootstrap leaves only a glow, which is at most 2.6:1 against white (WCAG 1.4.11).
+    @include uams-focus-visible();
 }
 
 .btn-container {

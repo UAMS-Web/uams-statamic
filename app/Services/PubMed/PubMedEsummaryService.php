@@ -5,21 +5,25 @@ declare(strict_types=1);
 namespace App\Services\PubMed;
 
 use App\Jobs\WarmPubMedSummaries;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 use UAMSWeb\Aether\People\Contracts\PublicationCitations;
 
 /**
  * Fetches and caches PubMed E-summary rows for a PMID, builds HTML citations for
  * computed fields, and supports PMID existence checks for validation.
  *
- * Cached values are either the decoded summary row array (success) or false
- * (HTTP failure or missing record) so callers can distinguish outcomes without
- * colliding with legacy cache entries that mixed unrelated payloads.
+ * A cached value is either the decoded summary row array or false, for a PMID
+ * PubMed answered has no record. A request that failed is never cached, so the
+ * next warming run asks again. A row outlives its refresh date, so a page keeps
+ * its citation while the refresh waits or fails.
  */
 class PubMedEsummaryService implements PublicationCitations
 {
@@ -28,6 +32,18 @@ class PubMedEsummaryService implements PublicationCitations
      * collisions).
      */
     private const string CACHE_KEY_PREFIX = 'pubmed_esummary_row_v1:';
+
+    /**
+     * Cache key namespace prefix for the marker that says a cached row is not yet
+     * due for a refresh.
+     */
+    private const string FRESH_KEY_PREFIX = 'pubmed_esummary_fresh_v1:';
+
+    /**
+     * How long a row is kept, as a multiple of the refresh interval, so one
+     * interval of failed refreshes does not remove a citation.
+     */
+    private const int KEEP_INTERVALS = 2;
 
     /**
      * Cache key for the application-wide E-utilities rate limiter.
@@ -134,20 +150,53 @@ class PubMedEsummaryService implements PublicationCitations
      * Whether the PMID resolves to a PubMed E-summary record.
      *
      * @param  string  $pmid  PubMed identifier string (digits only)
-     * @return bool True when a cached or fetched summary row exists for the PMID
+     * @return bool True when a cached or fetched summary row exists for the PMID,
+     *              false when there is none or PubMed could not be reached
      */
     public function pmidExists(
         string $pmid
     ): bool {
-        // Get the summary row from the cache
-        $row = $this->rememberSummaryRow($pmid);
+        try {
+            // Get the summary row from the cache
+            $row = $this->rememberSummaryRow($pmid);
+        } catch (ConnectionException $connectionException) {
+            // Validation runs while an entry is saved, so an outage has to end in
+            // the "could not be verified" message rather than in an error page
+            Log::warning(
+                'PubMedEsummaryService: Could not reach PubMed to verify PMID: '.$pmid,
+                [
+                    'message' => self::messageForLog($connectionException),
+                ]
+            );
+
+            return false;
+        }
 
         // Return true if the summary row exists
         return $row !== false;
     }
 
     /**
-     * Return a cached summary row for a PMID, fetching once on miss.
+     * A failure's message as it may be written to the log.
+     *
+     * A connection failure ends its message with the address requested, and the
+     * query string of that address does not belong in a log. The message is cut
+     * there, which keeps the reason and the address before it.
+     *
+     * @param  Throwable  $throwable  The failure being logged
+     * @return string The message up to its first `?`
+     */
+    public static function messageForLog(Throwable $throwable): string
+    {
+        return Str::before($throwable->getMessage(), '?');
+    }
+
+    /**
+     * Return a cached summary row for a PMID, fetching it when it is absent or
+     * due for a refresh.
+     *
+     * A failed request is not cached: the row already held is returned instead,
+     * and the next call asks PubMed again.
      *
      * Pacing is no longer a per-call concern and the caller no longer chooses
      * it: every uncached fetch contends for the application-wide limiter in
@@ -157,18 +206,31 @@ class PubMedEsummaryService implements PublicationCitations
      * otherwise have gone on saying so to a no-op.
      *
      * @param  string  $pmid  PubMed identifier string
-     * @return array<string, mixed>|false Summary row on success, false when missing or on HTTP failure
+     * @return array<string, mixed>|false Summary row, or false when there is none
      */
     public function rememberSummaryRow(
         string $pmid
     ): array|false {
-        // Remember the summary row
-        return Cache::remember(
-            $this->summaryCacheKey($pmid),
-            $this->cacheTtlSeconds(),
-            // Fetch the summary row from the network
-            fn (): array|false => $this->fetchSummaryRowFromNetwork($pmid)
-        );
+        // Use the cached row while it is not due for a refresh
+        $cached = $this->cachedSummaryRow($pmid);
+        if ($cached !== null && Cache::has(self::FRESH_KEY_PREFIX.$pmid)) {
+            return $cached;
+        }
+
+        // Fetch the summary row from the network
+        $row = $this->fetchSummaryRowFromNetwork($pmid);
+
+        // Keep the row already held when the request failed
+        if ($row === null) {
+            return $cached ?? false;
+        }
+
+        // Store the row past its refresh date, and mark it as fresh until then
+        $ttl = $this->cacheTtlSeconds();
+        Cache::put($this->summaryCacheKey($pmid), $row, $ttl * self::KEEP_INTERVALS);
+        Cache::put(self::FRESH_KEY_PREFIX.$pmid, true, $ttl);
+
+        return $row;
     }
 
     /**
@@ -255,7 +317,7 @@ class PubMedEsummaryService implements PublicationCitations
     }
 
     /**
-     * TTL in seconds for positive and negative E-summary cache entries.
+     * Seconds before a cached E-summary row, or a cached missing record, is fetched again.
      *
      * @return int Seconds from `config('pubmed.cache_ttl_seconds')`
      */
@@ -407,11 +469,11 @@ class PubMedEsummaryService implements PublicationCitations
      * Fetch one PMID summary row from NCBI E-utilities (uncached HTTP).
      *
      * @param  string  $pmid  PubMed identifier string
-     * @return array<string, mixed>|false Decoded row array, or false on failure or missing record
+     * @return array<string, mixed>|false|null Decoded row array, false when PubMed has no record, or null when the request failed
      */
     private function fetchSummaryRowFromNetwork(
         string $pmid
-    ): array|false {
+    ): array|false|null {
         // Resolve identification BEFORE taking a limiter slot, so a
         // misconfigured client refuses without first consuming a slot that a
         // correctly configured worker could have used
@@ -433,7 +495,7 @@ class PubMedEsummaryService implements PublicationCitations
             $parameters
         );
 
-        // Return false if the response failed
+        // Return null if the response failed
         if ($response->failed()) {
             Log::error(
                 'PubMedEsummaryService: Error fetching PubMed data for PMID: '.$pmid,
@@ -443,20 +505,31 @@ class PubMedEsummaryService implements PublicationCitations
                 ]
             );
 
-            return false;
+            return null;
         }
 
         // Get the data from the response
         $data = $response->json();
 
-        // Get the pubmed data from the result, when the decoded response is an array
+        // A response with no result says nothing about the PMID, so it counts as failed
         $result = \is_array($data) ? ($data['result'] ?? null) : null;
-        $pubmedData = \is_array($result) ? ($result[$pmid] ?? null) : null;
+        if (! \is_array($result)) {
+            Log::error(
+                'PubMedEsummaryService: No result in the PubMed response for PMID: '.$pmid
+            );
 
-        // Return false if the pubmed data is not set or is not an array
+            return null;
+        }
+
+        // Get the pubmed data from the result
+        $pubmedData = $result[$pmid] ?? null;
+
+        // Return false if PubMed has no record: the row is absent, is not an array,
+        // or holds an `error` ("cannot get document summary") in place of the fields
         if (
             ! $pubmedData
             || ! \is_array($pubmedData)
+            || isset($pubmedData['error'])
         ) {
             return false;
         }

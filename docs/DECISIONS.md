@@ -150,6 +150,8 @@ This order was reversed on 2026-09-05 (UAMS-Web/uams-statamic-archive#2236). It 
 
 ## 2026-07-06 — Related providers: bidirectional sync via stillat/relationships (#135)
 
+**Superseded (2026-12-27, #135).** The provider-to-provider relationship is dropped, together with its "Care team" wording: no field, no profile section, no sync mapping and no backfill. Nothing in this entry is to be built.
+
 **Decision.** Import an `entries` field (collection `people`, `create: false`, `exclude_self`, e.g. `related_providers`) onto `person.yaml`, rendered as a section that hides when empty; register a self-referential **`Relate::manyToMany('entry:people.related_providers','entry:people.related_providers')`** in `StillatRelationshipsServiceProvider::boot()`; run `relate:fill` to backfill. True stored bidirectional symmetry.
 
 **Why.** `stillat/relationships` `^2.4` is already a dependency with a centralizing provider (precedent: certifications↔credentials `oneToOne`) and `relate:list`/`relate:fill` helpers — so stored symmetry comes from adding one mapping, not a dependency, and the addon owns the sync + delete-cleanup a hand-rolled `EntrySaved` listener would get wrong (loops, orphan back-refs, drift on a file backend). The field itself already exists as the `uamsweb_common_fad.providers` fieldset.
@@ -362,13 +364,13 @@ This order was reversed on 2026-09-05 (UAMS-Web/uams-statamic-archive#2236). It 
 
 ## 2026-07-06 — Mobile menu: curated resource-nav subset below primary nav (#86)
 
-**Decision.** Add a curated subset of resource-nav text links to the mobile menu, in a distinct group below the primary list, deduped against the icon bar (which already shows ER / MyChart on mobile).
+**Decision.** Add a curated subset of resource-nav text links to the mobile menu, in a distinct group below the primary list, deduped against the icon bar (which already shows ER and search on mobile).
 
-**Why.** High-value icon links already persist on mobile, so omit leaves no gap and a full port duplicates them; only a few text links are task-critical. Bottom placement preserves primary-nav dominance; matches the framework-free mobile pattern.
+**Why.** The ER link and search already persist on mobile in the icon bar, so a full port would duplicate them; only a few text links are task-critical, MyChart on UAMS Health first among them. Bottom placement preserves primary-nav dominance; matches the framework-free mobile pattern.
 
 **Rejected.** Full set (crowds / duplicates). Omit (text links unavailable on mobile).
 
-**Companion.** Issue #86 (research spike).
+**Companion.** Issue #86 (research spike); #2452 (the build). **Corrected 2026-12-27.** This entry first said that the icon bar shows MyChart on mobile. It does not: MyChart is a text link, which the header hides below 768 px.
 
 ## 2026-07-06 — FaD archives geo: region-label filter now, distance deferred (#87)
 
@@ -4436,6 +4438,20 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 
 **Companion.** #2320; #2319 (requires the add-on). **Residual.** `statamic:install`, which runs after a Composer install, publishes Statamic's default at that path again, so the path is ignored. That default still applies, so setting `STATAMIC_OAUTH_ENABLED` would turn its OAuth on, with no provider configured. The add-on does not sign anyone in until its protocol is decided (`UAMS-Web/aether-sso#15`), which is the open protocol decision.
 
+## 2026-12-26: Campaign emails list news, people and events by this site's own rules (#2429, #2427)
+
+**Decision.** The site registers its own source for each of the email add-on's three content sets. A campaign lists an entry only when every visitor may open its page: published, not Editors Only, not password-protected or behind a protection scheme, not suppressed by a source or parent page that is down. The answer never depends on who is signed in.
+
+- **News** lists the sending site's posts and, where the editor chooses it, the News site's, each linked to the address it is published at. The default is the sending site's own.
+- **People** link to the profile the sending site shows: the person's own page on the site that holds them, else the first people lens whose gate admits them there. A person the sending site has no profile for is left out. People are picked, never listed automatically.
+- **Events** come from the calendar's JSON feed for one group, which the editor names on the set.
+
+**Why.** A sent campaign cannot be recalled and keeps a public archive page, so it is held to what an anonymous visitor sees. The add-on's default source reads one site's published entries and knows none of these rules.
+
+**Rejected.** *Leaving the add-on's default source with a narrower query*: people exist on one site only, so every other site would list nobody. *Reusing the page builder's LiveWhale widget number for events*: the widget is drawn by the visitor's browser, and the feed ignores a widget number and a group number alike, answering with every group's events. *Listing every group's events when no group is named*: a campaign would carry events its site does not show.
+
+**Companion.** #177 (the epic); `UAMS-Web/aether-email-builder#20` (the seam). **Residual.** No site setting names a site's calendar group, so the editor types it on each set. A name the calendar does not know lists nothing, and preflight warns that the block is empty.
+
 ## 2026-12-26: Campaign email health-privacy rules: an unset policy value blocks the send (#2418)
 
 **Decision.** The site's rule pack for `aether-email-builder` reads its values from `config/campaign-email-policy.php`, and a missing value blocks the send it bears on. The permitted purpose and provenance combinations and the fundraising opt-out language ship empty, so no campaign can be sent until the privacy office supplies them. A provenance not classified as patient-derived or not needs an authorization basis, and a template not named as not patient-facing may not use per-recipient tracking. The opt-out language is carried by a Fundraising template, whose footer no campaign field can change, and a campaign with the fundraising purpose on any other template is blocked. A one-off to pasted addresses records its own provenance and authorization basis, since it names no list.
@@ -4445,6 +4461,70 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Adding the opt-out to any campaign whose purpose is fundraising*: the add-on resolves a campaign's footer from its site and template and does not pass the campaign, so it needs a change to the add-on, which #2418 leaves out. *Shipping likely combinations for later review*: they would allow sends nobody approved.
 
 **Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** The add-on's approval does not cover the purpose, provenance or authorization basis, so changing one after approval does not void it; the rules run again at the send, but not when a scheduled send is dispatched. Its test email to typed addresses runs no preflight.
+
+## 2026-12-26: A link that works only through a redirect is reported as `redirected`, never as broken (#172)
+
+**Decision.** The link checker reports a link that answers after one or more redirects as `redirected`, and stores where it ended, the hop count, the final status and whether the change was `cosmetic` (a trailing slash, `http` to `https`, or `www`) or `substantive`. It is counted apart from broken links and is never newly broken. A redirect loop, or a chain past five hops, is broken: `broken` for an external link, `redirect_loop` for an internal one. Cosmetic redirects are reported and marked by default, and `link_health.redirects.report_cosmetic` set to false records them as healthy. Losing HTTPS is substantive.
+
+**Why.** Such a link works until the redirect behind it is retired, and then becomes a 404 with no warning. Repointing it while it works is easy. One host turning on HTTPS can redirect thousands of links at once, so those must be separable from links whose target moved.
+
+An internal link's destination is worked out from the redirect rules, as the redirects add-on serves them and without a request. A rule that answers 403, 404, 410 or 451, or whose target is gone, sends nobody anywhere, so a link that reaches it is `missing`, where it was `redirected` before. Each hop is read against the rules of the site it lands on. A link's query and section are read apart from its path, so a live page linked with either is no longer `missing`.
+
+**Rejected.** *Hiding cosmetic redirects by default*: a report that is silent about them cannot be checked. *A separate outcome for a cosmetic redirect*: every reader of the outcome would have to know both. *Reporting an internal redirect that ends at an address the checker does not know as broken*: it indexes entries only, so a term or an application route would read as broken. The target of a rule is checked where the rule is stored, except a target filled in from a pattern.
+
+**Companion.** #172; #171 (the epic); #173, #174 and #175 (the dismissals, utility and widget that read the stored result). **Residual.** A destination that needs a sign-in page is reported like any other, and whether to repoint such a link is an editor's judgment.
+
+## 2026-12-27: A link-health dismissal is a database row that is ended, never deleted (#173)
+
+**Decision.** Each accepted link-health finding is one row in a `link_health_dismissals` table, beside the scan's own tables. The row records the user (id and name), the time, an optional reason, and the state that was accepted: the outcome, the HTTP status and the address a redirect ended at. It covers either one occurrence (its item, site, field path and target) or, as a separate choice, the target everywhere. Revoking a dismissal, or accepting a changed state, ends the row with who did it and when. No row is deleted. A finding whose state no longer matches is reported again, with the original attribution. A redirect's destination is compared without its query, and only for a link reported as a redirect. Dismissing and revoking both need the `dismiss link health findings` permission, which no default role holds.
+
+**Why.** A dismissal is evidence that someone reviewed a link, so it has to outlive a cache flush and the pruning of old scans, and it has to be listed by person, scope and state. A single insert for each dismissal means two editors working at once cannot overwrite each other, and a unique key on what stands stops both from dismissing the same finding twice.
+
+**Rejected.** *A YAML or JSON file in the content repository*: each dismissal rewrites a shared file, which is how two editors lose each other's entries, and it would add a content commit for every click. *The cache*: a flush would erase the record. *A column on the scan's occurrence rows*: old scans are pruned, and the acceptance with them. *Deleting a row on revocation*: it removes the record of who accepted the link.
+
+**Companion.** #173; #171 (the epic); #172 (redirect destinations). **Residual.** The table is not in the content repository, so it is backed up with the database. A field path includes the position of a set, so moving a set within a page changes the occurrence and its finding is reported again. A redirect whose destination changes only in its query stays dismissed; comparing the query would bring back every link behind a sign-in page, whose address carries a new token each time.
+
+## 2026-12-27: Sections that links name are looked for in a scan of their own (#176)
+
+**Decision.** `link-health:scan --anchors` checks only the links that name a section of a page (`/visit#hours`), reads each page and looks for the section with PHP's HTML5 parser. A link whose page works but has no such section is `missing_anchor`, which is broken, with the section named in the stored reason. A page that is not HTML, or could not be read, makes the link `unverifiable`. The scan has its own schedule, weekly by default, and its own switch in `link_health.anchors`; the nightly scan never reads a page. Its runs are marked `scope_anchors` and are compared only with each other. A dismissal of a missing section stands beside a dismissal of the same link's redirect, and neither replaces the other.
+
+**Why.** Reading a page costs far more than a `HEAD`. A single history would also call the same missing section healthy every night and newly broken every week.
+
+A page this install serves is rendered through the HTTP kernel, not fetched, because its sections come from the template and the outbound guard refuses the install's own address on a private network. Only an `id`, or a `name` on a link, counts, as in a browser. An internal link that a redirect rule serves keeps the `redirected` result: it is to be repointed first, and the next scan reads the new page.
+
+**Rejected.** *A regular expression over the page*: it misses attributes without quotes and matches inside comments and scripts. *A headless browser*: the cost for each link is not justified by this check alone. *Looking for sections during the nightly scan on one day a week*: the comparison problem above. *Reporting an install page that fails to render as broken*: the lookup has already found it, and a failure under the console is not proof that visitors see one.
+
+**Companion.** #176; #171 (the epic); #174 (the utility, which shows the stored reason and `ProbeOutcome::explanation()`). **Residual.** A section that a script adds after the page loads is not seen. The explanation printed with the results says so, and `link_health.anchors.special_fragments` lists names to skip. A link that is only a fragment, such as `#hours`, is not checked.
+
+## 2026-12-27: The Link Health utility shows each user the sites they may open, and only what a full scan stored (#174)
+
+**Decision.** The utility is behind the permission Statamic makes for it, `access link_health utility`. Inside it, a user sees the findings of the sites they may open in the Control Panel. Two actions reach every site and so need every site: dismissing an address everywhere, and starting a scan. The report reads the last finished scan of everything; a scan of one site, collection or entry is not shown, nor is one that skipped external links. The scan for the sections links name (#176) has a view of its own, because the two scans check different links and are compared only with their own kind. Newly broken and dismissed are stored on each row when the scan finishes, and a scan is compared only with one that finished.
+
+Access is by site, not by collection. A user who may open a site sees the address, collection and field of every link found on it, drafts included. The item's title needs permission to view the item; without it the row shows the item's id. Who dismissed an address everywhere, and why, is shown only to a user of every site.
+
+**Why.** A finding quotes the content it was found in, so showing it to someone who may not open that site would disclose it. Storing both marks with the run lets the database filter and cut pages, where a full scan holds tens of thousands of rows.
+
+**Rejected.** *Super users only*: a site's own editors are the people who can fix its links. *Working out newly broken when the page opens*: it compares two whole runs on every page view. *Accepting the outcome from the request when a link is dismissed*: a request could then accept a state no scan found, so the row is named by id and its state is read from the database.
+
+**Companion.** #174; #171 (the epic); #173 (dismissals). **Residual.** A dismissal of a place that the last full scan no longer found is listed only to a user of every site, because its site is read from that scan. The first scan after this change has nothing to compare with, because earlier runs did not record that they finished.
+
+## 2026-12-27: The add-on's `assets_by_file_type` scope is the only one (#2568)
+
+**Decision.** Decided by Josh on 2026-12-27. The site's `App\Scopes\AssetsByFileType` is deleted and `uams-web/aether-fieldtypes` moves to v0.9.2, so the handle resolves to the add-on's class. This follows the UAMS-Web/uams-statamic-archive#2152 entry, which recorded that the site's copy registers first and keeps the handle.
+
+**Why.** The two had grown apart. The site's copy compared a file's extension with the list `aether-enums` holds for a type; the add-on compares the stored MIME type, which is what the field's validation is about. The site's copy also registered one alias for each category and MIME type; the add-on registers none. v0.9.2 is required: the v0.9.1 scope stops with a `TypeError` on assets kept in the database.
+
+**Consequence.** An asset is offered by its stored MIME type. An asset with none is not offered by a restricted field. Every row of the asset metadata in the repository carried one on this date. The count of 3,593 registered scopes in the 2026-12-17 entry no longer includes these aliases.
+
+## 2026-12-27: Old condition and treatment addresses are the singular ones, and each rule targets the area's entry (#159)
+
+**Decision.** `content:generate-retired-clinical-redirects` writes one `301` rule per published condition and treatment, and one per archive, into the `redirects` global. The addresses are `/condition/{slug}` and `/treatment/{slug}`, read from each entry's `original_wordpress_url`. When an entry lists several areas of expertise, the first published one in the stored order is the target. An entry with no published area goes to the expertise index, and the command names it. `utm_source` always starts with `uamshealth.com`.
+
+**Why.** The 2026-07-11 entry names plural addresses and leaves the tie-break open. The uamshealth.com sitemaps list 749 conditions and 639 treatments under the singular paths, which are also what the Find-a-Doc plugin registers. A rule with an entry target follows the page when it moves, and is served only where the request would be a 404. The stored order is the one the import carries over from WordPress, so it needs no new field. The stamped URL can carry the host an export was taken from.
+
+**Rejected.** *Adding the plural addresses*: neither the sitemaps, the plugin nor any of the 259 site exports has them. *A primary-area field*: an editor would have to fill it for every condition that lists more than one area. *Leaving an entry with no area as a 404*: it loses the link, which is what the redirects are for. *Building it into `aether-wordpress-migration-redirects`*: the destination is a UAMS decision, and that add-on is meant for any site.
+
+**Companion.** #159; the entry of 2026-07-11. **Residual.** A rule is not rewritten when an entry's areas change later. Delete the rule and run the command again.
 
 ## 2026-12-27: Search synonyms and stop words are applied to the query, from a global set (#414)
 

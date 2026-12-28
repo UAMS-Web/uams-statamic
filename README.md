@@ -45,7 +45,7 @@ See below for information about what was and wasn't added to the repository from
 
 ## Continuous integration
 
-Remote CI runs on every pull request and on every push to `main`. A ruleset on `main` requires three checks: `CI`, which fails unless every other job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) succeeded (the manual-only `submodule-access` aside), plus `Attribution footer` and `Closing keywords`. `CI` runs its jobs on Linux, Windows and macOS; the other two read text and run on Linux. [`docs/runbooks/branch-protection.md`](docs/runbooks/branch-protection.md) records what `main` enforces.
+Remote CI runs on every pull request and on every push to `main`. Two organization rulesets on `main` together require three checks: `CI`, which fails unless every other job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) succeeded (the manual-only `submodule-access` aside), plus `Attribution footer` and `Closing keywords`. `CI` runs its jobs on Linux, Windows and macOS; the other two read text and run on Linux. [`docs/runbooks/branch-protection.md`](docs/runbooks/branch-protection.md) records what `main` enforces.
 
 ## License
 

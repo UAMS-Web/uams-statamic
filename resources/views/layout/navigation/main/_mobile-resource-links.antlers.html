@@ -1,0 +1,36 @@
+{{#
+
+	@name Mobile menu resource links
+	@desc The header's text resource links whose `show_in_mobile_menu` toggle is on,
+	      as their own labeled group below the mobile menu's primary list. The header
+	      hides every text resource link below `sm`, so this group is the only place a
+	      phone visitor finds them. The ER icon link and search stay in the header at
+	      that width and are not repeated. Renders nothing when no link is turned on.
+
+#}}
+{{ $has_mobile_resource_links = false }}
+{{ uams_multisite_settings:global_header_resource_navigation }}
+	{{ if show_in_mobile_menu }}
+		{{ $has_mobile_resource_links = true }}
+	{{ /if }}
+{{ /uams_multisite_settings:global_header_resource_navigation }}
+{{ if $has_mobile_resource_links }}
+<div class="mobile-nav-resource" role="group" aria-label="Resource links">
+	<ul class="mobile-nav-list">
+		{{ uams_multisite_settings:global_header_resource_navigation }}
+		{{ if show_in_mobile_menu }}
+		{{ $target = link_group:new_window ? '_blank' : null }}
+		{{ $rel = link_group:new_window ? 'noopener noreferrer' : null }}
+		<li class="mobile-nav-item">
+			<a
+				class="mobile-nav-link"
+				{{ link_group:url | attribute:href }}
+				{{ $target | attribute:target }}
+				{{ $rel | attribute:rel }}
+			>{{ link_group:text | entities }}{{ if link_group:new_window }}{{ partial:components/new_window_indicator }}{{ /if }}</a>
+		</li>
+		{{ /if }}
+		{{ /uams_multisite_settings:global_header_resource_navigation }}
+	</ul>
+</div>
+{{ /if }}

@@ -188,12 +188,20 @@ final class ContainsAnyOverlapAudit
                 continue;
             }
 
-            $items = $fieldtype->configFields()->items();
-
-            $this->auditItems(self::arrayOf($items instanceof Collection ? $items->all() : $items), $class);
+            $this->auditFieldtype($fieldtype);
         }
 
         return $this;
+    }
+
+    /**
+     * Audit the config fields of one fieldtype, with its class as the source.
+     */
+    public function auditFieldtype(Fieldtype $fieldtype): self
+    {
+        $items = $fieldtype->configFields()->items();
+
+        return $this->auditItems(self::arrayOf($items instanceof Collection ? $items->all() : $items), $fieldtype::class);
     }
 
     /**

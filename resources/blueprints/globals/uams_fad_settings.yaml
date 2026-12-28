@@ -1359,6 +1359,26 @@ tabs:
                   value: Info
               default: alert-warning
               localizable: false
+          -
+            handle: location_alert_start
+            field:
+              type: date
+              time_enabled: true
+              timezone: America/Chicago
+              display: 'Alert Start'
+              instructions: 'Optional. When this alert first shows, in Central time. Leave empty to show it right away.'
+              width: 50
+              localizable: false
+          -
+            handle: location_alert_end
+            field:
+              type: date
+              time_enabled: true
+              timezone: America/Chicago
+              display: 'Alert End'
+              instructions: 'Optional. The last minute this alert shows, in Central time. Leave empty to show it until it is removed.'
+              width: 50
+              localizable: false
       -
         display: 'Clinical Locations Closures'
         instructions: 'Define system-wide holiday closures once here and they broadcast to every clinical location that honors them — use this for closures that apply to most or all locations (for example, "Closed for Thanksgiving") instead of adding the same holiday to every location. A location can opt out, or override a specific date with its own Special / Modified Hours (the location always wins for that date). Past closures stop displaying automatically.'

@@ -62,16 +62,6 @@ final class NewlyBrokenDiff
      */
     private static function isHealthy(ProbeOutcome|ResolutionState $outcome): bool
     {
-        // An external probe knows for itself whether it is broken
-        if ($outcome instanceof ProbeOutcome) {
-            return ! $outcome->isBroken();
-        }
-
-        // An internal resolution is healthy in exactly these states
-        return in_array($outcome, [
-            ResolutionState::Ok,
-            ResolutionState::Redirected,
-            ResolutionState::NotChecked,
-        ], true);
+        return ! $outcome->isBroken();
     }
 }

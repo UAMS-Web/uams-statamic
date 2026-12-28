@@ -66,6 +66,8 @@ return [
         'health_talk_sync',
         // Reads the record the last gbp:check-categories run left (UAMS-Web/uams-statamic-archive#2615).
         'google_business_profile_category_check',
+        // The broken links of the selected site, from the last full link scan (UAMS-Web/uams-statamic#175).
+        'link_health',
         // The commit and release tag the site is running, for super admins only (UAMS-Web/uams-statamic#2067).
         'running_version',
     ],
