@@ -112,6 +112,21 @@ it('keeps the Google Business Profile category check\'s category names inside a 
         ->and($html)->toContain(WIDGET_TEMPLATE_PAYLOAD);
 });
 
+it('keeps the link health widget\'s entry titles inside a v-pre root', function (): void {
+    $html = view('widgets.link_health', [
+        'title' => 'Link Health',
+        'site' => 'Kirk Health',
+        'completed_at' => now(),
+        'stale' => false,
+        'stale_after' => 3,
+        'findings' => ['broken' => 1, 'newly_broken' => 0, 'items' => [['title' => WIDGET_TEMPLATE_PAYLOAD, 'edit_url' => null, 'links' => 1]]],
+        'url' => '/cp/utilities/link-health',
+    ])->render();
+
+    expect(widgetRootIsVuePre($html))->toBeTrue()
+        ->and($html)->toContain(WIDGET_TEMPLATE_PAYLOAD);
+});
+
 it('keeps the gender-override widget\'s entry titles inside a v-pre root', function (): void {
     $html = view('widgets.workday_gender_overrides', [
         'title' => 'Gender Overrides to Review',

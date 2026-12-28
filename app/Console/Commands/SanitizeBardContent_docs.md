@@ -83,7 +83,7 @@ The command provides detailed output showing:
 2. **Issue Detection**: Shows entries with Bard content needing sanitization
 3. **Summary Report**: 
    - Total entries processed
-   - Entries with YAML separator issues
+   - Entries with Bard content issues
    - Entries updated (if not in dry-run mode)
 
 ### Example Output
@@ -97,7 +97,7 @@ Processing collection: Pages
 
 Summary:
   - Total entries processed: 150
-  - Entries with YAML separator issues: 2
+  - Entries with Bard content issues: 2
   - Entries updated: 2
 ```
 
@@ -129,6 +129,10 @@ The command automatically escapes these YAML document separators in text fields:
 
 - `text: ...` → `text: '...'`
 - `text: ---` → `text: '---'`
+
+It also puts double quotes around a text value that holds `\_`, the way a non-breaking space is written in these files, when the value has no quotes or single quotes:
+
+- `text: \_and` → `text: "\_and"`
 
 ## Safety Features
 
@@ -175,7 +179,7 @@ php artisan bard:sanitize --collection=invalid-collection
 
 If no entries are updated:
 
-1. Check if entries actually contain unquoted YAML separators
+1. Check if entries actually contain unquoted YAML separators or `\_` outside double quotes
 2. Verify the YAML files are accessible
 3. Ensure content is in the expected format
 

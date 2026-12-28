@@ -109,15 +109,38 @@ $triangles: url("@resources/svg/uams_2020/triangles_seamless_white.svg");
     }
 
     .carousel-control-prev {
+        // Below `sm` the control is off-screen, so bring it back while a key press focuses it.
+        &:focus-visible {
+            left: 0;
+        }
+
         @include media-breakpoint-up(sm) {
             left: 0;
         }
     }
 
     .carousel-control-next {
+        &:focus-visible {
+            left: auto;
+            right: 0;
+        }
+
         @include media-breakpoint-up(sm) {
             left: auto;
             right: 0;
+        }
+    }
+
+    // These sit over an image, so a white ring gets a dark one around it, as the root's
+    // own ring does (WCAG 1.4.11).
+    .carousel-control-prev,
+    .carousel-control-next,
+    .carousel-indicators button {
+        --uams-focus-ring: #{$white};
+
+        &:focus-visible {
+            outline-offset: -4px;
+            box-shadow: inset 0 0 0 6px rgba(0, 0, 0, 0.7);
         }
     }
 
@@ -218,8 +241,21 @@ $triangles: url("@resources/svg/uams_2020/triangles_seamless_white.svg");
             // Use transparent borders to increase the hit area by 10px on top and bottom.
             border-top: 0;
             border-bottom: 0;
-            //opacity: .5;
-            //@include transition($carousel-indicator-transition);
+            // The button inside dims itself, so the item must not dim it a second time.
+            opacity: 1;
+        }
+
+        button {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            border: 0;
+            background-color: transparent;
+            opacity: 0.5;
+            @include transition($carousel-indicator-transition);
 
             &:before {
                 content: "";
@@ -229,9 +265,12 @@ $triangles: url("@resources/svg/uams_2020/triangles_seamless_white.svg");
                 background-color: $carousel-indicator-active-bg;
                 box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
             }
-        }
 
-        //.active {}
+            &.active,
+            &:focus-visible {
+                opacity: 1;
+            }
+        }
     }
 
     .carousel-item {
@@ -309,6 +348,9 @@ $triangles: url("@resources/svg/uams_2020/triangles_seamless_white.svg");
         }
 
         .text-container {
+            // The default blue ring is 1.01:1 to 1.48:1 on the slide colors; white is at
+            // least 4.58:1 (WCAG 1.4.11).
+            --uams-focus-ring: #{$white};
             display: flex;
             justify-content: center;
             align-items: center;

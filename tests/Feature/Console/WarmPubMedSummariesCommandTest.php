@@ -133,14 +133,14 @@ it('skips a publication field that is not a list, and a set that is not a map', 
     Queue::assertPushed(WarmPubMedSummaries::class, fn (WarmPubMedSummaries $job): bool => $job->pmids === ['444']);
 });
 
-it('dispatches one job per hundred PMIDs', function () {
+it('dispatches one job per twenty PMIDs', function () {
     Queue::fake();
 
-    $sets = array_map(fn (int $n): array => ['pmid' => (string) (1000 + $n)], range(1, 201));
+    $sets = array_map(fn (int $n): array => ['pmid' => (string) (1000 + $n)], range(1, 41));
     warmCmdMakeEntry('people', 'many', $sets);
 
     warmPubMedRunCommand()
-        ->expectsOutputToContain('Dispatched warming for 201 PMID(s).')
+        ->expectsOutputToContain('Dispatched warming for 41 PMID(s).')
         ->assertSuccessful();
 
     $sizes = [];
@@ -150,7 +150,7 @@ it('dispatches one job per hundred PMIDs', function () {
         return true;
     });
 
-    expect($sizes)->toBe([100, 100, 1]);
+    expect($sizes)->toBe([20, 20, 1]);
 });
 
 it('goes on to the next entry after one whose publication field is not a list', function () {

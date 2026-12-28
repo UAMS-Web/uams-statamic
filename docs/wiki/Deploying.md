@@ -5,10 +5,11 @@ Each deploy pulls the site repository, brings the submodules to the commits it r
 1. **Skip a quick deploy for a commit made on the server.** When a quick deploy is triggered by a commit whose message carries `[BOT]`, the commit was made on production, so there is nothing to deploy and the script exits. A deploy started by hand still runs.
 2. **Pull and update the submodules:** `git pull`, then `git submodule update --init --recursive` (see [Git submodules](Git-submodules.md)).
 3. **Install the PHP dependencies** without the development packages. The install also publishes the add-ons' front-end files: Composer's `post-autoload-dump` script runs `php artisan statamic:install`, which publishes each add-on's assets to `public/vendor/<package>`. Two of them are the Aether Page Builder's Embedded Form scripts, `public/vendor/aether-page-builder/frontend/embedded-forms.js` and the frame resizer `uams-iframe-resizer.js` beside it (published from the site since v0.8.0, in place of a CDN copy); both are git-ignored and exist only once published. To publish it again by hand, run `php artisan vendor:publish --tag=aether-page-builder --force`.
-4. **Pin npm, then install and build the front end.** `.npmrc` sets `engine-strict` against `engines.npm >= 11.10.0`, and Node 22 bundles npm 10.9.x, so `npm ci` fails with `EBADENGINE` unless npm is raised first ([UAMS-Web/uams-statamic-archive#1826](https://github.com/UAMS-Web/uams-statamic-archive/issues/1826)).
-5. **Reload PHP-FPM.**
-6. **Refresh the caches:** the application, configuration and route caches, the Stache, the queue workers, the search indexes and the static cache.
-7. **Rebuild the structured data before visitors ask for it.** `cache:clear` also removes every saved copy of each page's JSON-LD. Without one, the first request to a page builds it while the visitor waits: measured locally on the homepage, 35.3 s against 5.5 s for the next request ([#2128](https://github.com/UAMS-Web/uams-statamic/issues/2128)). `schema-templates:warm-json-ld-cache` requests the homepage and the other URLs each site's globals name, so those copies exist again. It runs after `statamic:static:clear`, because a request the old static cache answers would not rebuild anything, and before `statamic:static:warm`, so the pages that warm stores carry the rebuilt JSON-LD.
+4. **Pin npm, then install and build the front end.** `.npmrc` sets `engine-strict` against `engines.npm >= 11.10.0`, and Node 22 bundles npm 10.9.x, so `npm ci` fails with `EBADENGINE` unless npm is raised first ([UAMS-Web/uams-statamic-archive#1826](https://github.com/UAMS-Web/uams-statamic-archive/issues/1826)). There are two builds: `npm run build` for the public site and `npm run cp:build` for the site's own Control Panel fields. Git ignores what both write, so a deploy that skips one keeps the old files, or has none.
+5. **Update the database.** `php artisan migrate --force` runs the new migrations, and `php artisan assets:sync-from-yaml` copies the asset details that came with the `content` submodule into the database.
+6. **Reload PHP-FPM.**
+7. **Refresh the caches:** the application, configuration and route caches, the Stache, the queue workers, the search indexes and the static cache.
+8. **Rebuild the structured data before visitors ask for it.** `cache:clear` also removes every saved copy of each page's JSON-LD. Without one, the first request to a page builds it while the visitor waits: measured locally on the homepage, 35.3 s against 5.5 s for the next request ([#2128](https://github.com/UAMS-Web/uams-statamic/issues/2128)). `schema-templates:warm-json-ld-cache` requests the homepage and the other URLs each site's globals name, so those copies exist again. It runs after `statamic:static:clear`, because a request the old static cache answers would not rebuild anything, and before `statamic:static:warm`, so the pages that warm stores carry the rebuilt JSON-LD.
 
 **Note:** pending changes to `people` entries live under `storage/`. Both scripts deploy into the same directory, so they keep them. A deploy that builds each release in a fresh directory has to share that folder across releases; see [Working copies of people entries](Working-copies-of-people-entries.md).
 
@@ -31,6 +32,10 @@ git submodule update --init --recursive
 npm install -g npm@^11.10.0
 npm ci
 npm run build
+npm run cp:build
+
+{SITE_PHP} artisan migrate --force
+{SITE_PHP} artisan assets:sync-from-yaml
 
 {RELOAD_PHP_FPM}
 
@@ -67,6 +72,10 @@ $FORGE_COMPOSER install --no-interaction --prefer-dist --optimize-autoloader --n
 npm install -g npm@^11.10.0
 npm ci
 npm run build
+npm run cp:build
+
+$FORGE_PHP artisan migrate --force
+$FORGE_PHP artisan assets:sync-from-yaml
 
 ( flock -w 10 9 || exit 1
     echo 'Restarting FPM...'; sudo -S service $FORGE_PHP_FPM reload ) 9>/tmp/fpmlock
@@ -108,14 +117,24 @@ It then backs up the database and those edits, moves the checkout and the submod
 
 The log is public, so it names only the steps, commits, tags and the files a check found, never what is in them. What each command printed is in `deploy.log` on the server, in that deploy's folder under `~/deploy-backups`, next to the database backup. Nothing deletes those folders.
 
+### Check the database and homepages
+
+Before approving a database change, pause writes and test a backup in isolation. The test server runs migrations after both builds.
+
+The upgrade from v0.56.0 to v0.57.0 adds seven migrations for course records and one that adds `scope_entry` to link checks. Compare `php artisan migrate:status` before and after the upgrade. See [Site add-ons](Site-add-ons.md#before-updating-a-site) for the separate course collections and the renamed points of interest collection.
+
+The workflow checks that the main homepage and the Control Panel sign-in page respond. Verify the [homepage warmup](Page-request-cost.md#which-pages-are-ready-before-a-visit) separately before allowing writes again.
+
 ### Roll back
+
+Keep writes paused. Save the failed state and account for any edits made since the first backup. Check whether the older release can use the current database before running another deployment. If a restore is needed, recover the database and the matching code together.
 
 1. Find the line `Roll back to:` in the run's log. It gives the commit that was serving before the deploy, and its release tag. A run that failed partway prints it again at the end.
 2. Run the workflow by hand with that tag, and approve it.
 
 Two cases need a person on the server:
 
-- **A migration that ran is not undone.** Where the older release cannot use the migrated database, restore `database.sqlite` from the folder under `~/deploy-backups` that the failed run's log names after `Backup folder:`. When several runs failed in a row, use the first one's, because the later copies can be migrated already.
+- **A migration that ran is not undone.** Where the older release cannot use the migrated database, restore `database.sqlite` from the folder under `~/deploy-backups` that the failed run's log names after `Backup folder:`. Use the first attempt's backup after verifying it. A later copy can already contain the changes.
 - **The commit has no release tag.** The log says `no release tag, so by hand`, because the workflow deploys tags only.
 
 ### Settings

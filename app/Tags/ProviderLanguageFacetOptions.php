@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tags;
 
 use Illuminate\Support\Collection;
-use Statamic\Entries\Entry as EntryModel;
 use Statamic\Facades\Entry;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Tags\Tags;
@@ -20,7 +19,7 @@ use UAMSWeb\Aether\People\Support\PeopleCollection;
  * The directory's `language` facet needs a `<select>` of code → display-name options,
  * but the `language` fieldtype is an ~8,000-case BCP-47 `select` (no taxonomy to loop)
  * — so rendering the whole registry and pruning it client-side is untenable. This tag
- * instead loops the collection once and returns only the codes providers actually
+ * instead reads the collection's stored codes and returns only the ones providers actually
  * carry, resolved to their display names via `LanguageBCP47::description()`.
  *
  * Scope is the whole `people` collection, not just clinical-provider-eligible /
@@ -55,17 +54,14 @@ class ProviderLanguageFacetOptions extends Tags
         /** @var EntryQueryBuilder $query */
         $query = $query->where('collection', PeopleCollection::handle());
 
-        /** @var Collection<int, EntryModel> $entries */
-        $entries = $query->get();
+        // The stored lists come from the Stache's index, so no person is loaded to read them.
+        /** @var Collection<int, mixed> $stored */
+        $stored = $query->pluck('language');
 
         // Collect every stored language code across the collection, de-duplicated.
         /** @var list<string> $codes */
-        $codes = $entries
-            ->flatMap(function (EntryModel $entry): array {
-                $stored = $entry->get('language');
-
-                return \is_array($stored) ? array_values($stored) : [];
-            })
+        $codes = $stored
+            ->flatMap(static fn (mixed $list): array => \is_array($list) ? array_values($list) : [])
             ->map(static fn (mixed $code): string => \is_string($code) ? trim($code) : '')
             ->filter()
             ->unique()

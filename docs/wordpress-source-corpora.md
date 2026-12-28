@@ -24,7 +24,7 @@ Both corpora sit outside the repository, at a location that differs per develope
 }
 ```
 
-**No local WordPress install yet?** The team's [`wp-to-herd`](https://github.com/UAMS-Web/uams-claude-skills/tree/main/wp-to-herd) skill stands one up in Laravel Herd on Windows or macOS, from either a Local by Flywheel directory or a BigScoots production backup. It covers the multisite case specifically, which is what these sites are, and ends with running a WXR export. It lives in [`UAMS-Web/uams-claude-skills`](https://github.com/UAMS-Web/uams-claude-skills), a separate private repo installed opt-in — that repo's `install.sh` puts its skills where Claude will find them.
+**No local WordPress install yet?** The team's [`wp-to-herd`](https://github.com/UAMS-Web/uams-claude-skills/tree/main/plugins/wp-to-herd) skill stands one up in Laravel Herd on Windows or macOS, from either a Local by Flywheel directory or a BigScoots production backup. It covers the multisite case specifically, which is what these sites are, and ends with running a WXR export. It lives in [`UAMS-Web/uams-claude-skills`](https://github.com/UAMS-Web/uams-claude-skills), a separate private repository that is a Claude Code plugin marketplace. In a Claude Code session, add it with `/plugin marketplace add UAMS-Web/uams-claude-skills`, then install the skill with `/plugin install wp-to-herd@uams-claude-skills`.
 
 ## The install: `uamshealthmu`
 
@@ -57,4 +57,4 @@ The real exported production content, not samples.
 
 ## Where it lands
 
-This file names the corpora and how to reach them. It does not restate what is in the sites — that belongs to the `docs/input_*.md` specs and to the issues that measured it — nor how to stand up a WordPress install, which is [`wp-to-herd`](https://github.com/UAMS-Web/uams-claude-skills/tree/main/wp-to-herd)'s job.
+This file names the corpora and how to reach them. It does not restate what is in the sites — that belongs to the issues that measured it — nor how to stand up a WordPress install, which is [`wp-to-herd`](https://github.com/UAMS-Web/uams-claude-skills/tree/main/plugins/wp-to-herd)'s job.
