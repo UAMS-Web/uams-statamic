@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Statamic\Auth\User;
 
 /*
@@ -11,6 +12,9 @@ use Statamic\Auth\User;
  * at login rather than a component. Uses the shared helpers in
  * tests/Support/CpSmoke.php.
  */
+
+// The dashboard's widgets read the database
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     $this->cpEmail = 'smoke-'.uniqid().'@example.test';

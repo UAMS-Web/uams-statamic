@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\LinkHealth\Dismissals;
 
+use App\Services\LinkHealth\ProbeOutcome;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -105,13 +106,13 @@ final class DismissalStore
         // Read the standing dismissals once, since a scan holds many thousands of findings
         $standing = [];
         foreach ($this->list(standing: true) as $dismissal) {
-            $standing[self::activeKey($dismissal->scope, $dismissal->occurrenceKey, $dismissal->value)] = $dismissal;
+            $standing[self::activeKey($dismissal->scope, $dismissal->occurrenceKey, $dismissal->value, $dismissal->outcome)] = $dismissal;
         }
 
         $covered = [];
         foreach ($findings as $finding) {
             foreach (DismissalScope::cases() as $scope) {
-                $dismissal = $standing[self::activeKey($scope, $finding->occurrenceKey, $finding->value)] ?? null;
+                $dismissal = $standing[self::activeKey($scope, $finding->occurrenceKey, $finding->value, $finding->outcome)] ?? null;
                 if ($dismissal === null) {
                     continue;
                 }
@@ -141,7 +142,7 @@ final class DismissalStore
     private function write(LinkFinding $finding, DismissalScope $scope, User $user, ?string $reason): LinkDismissal
     {
         return DB::transaction(function () use ($finding, $scope, $user, $reason): LinkDismissal {
-            $activeKey = self::activeKey($scope, $finding->occurrenceKey, $finding->value);
+            $activeKey = self::activeKey($scope, $finding->occurrenceKey, $finding->value, $finding->outcome);
 
             DB::table('link_health_dismissals')->where('active_key', $activeKey)->update(['active_key' => $activeKey]);
 
@@ -209,10 +210,20 @@ final class DismissalStore
      * The target is part of an occurrence's identity, so a link edited to point elsewhere is not
      * covered by the acceptance of the old one. Only a dismissal of the target alone has no
      * occurrence, so the two scopes never share a key.
+     *
+     * A missing section is found by a scan of its own (#176), which can report the same link that the
+     * nightly scan reports as redirected. It has a key of its own, so accepting one of the two
+     * findings does not replace the acceptance of the other.
      */
-    private static function activeKey(DismissalScope $scope, ?string $occurrenceKey, string $value): string
+    private static function activeKey(DismissalScope $scope, ?string $occurrenceKey, string $value, string $outcome): string
     {
-        return hash('sha256', serialize([$scope === DismissalScope::Occurrence ? $occurrenceKey : null, $value]));
+        $covered = [$scope === DismissalScope::Occurrence ? $occurrenceKey : null, $value];
+
+        if ($outcome === ProbeOutcome::MissingAnchor->value) {
+            $covered[] = $outcome;
+        }
+
+        return hash('sha256', serialize($covered));
     }
 
     /**

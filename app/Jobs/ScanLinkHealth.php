@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Artisan;
@@ -25,10 +26,26 @@ use Illuminate\Support\Facades\Log;
  * {@see WarmPubMedSummaries} documents. That is the SAFER of the two states: under
  * `database` with no worker, a dispatched job is written to the table and never executed,
  * silently (UAMS-Web/uams-statamic-archive#2297).
+ *
+ * Unique until it finishes, because the Link Health utility lets a person ask for a scan
+ * too (#174), and a second click must not queue a second crawl of every site.
+ *
+ * `uniqueFor()` is how long, in seconds, one scan keeps another from being queued should it die
+ * unnoticed. A scan that ends or fails releases it itself. It has to outlast the longest scan, or a
+ * second one could be queued beside it. So does the queue connection's `retry_after`: past it,
+ * another worker takes the same job up while the first still runs.
  */
-final class ScanLinkHealth implements ShouldQueue
+final class ScanLinkHealth implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
+
+    /**
+     * Six hours, in seconds. A method rather than the attribute, so that a test runs the line.
+     */
+    public function uniqueFor(): int
+    {
+        return 21600;
+    }
 
     public function handle(): void
     {

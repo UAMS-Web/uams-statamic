@@ -2,22 +2,32 @@
 
 declare(strict_types=1);
 
+use App\Services\LinkHealth\Dismissals\DismissalScope;
+use App\Services\LinkHealth\Dismissals\DismissalStore;
+use App\Services\LinkHealth\Dismissals\LinkDismissal;
+use App\Services\LinkHealth\Dismissals\LinkFinding;
 use App\Services\LinkHealth\HostThrottle;
 use App\Services\LinkHealth\ProbeOutcome;
 use Illuminate\Cache\RateLimiter;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Statamic\Auth\File\User as FileUser;
 use Statamic\Entries\Collection;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
+use Statamic\Facades\User;
 use Statamic\Fields\Blueprint;
 use Statamic\Globals\Variables;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\StacheIsolatedTestCase;
 use Tests\Support\ThrowawayRoot;
 use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
@@ -683,4 +693,406 @@ it('does not report a link that started redirecting as newly broken', function (
     expect(lhsScanOutput($options))
         ->toContain('Redirected:    1 (0 cosmetic)')
         ->toContain('Newly broken:  0');
+});
+
+// --- #176: links to a section of a page -----------------------------------------------------------------
+
+/**
+ * Answer every page the scan renders with one body, instead of rendering it.
+ */
+function lhsRenderedPage(string $html): void
+{
+    $kernel = new class($html) implements Kernel
+    {
+        public function __construct(private readonly string $html) {}
+
+        public function bootstrap(): void {}
+
+        public function handle($request): Response
+        {
+            return new Response($this->html, 200, ['Content-Type' => 'text/html']);
+        }
+
+        public function terminate($request, $response): void {}
+
+        public function getApplication()
+        {
+            return app();
+        }
+    };
+
+    app()->instance(Kernel::class, $kernel);
+}
+
+it('looks for sections only in a run of its own, and lists each one it does not find', function (): void {
+    OutboundUrlGuard::setResolver(fn (string $host): array => ['93.184.216.34']);
+    Http::fake([
+        'https://example.com/map.pdf*' => Http::response('', 200, ['Content-Type' => 'application/pdf']),
+        'https://example.com/gone*' => Http::response('', 404, ['Content-Type' => 'text/html']),
+        '*' => Http::response('<h2 id="hours"></h2>', 200, ['Content-Type' => 'text/html']),
+    ]);
+    lhsRenderedPage('<h2 id="hours"></h2>');
+
+    lhsMakeEntry('lhs-target', []);
+    lhsMakeEntry('lhs-a', ['cta_url' => 'https://example.com/visit#hours']);
+    lhsMakeEntry('lhs-b', ['cta_url' => 'https://example.com/visit#parking']);
+    lhsMakeEntry('lhs-c', ['cta_url' => 'https://example.com/map.pdf#page=2']);
+    lhsMakeEntry('lhs-d', ['cta_url' => 'https://example.com/gone#hours']);
+    lhsMakeEntry('lhs-e', ['cta_url' => 'entry::lhs-target#parking']);
+    lhsMakeEntry('lhs-f', ['cta_url' => '/lhs/lhs-target#hours']);
+    lhsMakeEntry('lhs-g', ['cta_url' => '/lhs/lhs-target']);
+
+    try {
+        $output = lhsScanOutput(['--collection' => LHS_COLLECTION, '--anchors' => true]);
+
+        expect($output)
+            ->toContain("  6 of them name a section of a page.\n")
+            ->toContain('Occurrences:   6')
+            ->toContain('Broken:        3')
+            ->toContain('Unverifiable:  1')
+            ->toContain("\n\n".ProbeOutcome::MissingAnchor->explanation()."\n"
+                ."  https://example.com/visit#parking — The page has no section named \"parking\"\n"
+                ."  entry::lhs-target#parking — The page has no section named \"parking\"\n")
+            ->toContain("\n  https://example.com/map.pdf#page=2 — The address is not a web page (application/pdf), so it has no section to check\n");
+
+        expect(lhsStored('outcome'))->toBe(['healthy', 'missing_anchor', 'unverifiable', 'broken', 'missing_anchor', 'ok'])
+            ->and(lhsStored('reason'))->toBe([
+                null,
+                'The page has no section named "parking"',
+                'The address is not a web page (application/pdf), so it has no section to check',
+                null,
+                'The page has no section named "parking"',
+                null,
+            ])
+            ->and(DB::table('link_health_runs')->pluck('scope_anchors')->map(fn (mixed $value): bool => (bool) $value)->all())->toBe([true]);
+    } finally {
+        OutboundUrlGuard::setResolver(null);
+    }
+});
+
+it('reads no page in a run without the option, and calls the link healthy', function (): void {
+    OutboundUrlGuard::setResolver(fn (string $host): array => ['93.184.216.34']);
+    Http::fake(['*' => Http::response('<h2 id="hours"></h2>', 200, ['Content-Type' => 'text/html'])]);
+    lhsMakeEntry('lhs-a', ['cta_url' => 'https://example.com/visit#parking']);
+
+    try {
+        $output = lhsScanOutput(['--collection' => LHS_COLLECTION]);
+
+        expect($output)->toContain('Broken:        0')
+            ->not->toContain('name a section')
+            ->not->toContain(ProbeOutcome::MissingAnchor->explanation())
+            ->and(lhsStored('outcome'))->toBe(['healthy']);
+
+        Http::assertSentCount(1);
+        Http::assertNotSent(fn (Request $request): bool => $request->method() === 'GET');
+    } finally {
+        OutboundUrlGuard::setResolver(null);
+    }
+});
+
+it('reports a missing section as newly broken once, whatever ran in between', function (): void {
+    lhsMakeEntry('lhs-target', []);
+    lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/lhs-target#hours']);
+    $anchors = ['--collection' => LHS_COLLECTION, '--anchors' => true];
+    $status = ['--collection' => LHS_COLLECTION, '--skip-external' => true];
+
+    lhsRenderedPage('<h2 id="hours"></h2>');
+    expect(lhsScanOutput($anchors))->toContain('Newly broken:  0');
+
+    lhsRenderedPage('<h2 id="parking"></h2>');
+    lhsScanOutput($status);
+    expect(lhsScanOutput($anchors))->toContain('Newly broken:  1');
+
+    lhsScanOutput($status);
+    expect(lhsScanOutput($anchors))->toContain('Newly broken:  0');
+});
+
+// --- #173: findings someone dismissed --------------------------------------------------------------
+
+/**
+ * A user who may dismiss findings. Never saved, so no account file is written.
+ */
+function lhsReviewer(): FileUser
+{
+    $user = mustBe(FileUser::class, User::make(), 'a user');
+    $user->id('uhura');
+    $user->email('uhura@example.test');
+    $user->set('name', 'Nyota Uhura');
+    $user->makeSuper();
+
+    return $user;
+}
+
+/**
+ * Dismiss the link in one entry in the state the last scan recorded for it.
+ */
+function lhsDismiss(string $entry, DismissalScope $scope = DismissalScope::Occurrence, ?string $reason = null): LinkDismissal
+{
+    $key = 'entry:'.LHS_COLLECTION.':'.$entry.':default:cta_url';
+    $row = (array) DB::table('link_health_occurrences')->where('occurrence_key', $key)->orderByDesc('run_id')->first();
+    $finding = new LinkFinding(
+        $key,
+        mustBeString($row['value'] ?? null, 'the stored value'),
+        mustBeString($row['outcome'] ?? null, 'the stored outcome'),
+        is_int($row['status'] ?? null) ? $row['status'] : null,
+        is_string($row['final_url'] ?? null) ? $row['final_url'] : null,
+    );
+
+    return app(DismissalStore::class)->dismiss($finding, $scope, lhsReviewer(), $reason);
+}
+
+/**
+ * Answer every external request with a status the test can change between scans.
+ */
+function lhsAnswerWith(int &$status): void
+{
+    OutboundUrlGuard::setResolver(fn (string $host): array => ['93.184.216.34']);
+    Http::fake(function () use (&$status) {
+        return Http::response('', $status);
+    });
+}
+
+it('leaves a dismissed link out of the report, and still reports the same URL elsewhere', function (): void {
+    lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/missing']);
+    lhsMakeEntry('lhs-b', ['cta_url' => '/lhs/missing']);
+
+    $options = ['--skip-external' => true];
+    expect(lhsScanOutput($options))
+        ->toContain('Broken:        2')
+        ->toContain('Dismissed:     0');
+
+    lhsDismiss('lhs-a');
+
+    expect(lhsScanOutput($options))
+        ->toContain('Occurrences:   2')
+        ->toContain('Broken:        1')
+        ->toContain('Dismissed:     1')
+        ->not->toContain('dismissed before');
+
+    // The run keeps what was found, so the dismissal hides a finding without losing it
+    expect(DB::table('link_health_occurrences')->where('outcome', 'missing')->count())->toBe(4);
+});
+
+it('leaves a URL dismissed everywhere out of the report wherever it appears', function (): void {
+    lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/missing']);
+    lhsMakeEntry('lhs-b', ['cta_url' => '/lhs/missing']);
+    lhsMakeEntry('lhs-c', ['cta_url' => '/lhs/also-missing']);
+
+    $options = ['--skip-external' => true];
+    lhsScanOutput($options);
+    lhsDismiss('lhs-a', DismissalScope::Url);
+
+    expect(lhsScanOutput($options))
+        ->toContain('Broken:        1')
+        ->toContain('Dismissed:     2');
+});
+
+it('reports a dismissed link again when its status changes, with who dismissed it', function (?string $reason, string $suffix): void {
+    $status = 403;
+    lhsAnswerWith($status);
+    lhsMakeEntry('lhs-a', ['cta_url' => 'https://example.com/members']);
+
+    try {
+        lhsScanOutput();
+        $this->travelTo(Carbon::parse('2026-12-01 12:00:00'));
+        lhsDismiss('lhs-a', reason: $reason);
+        $this->travelBack();
+
+        expect(lhsScanOutput())
+            ->toContain('Broken:        0')
+            ->toContain('Dismissed:     1');
+
+        $status = 404;
+
+        expect(lhsScanOutput())
+            ->toContain('Broken:        1')
+            ->toContain('Dismissed:     0')
+            ->toContain(
+                "Newly broken:  0\n\nThese links were dismissed before, and have changed since:\n"
+                .'  entry:'.LHS_COLLECTION.':lhs-a:default:cta_url is now broken (dismissed as broken by Nyota Uhura on 2026-12-01'.$suffix.")\n"
+            );
+    } finally {
+        OutboundUrlGuard::setResolver(null);
+    }
+})->with([
+    'with a reason' => ['Members only', ': Members only'],
+    'without a reason' => [null, ''],
+]);
+
+it('reports a finding again after its dismissal is revoked', function (): void {
+    lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/missing']);
+
+    $options = ['--skip-external' => true];
+    lhsScanOutput($options);
+    $dismissal = lhsDismiss('lhs-a');
+    expect(lhsScanOutput($options))->toContain('Broken:        0');
+
+    app(DismissalStore::class)->revoke($dismissal->id, lhsReviewer());
+
+    expect(lhsScanOutput($options))
+        ->toContain('Broken:        1')
+        ->toContain('Dismissed:     0');
+});
+
+it('does not mention a dismissal while its link works, nor call the link newly broken when it fails the same way', function (): void {
+    $status = 403;
+    lhsAnswerWith($status);
+    lhsMakeEntry('lhs-a', ['cta_url' => 'https://example.com/flaky']);
+
+    try {
+        lhsScanOutput();
+        lhsDismiss('lhs-a');
+
+        $status = 200;
+        expect(lhsScanOutput())
+            ->toContain('Dismissed:     0')
+            ->not->toContain('dismissed before');
+
+        $status = 403;
+        expect(lhsScanOutput())
+            ->toContain('Dismissed:     1')
+            ->toContain('Newly broken:  0');
+    } finally {
+        OutboundUrlGuard::setResolver(null);
+    }
+});
+
+it('does not report a dismissed external link as changed when external links are skipped', function (): void {
+    $status = 403;
+    lhsAnswerWith($status);
+    lhsMakeEntry('lhs-a', ['cta_url' => 'https://example.com/members']);
+
+    try {
+        lhsScanOutput();
+        lhsDismiss('lhs-a');
+
+        expect(lhsScanOutput(['--skip-external' => true]))
+            ->toContain('Refused:       1')
+            ->toContain('Dismissed:     0')
+            ->not->toContain('dismissed before');
+    } finally {
+        OutboundUrlGuard::setResolver(null);
+    }
+});
+
+it('leaves a dismissed link that is not broken out of its count and its list', function (string $url, string $outcome, string $count): void {
+    config(['link_health.intranet_hosts' => ['inside.uams.edu']]);
+    OutboundUrlGuard::setResolver(fn (string $host): array => match ($host) {
+        'inside.uams.edu' => [],
+        'payroll.internal' => ['10.0.0.9'],
+        default => ['93.184.216.34'],
+    });
+    Http::fake([
+        'https://example.com/old' => Http::response('', 301, ['Location' => 'https://example.com/new']),
+        'https://inside.uams.edu/*' => Http::failedConnection('cURL error 6: Could not resolve host'),
+        '*' => Http::response('', 200),
+    ]);
+    lhsMakeEntry('lhs-a', ['cta_url' => $url]);
+
+    try {
+        expect(lhsScanOutput())->toContain($count.'1');
+        expect(lhsStored('outcome'))->toBe([$outcome]);
+
+        lhsDismiss('lhs-a');
+
+        expect(lhsScanOutput())
+            ->toContain($count.'0')
+            ->toContain('Dismissed:     1')
+            ->not->toContain($url);
+    } finally {
+        OutboundUrlGuard::setResolver(null);
+    }
+})->with([
+    'a redirect' => ['https://example.com/old', 'redirected', 'Redirected:    '],
+    'an unverifiable link' => ['https://inside.uams.edu/policies', 'unverifiable', 'Unverifiable:  '],
+    'a refused link' => ['https://payroll.internal/admin', 'refused', 'Refused:       '],
+]);
+
+it('leaves a dismissed internal redirect out until its rule sends it elsewhere', function (): void {
+    lhsMakeRedirects(['/lhs/old' => '/lhs/new']);
+    lhsMakeEntry('lhs-a', ['cta_url' => '/lhs/old']);
+
+    $options = ['--collection' => LHS_COLLECTION, '--skip-external' => true];
+    lhsScanOutput($options);
+    lhsDismiss('lhs-a');
+
+    expect(lhsScanOutput($options))
+        ->toContain('Redirected:    0 (0 cosmetic)')
+        ->toContain('Dismissed:     1');
+
+    lhsMakeRedirects(['/lhs/old' => '/lhs/newer']);
+
+    expect(lhsScanOutput($options))
+        ->toContain('Redirected:    1 (0 cosmetic)')
+        ->toContain('lhs-a:default:cta_url is now redirected (dismissed as redirected by Nyota Uhura');
+});
+
+it('lists at most the first twenty links that changed after they were dismissed', function (): void {
+    foreach (range(1, 21) as $n) {
+        lhsMakeEntry(sprintf('lhs-d%02d', $n), ['cta_url' => 'entry::lhs-draft']);
+    }
+
+    $options = ['--collection' => LHS_COLLECTION, '--skip-external' => true];
+    lhsScanOutput($options);
+    lhsDismiss('lhs-d01', DismissalScope::Url);
+
+    // The target was missing, and is now there but not published
+    lhsMakeEntry('lhs-draft', []);
+    $draft = mustBe(Statamic\Entries\Entry::class, Entry::find('lhs-draft'), 'the target');
+    $draft->published(false);
+    $draft->saveQuietly();
+
+    $output = lhsScanOutput($options);
+
+    expect($output)->toContain('Broken:        21')
+        ->and(preg_match_all('/ is now unpublished \(dismissed as missing by Nyota Uhura/', $output))->toBe(20);
+});
+
+// --- #174: what the scan stores for the report -----------------------------------------------------
+
+it('stores each link\'s place and kind, and marks what broke and what was dismissed', function (): void {
+    $status = 200;
+    lhsAnswerWith($status);
+    lhsMakeEntry('lhs-a', ['cta_url' => 'https://example.com/a']);
+    lhsMakeEntry('lhs-b', ['cta_url' => '/lhs/missing']);
+
+    try {
+        lhsScanOutput(['--collection' => LHS_COLLECTION]);
+        $dismissal = lhsDismiss('lhs-b');
+
+        $status = 404;
+        lhsScanOutput(['--collection' => LHS_COLLECTION]);
+
+        $run = DB::table('link_health_runs')->orderByDesc('id');
+        $rows = DB::table('link_health_occurrences')
+            ->where('run_id', $run->value('id'))
+            ->orderBy('occurrence_key')
+            ->get(['item_type', 'container', 'item_id', 'site', 'location', 'kind', 'newly_broken', 'dismissal_id', 'dismissed'])
+            ->map(fn (object $row): array => array_values((array) $row))
+            ->all();
+
+        expect($rows)->toEqual([
+            ['entry', LHS_COLLECTION, 'lhs-a', 'default', 'cta_url', 'external', 1, null, 0],
+            ['entry', LHS_COLLECTION, 'lhs-b', 'default', 'cta_url', 'internal', 0, $dismissal->id, 1],
+        ])->and($run->value('completed_at'))->not->toBeNull()
+            ->and($run->value('skipped_external'))->toEqual(0);
+    } finally {
+        OutboundUrlGuard::setResolver(null);
+    }
+});
+
+it('does not report a broken external link as newly broken after a scan that skipped external links', function (): void {
+    $status = 404;
+    lhsAnswerWith($status);
+    lhsMakeEntry('lhs-a', ['cta_url' => 'https://example.com/gone']);
+
+    try {
+        lhsScanOutput();
+        lhsScanOutput(['--skip-external' => true]);
+
+        expect(DB::table('link_health_runs')->orderByDesc('id')->value('skipped_external'))->toEqual(1)
+            ->and(lhsScanOutput())->toContain('Newly broken:  0');
+    } finally {
+        OutboundUrlGuard::setResolver(null);
+    }
 });

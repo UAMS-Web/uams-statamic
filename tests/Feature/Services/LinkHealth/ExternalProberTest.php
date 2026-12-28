@@ -595,3 +595,54 @@ it('reports a link that redirects back to itself as healthy', function (): void 
     expect($prober->probe('https://example.com/page'))->toBe(ProbeOutcome::Healthy)
         ->and($prober->targetFor('https://example.com/page'))->toEqual(new LinkTarget(200));
 });
+
+// --- #176: the sections of a page ---------------------------------------------------------------------
+
+it('reads the sections of a page with one GET, however many of them are linked', function (): void {
+    Http::fake(['*' => Http::response('<h2 id="hours"></h2>', 200, ['Content-Type' => 'text/html'])]);
+    $prober = new ExternalProber;
+    $prober->probe('https://example.com/visit#hours');
+
+    expect($prober->pageAnchors('https://example.com/visit#hours')->has('hours'))->toBeTrue()
+        ->and($prober->pageAnchors('https://example.com/visit#parking')->has('parking'))->toBeFalse();
+
+    expect(Http::recorded()->map(fn (array $pair): string => $pair[0]->method().' '.$pair[0]->url())->all())->toBe([
+        'HEAD https://example.com/visit#hours',
+        'GET https://example.com/visit',
+    ]);
+});
+
+it('never fetches the body of a page while it only probes', function (): void {
+    Http::fake(['*' => Http::response('<h2 id="hours"></h2>', 200, ['Content-Type' => 'text/html'])]);
+
+    (new ExternalProber)->probe('https://example.com/visit#hours');
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request): bool => $request->method() === 'HEAD');
+});
+
+it('does not download a file to look for a section in it', function (): void {
+    Http::fake(['*' => Http::response('', 200, ['Content-Type' => 'application/pdf'])]);
+    $prober = new ExternalProber;
+    $prober->probe('https://example.com/map.pdf#page=2');
+
+    expect($prober->pageAnchors('https://example.com/map.pdf#page=2')->problem)->toContain('application/pdf');
+
+    Http::assertSentCount(1);
+});
+
+it('reads the page when the probe named no type', function (): void {
+    Http::fake(fn (Request $request) => Http::response('<h2 id="hours"></h2>', 200, $request->method() === 'GET' ? ['Content-Type' => 'text/html'] : []));
+    $prober = new ExternalProber;
+    $prober->probe('https://example.com/visit#hours');
+
+    expect($prober->pageAnchors('https://example.com/visit#hours')->has('hours'))->toBeTrue();
+});
+
+it('says why a page could not be read', function (): void {
+    Http::fake(['https://example.com/gone' => Http::response('', 500), 'https://example.com/slow' => Http::failedConnection('cURL error 28: timed out')]);
+    $prober = new ExternalProber;
+
+    expect($prober->pageAnchors('https://example.com/gone#hours')->problem)->toContain('status 500')
+        ->and($prober->pageAnchors('https://example.com/slow#hours')->problem)->toStartWith('The page could not be read: cURL error 28');
+});

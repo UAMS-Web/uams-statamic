@@ -4470,6 +4470,30 @@ An internal link's destination is worked out from the redirect rules, as the red
 
 **Companion.** #173; #171 (the epic); #172 (redirect destinations). **Residual.** The table is not in the content repository, so it is backed up with the database. A field path includes the position of a set, so moving a set within a page changes the occurrence and its finding is reported again. A redirect whose destination changes only in its query stays dismissed; comparing the query would bring back every link behind a sign-in page, whose address carries a new token each time.
 
+## 2026-12-27: Sections that links name are looked for in a scan of their own (#176)
+
+**Decision.** `link-health:scan --anchors` checks only the links that name a section of a page (`/visit#hours`), reads each page and looks for the section with PHP's HTML5 parser. A link whose page works but has no such section is `missing_anchor`, which is broken, with the section named in the stored reason. A page that is not HTML, or could not be read, makes the link `unverifiable`. The scan has its own schedule, weekly by default, and its own switch in `link_health.anchors`; the nightly scan never reads a page. Its runs are marked `scope_anchors` and are compared only with each other. A dismissal of a missing section stands beside a dismissal of the same link's redirect, and neither replaces the other.
+
+**Why.** Reading a page costs far more than a `HEAD`. A single history would also call the same missing section healthy every night and newly broken every week.
+
+A page this install serves is rendered through the HTTP kernel, not fetched, because its sections come from the template and the outbound guard refuses the install's own address on a private network. Only an `id`, or a `name` on a link, counts, as in a browser. An internal link that a redirect rule serves keeps the `redirected` result: it is to be repointed first, and the next scan reads the new page.
+
+**Rejected.** *A regular expression over the page*: it misses attributes without quotes and matches inside comments and scripts. *A headless browser*: the cost for each link is not justified by this check alone. *Looking for sections during the nightly scan on one day a week*: the comparison problem above. *Reporting an install page that fails to render as broken*: the lookup has already found it, and a failure under the console is not proof that visitors see one.
+
+**Companion.** #176; #171 (the epic); #174 (the utility, which shows the stored reason and `ProbeOutcome::explanation()`). **Residual.** A section that a script adds after the page loads is not seen. The explanation printed with the results says so, and `link_health.anchors.special_fragments` lists names to skip. A link that is only a fragment, such as `#hours`, is not checked.
+
+## 2026-12-27: The Link Health utility shows each user the sites they may open, and only what a full scan stored (#174)
+
+**Decision.** The utility is behind the permission Statamic makes for it, `access link_health utility`. Inside it, a user sees the findings of the sites they may open in the Control Panel. Two actions reach every site and so need every site: dismissing an address everywhere, and starting a scan. The report reads the last finished scan of everything; a scan of one site, collection or entry is not shown, nor is one that skipped external links. The scan for the sections links name (#176) has a view of its own, because the two scans check different links and are compared only with their own kind. Newly broken and dismissed are stored on each row when the scan finishes, and a scan is compared only with one that finished.
+
+Access is by site, not by collection. A user who may open a site sees the address, collection and field of every link found on it, drafts included. The item's title needs permission to view the item; without it the row shows the item's id. Who dismissed an address everywhere, and why, is shown only to a user of every site.
+
+**Why.** A finding quotes the content it was found in, so showing it to someone who may not open that site would disclose it. Storing both marks with the run lets the database filter and cut pages, where a full scan holds tens of thousands of rows.
+
+**Rejected.** *Super users only*: a site's own editors are the people who can fix its links. *Working out newly broken when the page opens*: it compares two whole runs on every page view. *Accepting the outcome from the request when a link is dismissed*: a request could then accept a state no scan found, so the row is named by id and its state is read from the database.
+
+**Companion.** #174; #171 (the epic); #173 (dismissals). **Residual.** A dismissal of a place that the last full scan no longer found is listed only to a user of every site, because its site is read from that scan. The first scan after this change has nothing to compare with, because earlier runs did not record that they finished.
+
 ## 2026-12-27: The add-on's `assets_by_file_type` scope is the only one (#2568)
 
 **Decision.** Decided by Josh on 2026-12-27. The site's `App\Scopes\AssetsByFileType` is deleted and `uams-web/aether-fieldtypes` moves to v0.9.2, so the handle resolves to the add-on's class. This follows the UAMS-Web/uams-statamic-archive#2152 entry, which recorded that the site's copy registers first and keeps the handle.
