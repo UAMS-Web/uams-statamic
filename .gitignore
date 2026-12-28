@@ -98,6 +98,9 @@ yarn-error.log
 # uams-web/aether-campus published assets (#1613)
 /public/vendor/aether-campus
 
+# uams-web/aether-campus-wayfinding published assets (#2441)
+/public/vendor/aether-campus-wayfinding
+
 # uams-web/aether-reusable-content published assets (#1622)
 /public/vendor/aether-reusable-content
 

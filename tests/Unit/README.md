@@ -4,7 +4,7 @@ Tests in this directory do **not** boot Laravel or Statamic. They exercise indiv
 
 ## Contract
 
-- **Base class:** `PHPUnit\Framework\TestCase` (not `Tests\TestCase`).
+- **Base class:** `PHPUnit\Framework\TestCase`, which Pest uses when a file has no `uses(...)` line. Do not add `uses(Tests\TestCase::class)`.
 - **No facades, no container, no stache, no database, no HTTP, no filesystem under `content/`.** If you need any of those, the test belongs in [`../Feature/`](../Feature/README.md).
 - **No `setUp()` that requires the framework.** Construct objects directly with `new`, inject mocks, assert.
 - **Fast.** A unit test class should run in well under a second. If yours takes longer than the Feature average, something is off — usually a hidden framework dependency.
@@ -25,18 +25,15 @@ If the code you're testing constructs a `Tests\TestCase`-derived parent, or call
 ```php
 <?php
 
-namespace Tests\Unit\Support\Some;
+declare(strict_types=1);
 
 use App\Support\Some\Calculator;
-use PHPUnit\Framework\TestCase;
 
-class CalculatorTest extends TestCase
-{
-    public function test_adds_two_numbers(): void
-    {
-        $this->assertSame(3, (new Calculator)->add(1, 2));
-    }
-}
+covers(Calculator::class);
+
+it('adds two numbers', function (): void {
+    expect((new Calculator)->add(1, 2))->toBe(3);
+});
 ```
 
 ## Subdirectories
@@ -45,7 +42,7 @@ Organized by the production code they cover (e.g. `Unit/Modifiers/` mirrors `app
 
 ## Enforcement
 
-Every file in this directory extends `PHPUnit\Framework\TestCase`. A grep that returns matches in `tests/Unit/`:
+Every file in this directory runs on `PHPUnit\Framework\TestCase`. A grep that returns matches in `tests/Unit/`:
 
 ```sh
 grep -rl 'use Tests\\TestCase;' tests/Unit

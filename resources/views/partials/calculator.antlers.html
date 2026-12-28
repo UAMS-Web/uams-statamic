@@ -28,6 +28,8 @@
           `resources/js/composite-split-engine.js`).
 #}}
 
+{{# Read before the loops below, where `id` is the variable's own. #}}
+{{ calculator_id = id }}
 {{ calculator_layout }}
 	<div class="calculator">
 		{{# Reference panel: an optional Note block (Bard-rendered) above a
@@ -66,16 +68,16 @@
 			    and the answer last. #}}
 			<div class="calculator-column calculator-column--inputs">
 				{{ referenced }}
-					{{ partial:partials/calculator_variable }}
+					{{ partial:partials/calculator_variable :calculator_id="calculator_id" }}
 				{{ /referenced }}
 				{{ other }}
-					{{ partial:partials/calculator_variable }}
+					{{ partial:partials/calculator_variable :calculator_id="calculator_id" }}
 				{{ /other }}
 			</div>
 
 			<div class="calculator-column calculator-column--primary">
 				{{ primary }}
-					{{ partial:partials/calculator_variable }}
+					{{ partial:partials/calculator_variable :calculator_id="calculator_id" }}
 				{{ /primary }}
 			</div>
 		</div>

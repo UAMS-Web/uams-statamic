@@ -90,6 +90,12 @@ const CHARACTER_LIMIT_HINT_ONLY = [
  * @var list<string>
  */
 const CHARACTER_LIMIT_KNOWN_RULE_DROPS = [
+    // OPTIONAL ON AN AUDIENCE. Both fields reuse the person gender field, whose rule asks for an
+    // answer unless `clinical_separated_query` is on. An audience has no such field, so the inherited
+    // rule made both answers required on every audience term (UAMS-Web/uams-statamic#2480).
+    'resources/blueprints/taxonomies/audiences/audience.yaml#gender_required drops `required_unless:clinical_separated_query,true` from aether-people::uamsweb_common_people.gender',
+    'resources/blueprints/taxonomies/audiences/audience.yaml#gender_suggested drops `required_unless:clinical_separated_query,true` from aether-people::uamsweb_common_people.gender',
+
     // NARROWED TO ONE PROVIDER. `uams_video_url` is literally
     // `YouTubeUrl || VimeoUrl || BoxSharedStaticVideoUrl` (see the add-on's `UamsVideoUrl` rule),
     // and each of these overrides names exactly the one arm its set accepts. A URL

@@ -1,10 +1,9 @@
 app\Entries\EntryRepository.php
-app\Entries\KnowledgeBaseEntry.php
+vendor\uams-web\aether-knowledge-base\src\Entries\KnowledgeBaseEntry.php
 app\Http\Controllers\CP\Collections\LocalizeEntryController.php
-app\Listeners\ValidateKnowledgeBaseEntry.php
-app\Listeners\ValidateKnowledgeBaseTree.php
+vendor\uams-web\aether-knowledge-base\src\Listeners\ValidateKnowledgeBaseEntry.php
+vendor\uams-web\aether-knowledge-base\src\Listeners\ValidateKnowledgeBaseTree.php
 app\Providers\CustomEntryServiceProvider.php
-app\Scopes\ValidArticleParent.php
-app\Scopes\ValidTopicParent.php
+vendor\uams-web\aether-knowledge-base\src\Scopes\ValidArticleParent.php
 content\collections\knowledge_bases.yaml
-resources\blueprints\collections\knowledge_bases
+vendor\uams-web\aether-knowledge-base\resources\collection-blueprints\knowledge_bases

@@ -40,10 +40,16 @@ enum ResolutionState: string
     /**
      * The path does not resolve directly but a redirect rule serves it, so it is not broken.
      *
-     * #172 turns this into a recommendation for where the link should point instead; this
-     * slice only reports it.
+     * Reported as advice to point the link at the address the rule sends it to (#172).
      */
     case Redirected = 'redirected';
+
+    /**
+     * Redirect rules send the path round in a loop, or through more hops than the limit (#172).
+     *
+     * Broken rather than advisory: a visitor following it never reaches a page.
+     */
+    case RedirectLoop = 'redirect_loop';
 
     /**
      * Outside this slice's remit — an external URL, a `mailto:`, a bare fragment.
@@ -52,4 +58,17 @@ enum ResolutionState: string
      * missing row cannot express.
      */
     case NotChecked = 'not_checked';
+
+    /**
+     * Whether this state is something an editor should be shown as a broken link.
+     *
+     * A `match` with no default, so a state added later fails static analysis until it is decided.
+     */
+    public function isBroken(): bool
+    {
+        return match ($this) {
+            self::Missing, self::Unpublished, self::MissingFile, self::RedirectLoop => true,
+            self::Ok, self::Redirected, self::NotChecked => false,
+        };
+    }
 }

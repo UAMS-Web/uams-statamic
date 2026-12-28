@@ -66,3 +66,24 @@ it('leaves fax numbers untouched (format_phone is scoped to the phone link only)
     expect($out)->toContain('+15016867001');
     expect($out)->not->toContain('501-686-7001');
 });
+
+it('names a phone or email link by its number or address', function (string $type, array $group, string $link) {
+    /** @var array<string, array<string, string|null>> $group */
+    $out = renderFooterContact([['type' => $type, 'id' => 'ghi789', ...$group]]);
+
+    // An `aria-labelledby` pointing at the label would replace the visible text
+    // in the link's accessible name.
+    expect($out)->toContain($link)
+        ->not->toContain('aria-labelledby');
+})->with([
+    'phone' => [
+        'phone_number',
+        ['phone_group' => ['title' => 'Main Line', 'phone' => '+15016867000', 'phone_contactpointoption' => null]],
+        '<a href="tel:+15016867000">501-686-7000</a>',
+    ],
+    'email' => [
+        'email_address',
+        ['email_address_group' => ['title' => 'Email', 'email_address' => 'bridge@example.com']],
+        '<a href="mailto:bridge@example.com">bridge@example.com</a>',
+    ],
+]);

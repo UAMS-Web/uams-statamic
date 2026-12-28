@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Collection as SupportCollection;
 use Statamic\Entries\Collection;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
+use Statamic\Facades\Stache;
+use Statamic\Stache\Stores\AggregateStore;
+use Statamic\Stache\Stores\Store;
 use Tests\Support\StacheIsolatedTestCase;
 
 /**
@@ -102,6 +106,28 @@ it('keeps every language when stored lists are keyed alike', function (): void {
     // Lists keyed by name would overwrite one another when the entries' lists are merged
     makeLanguageFacetPerson('a', ['title' => 'A', 'language' => ['first' => 'en']]);
     makeLanguageFacetPerson('b', ['title' => 'B', 'language' => ['first' => 'fr']]);
+
+    expect(renderLanguageOptions())->toBe('[en=English][fr=French]');
+});
+
+it('reads the languages from the index, and keeps up with a person saved later', function (): void {
+    makeLanguageFacetPerson('a', ['title' => 'A', 'language' => ['en']]);
+
+    expect(renderLanguageOptions())->toBe('[en=English]');
+
+    /** @var AggregateStore $entries */
+    $entries = Stache::store('entries');
+
+    /** @var Store $people */
+    $people = $entries->store('people');
+
+    // Reading a value through the index records its use; loading each person would not
+    /** @var SupportCollection<int, string> $usedIndexes */
+    $usedIndexes = $people->indexUsage();
+
+    expect($usedIndexes->all())->toContain('language');
+
+    makeLanguageFacetPerson('b', ['title' => 'B', 'language' => ['fr']]);
 
     expect(renderLanguageOptions())->toBe('[en=English][fr=French]');
 });

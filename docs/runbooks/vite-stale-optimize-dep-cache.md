@@ -17,17 +17,19 @@ The most visible symptom on this site is **public forms with no rendered fields*
 
 ## Fix
 
-Restart the dev script with `--force` (re-runs Vite's dep-optimization step) or wipe the cache and restart fresh:
+Stop the dev script, then wipe the cache and restart, or start Vite with `--force` (re-runs its dep-optimization step):
 
 ```bash
-# preferred — the project script wraps Vite + the CP dev runner together
-npm run dev:with-cp --force
-
-# alternative — explicit cache wipe + plain restart
+# preferred: wipe the cache, then start Vite and the CP dev runner together
 rm -rf node_modules/.vite && npm run dev:with-cp
+
+# alternative: force it for the site's own Vite, and run `npm run cp:dev` in a second terminal
+npm run dev -- --force
 ```
 
-Confirmed working as the fix during UAMS-Web/uams-statamic-archive#86 verification (2026-05-20).
+`npm run dev:with-cp --force` does not work: npm keeps the flag for itself, and Vite never sees it.
+
+A restart was confirmed as the fix during UAMS-Web/uams-statamic-archive#86 verification (2026-05-20).
 
 ## When it happens
 

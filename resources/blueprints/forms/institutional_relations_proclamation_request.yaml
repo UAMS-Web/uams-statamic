@@ -144,6 +144,9 @@ tabs:
               localizable: false
               validate:
                 - required
+                - sometimes
+              if:
+                have_you_requested_a_proclamation_from_our_office_before: 'equals Yes'
           -
             handle: would_you_like_to_request_a_photo_op_with_the_governor
             field:

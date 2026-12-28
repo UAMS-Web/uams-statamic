@@ -9,7 +9,6 @@ use App\Services\ComputedFields\Registration\DocumentTitleComputedsRegistrar;
 use App\Services\ComputedFields\Registration\IptcDigitalSourceCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleOnlyCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleReverseReferenceComputedsRegistrar;
-use App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar;
 use App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SubsiteContentPageHubComputedsRegistrar;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -25,12 +24,10 @@ uses(TestCase::class, MockeryPHPUnitIntegration::class);
  * stripping listener.
  *
  * @covers \App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar
- * @covers \App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar
  *
- * The two registrar cases here only check that registering does not throw. They
- * reach none of the computed callbacks, so they make no mutation claim for those
- * classes: RoleTitleMirroredComputedsRegistrar and
- * QuantitativeValueDurationComputedsRegistrar are covered by their own tests under
+ * The registrar case here only checks that registering does not throw. It reaches
+ * none of the computed callbacks, so it makes no mutation claim for that class:
+ * RoleTitleMirroredComputedsRegistrar is covered by its own test under
  * tests/Feature/Services/ComputedFields/Registration/.
  *
  * Mutation-clean on UAMSWeb\Aether\People\Listeners\StripProviderPeopleVirtualFieldsOnEntrySaving
@@ -49,12 +46,6 @@ it('registers role title computed value fields without error when the derivation
     // `->not->toThrow(…)`: that idiom passes on any throwable outside the class it
     // names, and covering the tree with two of them would register twice (UAMS-Web/uams-statamic-archive#1759).
     expect(throwableFrom(fn () => (new RoleTitleMirroredComputedsRegistrar)->register()))->toBeNull();
-});
-
-it('registers quantitative value duration total years without error when the field list is empty', function (): void {
-    // Registering from the empty configuration list is the whole contract, so
-    // "nothing was thrown" is the assertion.
-    expect(throwableFrom(fn () => (new QuantitativeValueDurationComputedsRegistrar)->register()))->toBeNull();
 });
 
 it('strips virtual activity computeds from people certification sets on entry saving', function (): void {
@@ -137,7 +128,6 @@ it('registers every computed-field registrar, in order, when the provider boots 
         AugmentedAssetComputedPipelinesRegistrar::class,
         SubsiteContentPageHubComputedsRegistrar::class,
         RoleTitleMirroredComputedsRegistrar::class,
-        QuantitativeValueDurationComputedsRegistrar::class,
         IptcDigitalSourceCollectionComputedsRegistrar::class,
         PeopleOnlyCollectionComputedsRegistrar::class,
         PeopleReverseReferenceComputedsRegistrar::class,

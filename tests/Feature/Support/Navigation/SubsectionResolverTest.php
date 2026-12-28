@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Support\Navigation\SubsectionResolver;
+use Illuminate\Http\Request;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Facades\Site;
 use Statamic\Fields\Blueprint;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
@@ -250,3 +252,58 @@ it('does not auto-start a subsection for a blueprint handle that only resembles 
     'upper case' => ['Clinical_Expertise'],
     'suffixed' => ['clinical_expertise_page'],
 ]);
+
+it('looks a page up once per request, whether or not it has a root', function (bool $marker): void {
+    $self = subsectionPageMock('page', $marker);
+    EntryFacade::shouldReceive('find')->once()->with('self')->andReturn($self);
+
+    // The header resolves the tag's resolver anew for each of its three parts
+    $answers = array_map(
+        static fn (): ?Entry => subsectionResolverWithAncestors([])->resolveRoot('self'),
+        range(1, 3),
+    );
+
+    expect($answers)->toBe(array_fill(0, 3, $marker ? $self : null));
+})->with([
+    'a subsection root' => [true],
+    'a page outside any subsection' => [false],
+]);
+
+it('keeps the answers for different pages apart', function (): void {
+    $bridge = subsectionPageMock('page', true);
+    $sickbay = subsectionPageMock('page', true);
+    EntryFacade::shouldReceive('find')->once()->with('bridge')->andReturn($bridge);
+    EntryFacade::shouldReceive('find')->once()->with('sickbay')->andReturn($sickbay);
+
+    expect((new SubsectionResolver)->resolveRoot('bridge'))->toBe($bridge)
+        ->and((new SubsectionResolver)->resolveRoot('sickbay'))->toBe($sickbay)
+        ->and((new SubsectionResolver)->resolveRoot('bridge'))->toBe($bridge);
+});
+
+it('looks a page up again for another site', function (): void {
+    $default = subsectionPageMock('page', true);
+    $health = subsectionPageMock('page', true);
+    EntryFacade::shouldReceive('find')->twice()->with('self')->andReturn($default, $health);
+
+    Site::setCurrent('default');
+    expect((new SubsectionResolver)->resolveRoot('self'))->toBe($default);
+
+    Site::setCurrent('health');
+    expect((new SubsectionResolver)->resolveRoot('self'))->toBe($health);
+
+    Site::setCurrent('default');
+    expect((new SubsectionResolver)->resolveRoot('self'))->toBe($default);
+});
+
+it('sees a changed marker on the next request', function (): void {
+    $marked = subsectionPageMock('page', true);
+    EntryFacade::shouldReceive('find')->twice()->with('self')->andReturn(subsectionPageMock('page', false), $marked);
+    $resolver = subsectionResolverWithAncestors([]);
+
+    expect($resolver->resolveRoot('self'))->toBeNull();
+
+    // An editor preview is a request of its own too
+    app()->instance('request', Request::create('/bridge'));
+
+    expect($resolver->resolveRoot('self'))->toBe($marked);
+});

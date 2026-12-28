@@ -5,7 +5,7 @@ fields:
     field: aether-shared::uamsweb_common.title_short
     config:
       instructions: |-
-        The short title is used in place of the full headline in all references other than the entry webpage header.
+        On a clinical resource, the short title is used in place of the full headline on the cards that link to it. Posts listings and the News block always show the full headline.
 
         The text will be limited to 43 characters.
       localizable: false

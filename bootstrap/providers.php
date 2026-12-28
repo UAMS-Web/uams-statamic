@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Providers\AppServiceProvider;
 use App\Providers\BardContentSanitizerServiceProvider;
 use App\Providers\BardMutatorServiceProvider;
+use App\Providers\CampaignEmailPolicyServiceProvider;
 use App\Providers\ComputedPropertiesProvider;
 use App\Providers\CustomEntryServiceProvider;
 use App\Providers\CustomFieldComposerServiceProvider;
@@ -42,4 +43,5 @@ return [
     StillatRelationshipsServiceProvider::class,
     SecurityDefaultsServiceProvider::class,
     SiteClearGuardServiceProvider::class,
+    CampaignEmailPolicyServiceProvider::class,
 ];

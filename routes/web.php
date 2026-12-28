@@ -30,15 +30,6 @@ use UAMSWebAetherPosts\Services\NewsRelease\NewsReleasePdfGenerator;
 
 // `uams-web/aether-posts` serves the per-site posts feed at `{site}/feed.xml` (#1819)
 
-// Route for Statamic entries with password protection
-// (equivalent to Route::statamic(), which is a runtime macro on the router)
-Route::get('entries/{entry}', [FrontendController::class, 'route'])
-    ->middleware(['protect.entry'])
-    ->defaults('view', 'entry')
-    ->defaults('data', [
-        'title' => 'Entry',
-    ]);
-
 // The Area of Expertise virtual subpages route, `{entry}/{section}`, is registered by
 // `uams-web/aether-clinical` (UAMS-Web/aether-clinical#14, UAMS-Web/uams-statamic#1612).
 

@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Services\PubMed\PubMedEsummaryService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -16,10 +17,21 @@ use Illuminate\Support\Facades\Log;
  *
  * Dispatched by the `pubmed:warm` command (scheduled). Each PMID is fetched
  * through {@see PubMedEsummaryService::rememberSummaryRow()}, which paces every
- * uncached fetch against the application-wide E-utilities limiter,
- * which both honors NCBI rate limits and caches negative lookups so a missing
- * record is not re-fetched on every warm.
+ * fetch against the application-wide E-utilities limiter. A missing record is
+ * cached, so it is not re-fetched on every warm; a failed request is not, so the
+ * next warm asks again.
+ *
+ * It may run for 80 seconds: above the worker's default of 60, and below the
+ * `retry_after` of every queue connection in config/queue.php, past which a
+ * second worker would take the job up while the first still runs it.
  */
+#[Timeout(
+    // WarmPubMedSummariesTest pins the value, and still no run can kill these two mutants: the
+    // line of an attribute is never counted as covered, so no test is run against them.
+    // owner: @joshdaugherty, review: 2027-01-26
+    // @pest-mutate-ignore: DecrementInteger, IncrementInteger
+    80
+)]
 final class WarmPubMedSummaries implements ShouldQueue
 {
     use Queueable;
@@ -48,7 +60,7 @@ final class WarmPubMedSummaries implements ShouldQueue
             } catch (\Throwable $throwable) {
                 Log::warning('WarmPubMedSummaries: failed to warm PMID', [
                     'pmid' => $pmid,
-                    'message' => $throwable->getMessage(),
+                    'message' => PubMedEsummaryService::messageForLog($throwable),
                 ]);
             }
         }
