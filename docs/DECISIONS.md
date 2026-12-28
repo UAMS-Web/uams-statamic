@@ -4469,3 +4469,11 @@ An internal link's destination is worked out from the redirect rules, as the red
 **Rejected.** *A YAML or JSON file in the content repository*: each dismissal rewrites a shared file, which is how two editors lose each other's entries, and it would add a content commit for every click. *The cache*: a flush would erase the record. *A column on the scan's occurrence rows*: old scans are pruned, and the acceptance with them. *Deleting a row on revocation*: it removes the record of who accepted the link.
 
 **Companion.** #173; #171 (the epic); #172 (redirect destinations). **Residual.** The table is not in the content repository, so it is backed up with the database. A field path includes the position of a set, so moving a set within a page changes the occurrence and its finding is reported again. A redirect whose destination changes only in its query stays dismissed; comparing the query would bring back every link behind a sign-in page, whose address carries a new token each time.
+
+## 2026-12-27: The add-on's `assets_by_file_type` scope is the only one (#2568)
+
+**Decision.** Decided by Josh on 2026-12-27. The site's `App\Scopes\AssetsByFileType` is deleted and `uams-web/aether-fieldtypes` moves to v0.9.2, so the handle resolves to the add-on's class. This follows the UAMS-Web/uams-statamic-archive#2152 entry, which recorded that the site's copy registers first and keeps the handle.
+
+**Why.** The two had grown apart. The site's copy compared a file's extension with the list `aether-enums` holds for a type; the add-on compares the stored MIME type, which is what the field's validation is about. The site's copy also registered one alias for each category and MIME type; the add-on registers none. v0.9.2 is required: the v0.9.1 scope stops with a `TypeError` on assets kept in the database.
+
+**Consequence.** An asset is offered by its stored MIME type. An asset with none is not offered by a restricted field. Every row of the asset metadata in the repository carried one on this date. The count of 3,593 registered scopes in the 2026-12-17 entry no longer includes these aliases.
