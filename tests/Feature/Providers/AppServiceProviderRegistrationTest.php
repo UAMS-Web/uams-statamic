@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Policies\CustomUserPolicy;
+use App\Services\LinkHealth\Dismissals\DismissalStore;
 use App\Services\LinkHealth\LinkClassifier;
 use App\Services\LinkHealth\LinkKind;
 use App\Support\Forms\MultisiteSubmissionSite;
@@ -115,6 +116,13 @@ it('registers the field-trigger permission in its own group', function (): void 
 
     expect($permission->label())->toBe('Activate field triggers')
         ->and($permission->group())->toBe('field_triggers');
+});
+
+it('registers the link-health dismissal permission in its own group', function (): void {
+    $permission = Permission::get(DismissalStore::PERMISSION);
+
+    expect($permission->label())->toBe('Dismiss link health findings')
+        ->and($permission->group())->toBe('link_health_findings');
 });
 
 it('limits the api to sixty requests a minute, keyed by user or address', function (): void {
