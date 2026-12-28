@@ -5,7 +5,7 @@ fields:
     field:
       type: entries
       display: 'Related Posts'
-      instructions: 'Optional. Hand-pick related stories to feature, overriding any automatic related logic. Leave empty to fall back to the default behavior.'
+      instructions: 'Optional. Hand-pick the stories to list under Related Stories on the story page. Stories set to Editors Only are left out. Leave empty to show no Related Stories section.'
       collections:
         - posts
       create: false

@@ -5,6 +5,9 @@ declare(strict_types=1);
 use App\Modifiers\PartialDateCompleted;
 use Illuminate\Support\Carbon;
 use Statamic\Fields\Value;
+use Tests\TestCase;
+
+uses(TestCase::class);
 
 /**
  * Behavior of the `partial_date_completed` Antlers modifier
@@ -13,7 +16,7 @@ use Statamic\Fields\Value;
  * year-month, incl. the current year) always counts, and only a fully-specified
  * date strictly after today is excluded. The segment-validation rules live in
  * PartialDateStorageSlots (covered by its own test); this covers the modifier's
- * unwrap/trim/explode/precision decisions, with "now" pinned to 2026-06-05.
+ * unwrap/trim/explode/precision decisions, with "now" pinned to noon on 2026-06-05.
  *
  * Mutation: clean without `--covered-only` (#827). The empty-token `=== ''` guard was
  * removed as dead code: an empty or whitespace-only token yields an empty year segment,
@@ -21,7 +24,10 @@ use Statamic\Fields\Value;
  *
  * @command  php artisan test --compact tests/Unit/Modifiers/PartialDateCompletedTest.php
  */
-beforeEach(fn () => Carbon::setTestNow(Carbon::create(2026, 6, 5)));
+beforeEach(function (): void {
+    config()->set('statamic.system.display_timezone', 'America/Chicago');
+    Carbon::setTestNow(Carbon::create(2026, 6, 5, 12, 0, 0, 'America/Chicago'));
+});
 afterEach(fn () => Carbon::setTestNow());
 
 it('reports whether a partial date is completed as of today', function (mixed $value, bool $expected) {
@@ -53,3 +59,11 @@ it('reports whether a partial date is completed as of today', function (mixed $v
     'future date with placeholder day is completed (year-month precision)' => ['2030-01-01-XX', true],
     'future date with placeholder month is completed (year precision)' => ['2030-XX-05', true],
 ]);
+
+it('takes today from the display time zone, not from UTC (#2506)', function (): void {
+    // 9 p.m. on June 5 in Central time, which is June 6 in UTC.
+    Carbon::setTestNow(Carbon::parse('2026-06-06 02:00:00', 'UTC'));
+
+    expect((new PartialDateCompleted)->index('2026-06-05', [], []))->toBeTrue()
+        ->and((new PartialDateCompleted)->index('2026-06-06', [], []))->toBeFalse();
+});

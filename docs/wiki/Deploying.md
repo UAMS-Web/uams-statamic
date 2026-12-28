@@ -117,14 +117,24 @@ It then backs up the database and those edits, moves the checkout and the submod
 
 The log is public, so it names only the steps, commits, tags and the files a check found, never what is in them. What each command printed is in `deploy.log` on the server, in that deploy's folder under `~/deploy-backups`, next to the database backup. Nothing deletes those folders.
 
+### Check the database and homepages
+
+Before approving a database change, pause writes and test a backup in isolation. The test server runs migrations after both builds.
+
+The upgrade from v0.56.0 to v0.57.0 adds seven migrations for course records and one that adds `scope_entry` to link checks. Compare `php artisan migrate:status` before and after the upgrade. See [Site add-ons](Site-add-ons.md#before-updating-a-site) for the separate course collections and the renamed points of interest collection.
+
+The workflow checks that the main homepage and the Control Panel sign-in page respond. Verify the [homepage warmup](Page-request-cost.md#which-pages-are-ready-before-a-visit) separately before allowing writes again.
+
 ### Roll back
+
+Keep writes paused. Save the failed state and account for any edits made since the first backup. Check whether the older release can use the current database before running another deployment. If a restore is needed, recover the database and the matching code together.
 
 1. Find the line `Roll back to:` in the run's log. It gives the commit that was serving before the deploy, and its release tag. A run that failed partway prints it again at the end.
 2. Run the workflow by hand with that tag, and approve it.
 
 Two cases need a person on the server:
 
-- **A migration that ran is not undone.** Where the older release cannot use the migrated database, restore `database.sqlite` from the folder under `~/deploy-backups` that the failed run's log names after `Backup folder:`. When several runs failed in a row, use the first one's, because the later copies can be migrated already.
+- **A migration that ran is not undone.** Where the older release cannot use the migrated database, restore `database.sqlite` from the folder under `~/deploy-backups` that the failed run's log names after `Backup folder:`. Use the first attempt's backup after verifying it. A later copy can already contain the changes.
 - **The commit has no release tag.** The log says `no release tag, so by hand`, because the workflow deploys tags only.
 
 ### Settings

@@ -170,8 +170,10 @@ function submenuLinks(submenu) {
  * @param {HTMLElement} item
  * @param {object} options
  * @param {boolean} options.hoverCapable  Open on hover (pointer) vs tap (touch).
+ * @param {boolean} [options.tapOpens]  Whether a tap opens the submenu before the
+ *                                      link is followed.
  */
-function wireItem(item, { hoverCapable }) {
+function wireItem(item, { hoverCapable, tapOpens = true }) {
     const link = linkOf(item);
     const submenu = submenuOf(item);
 
@@ -182,7 +184,7 @@ function wireItem(item, { hoverCapable }) {
     if (hoverCapable) {
         item.addEventListener('mouseenter', () => openExclusive(item));
         item.addEventListener('mouseleave', () => closeItem(item));
-    } else {
+    } else if (tapOpens) {
         // Touch: first tap opens the submenu, a second tap follows the link.
         link.addEventListener('click', (event) => {
             if (!isOpen(item)) {
@@ -343,13 +345,19 @@ export function createDesktopNav(root, { doc = document, hoverCapable } = {}) {
         + '<ul class="dropdown-menu dropdown-menu-right"></ul>';
     const originalItems = Array.from(root.children);
     enhanceItem(moreItem);
-    wireItem(moreItem, { hoverCapable: canHover });
+    // `toggleMore` below owns the click. With the tap handler bound as well, one tap
+    // would open the menu and then close it again.
+    wireItem(moreItem, { hoverCapable: canHover, tapOpens: false });
 
     const moreLink = linkOf(moreItem);
     const toggleMore = (event) => {
         event.preventDefault();
 
-        if (isOpen(moreItem)) {
+        // On a hover-capable device the pointer has opened the menu before the click
+        // arrives, a tap on a touchscreen laptop included; keep it open.
+        const openedByPointer = canHover && event.type === 'click' && moreItem.matches(':hover');
+
+        if (isOpen(moreItem) && !openedByPointer) {
             closeItem(moreItem);
         } else {
             openExclusive(moreItem);

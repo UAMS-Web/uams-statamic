@@ -220,7 +220,10 @@
 						{{# Suppress the primary-nav skip link when the primary nav is hidden
 							(UAMS-Web/uams-statamic-archive#1173), so the skip target (`#site-nav-primary`) never dangles. #}}
 						{{ unless $hide_primary_nav }}
-						<li><a href="#site-nav-primary" class="screen-reader-shortcut btn btn-outline-primary">Skip to primary navigation</a></li>
+						{{# The desktop nav is hidden below `sm`, where the menu button opens the
+							primary nav instead, so each width gets the link whose target is there. #}}
+						<li class="d-none d-sm-block"><a href="#site-nav-primary" class="screen-reader-shortcut btn btn-outline-primary">Skip to primary navigation</a></li>
+						<li class="d-sm-none"><a href="#mobile-nav-toggler" class="screen-reader-shortcut btn btn-outline-primary">Skip to primary navigation</a></li>
 						{{ /unless }}
 						<li><a href="#main-content" class="screen-reader-shortcut btn btn-outline-primary">Skip to main content</a></li>
 					</ul>

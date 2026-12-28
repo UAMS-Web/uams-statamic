@@ -69,6 +69,22 @@ function pageWindow(current, total) {
 }
 
 /**
+ * The number a cell sorts by: a month/day/year date as its day, otherwise the
+ * number the text starts with, read past a dollar sign and thousands separators.
+ *
+ * @param {string} value  The cell's trimmed text
+ * @returns {number} The number, or NaN when the text does not start with one
+ */
+function sortNumber(value) {
+	const date = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+	if (date) {
+		return Number(date[3]) * 10000 + Number(date[1]) * 100 + Number(date[2]);
+	}
+
+	return Number.parseFloat(value.replace(/^(-?)\$/, '$1').replace(/(\d),(?=\d{3}(?!\d))/g, '$1'));
+}
+
+/**
  * Per-table enhancement controller.
  */
 class TableFeatures {
@@ -490,16 +506,15 @@ class TableFeatures {
 		const direction = this.sortDir === 'asc' ? 1 : -1;
 		const valueOf = (row) => (row.cells[index]?.textContent || '').trim();
 
-		// Numeric when both cells parse as numbers, else natural string order
+		// By number when both cells hold one, else (and on a tie, as in two dates
+		// of one year) natural string order
 		this.rows.sort((a, b) => {
 			const aValue = valueOf(a);
 			const bValue = valueOf(b);
-			const aNumber = Number.parseFloat(aValue);
-			const bNumber = Number.parseFloat(bValue);
-			const numeric = aValue !== '' && bValue !== '' && !Number.isNaN(aNumber) && !Number.isNaN(bNumber);
+			const difference = sortNumber(aValue) - sortNumber(bValue);
 
-			if (numeric) {
-				return (aNumber - bNumber) * direction;
+			if (difference) {
+				return difference * direction;
 			}
 
 			return aValue.localeCompare(bValue, undefined, { numeric: true, sensitivity: 'base' }) * direction;
@@ -563,6 +578,12 @@ class TableFeatures {
 	 * @param {number} totalPages  The total number of pages
 	 */
 	renderPager(totalPages) {
+		// The rebuild removes the button that was just pressed, and keyboard focus
+		// with it, so note which one it was
+		const focused = this.pager.contains(document.activeElement)
+			? document.activeElement.getAttribute('aria-label')
+			: null;
+
 		// Only our own buttons are written here, so innerHTML reset is safe
 		this.pager.innerHTML = '';
 
@@ -625,6 +646,15 @@ class TableFeatures {
 		addItem('›', this.page + 1, { disabled: this.page >= totalPages, ariaLabel: 'Next page' });
 
 		this.pager.appendChild(list);
+
+		// Return focus to the same button, or to the current page's when that one
+		// is now disabled (the last page has no next page)
+		if (focused !== null) {
+			const buttons = Array.from(list.querySelectorAll('button:not([disabled])'));
+			const target = buttons.find((button) => button.getAttribute('aria-label') === focused)
+				|| buttons.find((button) => button.hasAttribute('aria-current'));
+			target.focus();
+		}
 	}
 }
 

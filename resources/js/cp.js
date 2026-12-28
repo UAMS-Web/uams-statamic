@@ -8,15 +8,6 @@
 // ---------------------------------------
 
 /**
- * Quantitative Value fieldtype (number range / duration units)
- */
-import QuantitativeValueFieldtype from './components/fieldtypes/QuantitativeValueFieldtype.vue';
-
-Statamic.booting(() => {
-    Statamic.$components.register('quantitative_value-fieldtype', QuantitativeValueFieldtype);
-});
-
-/**
  * CTDL class (CredentialRegistry chained selects)
  */
 

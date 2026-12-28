@@ -32,7 +32,7 @@ vendor/bin/pest -d memory_limit=4G --group=serial
 
 **`--processes=4` is the local worker count, and the gate passes the same one** (`PARALLEL_WORKERS` in [`scripts/gate-pest.mjs`](../scripts/gate-pest.mjs), #482). Without it paratest starts one worker per logical core, and on a 12-logical-core Windows machine with 63.9 GB a full band left 2.6 GB free. Figures below that name 12 processes were measured before this count and are not comparable with a 4-worker band.
 
-**`--exclude-group=serial` belongs on every `--parallel` run, including one scoped to a directory.** The flag reads like a whole-suite concern and is not: nine files under `tests/Feature/Scopes` alone carry `group('serial')`, so a band scoped to that directory runs tests the project deliberately excludes from a band. They then fail on shared state, which is what the group exists to prevent — and the failures present as ordinary assertion errors rather than as anything naming concurrency, so they read as a defect in the code under test. The cost of getting it wrong, measured here rather than imagined: a result published in four places and corrected in all four, after two concurrent sessions each classified a failure that should never have run — one of them against the wrong ticket's signature, correctly, and still wrong.
+**`--exclude-group=serial` belongs on every `--parallel` run, including one scoped to a directory.** The flag reads like a whole-suite concern and is not: a directory can hold files that carry `group('serial')` ([the quarantined list](#parallel-fragile-tests-the-serial-group) names them), so a band scoped to it runs tests the project deliberately excludes from a band. They then fail on shared state, which is what the group exists to prevent — and the failures present as ordinary assertion errors rather than as anything naming concurrency, so they read as a defect in the code under test. The cost of getting it wrong, measured here rather than imagined: a result published in four places and corrected in all four, after two concurrent sessions each classified a failure that should never have run — one of them against the wrong ticket's signature, correctly, and still wrong.
 
 ### The whole suite is the two-step shape, never a single process
 
@@ -67,7 +67,7 @@ Baseline resident memory is already 350-400MB before the first `Feature` test ru
 
 **And confirm the process actually died.** This end state survives its own bound: killing the wrapper orphans the PHP process, which keeps running and keeps a core busy. `.claude/rules/long-running-commands.md` covers resolving and attributing one.
 
-**So use the two steps above.** It is the shape [`scripts/gate-pest.mjs`](../scripts/gate-pest.mjs) and the `phpunit` CI job both run, and it spreads the suite over workers that each stay well below the ceiling.
+**So use the two steps above.** It is the shape [`scripts/gate-pest.mjs`](../scripts/gate-pest.mjs) and the `pest` and `pest-serial` CI jobs both run, and it spreads the suite over workers that each stay well below the ceiling.
 
 ## Picking the right directory
 
@@ -75,8 +75,8 @@ If you have a test in hand and aren't sure where it goes, the deciding question 
 
 > Does the code under test need Laravel's container, Statamic's stache, the database, an HTTP request, the filesystem under `content/`, or any facade?
 
-- **No** → `Unit/`, extend `PHPUnit\Framework\TestCase`.
-- **Yes** → `Feature/`, extend `Tests\TestCase`.
+- **No** → `Unit/`, with no `uses(...)` line.
+- **Yes** → `Feature/`, with `uses(TestCase::class)` for `Tests\TestCase`.
 
 A test that *uses* Mockery to stub a dependency is still a unit test — it's the code under test, not the test's own helpers, that determines the classification.
 
@@ -228,7 +228,7 @@ Write the bare name instead. In the global namespace `new ReflectionProperty(...
 
 ## CI
 
-The PHPUnit job in `.github/workflows/ci.yml` runs the suite **in parallel** (`pest --parallel`, paratest). The Statamic stache is warmed once per PHP process by the test bootstrap (`Tests\CreatesApplication`), so each parallel worker warms its own isolated per-`TEST_TOKEN` file cache (`config/cache.php`) — there is no longer a separate `statamic:stache:warm` CI step. Feature tests that resolve real taxonomy terms, asset containers, or entries from `content/` rely on this; unit tests should not.
+The `pest` job in `.github/workflows/ci.yml` runs the suite **in parallel** (`pest --parallel`, paratest) in shards, and the `pest-serial` job runs the `serial` group. The Statamic stache is warmed once per PHP process by the test bootstrap (`Tests\CreatesApplication`), so each parallel worker warms its own isolated per-`TEST_TOKEN` file cache (`config/cache.php`) — there is no longer a separate `statamic:stache:warm` CI step. Feature tests that resolve real taxonomy terms, asset containers, or entries from `content/` rely on this; unit tests should not.
 
 Tests that depend on the `content/` submodule should mix in [`Concerns/RequiresContentSubmodule`](Concerns/README.md) so they **skip gracefully** when it is absent (a bare worktree) rather than failing. CI and the local runner's `dependencies` job initialize `content/`, so they run there as normal — and there a lookup that resolves nothing **fails** instead of skipping, since with the submodule present a `null` is a defect rather than an absent submodule (UAMS-Web/uams-statamic-archive#1738). Pick the guard that matches what you are asserting: `requireContentEntry()` / `requireContentCollection()` for a lookup that must resolve, `skipWithoutQualifyingContentEntry()` for an editorial precondition the content set is free not to satisfy. [`Concerns/README.md`](Concerns/README.md) has the full contract.
 

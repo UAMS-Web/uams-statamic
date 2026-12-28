@@ -57,6 +57,21 @@ it('gates the desktop nav to the desktop breakpoint', function (): void {
     expect($html)->toContain('site-nav navbar navbar-expand-sm d-none d-sm-flex');
 });
 
+it('points the skip link at the navigation each breakpoint shows', function (): void {
+    mobileNavRequirePages();
+
+    /** @var TestCase $test */
+    $test = $this->withoutVite();
+    /** @var string $html */
+    $html = $test->get('/about')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('<li class="d-none d-sm-block"><a href="#site-nav-primary"')
+        ->toContain('<li class="d-sm-none"><a href="#mobile-nav-toggler"')
+        ->toMatch('/<button\b[^>]*\bid="mobile-nav-toggler"[^>]*\bdata-mobile-nav-toggler\b/');
+    expect(substr_count($html, 'id="mobile-nav-toggler"'))->toBe(1);
+});
+
 it('scopes the mobile nav to the subsection branch on a subsection page', function (): void {
     mobileNavRequirePages();
 

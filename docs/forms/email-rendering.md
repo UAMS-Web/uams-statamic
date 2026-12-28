@@ -46,7 +46,7 @@ the submit request. For our form volumes this is acceptable and is the deliberat
 
 ## Notification recipients
 
-Form configurations live in the private `uams-statamic-forms` submodule at `resources/forms`, so a form's `to:` may carry a real address set in the Control Panel. A form may instead name a role key under `config/forms.php` (`{{ config:forms.recipients.<key> }}`), which each environment sets through its `FORM_RECIPIENT_*` variable. See [notification-recipients.md](notification-recipients.md) (UAMS-Web/uams-statamic-archive#2818, superseding UAMS-Web/uams-statamic-archive#2745's rule).
+Form configurations live in the private `aether-submodule-form-definitions` submodule at `resources/forms`, so a form's `to:` may carry a real address set in the Control Panel. A form may instead name a role key under `config/forms.php` (`{{ config:forms.recipients.<key> }}`), which each environment sets through its `FORM_RECIPIENT_*` variable. See [notification-recipients.md](notification-recipients.md) (UAMS-Web/uams-statamic-archive#2818, superseding UAMS-Web/uams-statamic-archive#2745's rule).
 
 ## Where Antlers is parsed
 
@@ -57,18 +57,22 @@ Two distinct evaluation points, both inside `Email`:
   The parse context is the submission's augmented array + global sets + `config`. This is where
   Gravity-Forms-style merge tags in a subject line resolve (e.g. `New report request from {{ name }}`),
   and where form recipient config keys resolve.
-- **The body** — the message body is a *view* referenced by the email config's `html` / `text`
-  keys (or the built-in `statamic::forms.automagic-email` fallback). An Antlers (`.antlers.html`)
+- **The body** comes from one of three places. A row with its own `html` or `text` view uses that
+  view. Otherwise the row's `message`, written in the Control Panel, is the body: its merge tags are
+  resolved against escaped submitted values, and a plain-text part is made from it. A row with
+  neither sends the built-in `statamic::forms.automagic-email` field list. An Antlers (`.antlers.html`)
   email view resolves custom tags at view-render time, where `Email::addData()` additionally
   exposes `fields`, `today`/`now`/`date`, `site`, and the global sets.
 
-Our custom merge tags live in [`app/Tags/`](../../app/Tags) and are auto-registered by their
-snake_case handle (`{{ ip }}` → `App\Tags\Ip`, `{{ get_param }}` → `App\Tags\GetParam`, …). They
+Most custom merge tags live in [`app/Tags/`](../../app/Tags) and are auto-registered by their
+snake_case handle (`{{ ip }}` → `App\Tags\Ip`, `{{ get_param }}` → `App\Tags\GetParam`, …).
+`{{ quiz }}` and `{{ survey }}` come from `uams-web/aether-form-settings`, and `{{ global_origin }}`
+from `uams-web/aether-multisite-identities`. They
 resolve at both evaluation points.
 
 > **Gotcha — context-only tags belong in the body.** `{{ all_fields }}` reads `fields` from the
 > render context, which `parseConfig()` does *not* provide. Put `{{ all_fields }}` (and anything
-> else that reads submitted-field data from context) in the **body view**, not the subject.
+> else that reads submitted-field data from context) in the **message or the body view**, not the subject.
 
 ## The `from_name` display name
 
@@ -90,20 +94,19 @@ the parent's address wiring:
 - If `from_name` is absent or resolves to empty, the parent's bare-email From header is left untouched
   — today's behavior.
 
-> **Companion — importer side.** 44 Gravity Forms notifications in the export corpus populate the
-> From-Name from a form field via the legacy `fromNameField` alias, which the importer currently
-> drops (UAMS-Web/wordpress-importer-archive#34). Until that lands, the imported `from_name` is empty for that
-> subset and the bare-email fallback fires — render does the right thing, but there's nothing to render.
+> **Importer side.** Some Gravity Forms notifications fill the From-Name from a form field through
+> the older `fromNameField` alias. The importer reads that alias
+> (UAMS-Web/wordpress-importer-archive#34), so an imported `from_name` carries the field reference.
 
 ## How request context flows
 
 Under `sync`, the job runs inside the submitter's own request, so global request state is still the
-submitter's and the four request-context-dependent tags read it directly. Under an async connection
-the worker has no submitter request, so each tag instead reads the **captured** context the job
-carries (see [Async-safe request context](#async-safe-request-context-830)), falling back to live
-request state only when no context was captured (normal page/template use):
+submitter's. Under an async connection the worker has no submitter request. Each of the four
+request-context tags therefore reads the **captured** context the job carries, on either connection
+(see [Async-safe request context](#async-safe-request-context-830)), and falls back to live request
+state only when no context was captured (normal page/template use):
 
-| Tag | Reads (live, `sync`) | Captured fallback (async worker, UAMS-Web/uams-statamic-archive#830) |
+| Tag | Reads live, with no captured context | Captured context (UAMS-Web/uams-statamic-archive#830) |
 | --- | --- | --- |
 | `{{ ip }}` | `$_SERVER['REMOTE_ADDR']` | Submitter's IP, captured at submit time |
 | `{{ referrer }}` | `$_SERVER['HTTP_REFERER']` | Submitter's `Referer` header, captured |
@@ -111,9 +114,9 @@ request state only when no context was captured (normal page/template use):
 | `{{ global_origin handle="…" }}` | `Site::current()` | Origin site handle, captured |
 
 The remaining tags do **not** depend on request context and resolve identically regardless of mode:
-`{{ all_fields }}` (submission `fields` from context), `{{ today }}` (server clock),
+`{{ all_fields }}` (submission `fields` from context), `{{ today }}` (current time in `statamic.system.display_timezone`),
 `{{ admin_email }}` (`mail.from.address`), `{{ form_data }}` (form YAML),
-`{{ quiz:* }}` / `{{ survey:* }}` (currently fixed placeholders — see [#199](https://github.com/UAMS-Web/uams-statamic-archive/issues/199)).
+`{{ quiz:* }}` / `{{ survey:* }}` (scored from the submission, and empty on a form with no quiz or survey fields).
 
 All ten tags are exercised through a real notification email in
 [`tests/Feature/Forms/FormEmailMergeTagRenderingTest.php`](../../tests/Feature/Forms/FormEmailMergeTagRenderingTest.php),
@@ -123,13 +126,9 @@ and the **async** counterpart — the same tags rendered by a real `queue:work` 
 submit request — in
 [`tests/Feature/Forms/FormEmailAsyncRequestContextTest.php`](../../tests/Feature/Forms/FormEmailAsyncRequestContextTest.php).
 
-> **Validation finding — filed as [#828](https://github.com/UAMS-Web/uams-statamic-archive/issues/828)
-> (follow-up to [#199](https://github.com/UAMS-Web/uams-statamic-archive/issues/199)):**
-> `{{ global_origin handle="…" }}` in **non-recursive** mode returns `null` when the global set has
-> no origin (e.g. a root brand), which violates its `string|array` return type and throws —
-> crashing the whole email render. Recursive mode (`recursive="true"`) is safe (returns `[]`). This
-> ticket leaves the tag untouched (document + guard scope); the crash is fixed under UAMS-Web/uams-statamic-archive#828 by
-> returning `''` instead of `null`.
+> When the global set has no origin (a root brand, for example), `{{ global_origin handle="…" }}`
+> renders empty, and with `recursive="true"` it returns no ancestors
+> ([#828](https://github.com/UAMS-Web/uams-statamic-archive/issues/828)).
 
 ## Async-safe request context (UAMS-Web/uams-statamic-archive#830)
 
@@ -167,10 +166,10 @@ values. Three pieces cooperate:
    `parseConfig()` (subject/addresses) and the body view — run inside that single `send()`, so one
    wrap covers both. Each of the four tags ([`Ip`](../../app/Tags/Ip.php),
    [`Referrer`](../../app/Tags/Referrer.php), [`GetParam`](../../app/Tags/GetParam.php),
-   [`GlobalOrigin`](../../app/Tags/GlobalOrigin.php)) prefers `FormRequestContext::active()` when set
+   [`GlobalOrigin`](../../vendor/uams-web/aether-multisite-identities/src/Tags/GlobalOrigin.php)) prefers `FormRequestContext::active()` when set
    and falls back to live `request()` / `Site::current()` otherwise — so they stay correct for
-   ordinary page/template use and on the `sync` connection (where no context is captured: the job
-   runs inline in the submitter's own request, so live state is already the submitter's).
+   ordinary page/template use. On the `sync` connection the captured values and the live ones are
+   the same submitter's.
 
 ### The residual guard
 
