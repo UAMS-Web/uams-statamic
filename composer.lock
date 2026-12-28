@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f7813768c1d81b75db428ccd8ae7c7ff",
+    "content-hash": "b56785481a8625055f477001c8c81de2",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -14801,16 +14801,16 @@
         },
         {
             "name": "uams-web/aether-wordpress-importer",
-            "version": "v0.53.2",
+            "version": "v0.55.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-wordpress-importer.git",
-                "reference": "239e2ae1ca23d834acc22859432bdc558d7bf0d5"
+                "reference": "be6d2db067905a3008b91bdb2c738bef5fe31e24"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/239e2ae1ca23d834acc22859432bdc558d7bf0d5",
-                "reference": "239e2ae1ca23d834acc22859432bdc558d7bf0d5",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/be6d2db067905a3008b91bdb2c738bef5fe31e24",
+                "reference": "be6d2db067905a3008b91bdb2c738bef5fe31e24",
                 "shasum": ""
             },
             "require": {
@@ -14833,7 +14833,7 @@
                 "phpstan/phpstan-strict-rules": "^2.0",
                 "phpunit/phpunit": "^13.0",
                 "rector/rector": "^2.6",
-                "uams-web/patches-pest-plugin-mutate": "^1.6.5"
+                "uams-web/patches-pest-plugin-mutate": "^1.7.0"
             },
             "type": "library",
             "extra": {
@@ -14930,7 +14930,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-wordpress-importer/issues",
                 "source": "https://github.com/UAMS-Web/aether-wordpress-importer"
             },
-            "time": "2026-12-27T02:32:26+00:00"
+            "time": "2026-12-28T02:14:30+00:00"
         },
         {
             "name": "uams-web/aether-wordpress-importer-cleanup",
