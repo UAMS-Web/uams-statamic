@@ -35,8 +35,14 @@ use Statamic\Entries\Entry as EntryItem;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\CP\Toast;
 use Statamic\Facades\Entry;
+use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
+use Statamic\Facades\Taxonomy;
+use Statamic\Facades\Term;
 use Statamic\Facades\User;
+use Statamic\Globals\GlobalSet as GlobalSetItem;
+use Statamic\Taxonomies\Taxonomy as TaxonomyItem;
+use Statamic\Taxonomies\Term as TermItem;
 use Tests\Support\StacheIsolatedTestCase;
 
 use function Pest\Laravel\actingAs;
@@ -645,4 +651,81 @@ it('does not let a site user start a scan of every site', function (): void {
 
     post(linkHealthRoute('utilities.link-health.scan'), [], ['Accept' => 'application/json'])->assertForbidden();
     Queue::assertNothingPushed();
+});
+
+it('covers the stored kinds under each classification', function (ReportKind $kind, array $stored): void {
+    expect($kind->stored())->toBe($stored);
+})->with([
+    'external' => [ReportKind::External, ['external']],
+    'first party' => [ReportKind::FirstPartyOther, ['first_party_other']],
+    'internal' => [ReportKind::Internal, ['internal']],
+    'reference' => [ReportKind::Reference, [LinkKind::EntryReference->value, LinkKind::TermReference->value, LinkKind::AssetReference->value]],
+    'relation' => [ReportKind::Relation, [LinkKind::EntryRelation->value]],
+]);
+
+it('names a global set and links to it, on a site the set is on', function (): void {
+    $set = mustBe(GlobalSetItem::class, GlobalSet::make('notices'), 'a global set');
+    $set->title('Sickbay Notices');
+    $set->sites(['kirk' => null]);
+    $set->save();
+
+    $linker = app(ReportItemLinker::class);
+    $user = linkHealthSuperUser();
+    actingAs($user);
+
+    expect($linker->describe('global', 'notices', 'kirk', $user))
+        ->toBe(['title' => 'Sickbay Notices', 'edit_url' => $set->in('kirk')?->editUrl()])
+        ->and($linker->describe('global', 'notices', 'spock', $user))
+        ->toBe(['title' => 'notices', 'edit_url' => null]);
+});
+
+it('names a term and links to it', function (): void {
+    $taxonomy = mustBe(TaxonomyItem::class, Taxonomy::make('topics'), 'a taxonomy');
+    $taxonomy->sites(['kirk']);
+    $taxonomy->save();
+
+    $term = mustBe(TermItem::class, Term::make(), 'a term');
+    $term->taxonomy('topics');
+    $term->slug('warp');
+    $term->dataForLocale('kirk', ['title' => 'Warp Theory']);
+    $term->save();
+
+    $user = linkHealthSuperUser();
+    actingAs($user);
+
+    expect(app(ReportItemLinker::class)->describe('term', 'topics::warp', 'kirk', $user))
+        ->toBe(['title' => 'Warp Theory', 'edit_url' => $term->in('kirk')->editUrl()]);
+});
+
+it('shows the stored id for an item that is not there', function (string $type, string $id): void {
+    $user = linkHealthSuperUser();
+    actingAs($user);
+
+    expect(app(ReportItemLinker::class)->describe($type, $id, 'kirk', $user))
+        ->toBe(['title' => $id, 'edit_url' => null]);
+})->with([
+    'an entry' => ['entry', 'nobody'],
+    'a global set' => ['global', 'nothing'],
+    'a term' => ['term', 'topics::nothing'],
+    'a type it does not know' => ['asset', 'kirk'],
+]);
+
+it('shows the id of an entry whose title is empty, and still links to it', function (): void {
+    $collection = mustBe(Collection::class, CollectionFacade::make('pages'), 'a collection');
+    $collection->sites(['kirk']);
+    $collection->save();
+
+    $entry = mustBe(EntryItem::class, Entry::make(), 'an entry');
+    $entry->collection('pages');
+    $entry->id('scotty');
+    $entry->slug('scotty');
+    $entry->locale('kirk');
+    $entry->data(['title' => '']);
+    $entry->saveQuietly();
+
+    $user = linkHealthSuperUser();
+    actingAs($user);
+
+    expect(app(ReportItemLinker::class)->describe('entry', 'scotty', 'kirk', $user))
+        ->toBe(['title' => 'scotty', 'edit_url' => $entry->editUrl()]);
 });

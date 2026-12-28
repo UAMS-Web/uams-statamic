@@ -10,6 +10,7 @@ use App\Services\LinkHealth\RunStore;
 use App\Widgets\LinkHealth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -225,6 +226,24 @@ it('keeps one user\'s view until the time set, or until the next scan', function
 
     linkHealthWidgetRun([['mccoy', 'kirk', ProbeOutcome::Broken], ['scotty', 'kirk', ProbeOutcome::Broken]]);
     expect(linkHealthWidgetHtml())->toContain('2 broken');
+});
+
+it('shows nothing when no site is selected', function (): void {
+    linkHealthWidgetRun([['mccoy', 'kirk', ProbeOutcome::Broken]]);
+    linkHealthWidgetUser('uhura', ['super']);
+    Site::partialMock()->shouldReceive('selected')->andReturnNull();
+
+    expect(linkHealthWidgetHtml())->toBe('');
+});
+
+it('caches under its own name, for one run, site and user', function (): void {
+    linkHealthWidgetRun([['mccoy', 'kirk', ProbeOutcome::Broken]]);
+    linkHealthWidgetUser('uhura', ['super']);
+    linkHealthWidgetHtml();
+    $run = DB::table('link_health_runs')->max('id');
+    $run = is_numeric($run) ? (int) $run : 0;
+
+    expect(Cache::has('link_health_widget:'.hash('sha256', serialize([$run, 'kirk', 'uhura']))))->toBeTrue();
 });
 
 it('says that nothing is known before the first full scan', function (): void {

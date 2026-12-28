@@ -13,7 +13,6 @@ use Statamic\Facades\Term;
 use Statamic\Globals\GlobalSet as GlobalSetItem;
 use Statamic\Globals\Variables;
 use Statamic\Taxonomies\LocalizedTerm;
-use Statamic\Taxonomies\Term as TermItem;
 
 /**
  * Finds the entry, global set or term a stored link is in, as it is now (#174, #175).
@@ -57,6 +56,8 @@ final class ReportItemLinker
         $entry = Entry::find($id);
         $localized = $entry instanceof EntryItem ? $entry->in($site) : null;
 
+        // Equivalent: the value is an entry or null already, and the check only narrows the type
+        // @pest-mutate-ignore: InstanceOfToTrue
         return $localized instanceof EntryItem ? $localized : null;
     }
 
@@ -65,14 +66,18 @@ final class ReportItemLinker
         $set = GlobalSet::findByHandle($handle);
         $localized = $set instanceof GlobalSetItem ? $set->in($site) : null;
 
+        // Equivalent: the value is the set's variables or null already, and the check only narrows the type
+        // @pest-mutate-ignore: InstanceOfToTrue
         return $localized instanceof Variables ? $localized : null;
     }
 
     private function term(string $id, string $site): ?LocalizedTerm
     {
         $term = Term::find($id);
-        $localized = $term instanceof TermItem || $term instanceof LocalizedTerm ? $term->in($site) : null;
+        $localized = $term instanceof LocalizedTerm ? $term->in($site) : null;
 
+        // Equivalent: the value is a localized term or null already, and the check only narrows the type
+        // @pest-mutate-ignore: InstanceOfToTrue
         return $localized instanceof LocalizedTerm ? $localized : null;
     }
 }

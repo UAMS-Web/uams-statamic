@@ -114,6 +114,8 @@ final readonly class PageAnchors
 
             foreach ($candidates as $name) {
                 if ($name !== null) {
+                    // Equivalent: only isset() reads the set, and it is true for false as well
+                    // @pest-mutate-ignore: TrueToFalse
                     $names[$name] = true;
                 }
             }
