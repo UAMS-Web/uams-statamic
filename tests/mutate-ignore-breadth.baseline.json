@@ -73,12 +73,6 @@
             "detail": "AlwaysReturnEmptyArray=1, ConcatRemoveLeft=2, ConcatRemoveRight=2, ConcatSwitchSides=2, RemoveArrayItem=3"
         },
         {
-            "path": "app/Scopes/AssetsByFileType.php",
-            "marker": "// @pest-mutate-ignore: RemoveArrayItem",
-            "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "RemoveArrayItem=2"
-        },
-        {
             "path": "app/Scopes/AudioSeriesBySubtype.php",
             "marker": "// @pest-mutate-ignore: RemoveArrayItem",
             "finding": "removes MORE than one mutant of a named mutator",

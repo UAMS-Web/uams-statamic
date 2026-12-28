@@ -4459,3 +4459,11 @@ An internal link's destination is worked out from the redirect rules, as the red
 **Rejected.** *Hiding cosmetic redirects by default*: a report that is silent about them cannot be checked. *A separate outcome for a cosmetic redirect*: every reader of the outcome would have to know both. *Reporting an internal redirect that ends at an address the checker does not know as broken*: it indexes entries only, so a term or an application route would read as broken. The target of a rule is checked where the rule is stored, except a target filled in from a pattern.
 
 **Companion.** #172; #171 (the epic); #173, #174 and #175 (the dismissals, utility and widget that read the stored result). **Residual.** A destination that needs a sign-in page is reported like any other, and whether to repoint such a link is an editor's judgment.
+
+## 2026-12-27: The add-on's `assets_by_file_type` scope is the only one (#2568)
+
+**Decision.** Decided by Josh on 2026-12-27. The site's `App\Scopes\AssetsByFileType` is deleted and `uams-web/aether-fieldtypes` moves to v0.9.2, so the handle resolves to the add-on's class. This follows the UAMS-Web/uams-statamic-archive#2152 entry, which recorded that the site's copy registers first and keeps the handle.
+
+**Why.** The two had grown apart. The site's copy compared a file's extension with the list `aether-enums` holds for a type; the add-on compares the stored MIME type, which is what the field's validation is about. The site's copy also registered one alias for each category and MIME type; the add-on registers none. v0.9.2 is required: the v0.9.1 scope stops with a `TypeError` on assets kept in the database.
+
+**Consequence.** An asset is offered by its stored MIME type. An asset with none is not offered by a restricted field. Every row of the asset metadata in the repository carried one on this date. The count of 3,593 registered scopes in the 2026-12-17 entry no longer includes these aliases.

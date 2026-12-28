@@ -28,7 +28,7 @@ uses(TestCase::class);
  */
 const ASSET_REFERENCE_SWEEP_FILES = [
     'tests/Feature/Fieldtypes/AssetsMinimumDimensionsEnforcementTest.php',
-    'tests/Feature/Scopes/AssetsByFileTypeScopeTest.php',
+    'tests/Feature/Scopes/AssetsByFileTypeSiteScopeTest.php',
     'tests/Feature/Fieldtypes/LinkFilesAssetOptionTest.php',
 ];
 
@@ -37,7 +37,7 @@ const ASSET_REFERENCE_SWEEP_FILES = [
  */
 const ASSET_REFERENCE_FORMERLY_CLEARING_FILES = [
     'tests/Feature/Fieldtypes/AssetsMinimumDimensionsEnforcementTest.php',
-    'tests/Feature/Scopes/AssetsByFileTypeScopeTest.php',
+    'tests/Feature/Scopes/AssetsByFileTypeSiteScopeTest.php',
 ];
 
 /**
