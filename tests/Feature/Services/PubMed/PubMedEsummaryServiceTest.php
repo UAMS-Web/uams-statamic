@@ -21,7 +21,9 @@ uses(TestCase::class);
  * Mutation, without --covered-only, over this file, PubMedIdentificationTest and WarmPubMedSummariesTest,
  * before UAMS-Web/uams-statamic#2504 changed the caching: 160 tested and 1 timeout on
  * App\Services\PubMed\PubMedEsummaryService (UAMS-Web/uams-statamic#925). The
- * timeout is `$wait++` turned to `$wait--` in the limiter wait loop, which then never ends.
+ * timeout is `$wait++` turned to `$wait--` in the limiter wait loop, which then never ends. The test
+ * of how long the limiter wait lasts stops such a loop after its thirtieth sleep
+ * (UAMS-Web/uams-statamic#2646).
  *
  * @command  php artisan test --compact tests/Feature/Services/PubMed/PubMedEsummaryServiceTest.php
  */
@@ -538,6 +540,13 @@ it('says exactly why it refuses without a contact email', function (mixed $email
 it('says exactly how long it waited when the limiter never clears', function () {
     $this->freezeTime();
     Sleep::fake();
+    $slept = 0;
+    // A loop that never ends fails here instead of running until the test is stopped
+    Sleep::whenFakingSleep(function () use (&$slept): void {
+        if (++$slept > 30) {
+            throw new LogicException('Waited past the bound.');
+        }
+    });
     config()->set('pubmed.api_key', null);
     for ($i = 0; $i < 3; $i++) {
         RateLimiter::hit('pubmed_api_requests', 1);
@@ -547,6 +556,7 @@ it('says exactly how long it waited when the limiter never clears', function () 
         RuntimeException::class,
         'PubMed E-utilities rate limit did not clear after 30 waits at 3 requests per second. No request was sent.'
     );
+    expect($slept)->toBe(30);
 });
 
 it('frees a limiter slot one second after taking it', function () {
@@ -559,4 +569,20 @@ it('frees a limiter slot one second after taking it', function () {
     $this->travel(1)->seconds();
 
     expect(RateLimiter::attempts('pubmed_api_requests'))->toBe(0);
+});
+
+it('sends the api_key without the space around it, and reads a blank one as unconfigured', function () {
+    config()->set('pubmed.api_key', '  sample-key  ');
+    $query = [];
+    Http::fake(function (HttpRequest $request) use (&$query) {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+        return Http::response(['result' => ['123' => ['uid' => '123']]], 200);
+    });
+
+    (new PubMedEsummaryService)->rememberSummaryRow('123');
+    expect($query['api_key'] ?? null)->toBe('sample-key');
+
+    config()->set('pubmed.api_key', '   ');
+    expect((new PubMedEsummaryService)->maxRequestsPerSecond())->toBe(3);
 });

@@ -231,6 +231,9 @@ class PubMedEsummaryService implements PublicationCitations
         // Store the row past its refresh date, and mark it as fresh until then
         $ttl = $this->cacheTtlSeconds();
         Cache::store('kept')->put($this->summaryCacheKey($pmid), $row, $ttl * self::KEEP_INTERVALS);
+        // Equivalent: the marker is read with Cache::has(), which counts a stored false as present
+        // owner: @joshdaugherty, review: 2027-01-28
+        // @pest-mutate-ignore: TrueToFalse
         Cache::store('kept')->put(self::FRESH_KEY_PREFIX.$pmid, true, $ttl);
 
         return $row;
