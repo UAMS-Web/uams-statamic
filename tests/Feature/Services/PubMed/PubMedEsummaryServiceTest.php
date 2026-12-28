@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Services\PubMed\PubMedEsummaryService;
 use Carbon\CarbonInterval;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -17,8 +18,9 @@ uses(TestCase::class);
 /**
  * Tests for PubMedEsummaryService HTTP, caching, and citation enrichment.
  *
- * Mutation, without --covered-only, over this file, PubMedIdentificationTest and WarmPubMedSummariesTest:
- * 160 tested and 1 timeout on App\Services\PubMed\PubMedEsummaryService (UAMS-Web/uams-statamic#925). The
+ * Mutation, without --covered-only, over this file, PubMedIdentificationTest and WarmPubMedSummariesTest,
+ * before UAMS-Web/uams-statamic#2504 changed the caching: 160 tested and 1 timeout on
+ * App\Services\PubMed\PubMedEsummaryService (UAMS-Web/uams-statamic#925). The
  * timeout is `$wait++` turned to `$wait--` in the limiter wait loop, which then never ends.
  *
  * @command  php artisan test --compact tests/Feature/Services/PubMed/PubMedEsummaryServiceTest.php
@@ -112,16 +114,94 @@ it('cachedSummaryRow never fetches on a miss (#865)', function () {
     Http::assertNothingSent();
 });
 
-it('caches a negative esummary lookup so a second call makes no further http request', function () {
+it('caches a missing record so a second call makes no further http request', function (array $result) {
     Http::fake([
-        'eutils.ncbi.nlm.nih.gov/*' => Http::response('', 500),
+        'eutils.ncbi.nlm.nih.gov/*' => Http::response(['result' => $result], 200),
     ]);
 
     $service = new PubMedEsummaryService;
 
     expect($service->rememberSummaryRow('789'))->toBeFalse();
     expect($service->rememberSummaryRow('789'))->toBeFalse();
+    expect($service->cachedSummaryRow('789'))->toBeFalse();
     Http::assertSentCount(1);
+})->with([
+    'no row' => [[]],
+    // What the live service answers for a PMID that does not exist (UAMS-Web/uams-statamic#2504).
+    'an error row' => [['789' => ['uid' => '789', 'error' => 'cannot get document summary']]],
+]);
+
+it('does not cache a failed request, so the next call asks again (#2504)', function (string|array $body, int $status) {
+    Http::fake([
+        'eutils.ncbi.nlm.nih.gov/*' => Http::sequence()
+            ->push($body, $status)
+            ->push(['result' => ['789' => ['uid' => '789']]], 200),
+    ]);
+
+    $service = new PubMedEsummaryService;
+
+    expect($service->rememberSummaryRow('789'))->toBeFalse();
+    expect($service->cachedSummaryRow('789'))->toBeNull();
+    expect($service->rememberSummaryRow('789'))->toBe(['uid' => '789']);
+})->with([
+    'a server error' => ['', 500],
+    'too many requests' => ['', 429],
+    'an answer with no result' => [['error' => 'API rate limit exceeded'], 200],
+]);
+
+it('logs an answer with no result (#2504)', function () {
+    Http::fake(['eutils.ncbi.nlm.nih.gov/*' => Http::response(['other' => true], 200)]);
+    Log::shouldReceive('error')->once()->with('PubMedEsummaryService: No result in the PubMed response for PMID: 789');
+
+    expect((new PubMedEsummaryService)->rememberSummaryRow('789'))->toBeFalse();
+});
+
+it('keeps the citation it has while a refresh waits or fails (#2504)', function () {
+    $this->freezeTime();
+    config()->set('pubmed.cache_ttl_seconds', 100);
+    Http::fake([
+        'eutils.ncbi.nlm.nih.gov/*' => Http::sequence()
+            ->push(['result' => ['789' => ['uid' => '789']]], 200)
+            ->push('', 503),
+    ]);
+    $service = new PubMedEsummaryService;
+    $service->rememberSummaryRow('789');
+
+    // Due for a refresh that has not run yet: the page still has its row.
+    $this->travel(100)->seconds();
+    expect($service->cachedSummaryRow('789'))->toBe(['uid' => '789']);
+
+    // The refresh fails: the row stays.
+    expect($service->rememberSummaryRow('789'))->toBe(['uid' => '789']);
+    expect($service->cachedSummaryRow('789'))->toBe(['uid' => '789']);
+    Http::assertSentCount(2);
+
+    // It goes when a second interval has passed without a good answer.
+    $this->travel(99)->seconds();
+    expect($service->cachedSummaryRow('789'))->toBe(['uid' => '789']);
+    $this->travel(1)->seconds();
+    expect($service->cachedSummaryRow('789'))->toBeNull();
+});
+
+it('reports a PMID as not verified when PubMed cannot be reached (#2504)', function () {
+    Http::fake(fn () => throw new ConnectionException('timed out'));
+    Log::shouldReceive('warning')->once()->with(
+        'PubMedEsummaryService: Could not reach PubMed to verify PMID: 789',
+        ['message' => 'timed out'],
+    );
+
+    expect((new PubMedEsummaryService)->pmidExists('789'))->toBeFalse();
+});
+
+it('warns that PubMed cannot be reached without the query string of the request (#2521)', function () {
+    $reason = 'cURL error 28: Operation timed out for https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi';
+    Http::fake(fn () => throw new ConnectionException($reason.'?id=789&email=a%40example.org&api_key=sample-key'));
+    Log::shouldReceive('warning')->once()->with(
+        'PubMedEsummaryService: Could not reach PubMed to verify PMID: 789',
+        ['message' => $reason],
+    );
+
+    expect((new PubMedEsummaryService)->pmidExists('789'))->toBeFalse();
 });
 
 /**

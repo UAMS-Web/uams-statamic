@@ -14,7 +14,8 @@ covers(Npi::class);
 /**
  * Behavior of the National Provider Identifier rule (`Npi`): the ten-digit
  * format gate, the Luhn check digit over the `80840` prefix, and the NPPES
- * registry lookup (a failed request, no matching record, a match). HTTP is faked,
+ * registry lookup (a lost connection, a failed request, an answer without a
+ * count, no matching record, a match). HTTP is faked,
  * so the registry is never contacted.
  *
  * @command  php artisan test --compact tests/Feature/Rules/NpiTest.php
@@ -82,7 +83,8 @@ it('rejects a ten-digit value whose check digit is wrong without calling the reg
 ]);
 
 it('reports a failed registry request', function (int $status): void {
-    Http::fake(['npiregistry.cms.hhs.gov/*' => Http::response(['result_count' => 1], $status)]);
+    // With a count of 0, going on past the failed status would add the "not found" message
+    Http::fake(['npiregistry.cms.hhs.gov/*' => Http::response(['result_count' => 0], $status)]);
 
     expect(npiRuleMessages(NPI_RULE_VALID))->toBe([__('statamic::validation.npi.api_error')]);
     Http::assertSentCount(1);
@@ -90,6 +92,23 @@ it('reports a failed registry request', function (int $status): void {
     'not found' => [404],
     'server error' => [500],
     'unavailable' => [503],
+]);
+
+it('reports a registry that cannot be reached', function (): void {
+    Http::fake(['npiregistry.cms.hhs.gov/*' => Http::failedConnection()]);
+
+    expect(npiRuleMessages(NPI_RULE_VALID))->toBe([__('statamic::validation.npi.api_error')]);
+});
+
+it('reports an answer that holds no count', function (string|array $body): void {
+    Http::fake(['npiregistry.cms.hhs.gov/*' => Http::response($body, 200)]);
+
+    expect(npiRuleMessages(NPI_RULE_VALID))->toBe([__('statamic::validation.npi.api_error')]);
+})->with([
+    'an error list' => [['Errors' => [['description' => 'No valid search criteria']]]],
+    'a count that is not a number' => [['result_count' => 'many']],
+    'a page that is not JSON' => ['<html><body>Down for maintenance</body></html>'],
+    'an empty body' => [''],
 ]);
 
 it('reports an NPI the registry has no record of', function (): void {

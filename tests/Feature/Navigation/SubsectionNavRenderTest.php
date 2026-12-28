@@ -79,6 +79,34 @@ it('renders the unscoped site primary navigation on a page outside any subsectio
     expect($nav)->toContain('Educational Programs');
 });
 
+it('marks the current page, and names a submenu by its own link', function (): void {
+    subsectionNavRequirePages();
+
+    /** @var TestCase $test */
+    $test = $this->withoutVite();
+    /** @var string $home */
+    $home = $test->get('/')->assertOk()->getContent();
+
+    // A top-level page outside every subsection, so its own page keeps the full nav
+    preg_match('/<a\b[^>]*\btitle="Educational Programs"[^>]*\bhref="([^"]+)"/', subsectionDesktopNav($home), $link);
+    $path = $link[1] ?? '';
+    expect($path)->not->toBe('');
+
+    /** @var string $html */
+    $html = $test->get($path)->assertOk()->getContent();
+    preg_match_all('/<a\b[^>]*\baria-current="page"[^>]*>/', subsectionDesktopNav($html), $current);
+
+    expect($current[0])->toHaveCount(1);
+    expect($current[0][0])->toContain('href="'.$path.'"');
+
+    preg_match_all('/<ul class="dropdown-menu" aria-labelledby="([^"]+)"/', subsectionDesktopNav($home), $submenus);
+    expect($submenus[1])->not->toBeEmpty();
+
+    foreach ($submenus[1] as $id) {
+        expect($home)->toMatch('/<a\s+id="'.preg_quote($id, '/').'"/');
+    }
+});
+
 it('looks the subsection up once for the brand and both menus (#2273)', function (string $entryId): void {
     subsectionNavRequirePages();
 

@@ -404,6 +404,23 @@ it('normalize context date unwraps value wrapping carbon', function () {
     expect($resolved)->toBe('2026-06-15 00:00:00');
 });
 
+it('shows an evening publish time on its day in Central time', function () {
+    config(['statamic.system.display_timezone' => 'America/Chicago']);
+
+    $output = Antlers::parse(
+        '{{ dateline }}',
+        [
+            'geographic_location' => [
+                ['dateline' => 'LITTLE ROCK, Ark.'],
+            ],
+            'date' => Carbon::parse('2026-03-27 00:30:00', 'UTC'),
+        ],
+        true
+    );
+
+    expect((string) $output)->toBe('LITTLE ROCK, Ark. (March 26, 2026)');
+});
+
 it('returns empty output when location and date missing', function () {
     $output = Antlers::parse(
         '{{ dateline }}',

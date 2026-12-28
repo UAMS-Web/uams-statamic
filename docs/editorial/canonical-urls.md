@@ -1,6 +1,6 @@
 # Canonical URLs for localized entries
 
-Every public page emits a `<link rel="canonical">` tag that tells search engines which URL is the authoritative one for the page's content. This page explains the single editorial decision behind it: the **"Point the canonical URL at the origin entry"** toggle (`canonical_from_origin`) on an entry's **SEO → Meta** tab.
+Every public page emits a `<link rel="canonical">` tag that tells search engines which URL is the authoritative one for the page's content. This page explains the main editorial decision behind it: the **"Point the canonical URL at the origin entry"** toggle (`canonical_from_origin`). On pages and on clinical content the toggle is on the entry's **SEO** tab, under **Meta**. On posts it is on the **Meta Robots Settings** tab.
 
 ## What canonical does
 
@@ -23,7 +23,12 @@ Because customization is the common case, the toggle **defaults to off (self-can
 | A **customized** localization | **off** (default) | itself |
 | A **near-duplicate** localization | **on** | its origin entry |
 
-The toggle only matters on a localization. On an origin entry it has no effect — the page is always self-canonical.
+The toggle only matters on a localization. On an origin entry it has no effect: the page is self-canonical.
+
+### Two things that win over the toggle
+
+1. **The Canonical URL field**, under **Meta Robots Settings**. A full address there, starting with `https://` or `http://`, is used as it is, on any entry. Leave it empty unless the page must name one exact address.
+2. **A syndicated page.** When syndication is on for a clinical resource and its source address is filled in, the canonical URL is that source.
 
 ### Examples
 
@@ -34,5 +39,5 @@ When in doubt, leave it **off** — a customized page wrongly pointed at its ori
 
 ## Where it's implemented
 
-- Field: `canonical_from_origin` on the `uamsweb_entry_seo_meta` fieldset (SEO → Meta).
-- Output: the `aether-seo::canonical` partial from the `uams-web/aether-seo` add-on, included by [`resources/views/layout.antlers.html`](../../resources/views/layout.antlers.html) (UAMS-Web/uams-statamic#2323) — emits `origin:permalink` when the entry has an origin **and** the toggle is on, otherwise the entry's own `permalink`.
+- Fields: `canonical_from_origin` on the `uamsweb_entry_seo_meta` fieldset, and `robots_canonical_meta` on the `uamsweb_entry_seo_robots` fieldset.
+- Output: the `aether-seo::canonical` partial from the `uams-web/aether-seo` add-on, included by [`resources/views/layout.antlers.html`](../../resources/views/layout.antlers.html) (UAMS-Web/uams-statamic#2323). It takes the first of these: `robots_canonical_meta` when it is a full `http` or `https` address, the `syndication_url` of a page with `syndication_query` on, the origin entry's address when the toggle is on, and the entry's own address.

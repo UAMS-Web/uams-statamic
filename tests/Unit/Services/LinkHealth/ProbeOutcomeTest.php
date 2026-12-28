@@ -15,6 +15,7 @@ it('marks only Broken and Unreachable as broken for editors', function (): void 
     expect(ProbeOutcome::Broken->isBroken())->toBeTrue()
         ->and(ProbeOutcome::Unreachable->isBroken())->toBeTrue()
         ->and(ProbeOutcome::Healthy->isBroken())->toBeFalse()
+        ->and(ProbeOutcome::Redirected->isBroken())->toBeFalse()
         ->and(ProbeOutcome::Refused->isBroken())->toBeFalse()
         ->and(ProbeOutcome::Unverifiable->isBroken())->toBeFalse();
 });

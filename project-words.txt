@@ -4222,6 +4222,7 @@ Djiwarli
 DKK
 dlopen
 DMA
+dmarc
 dmodel
 DMOZ
 DNK
@@ -4264,6 +4265,7 @@ Dolph
 Dolpo
 Dolton
 Domaaki
+domainkey
 Domari
 Dombe
 Dompo

@@ -150,6 +150,8 @@ This order was reversed on 2026-09-05 (UAMS-Web/uams-statamic-archive#2236). It 
 
 ## 2026-07-06 — Related providers: bidirectional sync via stillat/relationships (#135)
 
+**Superseded (2026-12-27, #135).** The provider-to-provider relationship is dropped, together with its "Care team" wording: no field, no profile section, no sync mapping and no backfill. Nothing in this entry is to be built.
+
 **Decision.** Import an `entries` field (collection `people`, `create: false`, `exclude_self`, e.g. `related_providers`) onto `person.yaml`, rendered as a section that hides when empty; register a self-referential **`Relate::manyToMany('entry:people.related_providers','entry:people.related_providers')`** in `StillatRelationshipsServiceProvider::boot()`; run `relate:fill` to backfill. True stored bidirectional symmetry.
 
 **Why.** `stillat/relationships` `^2.4` is already a dependency with a centralizing provider (precedent: certifications↔credentials `oneToOne`) and `relate:list`/`relate:fill` helpers — so stored symmetry comes from adding one mapping, not a dependency, and the addon owns the sync + delete-cleanup a hand-rolled `EntrySaved` listener would get wrong (loops, orphan back-refs, drift on a file backend). The field itself already exists as the `uamsweb_common_fad.providers` fieldset.
@@ -362,13 +364,13 @@ This order was reversed on 2026-09-05 (UAMS-Web/uams-statamic-archive#2236). It 
 
 ## 2026-07-06 — Mobile menu: curated resource-nav subset below primary nav (#86)
 
-**Decision.** Add a curated subset of resource-nav text links to the mobile menu, in a distinct group below the primary list, deduped against the icon bar (which already shows ER / MyChart on mobile).
+**Decision.** Add a curated subset of resource-nav text links to the mobile menu, in a distinct group below the primary list, deduped against the icon bar (which already shows ER and search on mobile).
 
-**Why.** High-value icon links already persist on mobile, so omit leaves no gap and a full port duplicates them; only a few text links are task-critical. Bottom placement preserves primary-nav dominance; matches the framework-free mobile pattern.
+**Why.** The ER link and search already persist on mobile in the icon bar, so a full port would duplicate them; only a few text links are task-critical, MyChart on UAMS Health first among them. Bottom placement preserves primary-nav dominance; matches the framework-free mobile pattern.
 
 **Rejected.** Full set (crowds / duplicates). Omit (text links unavailable on mobile).
 
-**Companion.** Issue #86 (research spike).
+**Companion.** Issue #86 (research spike); #2452 (the build). **Corrected 2026-12-27.** This entry first said that the icon bar shows MyChart on mobile. It does not: MyChart is a text link, which the header hides below 768 px.
 
 ## 2026-07-06 — FaD archives geo: region-label filter now, distance deferred (#87)
 
@@ -4435,3 +4437,43 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 **Rejected.** *Keeping the file as a record that OAuth is off*: Statamic's own default already reads `STATAMIC_OAUTH_ENABLED` as false, so the tracked file changes nothing.
 
 **Companion.** #2320; #2319 (requires the add-on). **Residual.** `statamic:install`, which runs after a Composer install, publishes Statamic's default at that path again, so the path is ignored. That default still applies, so setting `STATAMIC_OAUTH_ENABLED` would turn its OAuth on, with no provider configured. The add-on does not sign anyone in until its protocol is decided (`UAMS-Web/aether-sso#15`), which is the open protocol decision.
+
+## 2026-12-26: Campaign email health-privacy rules: an unset policy value blocks the send (#2418)
+
+**Decision.** The site's rule pack for `aether-email-builder` reads its values from `config/campaign-email-policy.php`, and a missing value blocks the send it bears on. The permitted purpose and provenance combinations and the fundraising opt-out language ship empty, so no campaign can be sent until the privacy office supplies them. A provenance not classified as patient-derived or not needs an authorization basis, and a template not named as not patient-facing may not use per-recipient tracking. The opt-out language is carried by a Fundraising template, whose footer no campaign field can change, and a campaign with the fundraising purpose on any other template is blocked. A one-off to pasted addresses records its own provenance and authorization basis, since it names no list.
+
+**Why.** The values are UAMS privacy policy, which a build cannot derive (`UAMS-Web/uams-operations#361`), and a guessed value reports a send as checked when it was not. Without its own provenance a one-off would pass every list rule.
+
+**Rejected.** *Adding the opt-out to any campaign whose purpose is fundraising*: the add-on resolves a campaign's footer from its site and template and does not pass the campaign, so it needs a change to the add-on, which #2418 leaves out. *Shipping likely combinations for later review*: they would allow sends nobody approved.
+
+**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** The add-on's approval does not cover the purpose, provenance or authorization basis, so changing one after approval does not void it; the rules run again at the send, but not when a scheduled send is dispatched. Its test email to typed addresses runs no preflight.
+
+## 2026-12-26: A link that works only through a redirect is reported as `redirected`, never as broken (#172)
+
+**Decision.** The link checker reports a link that answers after one or more redirects as `redirected`, and stores where it ended, the hop count, the final status and whether the change was `cosmetic` (a trailing slash, `http` to `https`, or `www`) or `substantive`. It is counted apart from broken links and is never newly broken. A redirect loop, or a chain past five hops, is broken: `broken` for an external link, `redirect_loop` for an internal one. Cosmetic redirects are reported and marked by default, and `link_health.redirects.report_cosmetic` set to false records them as healthy. Losing HTTPS is substantive.
+
+**Why.** Such a link works until the redirect behind it is retired, and then becomes a 404 with no warning. Repointing it while it works is easy. One host turning on HTTPS can redirect thousands of links at once, so those must be separable from links whose target moved.
+
+An internal link's destination is worked out from the redirect rules, as the redirects add-on serves them and without a request. A rule that answers 403, 404, 410 or 451, or whose target is gone, sends nobody anywhere, so a link that reaches it is `missing`, where it was `redirected` before. Each hop is read against the rules of the site it lands on. A link's query and section are read apart from its path, so a live page linked with either is no longer `missing`.
+
+**Rejected.** *Hiding cosmetic redirects by default*: a report that is silent about them cannot be checked. *A separate outcome for a cosmetic redirect*: every reader of the outcome would have to know both. *Reporting an internal redirect that ends at an address the checker does not know as broken*: it indexes entries only, so a term or an application route would read as broken. The target of a rule is checked where the rule is stored, except a target filled in from a pattern.
+
+**Companion.** #172; #171 (the epic); #173, #174 and #175 (the dismissals, utility and widget that read the stored result). **Residual.** A destination that needs a sign-in page is reported like any other, and whether to repoint such a link is an editor's judgment.
+
+## 2026-12-27: A link-health dismissal is a database row that is ended, never deleted (#173)
+
+**Decision.** Each accepted link-health finding is one row in a `link_health_dismissals` table, beside the scan's own tables. The row records the user (id and name), the time, an optional reason, and the state that was accepted: the outcome, the HTTP status and the address a redirect ended at. It covers either one occurrence (its item, site, field path and target) or, as a separate choice, the target everywhere. Revoking a dismissal, or accepting a changed state, ends the row with who did it and when. No row is deleted. A finding whose state no longer matches is reported again, with the original attribution. A redirect's destination is compared without its query, and only for a link reported as a redirect. Dismissing and revoking both need the `dismiss link health findings` permission, which no default role holds.
+
+**Why.** A dismissal is evidence that someone reviewed a link, so it has to outlive a cache flush and the pruning of old scans, and it has to be listed by person, scope and state. A single insert for each dismissal means two editors working at once cannot overwrite each other, and a unique key on what stands stops both from dismissing the same finding twice.
+
+**Rejected.** *A YAML or JSON file in the content repository*: each dismissal rewrites a shared file, which is how two editors lose each other's entries, and it would add a content commit for every click. *The cache*: a flush would erase the record. *A column on the scan's occurrence rows*: old scans are pruned, and the acceptance with them. *Deleting a row on revocation*: it removes the record of who accepted the link.
+
+**Companion.** #173; #171 (the epic); #172 (redirect destinations). **Residual.** The table is not in the content repository, so it is backed up with the database. A field path includes the position of a set, so moving a set within a page changes the occurrence and its finding is reported again. A redirect whose destination changes only in its query stays dismissed; comparing the query would bring back every link behind a sign-in page, whose address carries a new token each time.
+
+## 2026-12-27: The add-on's `assets_by_file_type` scope is the only one (#2568)
+
+**Decision.** Decided by Josh on 2026-12-27. The site's `App\Scopes\AssetsByFileType` is deleted and `uams-web/aether-fieldtypes` moves to v0.9.2, so the handle resolves to the add-on's class. This follows the UAMS-Web/uams-statamic-archive#2152 entry, which recorded that the site's copy registers first and keeps the handle.
+
+**Why.** The two had grown apart. The site's copy compared a file's extension with the list `aether-enums` holds for a type; the add-on compares the stored MIME type, which is what the field's validation is about. The site's copy also registered one alias for each category and MIME type; the add-on registers none. v0.9.2 is required: the v0.9.1 scope stops with a `TypeError` on assets kept in the database.
+
+**Consequence.** An asset is offered by its stored MIME type. An asset with none is not offered by a restricted field. Every row of the asset metadata in the repository carried one on this date. The count of 3,593 registered scopes in the 2026-12-17 entry no longer includes these aliases.

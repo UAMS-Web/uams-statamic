@@ -1,6 +1,6 @@
 # Form notification recipients
 
-Form configurations in [`resources/forms/`](../../resources/forms/) live in the private [`UAMS-Web/uams-statamic-forms`](https://github.com/UAMS-Web/uams-statamic-forms) repository, checked out as a submodule at that path. An editor sets a notification's recipients on the form itself, in the Control Panel, and may enter a real staff address: the address is written to the form's YAML inside the submodule, never to this repository.
+Form configurations in [`resources/forms/`](../../resources/forms/) live in the private [`UAMS-Web/aether-submodule-form-definitions`](https://github.com/UAMS-Web/aether-submodule-form-definitions) repository, checked out as a submodule at that path. An editor sets a notification's recipients on the form itself, in the Control Panel, and may enter a real staff address: the address is written to the form's YAML inside the submodule, never to this repository.
 
 Settles [#2818](https://github.com/UAMS-Web/uams-statamic-archive/issues/2818), which supersedes the rule from [#2745](https://github.com/UAMS-Web/uams-statamic-archive/issues/2745) (following [#2740](https://github.com/UAMS-Web/uams-statamic-archive/issues/2740)) that form YAML must not name an individual address.
 
@@ -18,11 +18,11 @@ A form may instead name a **role key** in [`config/forms.php`](../../config/form
 to: '{{ config:forms.recipients.institutional_relations }}'
 ```
 
-`Statamic\Forms\Email::parseConfig()` resolves `config:` and Antlers against Laravel config before sending, so a form that still names a key sends to that key's address. The seven forms moved into the submodule all name a key today; each keeps working until an editor replaces the key with an address.
+`Statamic\Forms\Email::parseConfig()` resolves `config:` and Antlers against Laravel config before sending, so a form that still names a key sends to that key's address. Six of the seven forms in the submodule name a key today; each keeps working until an editor replaces the key with an address. `innovation_video_assessment_upload_form` sends no notification.
 
 ## Giving a site its own recipients
 
-A form shared by several sites can send a site's submissions somewhere else. Since [#3066](https://github.com/UAMS-Web/uams-statamic-archive/issues/3066) the site runs [`uams-web/aether-multisite-forms`](https://github.com/UAMS-Web/statamic-multisite-forms), whose Sites section on a form's settings holds one override row per site. A row's Email replaces the form's whole email list for submissions made on that site; a site with no row, or a row whose Email is empty, uses the form's own list. A site that should also reach the form's own recipients lists them in its row too, because the two lists are not merged.
+A form shared by several sites can send a site's submissions somewhere else. Since [#3066](https://github.com/UAMS-Web/uams-statamic-archive/issues/3066) the site runs [`uams-web/aether-multisite-forms`](https://github.com/UAMS-Web/aether-multisite-forms), whose Sites section on a form's settings holds one override row per site. A row's Email replaces the form's whole email list for submissions made on that site; a site with no row, or a row whose Email is empty, uses the form's own list. A site that should also reach the form's own recipients lists them in its row too, because the two lists are not merged.
 
 Name a row's recipients with a role key, as the form's own rows do (the decision is recorded in [`docs/DECISIONS.md`](../DECISIONS.md) under UAMS-Web/uams-statamic-archive#3066):
 
@@ -52,7 +52,7 @@ An unset or empty per-site variable fails the submit as described below for any 
 
 ## Where an edit is written
 
-Statamic's Git Automation tracks `resource_path('forms')` in [`config/statamic/git.php`](../../config/statamic/git.php) and commits each tracked path to the repository it sits in, so a form edit is committed to `uams-statamic-forms`, not to this repository. When production commits and pushes is [#253](https://github.com/UAMS-Web/uams-statamic-archive/issues/2815).
+Statamic's Git Automation tracks `resource_path('forms')` in [`config/statamic/git.php`](../../config/statamic/git.php) and commits each tracked path to the repository it sits in, so a form edit is committed to `aether-submodule-form-definitions`, not to this repository. When production commits and pushes is not yet decided ([#253](https://github.com/UAMS-Web/uams-statamic/issues/253)).
 
 The field definitions in `resources/blueprints/forms/` stay in this repository: the same split as collection blueprints here and their entries in the `content` submodule.
 
