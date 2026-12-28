@@ -34,6 +34,13 @@
         }
     }
 
+    // The resource links an editor marks for this menu, set apart from the
+    // primary list above them (#2452).
+    .mobile-nav-resource {
+        margin-top: 1rem;
+        border-top: 2px solid rgba(0, 0, 0, 0.25);
+    }
+
     .mobile-nav-item {
         position: relative;
         border-bottom: 1px solid rgba(0, 0, 0, 0.1);

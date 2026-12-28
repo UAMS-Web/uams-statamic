@@ -6,7 +6,7 @@ fields:
       container: news_releases
       type: assets
       display: 'News Release PDF'
-      instructions: 'On save, a PDF is generated from the news release template and stored in the `news_releases` container. The file name is `{Y-m-d}_{slug}.pdf` (publish date in the Statamic display timezone, then the slug). Each save regenerates the PDF; older generated files for this entry are removed when that path changes.'
+      instructions: 'When a news release that is published and not Editors Only is saved, a PDF is generated from the news release template and stored in the `news_releases` container. Saving a draft, scheduled, expired or Editors Only release removes its PDF instead. The file name is `{Y-m-d}_{slug}.pdf` (publish date in the Statamic display timezone, then the slug). Each save of a published release regenerates the PDF; older generated files for this entry are removed when that path changes.'
       localizable: false
       max_files: '1'
   -

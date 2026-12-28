@@ -18,7 +18,14 @@ function makeList(items, max, min) {
 	let factory;
 	registerListField({ data: (_name, f) => { factory = f; } });
 
-	return factory(...[items, max, min].filter((a) => a !== undefined));
+	const list = factory(...[items, max, min].filter((a) => a !== undefined));
+
+	// Alpine adds these to a mounted component. `remove()` uses them to move the keyboard focus,
+	// which the add-on tests.
+	list.$root = document.createElement('div');
+	list.$nextTick = () => {};
+
+	return list;
 }
 
 describe('listField', () => {

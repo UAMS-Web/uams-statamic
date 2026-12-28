@@ -50,10 +50,10 @@ So a 403 from `api.github.com` is almost never an egress problem, and **raising 
 
 ## Attaching repositories
 
-Session scope starts at the one repo the session was created from. Everything else (the private Composer package and all five submodules, including `uams-statamic-forms` at `resources/forms` since UAMS-Web/uams-statamic-archive#2818) needs `mcp__Claude_Code_Remote__add_repo`:
+Session scope starts at the one repo the session was created from. Everything else (all five submodules, which are private, including `aether-submodule-form-definitions` at `resources/forms` since UAMS-Web/uams-statamic-archive#2818) needs `mcp__Claude_Code_Remote__add_repo`:
 
 ```json
-{"owner": "UAMS-Web", "repo": "wordpress-importer", "access": "read"}
+{"owner": "UAMS-Web", "repo": "aether-submodule-content", "access": "read"}
 ```
 
 - `owner` and `repo` are **separate fields**, not an `owner/repo` string.
@@ -71,7 +71,7 @@ Session scope starts at the one repo the session was created from. Everything el
 
   The error's first suggestion is a dead end for our purposes: seeding a session with a non-`UAMS-Web` repo makes every `UAMS-Web` add cross-tier by the same rule. Practically, a cloud session reaches `UAMS-Web` repos or third-party repos, never both.
 
-**The session credential must be able to see the repo in the first place.** Before the GitHub App's installation was extended to the sibling repos, `add_repo` on `uams-statamic-content` failed with `you don't have access to …` — a credential wall, not a scope wall, and a different message from the 403. Running `/web-setup` locally switches sessions to your account's OAuth token, which carries your full visibility; `gh api user --jq .login` returning a login (rather than 403) tells you that token is what the session is using.
+**The session credential must be able to see the repo in the first place.** Before the GitHub App's installation was extended to the sibling repos, `add_repo` on `aether-submodule-content` (then named `uams-statamic-content`) failed with `you don't have access to …` — a credential wall, not a scope wall, and a different message from the 403. Running `/web-setup` locally switches sessions to your account's OAuth token, which carries your full visibility; `gh api user --jq .login` returning a login (rather than 403) tells you that token is what the session is using.
 
 ## Failure signatures
 
@@ -105,8 +105,6 @@ Two more will appear in `git config --get-regexp '^url\.'` mapping `git@github.c
 Because `api.github.com` is unreachable for generic HTTP clients, the only workable Composer strategy is `composer config --global preferred-install source`, which routes installs over the permitted git transport. That covers 231 of 232 locked packages. It cannot cover `phpstan/phpstan`, which has **`"source": null`** in [`composer.lock`](../../composer.lock) — there is no git path for it to take.
 
 This originates upstream and is not a lockfile defect. Packagist's p2 metadata for `phpstan/phpstan` 2.2.6 carries a `dist` block and no `source` block at all; Composer recorded what it was given. Across all 432 published versions, 393 carry a source block and **39 do not — and the 39 are the most recent 38 contiguous releases (2.1.30 → 2.2.7)**, plus four on the 1.12.x line.
-
-The practical consequences:
 
 **This is deliberate upstream behavior, and phpstan documented it.** The `phpstan/phpstan` repository is **~7.15 GB** — it commits a fresh `phpstan.phar` on every release — so a `--prefer-source` install meant cloning multiple gigabytes. [phpstan/phpstan#10921](https://github.com/phpstan/phpstan/issues/10921), reporting that the package is almost impossible to install because of its size, is the motivation. Their first fix, visible in [phpstan/phpstan#13617](https://github.com/phpstan/phpstan/issues/13617), redirected source installs to a small proxy repository, `phpstan/phpstan-phar-composer-source`, which just downloads the phar, warning:
 
@@ -160,14 +158,14 @@ It is loud on stderr and in `$?` — but **silent through a pipe**: `gh api --pa
 
 Per session, in order — steps 1 and 2 cannot be pre-baked:
 
-1. `add_repo` for `UAMS-Web/wordpress-importer`, `UAMS-Web/uams-statamic-content`, and `phpstan/phpstan`.
+1. `add_repo` for `UAMS-Web/aether-submodule-content`. `UAMS-Web/aether-wordpress-importer` was private when this was measured and needed one too; it is public now, and an install without it has not been measured. Do not add `phpstan/phpstan`: the call is refused (see [Attaching repositories](#attaching-repositories)).
 2. Add the SSH-form `insteadOf` rules with `--add` (derive the proxy URL from the existing config; the port changes per session).
 3. `git submodule update --init --depth 1 content` — collection *configs* live here, so without it `Collection::findByHandle()` returns `null` and dozens of tests die on `entryClass() on null`.
-4. `cp .env.example .env`. **This requires the `imagick` extension**, which the stock image lacks — without it every `artisan` command aborts at boot with `Imagick PHP extension must be installed to use this driver`. Install it (`apt-get install -y php8.4-imagick`, already in the setup script above) rather than switching the driver to `gd`: `App\Support\Imaging\SvgRasterizer` hard-codes the Imagick driver for brand-logo SVG rasterization independently of that config, so `gd` only moves the failure. `composer.json` declares `ext-imagick` (UAMS-Web/uams-statamic-archive#1830), so on an image without it the *install* now fails its platform check by name rather than deferring to this boot-time fatal — the setup script above provisions it, so the declared requirement is satisfied before step 5.
+4. `cp .env.example .env`. **This requires the `imagick` extension**, which the stock image lacks — without it every `artisan` command aborts at boot with `Imagick PHP extension must be installed to use this driver`. Install it (`apt-get install -y php8.4-imagick`, already in the setup script above) rather than switching the driver to `gd`: `SvgRasterizer`, now in the `uams-web/aether-multisite-identities` add-on, hard-codes the Imagick driver for brand-logo SVG rasterization independently of that config, so `gd` only moves the failure. `composer.json` declares `ext-imagick` (UAMS-Web/uams-statamic-archive#1830), so on an image without it the *install* now fails its platform check by name rather than deferring to this boot-time fatal — the setup script above provisions it, so the declared requirement is satisfied before step 5.
 5. `composer config --global preferred-install source`, then `composer install --no-scripts --prefer-source`, `php artisan key:generate`, `composer run-script post-autoload-dump`.
-5. `DB_DATABASE=:memory: APP_ENV=testing php artisan test:seed-stache` before any test run.
+6. `DB_DATABASE=:memory: APP_ENV=testing php artisan test:seed-stache` before any test run.
 
-`php artisan tinker --execute 'echo Statamic\Facades\Collection::all()->count();'` returning non-zero is the success signal — it reported **19** on 2026-07-31 under `--no-dev`, with `clinical_*`, `calculators`, and `facilities` among the resolved handles. `vendor/uams-web/aether-wordpress-importer` installs correctly, so the private-package path works end to end.
+`php artisan tinker --execute 'echo Statamic\Facades\Collection::all()->count();'` returning non-zero is the success signal — it reported **19** on 2026-07-31 under `--no-dev`, with `clinical_*`, `calculators`, and `facilities` among the resolved handles. `vendor/uams-web/aether-wordpress-importer` installed correctly in that run, when its repository was still private.
 
 **What a cloud session can and cannot do with the app:** it boots, resolves collections and entries, and renders — enough to inspect behavior or reproduce a report. It cannot run a test, Larastan, or Rector, because `--no-dev` is the only install that completes — but it *can* run Pint; see "Running the formatting check anyway" above.
 

@@ -1,6 +1,4 @@
-app\Console\Commands\ImportWordPress.php
-app\Providers\WordPressImportServiceProvider.php
-app\Services\WordPressImport
-!app\Services\WordPressImport\Tests
+vendor\uams-web\aether-wordpress-importer\src\Console\Commands\ImportWordPress.php
+vendor\uams-web\aether-wordpress-importer\src\ServiceProvider.php
+vendor\uams-web\aether-wordpress-importer\src\Services\WordPressImport
 config\wordpress-import.php
-app\Providers\WordPressImportServiceProvider.php

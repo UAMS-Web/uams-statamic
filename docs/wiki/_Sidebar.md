@@ -16,6 +16,7 @@
 
 **Reference**
 
+- [Site add-ons](Site-add-ons.md)
 - [Add-on styles](Add-on-styles.md)
 - [Web server configuration](Web-server-configuration.md)
 - [Page request cost](Page-request-cost.md)

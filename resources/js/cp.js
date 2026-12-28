@@ -8,15 +8,6 @@
 // ---------------------------------------
 
 /**
- * Quantitative Value fieldtype (number range / duration units)
- */
-import QuantitativeValueFieldtype from './components/fieldtypes/QuantitativeValueFieldtype.vue';
-
-Statamic.booting(() => {
-    Statamic.$components.register('quantitative_value-fieldtype', QuantitativeValueFieldtype);
-});
-
-/**
  * CTDL class (CredentialRegistry chained selects)
  */
 
@@ -80,6 +71,22 @@ import HasSubfields from './components/fieldtypes/partials/HasSubfields.vue';
 
 Statamic.booting(() => {
     Statamic.$components.register('has-subfields', HasSubfields);
+});
+
+// ---------------------------------------
+// Pages
+// ---------------------------------------
+
+/**
+ * Link Health utility (UAMS-Web/uams-statamic#174)
+ */
+
+import LinkHealth from './pages/LinkHealth.vue';
+import LinkHealthDismissals from './pages/LinkHealthDismissals.vue';
+
+Statamic.booting(() => {
+    Statamic.$inertia.register('uams::LinkHealth', LinkHealth);
+    Statamic.$inertia.register('uams::LinkHealthDismissals', LinkHealthDismissals);
 });
 
 // ---------------------------------------

@@ -85,5 +85,10 @@
 			{{ /nav }}
 			{{ /if }}
 		</ul>
+		{{# The header hides its text resource links at this width, so the ones an editor
+			marks for the mobile menu are listed here, unless the page hides them all. #}}
+		{{ unless hide_resource_nav }}
+			{{ partial:layout/navigation/main/mobile-resource-links }}
+		{{ /unless }}
 	</div>
 </nav>

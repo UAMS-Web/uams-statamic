@@ -94,4 +94,69 @@ return [
         static fn (string $host): bool => $host !== '',
     )),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Redirected links
+    |--------------------------------------------------------------------------
+    |
+    | A link that works only because its address redirects is reported as
+    | `redirected`, with the address it ends at (#172). A redirect that changes
+    | nothing but a trailing slash, `http` to `https`, or a `www` prefix is
+    | stored as `cosmetic`, so a report can set it apart. Set `report_cosmetic`
+    | to false to record such a link as healthy instead; where it ended is
+    | still stored.
+    |
+    */
+
+    'redirects' => [
+        'report_cosmetic' => (bool) env('LINK_HEALTH_REPORT_COSMETIC_REDIRECTS', true),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Dashboard widget
+    |--------------------------------------------------------------------------
+    |
+    | The Control Panel widget shows the broken links of the selected site, from
+    | the last full scan (#175). `cache_ttl` is how many seconds one user's view
+    | of one site is kept; a new scan is shown at once whatever it is. After
+    | `stale_after_days` without a finished scan the widget says that its counts
+    | may be wrong, so set it above the days between two scheduled scans.
+    |
+    */
+
+    'widget' => [
+        'cache_ttl' => (int) env('LINK_HEALTH_WIDGET_CACHE_TTL', 300),
+        'stale_after_days' => (int) env('LINK_HEALTH_WIDGET_STALE_AFTER_DAYS', 3),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Links to a section of a page
+    |--------------------------------------------------------------------------
+    |
+    | A link such as `/admissions#deadlines` is broken for its reader when the
+    | page has no `deadlines` section, though the page itself answers (#176).
+    | Finding that out means reading the whole page, so it is a scan of its own,
+    | `php artisan link-health:scan --anchors`, with its own schedule here. The
+    | scan above never reads a page, and switching this one off leaves it alone.
+    |
+    | `#` and `#top` are never looked for. `special_fragments` lists the others
+    | a page's own scripts read, with `*` for any text; the defaults are the
+    | usual forms of a client-side route. Comma-separated in the environment.
+    |
+    | A section that a script adds after the page loads is not in the HTML the
+    | scan reads, so it is reported as missing. List its name here to stop that.
+    |
+    */
+
+    'anchors' => [
+        'enabled' => (bool) env('LINK_HEALTH_ANCHORS_ENABLED', true),
+        'cron' => (string) env('LINK_HEALTH_ANCHORS_CRON', '0 5 * * 0'),
+        'special_fragments' => array_values(array_filter(
+            array_map(trim(...), explode(',', (string) env('LINK_HEALTH_SPECIAL_FRAGMENTS', '!*,/*'))),
+            static fn (string $fragment): bool => $fragment !== '',
+        )),
+    ],
+
 ];
