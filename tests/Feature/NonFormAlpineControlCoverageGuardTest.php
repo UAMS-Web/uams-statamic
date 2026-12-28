@@ -46,6 +46,7 @@ function nonFormAlpineSurfaces(): array
         'fadFilter' => [
             'vendor/uams-web/aether-clinical/resources/views/clinical_expertise/section.antlers.html',
             'vendor/uams-web/aether-clinical/resources/views/page_builder/_uamsweb_block_fad_clinical_resources.antlers.html',
+            'vendor/uams-web/aether-clinical/resources/views/page_builder/_uamsweb_block_fad_locations.antlers.html',
             'vendor/uams-web/aether-clinical/resources/views/page_builder/_uamsweb_block_fad_providers.antlers.html',
         ],
         'calculator' => ['vendor/uams-web/aether-page-builder/resources/views/sets/_calculator.antlers.html'],
