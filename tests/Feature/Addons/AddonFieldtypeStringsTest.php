@@ -9,8 +9,8 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 /*
- * The Schema Type, Partial Date and GPS fieldtypes read their labels from their own add-ons
- * (#2124): `aether-schema` loads its `lang/` and `aether-fieldtypes` its `resources/lang/`, each
+ * The Schema Type, Partial Date, GPS and Quantitative Value fieldtypes read their labels from their own
+ * add-ons (#2124): `aether-schema` loads its `lang/` and `aether-fieldtypes` its `resources/lang/`, each
  * under the add-on's slug as the namespace. The site once kept a second copy of every one of
  * these strings under `statamic::`, which no add-on read and one of which had drifted.
  *
@@ -33,7 +33,7 @@ function addonFieldtypeStrings(string $file): array
 
 dataset('addon fieldtype strings', [
     'aether-schema' => ['aether-schema', 'vendor/uams-web/aether-schema/lang/en/fieldtypes.php', 23],
-    'aether-fieldtypes' => ['aether-fieldtypes', 'vendor/uams-web/aether-fieldtypes/resources/lang/en/fieldtypes.php', 79],
+    'aether-fieldtypes' => ['aether-fieldtypes', 'vendor/uams-web/aether-fieldtypes/resources/lang/en/fieldtypes.php', 143],
 ]);
 
 it('resolves every fieldtype string to the wording the add-on ships', function (string $namespace, string $file, int $count): void {

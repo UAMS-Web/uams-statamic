@@ -23,13 +23,12 @@
 	{{ /uams_multisite_settings:physical_address }}
 
 	{{ uams_multisite_settings:direct_contact scope="footer_direct_contact" }}
-		{{ $footer_direct_contact_label_id = 'footer-direct-contact-label-' + footer_direct_contact:id }}
 		<div class="schema-phone">
 
 			{{ if type == 'phone_number' }}
 				<span>
-					<strong><span id="{{ $footer_direct_contact_label_id }}"><span>{{ phone_group:title }}</span>{{ if phone_group:phone_contactpointoption }} ({{ ( phone_group:phone_contactpointoption | pluck('key') | join(', ') ) | replace('TollFree', 'Toll-Free') | replace('HearingImpairedSupported', 'TTY') }}){{ /if }}</span>:</strong>
-					<a href="tel:{{ phone_group:phone }}" aria-labelledby="{{ $footer_direct_contact_label_id }}">{{ phone_group:phone | format_phone }}</a>
+					<strong><span><span>{{ phone_group:title }}</span>{{ if phone_group:phone_contactpointoption }} ({{ ( phone_group:phone_contactpointoption | pluck('key') | join(', ') ) | replace('TollFree', 'Toll-Free') | replace('HearingImpairedSupported', 'TTY') }}){{ /if }}</span>:</strong>
+					<a href="tel:{{ phone_group:phone }}">{{ phone_group:phone | format_phone }}</a>
 				</span>
 				<meta content="{{ phone_group:phone }}" />
 				{{ if phone_group:phone_contactpointoption }}
@@ -41,15 +40,15 @@
 
 			{{ elseif type == 'fax_number' }}
 				<span>
-					<strong><span id="{{ $footer_direct_contact_label_id }}">{{ fax_group:title }}</span>:</strong>
-					<span aria-labelledby="{{ $footer_direct_contact_label_id }}">{{ fax_group:fax }}</span>
+					<strong><span>{{ fax_group:title }}</span>:</strong>
+					<span>{{ fax_group:fax }}</span>
 				</span>
 				<meta content="{{ fax_group:fax }}" />
 
 			{{ elseif type == 'email_address' }}
 				<span>
-					<strong><span id="{{ $footer_direct_contact_label_id }}">{{ email_address_group:title }}</span>:</strong>
-					<a href="mailto:{{ email_address_group:email_address }}" aria-labelledby="{{ $footer_direct_contact_label_id }}">{{ email_address_group:email_address }}</a>
+					<strong><span>{{ email_address_group:title }}</span>:</strong>
+					<a href="mailto:{{ email_address_group:email_address }}">{{ email_address_group:email_address }}</a>
 				</span>
 				<meta content="{{ email_address_group:email_address }}" />
 

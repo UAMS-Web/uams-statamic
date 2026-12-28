@@ -29,6 +29,6 @@
 </header>
 {{ unless $hide_primary_nav }}
 	{{ partial:layout/navigation/main/desktop }}
-	{{ partial:layout/navigation/main/mobile }}
+	{{ partial:layout/navigation/main/mobile :hide_resource_nav="$hide_resource_nav" }}
 {{ /unless }}
 {{ partial:layout/breadcrumbs/breadcrumbs }}

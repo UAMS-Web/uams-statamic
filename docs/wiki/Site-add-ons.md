@@ -1,0 +1,36 @@
+Use this guide to find the settings and code behind a site feature. The [site's dependency list](https://github.com/UAMS-Web/uams-statamic/blob/main/composer.json) names the packages, and [the lock file](https://github.com/UAMS-Web/uams-statamic/blob/main/composer.lock) records the versions installed together.
+
+## Before updating a site
+
+- **Points of interest.** The collection and its [search index](https://github.com/UAMS-Web/uams-statamic/blob/main/config/statamic/search.php) changed from `facilities` to `points_of_interest`. Update custom queries and collection references that still use the old name. Keep the [content submodule](Git-submodules.md) at the revision the site records so the collection and its pickers agree.
+- **Courses.** The [course settings](https://github.com/UAMS-Web/uams-statamic/blob/main/config/aether-lms.php) keep `AETHER_LMS_BLOCKS` off by default. Leave it off until the course collections exist. The Course Progress block looks up `lms_courses` when an editor opens a page builder. The database migrations alone do not create the content collections. The add-on provides `php artisan aether-lms:install-collections` for that separate step.
+
+## Before sending a campaign
+
+**Warning. Anyone with the link can read an archived campaign without signing in.** The site blocks new campaign sends by default. That block leaves existing public pages accessible.
+
+The [sending policy](https://github.com/UAMS-Web/uams-statamic/blob/main/config/campaign-email-policy.php) must allow the campaign's purpose and the source of the addresses. The default list of allowed combinations is empty. This also applies to one-time sends to pasted addresses.
+
+The [public archive](https://github.com/UAMS-Web/uams-statamic/blob/main/config/aether-email-builder.php) leaves out the recipient list. The subject becomes the page title. The preview text can appear when someone shares the link. Names and addresses typed into the message remain visible. **If the subject, preview text or message contains private information, do not send the campaign.**
+
+The sending site shows the latest sent copy at `/email-archive/{campaign}`. Editing the campaign afterward does not change that public copy.
+
+## Accounts and editing
+
+The account menu and password reset form come from `aether-frontend-users`. Single sign-on is separate. The `aether-sso` add-on leaves it off by default. When enabled, sign-in starts at `/sso/login`. See [the example settings](https://github.com/UAMS-Web/uams-statamic/blob/main/.env.example) for `AETHER_SSO_ENABLED` and the other settings. Leave unused settings commented out so they keep their defaults.
+
+The [admin bar](https://github.com/UAMS-Web/uams-statamic/blob/main/config/statamic/admin-bar.php) defaults to the full menu. The layout places it with `{{ admin_bar }}`, so automatic placement is off. See [Roles](Roles.md) for the permissions behind the menus.
+
+## Where to make a change
+
+| Feature | Where to look |
+| --- | --- |
+| Search engines | `aether-seo` supplies the page metadata, `/robots.txt` and the index at `/sitemaps.xml`. Sitemapamic serves each site's `/sitemap.xml`. |
+| Site identity | `aether-multisite-identities` supplies `get_global`, `global_origin`, the footer logo and the child sites field. It also supplies `php artisan multisite:audit-department-hubs`. |
+| Media and maps | `aether-media-embeds` supplies video, audio, `rss_feed` and the `box_mime` modifier. `aether-map-embeds` supplies the public map viewer and `static_map_url`. |
+| UAMS Health Talk | `aether-media-embeds` owns the dashboard widget, daily sync and `php artisan podcasts:sync-health-talk`. The widget requires the `run uams health talk sync` permission. The site includes a podcast's host and guest credits from `podcast_credits` in each person's credited content. The site keeps [the feed settings](https://github.com/UAMS-Web/uams-statamic/blob/main/config/uams_health_talk.php). |
+| Clinical data | `php artisan clinical-apis:list` lists the endpoints registered with `aether-clinical-apis`. See [Clinical location editor](Roles.md#clinical-location-editor) for the group settings that limit edits to a clinic. |
+
+## Link checks
+
+The site keeps [link scan history](https://github.com/UAMS-Web/uams-statamic/blob/main/app/Services/LinkHealth/RunStore.php) separately for each site, collection and entry selection. Pass an entry ID with the `--entry` option of `php artisan link-health:scan` to compare one entry with its previous scan under the same filters. Saving entries no longer pushes the latest full scan out of the history.

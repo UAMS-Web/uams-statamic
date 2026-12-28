@@ -9,9 +9,9 @@ The lifecycle those patches move through (write it, report it upstream, offer th
 | Upstream package | Patch package | Required in | Registered by |
 | --- | --- | --- | --- |
 | `statamic/cms` | [`uams-web/patches-statamic-cms`](https://github.com/UAMS-Web/patches-statamic-cms) | `require` | the package's own `extra.patches` |
-| `pestphp/pest-plugin-mutate` | [`uams-web/patches-pest-plugin-mutate`](https://github.com/UAMS-Web/patches-pest-plugin-mutate) | `require` | the package's own `extra.patches` |
+| `pestphp/pest-plugin-mutate` | [`uams-web/patches-pest-plugin-mutate`](https://github.com/UAMS-Web/patches-pest-plugin-mutate) | `require-dev` | the root `extra.patches` in [`composer.json`](../composer.json) |
 
-**Run `composer patches-relock` and `composer patches-repatch` on a dev install.** An install from the committed lock, which is what a deploy runs, applies the `statamic/cms` and `pest-plugin-mutate` patches with or without `--no-dev`.
+**Run `composer patches-relock` and `composer patches-repatch` on a dev install.** An install from the committed lock, which is what a deploy runs, applies the `statamic/cms` patches with or without `--no-dev`. The `pest-plugin-mutate` patches apply only on a dev install, because a `--no-dev` install has neither that package nor its patches (#1797). A release that adds or drops one also changes the list in `composer.json`.
 
 Each package's `README.md` lists its patches in application order and names the ticket that tracks each upstream fix.
 

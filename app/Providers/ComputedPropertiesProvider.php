@@ -10,7 +10,6 @@ use App\Services\ComputedFields\Registration\DocumentTitleComputedsRegistrar;
 use App\Services\ComputedFields\Registration\IptcDigitalSourceCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleOnlyCollectionComputedsRegistrar;
 use App\Services\ComputedFields\Registration\PeopleReverseReferenceComputedsRegistrar;
-use App\Services\ComputedFields\Registration\QuantitativeValueDurationComputedsRegistrar;
 use App\Services\ComputedFields\Registration\RoleTitleMirroredComputedsRegistrar;
 use App\Services\ComputedFields\Registration\SubsiteContentPageHubComputedsRegistrar;
 use Illuminate\Support\ServiceProvider;
@@ -23,7 +22,6 @@ use Illuminate\Support\ServiceProvider;
  *
  * @see AugmentedAssetComputedPipelinesRegistrar
  * @see RoleTitleMirroredComputedsRegistrar
- * @see QuantitativeValueDurationComputedsRegistrar
  * @see IptcDigitalSourceCollectionComputedsRegistrar
  * @see PeopleOnlyCollectionComputedsRegistrar
  */
@@ -44,9 +42,6 @@ class ComputedPropertiesProvider extends ServiceProvider
 
         // Register optional role-title mirrored string computeds
         $this->app->make(RoleTitleMirroredComputedsRegistrar::class)->register();
-
-        // Register optional quantitative value duration total-years computeds
-        $this->app->make(QuantitativeValueDurationComputedsRegistrar::class)->register();
 
         // Register IPTC digital source value and schema computeds per collection
         $this->app->make(IptcDigitalSourceCollectionComputedsRegistrar::class)->register();

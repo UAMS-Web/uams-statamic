@@ -4,7 +4,7 @@ Tests in this directory **boot Laravel and Statamic** and exercise behavior at h
 
 ## Contract
 
-- **Base class:** `Tests\TestCase` (the project's bootstrapping test case, which uses the `CreatesApplication` trait).
+- **Base class:** `Tests\TestCase`, set with `uses(TestCase::class)` (the project's bootstrapping test case, which uses the `CreatesApplication` trait).
 - **The framework is fully booted.** You have facades, the container, the stache, an in-memory SQLite database (per `phpunit.xml`'s `DB_DATABASE=:memory:`), and the `assets_meta` connection (also `:memory:`).
 - **The Statamic stache is warm.** The test bootstrap (`Tests\CreatesApplication`) warms it once per PHP process, and the suite runs in parallel (paratest) where each worker warms its own isolated per-`TEST_TOKEN` cache. Tests can rely on real content under `content/` being discoverable — asset containers, taxonomy terms, entries, blueprints, navigations, globals.
 - **Anything you assert against must be committed to git.** Fixture taxonomy terms, asset container yamls, entry files — if your test references `Term::find('credentials::atc')`, the file `content/taxonomies/credentials/atc.yaml` must exist in the repo, or the test will pass locally for whoever has stale state and fail on a fresh checkout.
@@ -27,25 +27,20 @@ Examples that clearly belong here:
 ```php
 <?php
 
-namespace Tests\Feature\Rules;
+declare(strict_types=1);
 
 use App\Rules\SomeRule;
 use Tests\TestCase;
 
-class SomeRuleTest extends TestCase
-{
-    public function test_rule_passes_for_real_term(): void
-    {
-        $message = null;
-        (new SomeRule)->validate(
-            'field',
-            'taxonomy::slug',
-            function (string $m) use (&$message) { $message = $m; }
-        );
+uses(TestCase::class);
 
-        $this->assertNull($message);
-    }
-}
+covers(SomeRule::class);
+
+it('passes for a real term', function (): void {
+    $validator = validator(['field' => 'taxonomy::slug'], ['field' => [new SomeRule]]);
+
+    expect($validator->passes())->toBeTrue();
+});
 ```
 
 ## Performance
@@ -54,4 +49,4 @@ Each Feature test class pays ~15 s of bootstrap cost (Laravel + Statamic). Group
 
 ## CI
 
-The `PHPUnit` job in `.github/workflows/ci.yml` runs the full suite on Ubuntu with PHP 8.4. If a Feature test passes locally but fails in CI, the first suspect is divergent content state — your machine has something this CI checkout doesn't.
+The `pest` and `pest-serial` jobs in `.github/workflows/ci.yml` run the suite with PHP 8.4. If a Feature test passes locally but fails in CI, the first suspect is divergent content state — your machine has something this CI checkout doesn't.

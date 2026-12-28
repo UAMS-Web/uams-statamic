@@ -124,9 +124,13 @@ function addElement(strAlertTitle,strAlertLink,strAlertColor,strAlertContent) //
     var wrapperSection = document.createElement('section');
     wrapperSection.setAttribute('id','uamsalert-alert-message');
     wrapperSection.setAttribute('class', 'uams-module less-padding cta-bar cta-bar-sm ' + strAlertColor + ' ' + strSiteStatus);
+    wrapperSection.setAttribute('aria-label', strAlertTitle);
 
     var wrapperContainer = document.createElement('div');
     wrapperContainer.setAttribute('class', 'container-fluid');
+    // The banner arrives after the page has loaded, so its role is what makes a screen
+    // reader read it out: at once for a warning, at the next pause for an FYI (WCAG 4.1.3)
+    wrapperContainer.setAttribute('role', strAlertColor === 'uamsalert-fyi' ? 'status' : 'alert');
 
     var wrapperRow = document.createElement('div');
     wrapperRow.setAttribute('class', 'row');
@@ -161,7 +165,8 @@ function addElement(strAlertTitle,strAlertLink,strAlertColor,strAlertContent) //
     alertBoxTextDiv.setAttribute('id','uamsalert-alert-inner');
     alertBoxTextDiv.setAttribute('class', strAlertColor + ' ' + strSiteStatus);
 
-    var alertHeading = document.createElement('h1');
+    // Not an `h1`: the page has its own
+    var alertHeading = document.createElement('h2');
 
     // Header Text - No link. Feed title is plain text, so render it as text
     // (not HTML) to neutralize any markup the feed might carry.

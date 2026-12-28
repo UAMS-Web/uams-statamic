@@ -7,7 +7,9 @@ namespace App\Support\Navigation;
 use App\Support\ContentAncestorIds;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Facades\Site;
 use Statamic\Fields\Blueprint;
+use Statamic\Sites\Site as SiteObject;
 
 /**
  * Resolves the subsection root for a page (UAMS-Web/uams-statamic-archive#52).
@@ -44,9 +46,41 @@ class SubsectionResolver
      * Resolve the subsection root entry for a page, or null when the page is not
      * within a subsection.
      *
+     * The header asks three times for one page: the brand, the desktop menu and the
+     * mobile menu. So the answer, null included, is kept on the request for its entry
+     * and site (#2273). The request holds it rather than Blink, whose store lasts as
+     * long as the application: the next request, and each editor preview, starts fresh.
+     *
      * @param  int|string  $entryId  The current page's entry id
      */
     public function resolveRoot(int|string $entryId): ?Entry
+    {
+        // The facade and `handle()` are untyped, so narrow both
+        /** @var SiteObject $site */
+        $site = Site::current();
+        /** @var string $handle */
+        $handle = $site->handle();
+
+        $key = "subsection_root:{$handle}:{$entryId}";
+        $answers = request()->attributes;
+
+        if (! $answers->has($key)) {
+            $answers->set($key, $this->findRoot($entryId));
+        }
+
+        /** @var Entry|null $root */
+        $root = $answers->get($key);
+
+        return $root;
+    }
+
+    /**
+     * Look up the subsection root: the page itself, else its nearest ancestor that
+     * starts one.
+     *
+     * @param  int|string  $entryId  The current page's entry id
+     */
+    private function findRoot(int|string $entryId): ?Entry
     {
         $entry = EntryFacade::find($entryId);
 

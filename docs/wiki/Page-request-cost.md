@@ -2,6 +2,34 @@
 
 What a page request costs when the static page cache does not answer it, where that time goes, and what was checked and ruled out. Every figure here was measured; the conditions follow each one, because the numbers change with the machine and the content.
 
+## Which pages are ready before a visit
+
+The [test server workflow](Deploying.md#check-the-database-and-homepages) runs `php artisan schema-templates:warm-json-ld-cache` after clearing the page cache. Aether Schema follows a homepage in the site tree to its entry. The main site and UAMS Health should produce three requests, one each for `/`, `/health` and `/health/`. Statamic can store the two Health addresses separately. Saving the Health homepage clears both copies.
+
+**Warning. A successful request does not prove that the page was saved.** The access log shows which paths the server handled. Even the workflow's own homepage check can fill an empty cache and hide a missed warmup.
+
+1. In the Control Panel's **JSON-LD cache** utility, check **Last warm**, **URLs requested** and **Failures**. A skipped homepage does not count as a failed request.
+2. Check the access log for `/`, `/health` and `/health/` during the warmup. Other pages can contribute to the same total.
+3. To check what is ready before the first visit with the `half` strategy, run an isolated rehearsal. Start with an empty page cache and run the warmup alone. Before any other request, use Statamic's `hasCachedPage()` with a request object for each full URL. This reads the cache without visiting the page.
+4. **Verify each saved page before checking the next address.** If `hasCachedPage()` returns `true`, call `getCachedPage()` on the same cache with the same request. Require a `status` of `200`. In `content`, look for a heading or phrase that appears only on the expected homepage. Ignore shared menus and footers.
+   - `/` must show the main UAMS homepage.
+   - `/health` and `/health/` must each show the UAMS Health homepage.
+
+All three addresses must pass. A `false` lookup means the page is missing from the cache. Mark unchecked addresses as unverified. If a check fails, review the cache settings and make sure the homepage is published, public and in the configured collection, with no redirect. See the [Aether Schema reference](https://github.com/UAMS-Web/aether-schema/wiki/Reference).
+
+## While structured data rebuilds
+
+With the `half` cache strategy, the main site can reuse freshly rendered HTML for up to 25 seconds while the page's JSON-LD rebuilds. This applies to four exact paths.
+
+- `/`
+- `/about`
+- `/about/vision-mission-core-values`
+- `/people/cam-patterson`
+
+Only guest `GET` requests for HTML qualify. Requests with cookies, a query string or an authorization header skip the shortcut. A valid editor preview gets its own page whether the token comes from the URL or the `X-Statamic-Token` header. A guest can see the updated text during a rebuild even when the [page cache header](Troubleshooting.md#a-page-is-slow-and-it-is-not-clear-whether-the-page-cache-served-it) says `bypassed`.
+
+The timings below are earlier measurements. They do not measure this shortcut.
+
 ## Where a homepage miss spends its time
 
 Measured locally on the homepage, one request per fresh PHP process through `Kernel::handle()`, on Windows 11 with Herd PHP 8.4.27 CLI and OPcache, `statamic/cms` v6.43.2, with `php artisan route:cache`, `APP_DEBUG=false`, `STATAMIC_STACHE_WATCHER=false`, the Stache warm and each page's JSON-LD already saved ([#2128](https://github.com/UAMS-Web/uams-statamic/issues/2128), [#2145](https://github.com/UAMS-Web/uams-statamic/issues/2145)). An ordinary miss took about 3.1 s.
@@ -26,6 +54,10 @@ With no saved copy of a page's JSON-LD, the request builds it while the visitor 
 ## The main navigation is built once per request
 
 The desktop and mobile menus each call `{{ nav }}` with the same parameters. `statamic/cms` v6.43.2 keeps a built navigation tree for the rest of the request, keyed by the tag's handle, site, parameters and the tree's contents, so the second call reuses the first one's tree: after one homepage request, each tree key had been built once. Removing the mobile menu, which renders second, saved at most 0.13 s, with its median inside the spread of unedited runs. Building the tree once for both menus would save nothing measurable, so it is not planned ([#2149](https://github.com/UAMS-Web/uams-statamic/issues/2149)).
+
+## The header looks its subsection up once per request
+
+The brand, the desktop menu and the mobile menu each ask which subsection the page belongs to. The first answer is kept for the rest of the request, for its page and site. Before that, the three lookups took 250 ms on one person's profile; a trial that reused the answer brought the median render from 2.331 s to 2.114 s over six rounds, on Linux with PHP 8.4.29, `statamic/cms` v6.43.2 and page caching off ([#2273](https://github.com/UAMS-Web/uams-statamic/issues/2273)).
 
 ## The Antlers tracer cannot attribute render time
 

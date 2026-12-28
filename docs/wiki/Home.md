@@ -19,10 +19,13 @@ The pages are written in [`docs/wiki/`](https://github.com/UAMS-Web/uams-statami
 
 ## Reference
 
+- [Site add-ons](Site-add-ons.md) explains where to find course settings, public email archives, sign-in options and the features that moved into add-ons.
+- [Add-on styles](Add-on-styles.md) shows how an add-on includes shared styles in the site build.
 - [Web server configuration](Web-server-configuration.md): the NGINX settings that let browsers cache static files.
-- [Page request cost](Page-request-cost.md): where a request the page cache misses spends its time, measured.
+- [Page request cost](Page-request-cost.md) covers homepage warmup, guest requests during a rebuild and timings for a page cache miss.
 - [Continuous integration](Continuous-integration.md): running a package's tests inside the site, and reading the result.
 - [Repository documentation](Repository-documentation.md): where the decision log, runbooks, specifications and schema notes live in the repository.
+- [Roles](Roles.md) lists Control Panel permissions and explains how to limit a clinical location editor to a clinic.
 
 ## Project
 

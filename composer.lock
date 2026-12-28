@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "aacf8e87a028581907adc79952f3e41c",
+    "content-hash": "9de2f5c9ec8cf7a83074d301a9f960c3",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -1118,16 +1118,16 @@
         },
         {
             "name": "egulias/email-validator",
-            "version": "4.0.5",
+            "version": "4.0.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/egulias/EmailValidator.git",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/9bef884e12278a7b89b64adbfb9379c021d3c102",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102",
+                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
                 "shasum": ""
             },
             "require": {
@@ -1173,7 +1173,7 @@
             ],
             "support": {
                 "issues": "https://github.com/egulias/EmailValidator/issues",
-                "source": "https://github.com/egulias/EmailValidator/tree/4.0.5"
+                "source": "https://github.com/egulias/EmailValidator/tree/4.0.7"
             },
             "funding": [
                 {
@@ -1181,7 +1181,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-22T16:52:20+00:00"
+            "time": "2026-12-28T15:37:14+00:00",
+            "published-time": "2026-12-28T15:38:22+00:00"
         },
         {
             "name": "el-schneider/statamic-admin-bar",
@@ -2944,16 +2945,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.11.1",
+            "version": "2.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "8e4f42619bc20a38add5d6b901420d5fea19b98d"
+                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/8e4f42619bc20a38add5d6b901420d5fea19b98d",
-                "reference": "8e4f42619bc20a38add5d6b901420d5fea19b98d",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
+                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
                 "shasum": ""
             },
             "require": {
@@ -2990,7 +2991,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "2.12-dev"
+                    "dev-main": "2.13-dev"
                 }
             },
             "autoload": {
@@ -3043,7 +3044,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T01:44:06+00:00"
+            "time": "2026-12-28T10:47:56+00:00",
+            "published-time": "2026-12-28T11:09:07+00:00"
         },
         {
             "name": "league/config",
@@ -11910,16 +11912,16 @@
         },
         {
             "name": "uams-web/aether-campus",
-            "version": "v0.7.0",
+            "version": "v0.8.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-campus.git",
-                "reference": "aafa979a2895afd67507d447fd6fe3efc7caa8e6"
+                "reference": "3a3520f3da5c1ddce79803549683d5cb55d7a482"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-campus/zipball/aafa979a2895afd67507d447fd6fe3efc7caa8e6",
-                "reference": "aafa979a2895afd67507d447fd6fe3efc7caa8e6",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-campus/zipball/3a3520f3da5c1ddce79803549683d5cb55d7a482",
+                "reference": "3a3520f3da5c1ddce79803549683d5cb55d7a482",
                 "shasum": ""
             },
             "require": {
@@ -11985,8 +11987,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-campus/issues",
                 "source": "https://github.com/UAMS-Web/aether-campus"
             },
-            "time": "2026-12-25T01:50:08+00:00",
-            "published-time": "2026-12-25T02:55:26+00:00"
+            "time": "2026-12-27T03:26:36+00:00",
+            "published-time": "2026-12-27T03:30:40+00:00"
         },
         {
             "name": "uams-web/aether-campus-wayfinding",
@@ -12150,16 +12152,16 @@
         },
         {
             "name": "uams-web/aether-clinical",
-            "version": "v0.19.0",
+            "version": "v0.20.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-clinical.git",
-                "reference": "c0230d057da03131fcf34c58730c4163541e044e"
+                "reference": "9fa1ac7f0c7f802b57d0e17f08afa62b26bac660"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/c0230d057da03131fcf34c58730c4163541e044e",
-                "reference": "c0230d057da03131fcf34c58730c4163541e044e",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/9fa1ac7f0c7f802b57d0e17f08afa62b26bac660",
+                "reference": "9fa1ac7f0c7f802b57d0e17f08afa62b26bac660",
                 "shasum": ""
             },
             "require": {
@@ -12231,8 +12233,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-clinical/issues",
                 "source": "https://github.com/UAMS-Web/aether-clinical"
             },
-            "time": "2026-12-25T15:38:24+00:00",
-            "published-time": "2026-12-25T16:01:26+00:00"
+            "time": "2026-12-28T02:05:12+00:00",
+            "published-time": "2026-12-28T03:20:36+00:00"
         },
         {
             "name": "uams-web/aether-clinical-apis",
@@ -12386,16 +12388,16 @@
         },
         {
             "name": "uams-web/aether-email-builder",
-            "version": "v0.4.0",
+            "version": "v0.5.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-email-builder.git",
-                "reference": "b684d12edef7e57da314d6138b5499c5e09d3232"
+                "reference": "faa02e58ccbe5d8ded8734290f60de20467ddb05"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-email-builder/zipball/b684d12edef7e57da314d6138b5499c5e09d3232",
-                "reference": "b684d12edef7e57da314d6138b5499c5e09d3232",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-email-builder/zipball/faa02e58ccbe5d8ded8734290f60de20467ddb05",
+                "reference": "faa02e58ccbe5d8ded8734290f60de20467ddb05",
                 "shasum": ""
             },
             "require": {
@@ -12461,8 +12463,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-email-builder/issues",
                 "source": "https://github.com/UAMS-Web/aether-email-builder"
             },
-            "time": "2026-12-26T21:29:41+00:00",
-            "published-time": "2026-12-26T21:33:44+00:00"
+            "time": "2026-12-27T02:51:49+00:00",
+            "published-time": "2026-12-27T02:58:01+00:00"
         },
         {
             "name": "uams-web/aether-enums",
@@ -12541,16 +12543,16 @@
         },
         {
             "name": "uams-web/aether-fieldtypes",
-            "version": "v0.8.0",
+            "version": "v0.9.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-fieldtypes.git",
-                "reference": "ea5d5188c6f20597cad41a164f0756366388f14a"
+                "reference": "54cbdbd90722308934ddf891a29f9a7678806ade"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-fieldtypes/zipball/ea5d5188c6f20597cad41a164f0756366388f14a",
-                "reference": "ea5d5188c6f20597cad41a164f0756366388f14a",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-fieldtypes/zipball/54cbdbd90722308934ddf891a29f9a7678806ade",
+                "reference": "54cbdbd90722308934ddf891a29f9a7678806ade",
                 "shasum": ""
             },
             "require": {
@@ -12572,7 +12574,7 @@
                 "rector/rector": "^2.7",
                 "uams-web/aether-form-settings": ">=0.7.0 <1.0",
                 "uams-web/patches-orchestra-testbench-core": "1.3.0",
-                "uams-web/patches-pest-plugin-mutate": "1.6.5"
+                "uams-web/patches-pest-plugin-mutate": "1.7.0"
             },
             "suggest": {
                 "uams-web/aether-form-settings": "Evaluates the field conditions the Replicator rules read through FieldRequiredHelper",
@@ -12620,7 +12622,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-fieldtypes/issues",
                 "source": "https://github.com/UAMS-Web/aether-fieldtypes"
             },
-            "time": "2026-12-17T16:24:23+00:00"
+            "time": "2026-12-28T14:35:34+00:00",
+            "published-time": "2026-12-28T14:41:53+00:00"
         },
         {
             "name": "uams-web/aether-form-settings",
@@ -14800,16 +14803,16 @@
         },
         {
             "name": "uams-web/aether-wordpress-importer",
-            "version": "v0.53.0",
+            "version": "v0.55.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-wordpress-importer.git",
-                "reference": "06d8bc3dcf93b44bc07a8dfa78b7cd5b4757fb23"
+                "reference": "be6d2db067905a3008b91bdb2c738bef5fe31e24"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/06d8bc3dcf93b44bc07a8dfa78b7cd5b4757fb23",
-                "reference": "06d8bc3dcf93b44bc07a8dfa78b7cd5b4757fb23",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/be6d2db067905a3008b91bdb2c738bef5fe31e24",
+                "reference": "be6d2db067905a3008b91bdb2c738bef5fe31e24",
                 "shasum": ""
             },
             "require": {
@@ -14832,7 +14835,7 @@
                 "phpstan/phpstan-strict-rules": "^2.0",
                 "phpunit/phpunit": "^13.0",
                 "rector/rector": "^2.6",
-                "uams-web/patches-pest-plugin-mutate": "^1.6.5"
+                "uams-web/patches-pest-plugin-mutate": "^1.7.0"
             },
             "type": "library",
             "extra": {
@@ -14929,7 +14932,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-wordpress-importer/issues",
                 "source": "https://github.com/UAMS-Web/aether-wordpress-importer"
             },
-            "time": "2026-12-25T20:18:09+00:00"
+            "time": "2026-12-28T02:14:30+00:00"
         },
         {
             "name": "uams-web/aether-wordpress-importer-cleanup",
@@ -17429,16 +17432,16 @@
         },
         {
             "name": "fruitcake/laravel-debugbar",
-            "version": "v4.4.5",
+            "version": "v4.4.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/fruitcake/laravel-debugbar.git",
-                "reference": "679c389306cd6255dbb3d2a9350d846c2e991dcc"
+                "reference": "c090cacd2cfc657c11a93adc2cfdad7f8c55604a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/fruitcake/laravel-debugbar/zipball/679c389306cd6255dbb3d2a9350d846c2e991dcc",
-                "reference": "679c389306cd6255dbb3d2a9350d846c2e991dcc",
+                "url": "https://api.github.com/repos/fruitcake/laravel-debugbar/zipball/c090cacd2cfc657c11a93adc2cfdad7f8c55604a",
+                "reference": "c090cacd2cfc657c11a93adc2cfdad7f8c55604a",
                 "shasum": ""
             },
             "require": {
@@ -17516,7 +17519,7 @@
             ],
             "support": {
                 "issues": "https://github.com/fruitcake/laravel-debugbar/issues",
-                "source": "https://github.com/fruitcake/laravel-debugbar/tree/v4.4.5"
+                "source": "https://github.com/fruitcake/laravel-debugbar/tree/v4.4.6"
             },
             "funding": [
                 {
@@ -17528,7 +17531,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-28T13:25:29+00:00"
+            "time": "2026-12-27T16:21:27+00:00",
+            "published-time": "2026-12-27T16:22:50+00:00"
         },
         {
             "name": "hamcrest/hamcrest-php",
@@ -21954,16 +21958,16 @@
         },
         {
             "name": "uams-web/patches-pest-plugin-mutate",
-            "version": "v1.6.5",
+            "version": "v1.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/patches-pest-plugin-mutate.git",
-                "reference": "2bf04ae24a699716b7f42cef4182dd593c3caa43"
+                "reference": "e9ace59dbf22549b9e98199e050eba8b6e900bc2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/patches-pest-plugin-mutate/zipball/2bf04ae24a699716b7f42cef4182dd593c3caa43",
-                "reference": "2bf04ae24a699716b7f42cef4182dd593c3caa43",
+                "url": "https://api.github.com/repos/UAMS-Web/patches-pest-plugin-mutate/zipball/e9ace59dbf22549b9e98199e050eba8b6e900bc2",
+                "reference": "e9ace59dbf22549b9e98199e050eba8b6e900bc2",
                 "shasum": ""
             },
             "require": {
@@ -22040,6 +22044,10 @@
                         {
                             "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-coverage-report.patch",
                             "description": "Let a mutation run load the coverage report named by PEST_MUTATE_COVERAGE_REPORT instead of running the whole suite to produce one, and leave that report in place so another run can load it; a report that does not exist or cannot be loaded fails the run naming its path, and PEST_MUTATE_SUITE_SECONDS gives the mutant time limit the suite duration the skipped run did not measure (temporary; see UAMS-Web/patches-pest-plugin-mutate#138)"
+                        },
+                        {
+                            "url": "vendor/uams-web/patches-pest-plugin-mutate/patches/pest-plugin-mutate-render-original-once.patch",
+                            "description": "Render the unchanged original once per file contents in Mutation::create() instead of once per mutant, so generating the mutants of a large file no longer parses and pretty-prints that file again for every one of them; the mutants, their ids and their diffs are unchanged (temporary; see UAMS-Web/patches-pest-plugin-mutate#240)"
                         }
                     ]
                 }
@@ -22059,7 +22067,8 @@
                 "issues": "https://github.com/UAMS-Web/patches-pest-plugin-mutate/issues",
                 "source": "https://github.com/UAMS-Web/patches-pest-plugin-mutate"
             },
-            "time": "2026-12-11T14:37:34+00:00"
+            "time": "2026-12-27T03:47:37+00:00",
+            "published-time": "2026-12-27T03:53:03+00:00"
         }
     ],
     "aliases": [],

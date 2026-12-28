@@ -65,6 +65,39 @@ it('does not put a single-slide hero in the tab order', function () {
     expect($out)->not->toContain('data-keyboard');
 });
 
+it('gives each slide indicator a button with a name', function () {
+    $out = renderHero([heroSlide(1), heroSlide(2)]);
+
+    preg_match_all('/<li>\s*<button\b([^>]*)>\s*<\/button>\s*<\/li>/', $out, $indicators);
+
+    expect($indicators[1])->toHaveCount(2);
+    expect($indicators[1][0])
+        ->toContain('aria-label="Show slide 1 of 2"')
+        ->toContain('aria-current="true"')
+        ->toContain('data-slide-to="0"')
+        ->toContain('class="active"');
+    expect($indicators[1][1])
+        ->toContain('aria-label="Show slide 2 of 2"')
+        ->toContain('aria-current="false"')
+        ->toContain('data-slide-to="1"')
+        ->not->toContain('class=');
+});
+
+it('renders an empty live region for slide changes only when there are slides to change', function () {
+    expect(renderHero([heroSlide(1), heroSlide(2)]))->toMatch('/<p class="sr-only" aria-live="polite" data-carousel-status><\/p>/');
+    expect(renderHero([heroSlide(1)]))->not->toContain('data-carousel-status');
+});
+
+it('draws a white focus ring on the slide text and the carousel controls', function () {
+    $scss = (string) file_get_contents(
+        resource_path('scss/bootstrap/uams_2020/uams-supporting/hero.scss')
+    );
+
+    // Blue on the slide colors is at most 1.48:1. One declaration for the text
+    // container, one for the controls and indicators over the image.
+    expect(substr_count($scss, '--uams-focus-ring: #{$white};'))->toBe(2);
+});
+
 it('defines a dual-tone keyboard focus ring overlay on the hero root', function () {
     $scss = file_get_contents(
         resource_path('scss/bootstrap/uams_2020/uams-supporting/hero.scss')

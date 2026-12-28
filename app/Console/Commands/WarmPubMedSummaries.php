@@ -40,9 +40,10 @@ final class WarmPubMedSummaries extends Command
 
     /**
      * PMIDs per dispatched job, so a large catalog spreads across queue workers
-     * instead of one long-running job.
+     * instead of one long-running job. At three requests per second shared by every
+     * worker, a batch of 20 leaves room inside the job's timeout.
      */
-    private const int BATCH_SIZE = 100;
+    private const int BATCH_SIZE = 20;
 
     public function handle(): int
     {
