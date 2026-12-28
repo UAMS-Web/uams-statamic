@@ -12386,16 +12386,16 @@
         },
         {
             "name": "uams-web/aether-email-builder",
-            "version": "v0.4.0",
+            "version": "v0.5.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-email-builder.git",
-                "reference": "b684d12edef7e57da314d6138b5499c5e09d3232"
+                "reference": "faa02e58ccbe5d8ded8734290f60de20467ddb05"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-email-builder/zipball/b684d12edef7e57da314d6138b5499c5e09d3232",
-                "reference": "b684d12edef7e57da314d6138b5499c5e09d3232",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-email-builder/zipball/faa02e58ccbe5d8ded8734290f60de20467ddb05",
+                "reference": "faa02e58ccbe5d8ded8734290f60de20467ddb05",
                 "shasum": ""
             },
             "require": {
@@ -12461,8 +12461,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-email-builder/issues",
                 "source": "https://github.com/UAMS-Web/aether-email-builder"
             },
-            "time": "2026-12-26T21:29:41+00:00",
-            "published-time": "2026-12-26T21:33:44+00:00"
+            "time": "2026-12-27T02:51:49+00:00",
+            "published-time": "2026-12-27T02:58:01+00:00"
         },
         {
             "name": "uams-web/aether-enums",
