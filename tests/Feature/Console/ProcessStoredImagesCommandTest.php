@@ -102,6 +102,15 @@ it('copies the details, stores the clean file and drops the resized copies with 
     $glide->shouldHaveReceived('clearAsset')->once();
 });
 
+it('ends an image\'s line at its new size when no details are copied', function (): void {
+    storedImage('stored/one.jpg');
+    storedImageDetails([]);
+
+    Artisan::call('assets:process-images');
+
+    expect(Artisan::output())->toMatch('/images::stored\/one\.jpg: cleaned, [\d.,]+ K?B to [\d.,]+ K?B\R/');
+});
+
 it('changes nothing the second time', function (): void {
     storedImage('stored/one.jpg');
     storedImageDetails(['credit' => 'Nyota Uhura']);
