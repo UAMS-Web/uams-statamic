@@ -7,6 +7,7 @@ use App\Services\Assets\AssetUploadMetadataMapper;
 use App\Services\Assets\AssetUploadTitleResolver;
 use App\Services\Assets\EmbeddedImageDetailsCopier;
 use App\Services\Assets\PdfDocumentMetadataReader;
+use Illuminate\Support\Facades\Log;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Statamic\Assets\Asset as StatamicAsset;
@@ -207,4 +208,29 @@ it('reads an asset with no extension as not a PDF', function (): void {
     $asset->shouldReceive('save')->once();
 
     uploadMetadataListener($c)->handle(new AssetUploaded($asset, 'README'));
+});
+
+it('still titles an image whose embedded details cannot be read, and logs which one', function (): void {
+    $log = Log::spy();
+    $asset = uploadMetadataAsset('jpg');
+    $asset->shouldReceive('id')->andReturn('images::campus-map.jpg');
+    $asset->shouldReceive('get')->with('title')->andReturn(null);
+
+    $c = uploadMetadataCollaborators();
+    $c['copier'] = Mockery::mock(EmbeddedImageDetailsCopier::class);
+    $c['copier']->shouldReceive('covers')->andReturn(true);
+    $c['copier']->shouldReceive('updatesFor')->once()->andThrow(new RuntimeException('unreadable'));
+    $c['titles']->shouldReceive('resolveEmbeddedTitle')->once()->andReturn(null);
+    $c['titles']->shouldReceive('titleFromOriginalFilename')->once()->andReturn('Campus Map');
+    $c['mapper']->shouldReceive('resolveMetaUpdates')->once()->andReturn([]);
+
+    $asset->shouldReceive('set')->once()->with('title', 'Campus Map');
+    $asset->shouldReceive('save')->once();
+
+    uploadMetadataListener($c)->handle(new AssetUploaded($asset, 'Campus Map.jpg'));
+
+    $log->shouldHaveReceived('warning')->once()->with(Mockery::type('string'), [
+        'asset' => 'images::campus-map.jpg',
+        'error' => 'unreadable',
+    ]);
 });

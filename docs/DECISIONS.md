@@ -4535,3 +4535,13 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Statamic's `source_preset` with `fit: max`*: it fits the image inside the limit, so a 10000 x 4000 image becomes 5120 x 2048, too short for the overlay block, and it saves every smaller image again. *A 3840 px limit on the longest side*, *conversion to WebP* and *no limit*. *The configured image driver*: GD drops the color profile, so the step uses Imagick directly.
 
 **Companion.** #2678 and [`assets-metadata.md`](assets-metadata.md). **Residual.** Images already stored are not changed.
+
+## 2026-12-29: Details embedded in an image fill its empty fields, and the personal ones stay with editors (#2679)
+
+**Decision.** An image uploaded, replaced or imported into `images`, `portraits` or `portraits_wide` has its embedded IPTC, XMP and EXIF details copied into the fields that are empty. A headline is no longer used as alt text. GPS coordinates, the people shown, their ages and ethnicity, the minor notice and the releases are stored for editors, and the augmented asset and search give them no value.
+
+**Why.** The files carry captions, credits and license terms that editors otherwise type again or lose. The private fields stay in the augmented asset's keys with a null value instead of being left out, because the structured data starts from the stored values and lays the augmented ones over them: a key left out would keep its stored value there.
+
+**Rejected.** *Overwriting on replacement*: it undoes an editor's work. *Falling back to the state when the city is not on the list*: it states a place the file did not. *Choosing the nearest digital source type*: the field is a disclosure, so an unclear term is left for the editor. *`visibility` settings on the fields*: Statamic uses them only in the Control Panel.
+
+**Companion.** #2679, #2678 and [`assets-metadata.md`](assets-metadata.md). **Residual.** Images already stored are not read again, and the file itself keeps its details.
