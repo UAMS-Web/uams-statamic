@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Services\Assets\EmbeddedImageDetailsCopier;
 use App\Services\Assets\StoredImageProcessor;
 use App\Statamic\Eloquent\Assets\Asset;
 use Generator;
@@ -38,10 +37,9 @@ class ProcessStoredImages extends Command
      * Execute the console command.
      *
      * @param  StoredImageProcessor  $processor  Processes each file.
-     * @param  EmbeddedImageDetailsCopier  $copier  Reads the details to copy to each asset.
      * @return int SUCCESS, or FAILURE when any image could not be processed.
      */
-    public function handle(StoredImageProcessor $processor, EmbeddedImageDetailsCopier $copier): int
+    public function handle(StoredImageProcessor $processor): int
     {
         $write = $this->option('write') === true;
         $totals = ['images' => 0, 'changed' => 0, 'failed' => 0, 'saved' => 0];
@@ -51,7 +49,7 @@ class ProcessStoredImages extends Command
             $totals['images']++;
 
             try {
-                $this->processImage($id, $asset, $processor, $copier, $write, $totals);
+                $this->processImage($id, $asset, $processor, $write, $totals);
             } catch (Throwable $throwable) {
                 // Go on with the next image, and leave this one's file as it is
                 $totals['failed']++;
@@ -115,7 +113,6 @@ class ProcessStoredImages extends Command
      * @param  string  $id  The image's asset ID, to print.
      * @param  Asset  $asset  The image.
      * @param  StoredImageProcessor  $processor  Processes the file.
-     * @param  EmbeddedImageDetailsCopier  $copier  Reads the details to copy.
      * @param  bool  $write  Whether to store the changes.
      * @param  array{images: int, changed: int, failed: int, saved: int}  $totals  The counts so far.
      */
@@ -123,21 +120,9 @@ class ProcessStoredImages extends Command
         string $id,
         Asset $asset,
         StoredImageProcessor $processor,
-        EmbeddedImageDetailsCopier $copier,
         bool $write,
         array &$totals
     ): void {
-        // Save the details first, since the next step removes most of them from the file
-        $updates = $copier->updatesFor($asset);
-
-        if ($write && $updates !== []) {
-            foreach ($updates as $field => $value) {
-                $asset->set($field, $value);
-            }
-
-            $asset->save();
-        }
-
         $outcome = $processor->process($asset, $write);
 
         // Hand a failure to the caller, which counts it
@@ -146,7 +131,7 @@ class ProcessStoredImages extends Command
         }
 
         // Say nothing about an image that is already as it should be
-        if ($updates === [] && $outcome['changes'] === []) {
+        if ($outcome['copied'] === [] && $outcome['changes'] === []) {
             return;
         }
 
@@ -164,7 +149,7 @@ class ProcessStoredImages extends Command
             implode(', ', $outcome['changes']) ?: 'file unchanged',
             Number::fileSize($outcome['before'], 1),
             Number::fileSize($outcome['after'], 1),
-            $updates === [] ? '' : ', copies '.implode(', ', array_keys($updates))
+            $outcome['copied'] === [] ? '' : ', copies '.implode(', ', $outcome['copied'])
         ));
     }
 }

@@ -12,8 +12,8 @@ use Statamic\Events\AssetUploaded;
 /**
  * Prepares an uploaded or replaced image for the public site.
  *
- * It runs after `SetAssetMetadataFromUpload`, which copies the embedded details to the asset
- * that this then removes from the file.
+ * It runs after `SetAssetMetadataFromUpload`, which copies the embedded details to the asset.
+ * The processor makes sure of that copy before it removes them from the file.
  */
 class ProcessImageOnUpload
 {

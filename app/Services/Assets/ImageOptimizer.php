@@ -54,38 +54,51 @@ class ImageOptimizer
      */
     public function optimize(string $path, int $quality, string $asset): void
     {
-        $copy = "{$path}-optimized";
-
         try {
-            $optimizers = $this->optimizers($path, $quality);
-
-            // Leave a format with no program alone
-            if ($optimizers === []) {
-                return;
-            }
-
-            // Work on a copy, so a program that stops halfway cannot leave a broken file
-            $chain = new OptimizerChain;
-            $chain->setOptimizers($optimizers);
-            $chain->setTimeout(Config::integer('image_optimization.timeout'));
-            $chain->throws(fn (Throwable $throwable, Optimizer $optimizer) => $this->report($throwable, $optimizer, $asset));
-            $chain->optimize($path, $copy);
-
-            clearstatcache();
-
-            // Use the copy only when it is smaller, and still an image of the same size
-            if (
-                filesize($copy) < filesize($path)
-                && \array_slice(@getimagesize($copy) ?: [], 0, 3) === \array_slice(@getimagesize($path) ?: [], 0, 3)
-            ) {
-                rename($copy, $path);
-                clearstatcache();
+            foreach ($this->optimizers($path, $quality) as $optimizer) {
+                $this->run($optimizer, $path, $asset);
             }
         } catch (Throwable $throwable) {
             Log::warning('An uploaded image could not be optimized, so it is stored without that.', [
                 'asset' => $asset,
                 'error' => $throwable->getMessage(),
             ]);
+        }
+    }
+
+    /**
+     * Run one program on a copy, and use the copy when it is whole and smaller.
+     *
+     * @param  Optimizer  $optimizer  The program.
+     * @param  string  $path  Absolute path of the image, which a good copy replaces.
+     * @param  string  $asset  The asset's ID, to name in a warning.
+     */
+    private function run(Optimizer $optimizer, string $path, string $asset): void
+    {
+        $copy = "{$path}-optimized";
+        $succeeded = true;
+
+        try {
+            $chain = new OptimizerChain;
+            $chain->setOptimizers([$optimizer]);
+            $chain->setTimeout(Config::integer('image_optimization.timeout'));
+            $chain->throws(function (Throwable $throwable, Optimizer $optimizer) use (&$succeeded, $asset): void {
+                $succeeded = false;
+                $this->report($throwable, $optimizer, $asset);
+            });
+            $chain->optimize($path, $copy);
+
+            clearstatcache();
+
+            // A program that stopped halfway can leave a smaller file that is only part of the picture
+            if (
+                $succeeded
+                && filesize($copy) < filesize($path)
+                && \array_slice(@getimagesize($copy) ?: [], 0, 3) === \array_slice(@getimagesize($path) ?: [], 0, 3)
+            ) {
+                rename($copy, $path);
+                clearstatcache();
+            }
         } finally {
             // Remove a copy that was not used
             if (is_file($copy)) {
@@ -138,8 +151,11 @@ class ImageOptimizer
 
         $lossless = new Optipng(['-o2', '-quiet']);
 
-        // An image that has a palette already has no colors to lose
-        if (file_get_contents($path, offset: 25, length: 1) === "\x03") {
+        // An image with a palette has no colors to lose, and `pngquant` drops colors stated by number
+        if (
+            file_get_contents($path, offset: 25, length: 1) === "\x03"
+            || $this->normalizer->statesColorsByNumber($path)
+        ) {
             return [$lossless];
         }
 

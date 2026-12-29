@@ -5,6 +5,10 @@ declare(strict_types=1);
 // cspell:ignore Cehi Flotte Hzre Tczkc xpacket tdmrep useplus xmpmeta
 
 use App\Services\Assets\KeptImageDetails;
+use Illuminate\Support\Facades\Log;
+use Tests\TestCase;
+
+uses(TestCase::class);
 
 covers(KeptImageDetails::class);
 
@@ -95,6 +99,26 @@ it('keeps each listed property and drops the rest', function (string $given, str
         '<Iptc4xmpExt:DigitalSourceType>http://cv.iptc.org/newscodes/digitalsourcetype/composite</Iptc4xmpExt:DigitalSourceType>',
     ],
     'none of them' => ['', ''],
+    'an email address as a link' => [
+        '<xmpRights:WebStatement>mailto:uhura@example.com</xmpRights:WebStatement><cc:license rdf:resource="mailto:uhura@example.com"/>',
+        '',
+    ],
+    'text as a flag' => ['<xmpRights:Marked>Call Nyota Uhura</xmpRights:Marked>', ''],
+    'text as a source type' => ['<Iptc4xmpExt:DigitalSourceType>Call Nyota Uhura</Iptc4xmpExt:DigitalSourceType>', ''],
+    'text as a language' => [
+        '<dc:rights><rdf:Alt><rdf:li xml:lang="Call Uhura">© Starfleet</rdf:li></rdf:Alt></dc:rights>',
+        '<dc:rights><rdf:Alt><rdf:li xml:lang="x-default">© Starfleet</rdf:li></rdf:Alt></dc:rights>',
+    ],
+    'contact details inside a licensor' => [
+        '<plus:Licensor><rdf:Seq><rdf:li rdf:parseType="Resource"><plus:LicensorName>Memory Alpha</plus:LicensorName>'
+        .'<plus:LicensorID><b>uhura@example.com</b></plus:LicensorID><plus:LicensorURL>mailto:uhura@example.com</plus:LicensorURL>'
+        .'</rdf:li></rdf:Seq></plus:Licensor>',
+        '<plus:Licensor><rdf:Seq><rdf:li rdf:parseType="Resource"><plus:LicensorName>Memory Alpha</plus:LicensorName></rdf:li></rdf:Seq></plus:Licensor>',
+    ],
+    'a name with a joining character' => [
+        "<dc:creator><rdf:Seq><rdf:li>\u{0646}\u{06CC}\u{200C}\u{0627}</rdf:li></rdf:Seq></dc:creator>",
+        "<dc:creator><rdf:Seq><rdf:li>\u{0646}\u{06CC}\u{200C}\u{0627}</rdf:li></rdf:Seq></dc:creator>",
+    ],
 ]);
 
 it('reads properties written as attributes', function (): void {
@@ -125,6 +149,11 @@ it('has nothing to keep from a packet that is missing, empty, damaged or defines
     'no properties' => [keptDetailsXmp()],
     'only spaces' => [keptDetailsXmp('<xmpRights:Marked>  </xmpRights:Marked>')],
     'damaged' => ['<x:xmpmeta><rdf:RDF>'],
+    'entities in another encoding' => [mb_convert_encoding(
+        '<?xml version="1.0" encoding="UTF-16BE"?><!DOCTYPE x [<!ENTITY a "true">]>'
+        .substr(keptDetailsXmp('<xmpRights:Marked>&a;</xmpRights:Marked>'), 54),
+        'UTF-16BE'
+    )],
     'entities' => ['<!DOCTYPE x [<!ENTITY a "b">]>'.substr(keptDetailsXmp('<xmpRights:Marked>&a;</xmpRights:Marked>'), 54)],
 ]);
 
@@ -138,4 +167,12 @@ it('gives the same bytes from its own packet, so cleaning twice changes nothing'
 
     expect($first)->toContain('Uhura')
         ->and($details->packet($first, [], null))->toBe($first);
+});
+
+it('drops the longest value when the packet would not fit in a JPEG', function (): void {
+    $log = Log::spy();
+    $packet = (new KeptImageDetails)->packet(null, ['Nyota Uhura'], str_repeat('>', 30000));
+
+    expect(keptDetailsBody($packet))->toBe('<dc:creator><rdf:Seq><rdf:li>Nyota Uhura</rdf:li></rdf:Seq></dc:creator>');
+    $log->shouldHaveReceived('warning')->once();
 });

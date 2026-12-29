@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-// cspell:ignore IMGTYPE LEFTBOTTOM TRUECOLOR acsp cprt curv gifsicle jpegoptim mntr optipng pngquant wtpt xmpmeta
+// cspell:ignore cICP gAMA iCCP nclx IMGTYPE LEFTBOTTOM TRUECOLOR acsp cprt curv gifsicle jpegoptim mntr optipng pngquant wtpt xmpmeta
 
 use App\Listeners\ProcessImageOnUpload;
+use App\Services\Assets\EmbeddedImageDetailsCopier;
 use App\Services\Assets\EmbeddedMetadataBlocks;
 use App\Services\Assets\ImageNormalizer;
 use App\Services\Assets\ImageOptimizer;
@@ -427,4 +428,156 @@ it('reports what it would change without storing it', function (): void {
         ->and($outcome['before'])->toBe(filesize($source))
         ->and($outcome['after'])->toBeLessThan($outcome['before'])
         ->and(file_get_contents(processingPath($asset)))->toBe(file_get_contents($source));
+});
+
+it('does not use the result of a program that stops halfway', function (string $format, string $program): void {
+    // Stand in for the program with one that cuts the file short and fails
+    $script = "{$this->directory}/cut.php";
+    File::put($script, '<?php $file = $argv[$argc - 1]; file_put_contents($file, substr(file_get_contents($file), 0, (int) (filesize($file) * 0.6))); exit(1);');
+    $isWindows = PHP_OS_FAMILY === 'Windows';
+    $command = "{$this->directory}/{$program}".($isWindows ? '.bat' : '');
+    File::put($command, $isWindows
+        ? '@"'.PHP_BINARY."\" \"{$script}\" %*\r\n@exit /b 1\r\n"
+        : "#!/bin/sh\nexec '".PHP_BINARY."' '{$script}' \"$@\"\n");
+    chmod($command, 0755);
+    Config::set('image_optimization.program_directory', $this->directory);
+
+    $source = processingImage("{$this->directory}/halfway.{$format}", function (Imagick $image): void {
+        $image->setImageProperty('comment', 'SECRET-COMMENT');
+    });
+    $log = Log::spy();
+    $path = processingPath(processingUpload($source));
+
+    expect(processingPixels($path))->toBe(processingPixels($source))
+        ->and((string) file_get_contents($path))->not->toContain('SECRET');
+    $log->shouldHaveReceived('warning')->withArgs(
+        fn (string $message, array $context): bool => ($context['program'] ?? null) === $program && $context['exit_code'] === 1
+    )->once();
+})->with([['jpg', 'jpegoptim'], ['png', 'pngquant'], ['gif', 'gifsicle']]);
+
+it('keeps the shape of a large AVIF that is turned when it is shown', function (): void {
+    processingWithoutPrograms();
+    Config::set('image_reduction.width', 60);
+    Config::set('image_reduction.height', 60);
+    $source = processingImage("{$this->directory}/turned.avif");
+    $bytes = (string) file_get_contents($source);
+
+    // Add the property that turns the picture by a quarter, and give it to the first item
+    $image = new Imagick($source);
+    expect($image->getImageWidth())->toBe(240);
+    $turned = processingTurnedAvif($bytes);
+    File::put($source, $turned);
+    expect((new Imagick($source))->getImageWidth())->toBe(160);
+
+    $stored = new Imagick(processingPath(processingUpload($source)));
+
+    expect([$stored->getImageWidth(), $stored->getImageHeight()])->toBe([60, 90]);
+});
+
+/**
+ * Add the property that turns an AVIF by a quarter, and give it to its first item.
+ */
+function processingTurnedAvif(string $bytes): string
+{
+    $size = fn (string $type): int => (int) hexdec(bin2hex(substr($bytes, (int) strpos($bytes, $type) - 4, 4)));
+
+    // Count the properties there are, to give the new one the next number
+    $at = (int) strpos($bytes, 'ipco') + 4;
+    $end = $at + $size('ipco') - 8;
+    $number = 1;
+
+    for ($next = $at; $next < $end; $next += (int) hexdec(bin2hex(substr($bytes, $next, 4)))) {
+        $number++;
+    }
+
+    // Add to the end of the first item's list, then to each length around it, from the back
+    $list = (int) strpos($bytes, 'ipma') + 4 + 8;
+    $count = ord($bytes[$list + 2]);
+    $bytes = substr_replace($bytes, chr($count + 1), $list + 2, 1);
+    $bytes = substr_replace($bytes, chr(0x80 | $number), $list + 3 + $count, 0);
+    $bytes = substr_replace($bytes, pack('N', 9)."irot\1", $end, 0);
+
+    foreach (['ipma' => 1, 'ipco' => 9, 'iprp' => 10, 'meta' => 10] as $type => $added) {
+        $place = (int) strpos($bytes, $type) - 4;
+        $bytes = substr_replace($bytes, pack('N', (int) hexdec(bin2hex(substr($bytes, $place, 4))) + $added), $place, 4);
+    }
+
+    // The picture has moved by as much
+    $data = (int) strpos($bytes, 'mdat') + 4;
+
+    return str_replace(pack('N', $data - 10), pack('N', $data), $bytes);
+}
+
+it('leaves an image whose colors are stated by number at its size', function (string $format, Closure $state): void {
+    processingWithoutPrograms();
+    Config::set('image_reduction.width', 60);
+    Config::set('image_reduction.height', 60);
+    $source = processingImage("{$this->directory}/numbers.{$format}", fn (Imagick $image): bool => $image->addNoiseImage(Imagick::NOISE_GAUSSIAN));
+    $plain = processingPath(processingUpload($source));
+
+    expect(getimagesize($plain)[0] ?? null)->toBe(90);
+
+    File::put($source, $state((string) file_get_contents($source)));
+    $path = processingPath(processingUpload($source));
+
+    expect(getimagesize($path)[0] ?? null)->toBe(240)
+        ->and(processingPixels($path))->toBe(processingPixels($source));
+})->with([
+    'PNG with cICP' => ['png', fn (string $bytes): string => processingPngColors($bytes, 'cICP', "\x0C\x0D\0\1")],
+    'PNG with gAMA' => ['png', fn (string $bytes): string => processingPngColors($bytes, 'gAMA', pack('N', 100000))],
+    'AVIF' => ['avif', fn (string $bytes): string => (string) preg_replace('/colrnclx..../s', "colrnclx\0\x0C\0\x0D", $bytes)],
+]);
+
+/**
+ * Replace what a PNG says about its colors with one statement.
+ */
+function processingPngColors(string $bytes, string $name, string $data): string
+{
+    $result = substr($bytes, 0, 33).pack('N', strlen($data)).$name.$data.pack('N', crc32($name.$data));
+
+    for ($at = 33; $at < strlen($bytes); $at += $length) {
+        $length = (int) hexdec(bin2hex(substr($bytes, $at, 4))) + 12;
+
+        if (! in_array(substr($bytes, $at + 4, 4), ['gAMA', 'cHRM', 'sRGB', 'iCCP', 'cICP'], true)) {
+            $result .= substr($bytes, $at, $length);
+        }
+    }
+
+    return $result;
+}
+
+it('keeps the numbers a small PNG states its colors by', function (): void {
+    processingNeeds('pngquant', 'optipng');
+    $source = processingImage("{$this->directory}/hdr.png", function (Imagick $image): void {
+        $image->newImage(240, 160, 'white');
+        $image->setImageType(Imagick::IMGTYPE_TRUECOLOR);
+        $image->setOption('png:color-type', '2');
+    });
+    File::put($source, processingPngColors((string) file_get_contents($source), 'cICP', "\x0C\x0D\0\1"));
+
+    expect((string) file_get_contents(processingPath(processingUpload($source))))->toContain('cICP');
+});
+
+it('keeps the whole file when its details cannot be copied to the asset', function (): void {
+    $this->mock(EmbeddedImageDetailsCopier::class)
+        ->shouldReceive('covers')->andReturn(false)
+        ->shouldReceive('updatesFor')->andThrow(new RuntimeException('The warp core is offline.'));
+    $source = processingImage("{$this->directory}/uncopied.jpg", function (Imagick $image): void {
+        $image->setImageProperty('comment', 'SECRET-COMMENT');
+    });
+    $asset = processingUpload($source);
+
+    expect(file_get_contents(processingPath($asset)))->toBe(file_get_contents($source))
+        ->and(app(StoredImageProcessor::class)->process($asset)['error'])->toBe('The warp core is offline.');
+});
+
+it('reports a file that is not what its extension says', function (): void {
+    $source = processingImage("{$this->directory}/scan.tiff");
+    File::move($source, "{$this->directory}/scan.jpg");
+    $asset = processingUpload("{$this->directory}/scan.jpg");
+
+    $outcome = app(StoredImageProcessor::class)->process($asset);
+
+    expect($outcome['error'])->toContain('not in a format')
+        ->and(file_get_contents(processingPath($asset)))->toBe(file_get_contents("{$this->directory}/scan.jpg"));
 });

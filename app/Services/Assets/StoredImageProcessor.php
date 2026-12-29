@@ -16,7 +16,7 @@ use Throwable;
  * Prepares an asset's stored image for the public site.
  *
  * It converts the image to sRGB, turns it upright, limits its size, optimizes it, and removes
- * the embedded details that should not be public. Copy the details to the asset first.
+ * the embedded details that should not be public, once the asset has a copy of them.
  */
 class StoredImageProcessor
 {
@@ -35,13 +35,15 @@ class StoredImageProcessor
      * @param  ImageFileCleaner  $cleaner  Removes the embedded details.
      * @param  KeptImageDetails  $keptDetails  Builds the block of details that stays.
      * @param  EmbeddedImageDetailsReader  $detailsReader  Merges the details from every block.
+     * @param  EmbeddedImageDetailsCopier  $detailsCopier  Finds the details the asset has no copy of.
      */
     public function __construct(
         private readonly ImageNormalizer $normalizer,
         private readonly ImageOptimizer $optimizer,
         private readonly ImageFileCleaner $cleaner,
         private readonly KeptImageDetails $keptDetails,
-        private readonly EmbeddedImageDetailsReader $detailsReader
+        private readonly EmbeddedImageDetailsReader $detailsReader,
+        private readonly EmbeddedImageDetailsCopier $detailsCopier
     ) {}
 
     /**
@@ -63,8 +65,9 @@ class StoredImageProcessor
      *
      * @param  Asset  $asset  The asset.
      * @param  bool  $store  Whether to store the result. False only reports it.
-     * @return array{before: int, after: int, changes: list<string>, error: string|null} The size
-     *                                                                                   before and after in bytes, what changed, and why it failed if it did.
+     * @return array{before: int, after: int, changes: list<string>, copied: list<string>, error: string|null}
+     *                                                                                                         The size before and after in bytes, what changed in the file, the
+     *                                                                                                         fields details were copied to, and why it failed if it did.
      */
     public function process(Asset $asset, bool $store = true): array
     {
@@ -73,6 +76,9 @@ class StoredImageProcessor
         try {
             // Work on copies in a private directory, so the stored file stays whole until the end
             $directory = $this->makeTemporaryDirectory();
+
+            // Stop here when the details cannot be copied, since the file has the only copy of them
+            $copied = $this->copyDetails($asset, $store);
             $original = "{$directory}/original";
             $this->copyFromDisk($asset, $original);
 
@@ -93,6 +99,7 @@ class StoredImageProcessor
                 'before' => (int) filesize($original),
                 'after' => (int) filesize($result),
                 'changes' => $changes,
+                'copied' => $copied,
                 'error' => null,
             ];
         } catch (Throwable $throwable) {
@@ -102,13 +109,42 @@ class StoredImageProcessor
                 'error' => $throwable->getMessage(),
             ]);
 
-            return ['before' => 0, 'after' => 0, 'changes' => [], 'error' => $throwable->getMessage()];
+            return ['before' => 0, 'after' => 0, 'changes' => [], 'copied' => [], 'error' => $throwable->getMessage()];
         } finally {
             // Remove the copies
             if ($directory !== null) {
                 File::deleteDirectory($directory);
             }
         }
+    }
+
+    /**
+     * Copy the embedded details the asset has an empty field for.
+     *
+     * @param  Asset  $asset  The asset.
+     * @param  bool  $store  Whether to save them. False only reports them.
+     * @return list<string> The handles of the fields.
+     */
+    private function copyDetails(Asset $asset, bool $store): array
+    {
+        $details = array_filter(
+            array_map(EmbeddedImageDetailsCopier::safeText(...), $this->detailsCopier->updatesFor($asset)),
+            fn (mixed $value): bool => ! EmbeddedImageDetailsCopier::isBlank($value)
+        );
+
+        // An upload has usually had them copied already
+        if ($store && $details !== []) {
+            foreach ($details as $field => $value) {
+                $asset->set($field, $value);
+            }
+
+            // Report a save that was stopped, which does not throw
+            if ($asset->save() === false) {
+                throw new RuntimeException('The embedded details could not be saved on the asset.');
+            }
+        }
+
+        return array_keys($details);
     }
 
     /**
@@ -165,9 +201,9 @@ class StoredImageProcessor
         $clean = "{$directory}/clean";
         $orientation = \in_array('turned', $changes, true) ? 1 : $orientation;
 
-        // Leave a format that cannot be cleaned as it is
+        // Report another format under an image's name, whose details would stay without a word
         if (! $this->cleaner->clean($working, $clean, $xmp, $orientation)) {
-            return [$original, []];
+            throw new RuntimeException('The file is not in a format its extension stands for.');
         }
 
         // Use the result when the picture had to change, whatever its size
@@ -177,7 +213,14 @@ class StoredImageProcessor
 
         // Otherwise see what cleaning alone gives, which changes no pixels
         $cleanOriginal = "{$directory}/clean-original";
-        $this->cleaner->clean($original, $cleanOriginal, $xmp, $orientation);
+
+        try {
+            $this->cleaner->clean($original, $cleanOriginal, $xmp, $orientation);
+        } catch (RuntimeException) {
+            // A program can mend a damaged file, whose original then cannot be cleaned
+            return [$clean, [...$changes, 'optimized', 'cleaned']];
+        }
+
         $isCleaned = md5_file($cleanOriginal) !== md5_file($original);
 
         // Use whichever is smaller

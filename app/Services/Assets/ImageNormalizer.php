@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore IMGTYPE acTL IDAT LANCZOS Nlength
+// cspell:ignore IMGTYPE acTL cICP colr gAMA iCCP nclx sRGB IDAT LANCZOS Nlength
 
 namespace App\Services\Assets;
 
@@ -65,7 +65,7 @@ class ImageNormalizer
             throw new RuntimeException('The file is not a readable image.');
         }
 
-        [$width, $height, $type] = $info;
+        $type = $info[2];
 
         // Leave every other format alone
         if (! isset(self::FORMATS[$type])) {
@@ -85,8 +85,16 @@ class ImageNormalizer
             return [];
         }
 
+        // Leave colors stated by number alone, since saving would drop the statement and shift them
+        if ($this->statesColorsByNumber($source)) {
+            return [];
+        }
+
         $image = new Imagick("{$format}:{$source}");
         $changes = [];
+
+        // Take the size afresh, since decoding an AVIF turns it as the file asks
+        [$width, $height] = [$image->getImageWidth(), $image->getImageHeight()];
 
         // Orientation has no effect in an AVIF, which turns the picture by other means
         $turned = $type !== IMAGETYPE_AVIF && $orientation !== 1;
@@ -283,6 +291,54 @@ class ImageNormalizer
      */
     public function isAnimatedPng(string $path): bool
     {
+        return isset($this->pngChunks($path)['acTL']);
+    }
+
+    /**
+     * Whether an image says what its colors mean with numbers, not a profile, and they are not sRGB.
+     *
+     * @param  string  $path  Absolute path of an image.
+     */
+    public function statesColorsByNumber(string $path): bool
+    {
+        $start = (string) file_get_contents($path, length: 65536);
+
+        // An AVIF names its colors in a `colr` box, unless it holds a profile there
+        if (substr($start, 4, 4) === 'ftyp') {
+            return ! str_contains($start, 'colrprof')
+                && ! str_contains($start, 'colrrICC')
+                && preg_match('/colrnclx(..)(..)/s', $start, $colors) === 1
+                // 1 is the range of sRGB, 13 its brightness curve, and 2 means neither is stated
+                && ! (\in_array($colors[1], ["\0\1", "\0\2"], true)
+                    && \in_array($colors[2], ["\0\1", "\0\2", "\0\6", "\0\x0D"], true));
+        }
+
+        if (! str_starts_with($start, "\x89PNG")) {
+            return false;
+        }
+
+        $chunks = $this->pngChunks($path);
+
+        // This chunk outranks the others
+        if (isset($chunks['cICP'])) {
+            return ! str_starts_with($chunks['cICP'], "\1\x0D");
+        }
+
+        // A profile outranks a brightness curve, which for sRGB is 45455
+        return ! isset($chunks['iCCP'])
+            && ! isset($chunks['sRGB'])
+            && isset($chunks['gAMA'])
+            && abs((int) hexdec(bin2hex($chunks['gAMA'])) - 45455) > 1000;
+    }
+
+    /**
+     * Read the chunks of a PNG that come before the picture.
+     *
+     * @param  string  $path  Absolute path of a PNG file.
+     * @return array<string, string> The first 16 bytes of each chunk, by its name.
+     */
+    private function pngChunks(string $path): array
+    {
         $file = fopen($path, 'rb');
 
         // Report a file that cannot be opened
@@ -291,6 +347,8 @@ class ImageNormalizer
         }
 
         try {
+            $chunks = [];
+
             // Step over the eight-byte signature to the first chunk
             fseek($file, 8);
 
@@ -298,19 +356,20 @@ class ImageNormalizer
             while (\strlen($chunk = (string) fread($file, 8)) === 8) {
                 $name = substr($chunk, 4);
 
-                // The chunk before the image data settles it
-                if ($name === 'acTL' || $name === 'IDAT') {
-                    return $name === 'acTL';
+                if ($name === 'IDAT') {
+                    break;
                 }
 
                 /** @var array{length: int} $header */
                 $header = unpack('Nlength', $chunk);
 
-                // Step over the chunk's data and its four-byte checksum
-                fseek($file, $header['length'] + 4, SEEK_CUR);
+                // Read the start of the data, then step over the rest and the four-byte checksum
+                $wanted = min(16, $header['length']);
+                $chunks[$name] = $wanted === 0 ? '' : (string) fread($file, $wanted);
+                fseek($file, $header['length'] - $wanted + 4, SEEK_CUR);
             }
 
-            return false;
+            return $chunks;
         } finally {
             fclose($file);
         }

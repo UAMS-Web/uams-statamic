@@ -24,7 +24,7 @@ class ImageFileCleaner
      */
     private const array PNG_CHUNKS = [
         'IHDR', 'PLTE', 'IDAT', 'IEND',
-        'tRNS', 'cHRM', 'gAMA', 'iCCP', 'sBIT', 'sRGB', 'cICP', 'mDCV', 'cLLI', 'bKGD', 'hIST', 'pHYs', 'sPLT',
+        'tRNS', 'cHRM', 'gAMA', 'iCCP', 'sBIT', 'sRGB', 'cICP', 'mDCV', 'cLLI', 'bKGD', 'hIST', 'pHYs',
         'acTL', 'fcTL', 'fdAT',
     ];
 
@@ -34,6 +34,13 @@ class ImageFileCleaner
      * @var list<string>
      */
     private const array WEBP_CHUNKS = ['VP8X', 'ICCP', 'ANIM', 'ANMF', 'ALPH', 'VP8 ', 'VP8L'];
+
+    /**
+     * The chunks that make up one frame of an animated WebP.
+     *
+     * @var list<string>
+     */
+    private const array WEBP_FRAME_CHUNKS = ['ALPH', 'VP8 ', 'VP8L'];
 
     /**
      * The longest XMP packet one JPEG segment holds.
@@ -57,7 +64,7 @@ class ImageFileCleaner
      * @param  string  $source  Absolute path of the image to read. It is not changed.
      * @param  string  $target  Absolute path to write the clean copy to.
      * @param  string|null  $xmp  The details to keep, as an XMP packet.
-     * @param  int  $orientation  The EXIF orientation a JPEG still needs to be shown upright.
+     * @param  int  $orientation  The EXIF orientation a JPEG, PNG or WebP still needs to be shown upright.
      * @return bool Whether a copy was written. False means the format is not one it cleans.
      *
      * @throws RuntimeException When the file is damaged, or cannot be read or written.
@@ -74,9 +81,9 @@ class ImageFileCleaner
         // Name the parts to keep, by the format the first bytes show
         $parts = match (true) {
             str_starts_with($bytes, "\xFF\xD8\xFF") => $this->jpegParts($bytes, $xmp, $orientation),
-            str_starts_with($bytes, "\x89PNG\r\n\x1A\n") => $this->pngParts($bytes, $xmp),
+            str_starts_with($bytes, "\x89PNG\r\n\x1A\n") => $this->pngParts($bytes, $xmp, $orientation),
             str_starts_with($bytes, 'GIF8') => $this->gifParts($bytes, $xmp),
-            str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP' => $this->webpParts($bytes, $xmp),
+            str_starts_with($bytes, 'RIFF') && substr($bytes, 8, 4) === 'WEBP' => $this->webpParts($bytes, $xmp, $orientation),
             $this->avif->recognizes($bytes) => $this->avif->parts($bytes, $xmp),
             default => null,
         };
@@ -144,25 +151,24 @@ class ImageFileCleaner
         $at = 2;
 
         while (true) {
-            $start = $at;
-
-            // Every segment opens with one or more of these bytes
-            while (($bytes[$at] ?? '') === "\xFF") {
-                $at++;
-            }
-
-            // Report a file that breaks off or is out of step
-            if ($at === $start || ! isset($bytes[$at])) {
+            // Step over stray bytes to the next marker, as browsers do
+            if (preg_match('/\xFF([^\x00\xFF])/', $bytes, $match, PREG_OFFSET_CAPTURE, $at) !== 1) {
                 throw new RuntimeException('The JPEG is damaged.');
             }
 
-            $marker = \ord($bytes[$at++]);
+            $marker = \ord($match[1][0]);
+            $at = $match[1][1] + 1;
 
             // Everything after the picture is left out: previews, second pictures and maker's data
             if ($marker === 0xD9) {
                 $kept[] = "\xFF\xD9";
 
                 break;
+            }
+
+            // These stand alone, with no length after them
+            if ($marker === 0x01 || ($marker >= 0xD0 && $marker <= 0xD7)) {
+                continue;
             }
 
             $length = $this->integer('n', $bytes, $at);
@@ -176,6 +182,9 @@ class ImageFileCleaner
             // Keep the header without its preview, and any part that is not a program's own
             if ($marker === 0xE0 && substr($bytes, $at + 2, 5) === "JFIF\0") {
                 $jfif = ["\xFF\xE0".pack('n', 16).substr($bytes, $at + 2, 12)."\0\0"];
+            } elseif ($marker === 0xEE && $length >= 14 && substr($bytes, $at + 2, 5) === 'Adobe') {
+                // Keep how the colors are stored, without which some files show the wrong ones
+                $kept[] = "\xFF\xEE".pack('n', 14).substr($bytes, $at + 2, 12);
             } elseif ($this->isPictureSegment($marker, substr($bytes, $at + 2, 12))) {
                 $kept[] = "\xFF";
                 $kept[] = $segment;
@@ -208,15 +217,10 @@ class ImageFileCleaner
      */
     private function isPictureSegment(int $marker, string $start): bool
     {
-        return match (true) {
-            // The color profile
-            $marker === 0xE2 => $start === "ICC_PROFILE\0",
-            // How the colors are stored, without which some files show the wrong ones
-            $marker === 0xEE => str_starts_with($start, 'Adobe'),
-            // Every other application segment, and comments
-            $marker >= 0xE0 && $marker <= 0xEF, $marker === 0xFE => false,
-            default => true,
-        };
+        // Keep the color profile, and the range of markers that describe the compressed picture
+        return $marker === 0xE2
+            ? $start === "ICC_PROFILE\0"
+            : $marker >= 0xC0 && $marker <= 0xDF && $marker !== 0xD8;
     }
 
     /**
@@ -232,7 +236,7 @@ class ImageFileCleaner
 
         // Write an EXIF block that holds the orientation alone
         if ($orientation !== 1) {
-            $exif = "Exif\0\0MM\0*".pack('NnnnNnnN', 8, 1, 0x0112, 3, 1, $orientation, 0, 0);
+            $exif = "Exif\0\0".$this->exif($orientation);
             $segments[] = "\xFF\xE1".pack('n', \strlen($exif) + 2).$exif;
         }
 
@@ -249,25 +253,45 @@ class ImageFileCleaner
     }
 
     /**
+     * Build an EXIF block that holds the orientation alone.
+     *
+     * @param  int  $orientation  The orientation.
+     */
+    private function exif(int $orientation): string
+    {
+        return "MM\0*".pack('NnnnNnnN', 8, 1, 0x0112, 3, 1, $orientation, 0, 0);
+    }
+
+    /**
      * Name the parts of a PNG to keep.
      *
      * @param  string  $bytes  The image.
      * @param  string|null  $xmp  The details to write back.
+     * @param  int  $orientation  The orientation to write back, where it is not 1.
      * @return list<string|array{int, int}>
      */
-    private function pngParts(string $bytes, ?string $xmp): array
+    private function pngParts(string $bytes, ?string $xmp, int $orientation): array
     {
         $parts = [[0, 8]];
         $at = 8;
+        $hasPicture = false;
 
         do {
             // Count the length, the name and the checksum with the data
-            $length = $this->integer('N', $bytes, $at) + 12;
+            $length = \strlen($bytes) - $at < 8 ? PHP_INT_MAX - $at : $this->integer('N', $bytes, $at) + 12;
             $name = substr($bytes, $at + 4, 4);
 
-            // Report a chunk that runs past the end
+            $hasPicture = $hasPicture || $name === 'IDAT';
+
+            // Close a picture that breaks off after the part that is there, which browsers still show
             if ($at + $length > \strlen($bytes)) {
-                throw new RuntimeException('The PNG is damaged.');
+                if ($name === 'IDAT') {
+                    $parts[] = $this->pngChunk('IDAT', substr($bytes, $at + 8, $length - 12));
+                }
+
+                $parts[] = $this->pngChunk('IEND', '');
+
+                break;
             }
 
             if (\in_array($name, self::PNG_CHUNKS, true)) {
@@ -275,15 +299,31 @@ class ImageFileCleaner
             }
 
             // Write the details straight after the header, where every reader finds them
-            if ($name === 'IHDR' && $xmp !== null) {
-                $chunk = "iTXtXML:com.adobe.xmp\0\0\0\0\0".$xmp;
-                $parts[] = pack('N', \strlen($chunk) - 4).$chunk.pack('N', crc32($chunk));
+            if ($name === 'IHDR') {
+                $parts[] = $orientation === 1 ? '' : $this->pngChunk('eXIf', $this->exif($orientation));
+                $parts[] = $xmp === null ? '' : $this->pngChunk('iTXt', "XML:com.adobe.xmp\0\0\0\0\0".$xmp);
             }
 
             $at += $length;
         } while ($name !== 'IEND');
 
+        // Report a file with no picture in it
+        if (! $hasPicture) {
+            throw new RuntimeException('The PNG is damaged.');
+        }
+
         return $parts;
+    }
+
+    /**
+     * Build a chunk of a PNG.
+     *
+     * @param  string  $name  Its four-letter name.
+     * @param  string  $data  What it holds.
+     */
+    private function pngChunk(string $name, string $data): string
+    {
+        return pack('N', \strlen($data)).$name.$data.pack('N', crc32($name.$data));
     }
 
     /**
@@ -293,18 +333,21 @@ class ImageFileCleaner
      * @param  string|null  $xmp  The details to write back.
      * @return list<string|array{int, int}>
      */
-    private function webpParts(string $bytes, ?string $xmp): array
+    private function webpParts(string $bytes, ?string $xmp, int $orientation): array
     {
         $header = null;
         $parts = [];
         $size = 4;
 
-        for ($at = 12; $at + 8 <= \strlen($bytes); $at += $length) {
+        // Leave out anything after the end the file states
+        $end = min(\strlen($bytes), $this->integer('V', $bytes, 4) + 8);
+
+        for ($at = 12; $at + 8 <= $end; $at += $length) {
             $name = substr($bytes, $at, 4);
             $length = $this->integer('V', $bytes, $at + 4) + 8;
 
             // Report a chunk that runs past the end
-            if ($at + $length > \strlen($bytes)) {
+            if ($at + $length > $end) {
                 throw new RuntimeException('The WebP is damaged.');
             }
 
@@ -314,9 +357,13 @@ class ImageFileCleaner
             // Hold back the header, whose flags say which details follow
             if ($name === 'VP8X') {
                 $header = substr($bytes, $at, 18);
+            } elseif ($name === 'ANMF') {
+                $frame = $this->webpFrame($bytes, $at + 8, min($at + $length, $end));
+                $parts = [...$parts, ...$frame];
+                $size += array_sum(array_map(fn (string|array $part): int => \is_string($part) ? \strlen($part) : $part[1], $frame));
             } elseif (\in_array($name, self::WEBP_CHUNKS, true)) {
-                $header ??= $xmp === null ? '' : $this->webpHeader($bytes, $at);
-                $available = min($length, \strlen($bytes) - $at);
+                $header ??= $xmp === null && $orientation === 1 ? '' : $this->webpHeader($bytes, $at);
+                $available = min($length, $end - $at);
                 $parts[] = [$at, $available];
                 $parts[] = str_repeat("\0", $length - $available);
                 $size += $length;
@@ -328,16 +375,48 @@ class ImageFileCleaner
             throw new RuntimeException('The WebP is damaged.');
         }
 
-        // Turn off the EXIF flag, and set the XMP one to match what is written
+        // Set the EXIF and XMP flags to match what is written
         if ($header !== '') {
-            $header[8] = \chr(\ord($header[8]) & ~0x0C | ($xmp === null ? 0 : 0x04));
+            $header[8] = \chr(\ord($header[8]) & ~0x0C | ($xmp === null ? 0 : 0x04) | ($orientation === 1 ? 0 : 0x08));
         }
 
-        $details = $xmp === null
-            ? ''
-            : 'XMP '.pack('V', \strlen($xmp)).$xmp.str_repeat("\0", \strlen($xmp) % 2);
+        $exif = $this->exif($orientation);
+        $details = ($orientation === 1 ? '' : 'EXIF'.pack('V', \strlen($exif)).$exif)
+            .($xmp === null ? '' : 'XMP '.pack('V', \strlen($xmp)).$xmp.str_repeat("\0", \strlen($xmp) % 2));
 
         return ['RIFF'.pack('V', $size + \strlen($header) + \strlen($details)).'WEBP'.$header, ...$parts, $details];
+    }
+
+    /**
+     * Name the parts of one frame of an animated WebP to keep.
+     *
+     * @param  string  $bytes  The image.
+     * @param  int  $at  Where the frame's data starts.
+     * @param  int  $end  Where it ends.
+     * @return list<string|array{int, int}>
+     */
+    private function webpFrame(string $bytes, int $at, int $end): array
+    {
+        // Its position, size and timing come first
+        $parts = [[$at, 16]];
+        $size = 16;
+
+        for ($at += 16; $at + 8 <= $end; $at += $length) {
+            $length = $this->integer('V', $bytes, $at + 4) + 8;
+            $length += $length % 2;
+
+            // Report a chunk that runs past the end of the frame
+            if ($at + $length > $end) {
+                throw new RuntimeException('The WebP is damaged.');
+            }
+
+            if (\in_array(substr($bytes, $at, 4), self::WEBP_FRAME_CHUNKS, true)) {
+                $parts[] = [$at, $length];
+                $size += $length;
+            }
+        }
+
+        return ['ANMF'.pack('V', $size), ...$parts];
     }
 
     /**
@@ -378,28 +457,49 @@ class ImageFileCleaner
         $at = 13 + $this->gifColorTable($bytes, 10);
         $parts = [[0, $at]];
         $trailer = ';';
+        $hasPicture = false;
 
         while (($bytes[$at] ?? ';') !== ';') {
+            // Step over a stray empty piece, as browsers do
+            if ($bytes[$at] === "\0") {
+                $at++;
+
+                continue;
+            }
+
             $start = $at;
             $keep = true;
+            $missing = 0;
 
             if ($bytes[$at] === '!') {
                 // Keep the timing of each frame, and how often an animation repeats
-                $keep = ($bytes[$at + 1] ?? '') === "\xF9"
-                    || \in_array(substr($bytes, $at + 1, 13), ["\xFF\x0BNETSCAPE2.0", "\xFF\x0BANIMEXTS1.0"], true);
+                $keep = ($bytes[$at + 1] ?? '') === "\xF9";
+
+                // Write the repeat count anew, since a program can add data of its own to it
+                if (
+                    \in_array(substr($bytes, $at + 1, 13), ["\xFF\x0BNETSCAPE2.0", "\xFF\x0BANIMEXTS1.0"], true)
+                    && substr($bytes, $at + 14, 2) === "\x03\x01"
+                    && isset($bytes[$at + 17])
+                ) {
+                    $parts[] = substr($bytes, $at, 18)."\0";
+                }
+
                 $at += 2;
             } elseif ($bytes[$at] === ',') {
                 // Step over the frame's position, its own colors and the size of its codes
                 $at += 11 + $this->gifColorTable($bytes, $at + 9);
+                $hasPicture = true;
             } else {
                 throw new RuntimeException('The GIF is damaged.');
             }
 
             // Step over the run of data that follows either, which an empty piece ends
             do {
-                // Report a run that breaks off
+                // Close a run that breaks off, since browsers show the part that is there
                 if (! isset($bytes[$at])) {
-                    throw new RuntimeException('The GIF is damaged.');
+                    $missing = $at - \strlen($bytes) + 1;
+
+                    break;
                 }
 
                 $length = \ord($bytes[$at]);
@@ -407,8 +507,14 @@ class ImageFileCleaner
             } while ($length !== 0);
 
             if ($keep) {
-                $parts[] = [$start, $at - $start];
+                $parts[] = [$start, min($at, \strlen($bytes)) - $start];
+                $parts[] = str_repeat("\0", $missing);
             }
+        }
+
+        // Report a file with no picture in it
+        if (! $hasPicture) {
+            throw new RuntimeException('The GIF is damaged.');
         }
 
         // End the packet with the bytes that let a reader which expects a run of pieces step over it

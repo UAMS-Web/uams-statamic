@@ -10,6 +10,7 @@ use DOMAttr;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use Illuminate\Support\Facades\Log;
 use XMLWriter;
 
 /**
@@ -43,27 +44,44 @@ class KeptImageDetails
     /**
      * The properties to keep, and how each is written.
      *
-     * A list of names means the property describes people or companies, and only those parts of
+     * A link, a true or false answer and a single word are kept only when they are one. A list of names means the property describes people or companies, and only those parts of
      * each are kept. PLUS also allows an address, phone numbers and an email there.
      *
-     * @var array<string, 'Alt'|'Bag'|'Seq'|'link'|'text'|list<string>>
+     * @var array<string, 'Alt'|'Bag'|'Seq'|'answer'|'link'|'resource'|'word'|list<string>>
      */
     private const array PROPERTIES = [
         'dc:creator' => 'Seq',
         'dc:rights' => 'Alt',
-        'xmpRights:Marked' => 'text',
+        'xmpRights:Marked' => 'answer',
         'xmpRights:Owner' => 'Bag',
         'xmpRights:UsageTerms' => 'Alt',
-        'xmpRights:WebStatement' => 'text',
-        'cc:license' => 'link',
+        'xmpRights:WebStatement' => 'link',
+        'cc:license' => 'resource',
         'plus:CopyrightOwner' => ['CopyrightOwnerName', 'CopyrightOwnerID'],
         'plus:Licensor' => ['LicensorName', 'LicensorID', 'LicensorURL'],
         'plus:ImageSupplier' => ['ImageSupplierName', 'ImageSupplierID'],
         'plus:OtherConstraints' => 'Alt',
-        'plus:DataMining' => 'text',
-        'tdm:reservation' => 'text',
-        'tdm:policy' => 'text',
-        'Iptc4xmpExt:DigitalSourceType' => 'text',
+        'plus:DataMining' => 'word',
+        'tdm:reservation' => 'word',
+        'tdm:policy' => 'link',
+        'Iptc4xmpExt:DigitalSourceType' => 'word',
+    ];
+
+    /**
+     * The longest packet every format can hold, which is what one segment of a JPEG has room for.
+     */
+    private const int LIMIT = 65502;
+
+    /**
+     * What a value has to look like, for the kinds that are not free text.
+     *
+     * @var array<string, string>
+     */
+    private const array PATTERNS = [
+        'answer' => '/^(?:true|false)$/i',
+        'link' => '~^(?:https?://|www\.)\S+$~i',
+        'resource' => '~^(?:https?://|www\.)\S+$~i',
+        'word' => '~^[\w:/.#-]+$~',
     ];
 
     /**
@@ -83,7 +101,16 @@ class KeptImageDetails
         $values['dc:rights'] = ($values['dc:rights'] ?? []) ?: $this->clean(['x-default' => $copyrightNotice ?? '']);
         $values = array_filter($values);
 
-        return $values === [] ? null : $this->write($values);
+        // Drop the longest value rather than cutting a license short, until the packet fits
+        while ($values !== [] && \strlen($packet = $this->write($values)) > self::LIMIT) {
+            $lengths = array_map(fn (array $value): int => \strlen((string) json_encode($value)), $values);
+            $longest = (string) array_search(max($lengths), $lengths, true);
+            unset($values[$longest]);
+
+            Log::warning('A detail embedded in an image was too long to keep in the file.', ['detail' => $longest]);
+        }
+
+        return $values === [] ? null : $packet;
     }
 
     /**
@@ -125,6 +152,14 @@ class KeptImageDetails
                     ? $this->parties($xpath, $node, $kind)
                     : $this->texts($xpath, $node, $kind === 'Alt');
             }
+
+            // Drop a value that is not what the property is for, such as an email address as a link
+            if (\is_string($kind) && isset(self::PATTERNS[$kind])) {
+                $values[$property] = array_filter(
+                    $values[$property],
+                    fn (string|array $value): bool => \is_string($value) && preg_match(self::PATTERNS[$kind], $value) === 1
+                );
+            }
         }
 
         return $values;
@@ -149,7 +184,8 @@ class KeptImageDetails
         $previous = libxml_use_internal_errors(true);
 
         try {
-            return $document->loadXML($xmp, LIBXML_NONET) ? $document : null;
+            // Look again once it is parsed, since the check above cannot read every encoding
+            return $document->loadXML($xmp, LIBXML_NONET) && $document->doctype === null ? $document : null;
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
@@ -179,7 +215,10 @@ class KeptImageDetails
             $text = $item->getAttributeNS(self::RDF, 'resource') ?: $item->textContent;
 
             if ($byLanguage) {
-                $texts[$item->getAttribute('xml:lang') ?: 'x-default'] ??= $text;
+                // Take only a real language code, such as `en-US`
+                $language = $item->getAttribute('xml:lang');
+                $isLanguage = \strlen($language) <= 35 && preg_match('/^[a-z]{1,8}(?:-[a-z0-9]{1,8})*$/i', $language) === 1;
+                $texts[$isLanguage ? $language : 'x-default'] ??= $text;
             } else {
                 $texts[] = $text;
             }
@@ -215,6 +254,14 @@ class KeptImageDetails
                 $party[$part] = $node instanceof DOMElement
                     ? ($node->getAttributeNS(self::RDF, 'resource') ?: $node->textContent)
                     : (string) $node?->nodeValue;
+
+                // Leave out anything nested in the name, and a link that is an email address
+                if (
+                    ($node instanceof DOMElement && $node->childElementCount > 0)
+                    || (str_ends_with($part, 'URL') && preg_match(self::PATTERNS['link'], trim($party[$part])) !== 1)
+                ) {
+                    $party[$part] = '';
+                }
             }
 
             $parties[] = $this->clean($party);
@@ -233,9 +280,9 @@ class KeptImageDetails
      */
     private function clean(array $values): array
     {
-        // Drop the control characters XML cannot hold; a value that is not UTF-8 becomes empty
+        // Drop the characters XML cannot hold; a value that is not UTF-8 becomes empty
         return array_filter(
-            array_map(fn (string $value): string => trim((string) preg_replace('/[^\P{C}\n\t]+/u', '', $value)), $values),
+            array_map(fn (string $value): string => trim((string) preg_replace('/(?:[^\P{Cc}\n\t]|[\x{FFFE}\x{FFFF}])+/u', '', $value)), $values),
             fn (string $value): bool => $value !== ''
         );
     }
@@ -292,11 +339,11 @@ class KeptImageDetails
     private function writeValues(XMLWriter $xml, array $values, string|array $kind): void
     {
         // Write a single value on its own
-        if ($kind === 'text' || $kind === 'link') {
+        if (\is_string($kind) && isset(self::PATTERNS[$kind])) {
             $value = array_first($values);
             $value = \is_string($value) ? $value : '';
 
-            if ($kind === 'link') {
+            if ($kind === 'resource') {
                 $xml->writeAttribute('rdf:resource', $value);
             } else {
                 $xml->text($value);

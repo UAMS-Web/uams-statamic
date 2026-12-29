@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore avif avis cdsc dimg ftyp iinf iloc infe ipma iprp iref idat mdat moov pitm thmb
+// cspell:ignore amve auxC avif avis cclv cdsc clap clli colr dimg ftyp grpl hdlr iden iinf iloc imir infe iovl ipco ipma iprp iref irot ispe idat lsel mdat mdcv moov ndwt pasp pict pitm pixi reve sato thmb tmap
 
 namespace App\Services\Assets;
 
@@ -17,11 +17,21 @@ use RuntimeException;
 class AvifFileCleaner
 {
     /**
-     * The types of item that hold details rather than a picture.
+     * The types of item that hold a picture, or say how to put one together. Every other item is left out.
      *
      * @var list<string>
      */
-    private const array DETAIL_TYPES = ['Exif', 'mime', 'uri '];
+    private const array PICTURE_TYPES = ['av01', 'grid', 'iovl', 'iden', 'tmap', 'sato'];
+
+    /**
+     * The properties that say how a picture looks. The rest are emptied, such as a title.
+     *
+     * @var list<string>
+     */
+    private const array PROPERTIES = [
+        'ispe', 'pasp', 'colr', 'pixi', 'clap', 'irot', 'imir', 'auxC', 'av1C', 'a1op', 'a1lx', 'lsel',
+        'clli', 'mdcv', 'cclv', 'amve', 'reve', 'ndwt',
+    ];
 
     /**
      * Whether a file is an AVIF.
@@ -70,19 +80,22 @@ class AvifFileCleaner
 
         $items = $this->items($contents['iinf'] ?? '');
         $references = $this->references($contents['iref'] ?? '');
-        $removed = $this->itemsToRemove($items, $references);
+        $main = $this->mainItem($contents['pitm'] ?? '');
+        $removed = $this->itemsToRemove($items, $references, $main);
 
-        // Keep a file with nothing in it to remove or add exactly as it is
-        if ($removed === [] && $xmp === null) {
-            return [[0, \strlen($bytes)]];
+        // Report a main picture that is missing, or of an unknown kind
+        if (! isset($items[$main]) || isset($removed[$main])) {
+            throw new RuntimeException('The AVIF stores its picture in an unknown way.');
         }
 
         // Point each remaining item at its data, wherever that is now
         $locations = [];
         $data = [];
+        $total = 0;
 
         foreach ($this->locations($contents['iloc'] ?? '') as $id => [$inMeta, $extents]) {
-            if (isset($removed[$id])) {
+            // Leave out the data of an item that is gone or was never listed
+            if (isset($removed[$id]) || ! isset($items[$id])) {
                 continue;
             }
 
@@ -92,8 +105,10 @@ class AvifFileCleaner
             $locations[$id] = 0;
 
             foreach ($extents as [$from, $size]) {
-                // Report an item that runs past the end
-                if ($from + $shift + $size > \strlen($bytes)) {
+                $total += $size;
+
+                // Report a part that is empty or runs past the end, and parts that repeat the same data
+                if ($size < 1 || $from + $shift + $size > \strlen($bytes) || $total > \strlen($bytes)) {
                     throw new RuntimeException('The AVIF is damaged.');
                 }
 
@@ -103,7 +118,6 @@ class AvifFileCleaner
         }
 
         $items = array_diff_key($items, $removed);
-        $main = $this->mainItem($contents['pitm'] ?? '');
 
         // Add the details as an item that describes the main picture
         if ($xmp !== null) {
@@ -132,13 +146,14 @@ class AvifFileCleaner
     }
 
     /**
-     * Pick the items that hold details or a preview.
+     * Pick the items that hold details or a preview, or that are of an unknown kind.
      *
      * @param  array<int, string>  $items  Each item's entry, by its number.
      * @param  list<array{string, int, list<int>}>  $references  How the items refer to each other.
+     * @param  int  $main  The number of the main picture.
      * @return array<int, true> The numbers of the items.
      */
-    private function itemsToRemove(array $items, array $references): array
+    private function itemsToRemove(array $items, array $references, int $main): array
     {
         $removed = [];
 
@@ -146,14 +161,14 @@ class AvifFileCleaner
             // The type follows the number, which is longer from version 3 on
             $type = substr($entry, \ord($entry[8]) >= 3 ? 18 : 16, 4);
 
-            if (\in_array($type, self::DETAIL_TYPES, true)) {
+            if (! \in_array($type, self::PICTURE_TYPES, true)) {
                 $removed[$id] = true;
             }
         }
 
         // A preview is an item that says which picture it is a small copy of
         foreach ($references as [$type, $from]) {
-            if ($type === 'thmb') {
+            if ($type === 'thmb' && $from !== $main) {
                 $removed[$from] = true;
             }
         }
@@ -162,6 +177,13 @@ class AvifFileCleaner
         foreach ($references as [$type, $from, $to]) {
             if ($type === 'dimg' && isset($removed[$from])) {
                 $removed += array_fill_keys($to, true);
+            }
+        }
+
+        // Keep the tiles a picture that stays is put together from
+        foreach ($references as [$type, $from, $to]) {
+            if ($type === 'dimg' && ! isset($removed[$from])) {
+                $removed = array_diff_key($removed, array_flip($to));
             }
         }
 
@@ -215,12 +237,14 @@ class AvifFileCleaner
 
         foreach ($boxes as [$type]) {
             $written[$type] = match ($type) {
-                // The items' data now follows the box, and spare room is of no use
-                'idat', 'free', 'skip', 'iref' => '',
+                // Say that the box describes a picture, without the name of the program that wrote it
+                'hdlr' => $this->box('hdlr', str_repeat("\0", 8).'pict'.str_repeat("\0", 13)),
+                'pitm', 'grpl' => $this->box($type, $contents[$type]),
                 'iinf' => $this->box('iinf', "\1\0\0\0".pack('N', \count($items)).implode('', $items)),
                 'iloc' => $this->locationBox($lengths, $start),
                 'iprp' => $this->box('iprp', $this->properties($contents['iprp'], $removed)),
-                default => $this->box($type, $contents[$type]),
+                // The items' data now follows the box, and nothing else in it is part of the picture
+                default => '',
             };
         }
 
@@ -265,7 +289,8 @@ class AvifFileCleaner
     }
 
     /**
-     * Drop the items that are gone from the lists of which properties belong to which item.
+     * Drop the items that are gone from the lists of which properties belong to which item, and
+     * empty the properties that do not say how a picture looks.
      *
      * @param  string  $data  The contents of the `iprp` box.
      * @param  array<int, true>  $removed  The numbers of the items that are gone.
@@ -277,7 +302,19 @@ class AvifFileCleaner
         foreach ($this->boxes($data, 0, \strlen($data)) as [$type, $offset, $length]) {
             $content = substr($data, $offset, $length);
 
-            if ($type === 'ipma') {
+            if ($type === 'ipco') {
+                $content = '';
+
+                // Leave an empty box for one that goes, since the lists count their places
+                foreach ($this->boxes($data, $offset, $offset + $length) as [$property, $at, $size]) {
+                    $content .= \in_array($property, self::PROPERTIES, true)
+                        ? $this->box($property, substr($data, $at, $size))
+                        : $this->box('free', '');
+                }
+            } elseif ($type !== 'ipma') {
+                // Nothing else belongs here
+                continue;
+            } else {
                 $idSize = $this->integer($content, 0, 1) === 0 ? 2 : 4;
                 $propertySize = 1 + ($this->integer($content, 3, 1) & 1);
                 $kept = [];
@@ -325,7 +362,9 @@ class AvifFileCleaner
             }
 
             $id = $this->integer($data, $offset + 4, $version === 2 ? 2 : 4);
-            $items[$id] = $this->box('infe', substr($data, $offset, $length));
+
+            // Keep the number, protection and type, but not the name, which can say anything
+            $items[$id] = $this->box('infe', substr($data, $offset, $version === 2 ? 12 : 14)."\0");
         }
 
         return $items;
