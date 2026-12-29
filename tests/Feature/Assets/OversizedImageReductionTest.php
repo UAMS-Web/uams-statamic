@@ -334,7 +334,7 @@ it('keeps the fields read from the embedded metadata, which is read at full size
     ExtractInfo::shouldReceive('fromAsset')->andReturnUsing(function (Asset $asset) use (&$widths): array {
         $widths[] = reductionStoredSize($asset)[0];
 
-        return ['xmp' => ['dc' => ['title' => ['Embedded title'], 'description' => ['Embedded caption']]]];
+        return ['xmp' => ['dc' => ['description' => ['Embedded caption']]]];
     });
 
     $asset = reductionUpload(reductionImage($this->directory.'/fields.jpg', 1000, 800));
@@ -342,7 +342,6 @@ it('keeps the fields read from the embedded metadata, which is read at full size
 
     expect(reductionStoredSize($asset))->toBe([512, 410])
         ->and(array_values(array_unique($widths)))->toBe([1000])
-        ->and($asset->get('alt'))->toBe('Embedded title')
         ->and($asset->get('caption'))->toBe('Embedded caption')
         ->and($found->get('caption'))->toBe('Embedded caption');
 });

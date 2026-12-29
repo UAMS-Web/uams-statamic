@@ -1,0 +1,128 @@
+title: 'UAMSWeb Image Details, Editors Only'
+# The public never sees these. Name each one in AugmentedAsset::PRIVATE_FIELDS
+# (app/Support/Statamic/Assets/Images) too.
+fields:
+  -
+    handle: coordinates
+    field:
+      type: text
+      display: 'GPS Coordinates'
+      instructions: 'Latitude and longitude, e.g., 34.750000, -92.325000.'
+      localizable: false
+  -
+    handle: people_shown
+    field:
+      type: list
+      display: 'People Shown'
+      localizable: false
+  -
+    handle: model_ages
+    field:
+      type: list
+      display: 'Ages of the People Shown'
+      localizable: false
+  -
+    handle: model_information
+    field:
+      type: textarea
+      display: 'Ethnicity and Other Facts About the People Shown'
+      localizable: false
+  -
+    handle: minor_age
+    field:
+      type: select
+      display: 'Age of the Youngest Person Shown'
+      clearable: true
+      options:
+        -
+          key: AG-UNK
+          value: 'Age Unknown'
+        -
+          key: AG-A25
+          value: 'Age 25 or Over'
+        -
+          key: AG-A24
+          value: 'Age 24'
+        -
+          key: AG-A23
+          value: 'Age 23'
+        -
+          key: AG-A22
+          value: 'Age 22'
+        -
+          key: AG-A21
+          value: 'Age 21'
+        -
+          key: AG-A20
+          value: 'Age 20'
+        -
+          key: AG-A19
+          value: 'Age 19'
+        -
+          key: AG-A18
+          value: 'Age 18'
+        -
+          key: AG-A17
+          value: 'Age 17'
+        -
+          key: AG-A16
+          value: 'Age 16'
+        -
+          key: AG-A15
+          value: 'Age 15'
+        -
+          key: AG-U14
+          value: 'Age 14 or Under'
+      localizable: false
+  -
+    handle: model_release_status
+    field:
+      type: select
+      display: 'Model Release Status'
+      clearable: true
+      options:
+        -
+          key: MR-NON
+          value: 'None'
+        -
+          key: MR-NAP
+          value: 'Not Applicable'
+        -
+          key: MR-UMR
+          value: 'Unlimited Model Releases'
+        -
+          key: MR-LMR
+          value: 'Limited or Incomplete Model Releases'
+      localizable: false
+  -
+    handle: model_release_numbers
+    field:
+      type: list
+      display: 'Model Release Numbers'
+      localizable: false
+  -
+    handle: property_release_status
+    field:
+      type: select
+      display: 'Property Release Status'
+      clearable: true
+      options:
+        -
+          key: PR-NON
+          value: 'None'
+        -
+          key: PR-NAP
+          value: 'Not Applicable'
+        -
+          key: PR-UPR
+          value: 'Unlimited Property Releases'
+        -
+          key: PR-LPR
+          value: 'Limited or Incomplete Property Releases'
+      localizable: false
+  -
+    handle: property_release_numbers
+    field:
+      type: list
+      display: 'Property Release Numbers'
+      localizable: false
