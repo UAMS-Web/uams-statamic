@@ -468,7 +468,7 @@ it('reports what it would change without storing it', function (): void {
 });
 
 it('does not use the result of a program that stops halfway', function (string $format, string $program): void {
-    processingStandIn($this->directory, $program, 'file_put_contents($file, substr(file_get_contents($file), 0, (int) (filesize($file) * 0.6))); exit(1);');
+    processingStandIn($this->directory, $program, 'file_put_contents($file, substr(file_get_contents($file), 0, (int) (filesize($file) * 0.6))); fwrite(STDERR, "\nOut of fuel.\n"); exit(1);');
 
     $source = processingImage("{$this->directory}/halfway.{$format}", function (Imagick $image): void {
         $image->setImageProperty('comment', 'SECRET-COMMENT');
@@ -479,7 +479,12 @@ it('does not use the result of a program that stops halfway', function (string $
     expect(processingPixels($path))->toBe(processingPixels($source))
         ->and((string) file_get_contents($path))->not->toContain('SECRET');
     $log->shouldHaveReceived('warning')->withArgs(
-        fn (string $message, array $context): bool => ($context['program'] ?? null) === $program && $context['exit_code'] === 1
+        fn (string $message, array $context): bool => $context === [
+            'program' => $program,
+            'asset' => "images::processing/halfway.{$format}",
+            'exit_code' => 1,
+            'error' => 'Out of fuel.',
+        ]
     )->once();
 })->with([['jpg', 'jpegoptim'], ['png', 'optipng'], ['gif', 'gifsicle']]);
 
@@ -647,3 +652,50 @@ it('uses a program\'s result only when it is a smaller image of the same size', 
 
     expect(processingPixels($path))->toBe(processingPixels($used ? $result : $source));
 })->with(['same size' => [240, true], 'another size' => [200, false]]);
+
+it('does not use a result of equal size', function (): void {
+    $image = processingImage("{$this->directory}/equal.jpg");
+    $result = "{$this->directory}/equal-result.jpg";
+    $picture = new Imagick;
+    $picture->newImage(240, 160, 'rgb(20,40,60)');
+    $picture->writeImage($result);
+
+    // Pad the result after its image data, which decoders skip
+    file_put_contents($result, str_pad((string) file_get_contents($result), (int) filesize($image), "\0"));
+    processingStandIn($this->directory, 'jpegoptim', "copy('{$result}', \$file);");
+    $before = file_get_contents($image);
+
+    app(ImageOptimizer::class)->optimize($image, 85, 'images::equal.jpg');
+
+    expect(strlen((string) file_get_contents($result)))->toBe(strlen((string) $before))
+        ->and(file_get_contents($image))->toBe($before);
+});
+
+it('stops a program that takes too long, and goes on without it', function (): void {
+    processingStandIn($this->directory, 'jpegoptim', 'sleep(20);');
+    Config::set('image_optimization.timeout', 1);
+    $image = processingImage("{$this->directory}/slow.jpg");
+    $before = file_get_contents($image);
+    $log = Log::spy();
+
+    app(ImageOptimizer::class)->optimize($image, 85, 'images::slow.jpg');
+
+    expect(file_get_contents($image))->toBe($before);
+    $log->shouldHaveReceived('warning')->withArgs(
+        fn (string $message, array $context): bool => $context['asset'] === 'images::slow.jpg'
+            && $context['exit_code'] === null
+            && str_contains(mustBeString($context['error'], 'the error'), 'exceeded the timeout of 1 second')
+    )->once();
+});
+
+it('logs an image it cannot read instead of throwing', function (): void {
+    $log = Log::spy();
+
+    app(ImageOptimizer::class)->optimize("{$this->directory}/nowhere.jpg", 85, 'images::nowhere.jpg');
+
+    $log->shouldHaveReceived('warning')->withArgs(
+        fn (string $message, array $context): bool => str_contains($message, 'could not be optimized')
+            && $context['asset'] === 'images::nowhere.jpg'
+            && str_contains(mustBeString($context['error'], 'the error'), 'nowhere.jpg')
+    )->once();
+});

@@ -39,7 +39,8 @@ class ImageOptimizer
      * WebP, AVIF and SVG files are left alone: the first two would lose quality again, and the
      * program for SVG removes descriptions and can break a file.
      *
-     * @param  string  $path  Absolute path of the image, which is overwritten.
+     * @param  string  $path  Absolute path of the image, which is overwritten. A copy can stay beside
+     *                        it, so the caller removes the directory.
      * @param  int  $quality  The highest quality a JPEG may keep.
      * @param  string  $asset  The asset's ID, to name in a warning.
      */
@@ -69,32 +70,27 @@ class ImageOptimizer
         $copy = "{$path}-optimized";
         $succeeded = true;
 
-        try {
-            $chain = new OptimizerChain;
-            $chain->setOptimizers([$optimizer]);
-            $chain->setTimeout(Config::integer('image_optimization.timeout'));
-            $chain->throws(function (Throwable $throwable, Optimizer $optimizer) use (&$succeeded, $asset): void {
-                $succeeded = false;
-                $this->report($throwable, $optimizer, $asset);
-            });
-            $chain->optimize($path, $copy);
+        $chain = new OptimizerChain;
+        $chain->setOptimizers([$optimizer]);
+        $chain->setTimeout(Config::integer('image_optimization.timeout'));
+        $chain->throws(function (Throwable $throwable, Optimizer $optimizer) use (&$succeeded, $asset): void {
+            $succeeded = false;
+            $this->report($throwable, $optimizer, $asset);
+        });
+        $chain->optimize($path, $copy);
 
-            clearstatcache();
+        // Read the size the program left, not one PHP remembers. PHP remembers one file at a time,
+        // so whether this matters depends on what the package looked at last
+        // @pest-mutate-ignore: RemoveFunctionCall
+        clearstatcache();
 
-            // A program that stopped halfway can leave a smaller file that is only part of the picture
-            if (
-                $succeeded
-                && filesize($copy) < filesize($path)
-                && \array_slice(@getimagesize($copy) ?: [], 0, 3) === \array_slice(@getimagesize($path) ?: [], 0, 3)
-            ) {
-                rename($copy, $path);
-                clearstatcache();
-            }
-        } finally {
-            // Remove a copy that was not used
-            if (is_file($copy)) {
-                unlink($copy);
-            }
+        // A program that stopped halfway can leave a smaller file that is only part of the picture
+        if (
+            $succeeded
+            && filesize($copy) < filesize($path)
+            && \array_slice(@getimagesize($copy) ?: [], 0, 3) === \array_slice(@getimagesize($path) ?: [], 0, 3)
+        ) {
+            rename($copy, $path);
         }
     }
 
