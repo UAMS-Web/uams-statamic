@@ -66,11 +66,12 @@ class StoredImageProcessor
      * It never throws. A step that fails is logged with the asset's ID, and the image is kept as
      * it was or stored without that step.
      *
+     * The outcome gives the size before and after in bytes, what changed in the file, the fields
+     * details were copied to, and why it failed if it did.
+     *
      * @param  Asset  $asset  The asset.
      * @param  bool  $store  Whether to store the result. False only reports it.
      * @return array{before: int, after: int, changes: list<string>, copied: list<string>, error: string|null}
-     *                                                                                                         The size before and after in bytes, what changed in the file, the
-     *                                                                                                         fields details were copied to, and why it failed if it did.
      */
     public function process(Asset $asset, bool $store = true): array
     {
@@ -99,8 +100,8 @@ class StoredImageProcessor
             }
 
             return [
-                'before' => (int) filesize($original),
-                'after' => (int) filesize($result),
+                'before' => File::size($original),
+                'after' => File::size($result),
                 'changes' => $changes,
                 'copied' => $copied,
                 'error' => null,
@@ -171,13 +172,17 @@ class StoredImageProcessor
         $working = "{$directory}/working";
         $changes = [];
 
+        // Handles are strings on both sides, so a loose comparison gives the same answer
+        // @pest-mutate-ignore: TrueToFalse
+        $isLimited = \in_array($asset->containerHandle(), Config::array('image_reduction.containers'), true);
+
         try {
             // Make every change to the picture in one save
             $changes = $this->normalizer->normalize(
                 $original,
                 $working,
                 $quality,
-                \in_array($asset->containerHandle(), Config::array('image_reduction.containers'), true)
+                $isLimited
                     ? [Config::integer('image_reduction.width'), Config::integer('image_reduction.height')]
                     : null,
                 $orientation
@@ -195,10 +200,15 @@ class StoredImageProcessor
             File::copy($original, $working);
         }
 
+        // An asset's ID is always a string, so the empty one only narrows the type
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         $this->optimizer->optimize($working, $quality, \is_string($asset->id()) ? $asset->id() : '');
 
         // Write the kept details back, with the orientation where the picture was not turned
         $clean = "{$directory}/clean";
+
+        // The changes are all strings, so a loose comparison gives the same answer
+        // @pest-mutate-ignore: TrueToFalse
         $orientation = \in_array('turned', $changes, true) ? 1 : $orientation;
 
         // Report another format under an image's name, whose details would stay without a word
@@ -239,11 +249,18 @@ class StoredImageProcessor
      */
     private function orientation(?string $exif): int
     {
-        // The first two bytes say which end of a number comes first
-        $isLittle = str_starts_with($exif ?? '', 'II');
-        $number = function (int $at, int $size) use ($exif, $isLittle): int {
-            $bytes = substr($exif ?? '', $at, $size);
+        // An image without the block is shown as it is stored
+        if ($exif === null) {
+            return 1;
+        }
 
+        // The first two bytes say which end of a number comes first
+        $isLittle = str_starts_with($exif, 'II');
+        $number = function (int $at, int $size) use ($exif, $isLittle): int {
+            $bytes = substr($exif, $at, $size);
+
+            // At most four bytes are read, which always give an integer. The cast only narrows the type
+            // @pest-mutate-ignore: RemoveIntegerCast
             return (int) hexdec(bin2hex($isLittle ? strrev($bytes) : $bytes));
         };
 
@@ -256,7 +273,7 @@ class StoredImageProcessor
             if ($number($at, 2) === 0x0112) {
                 $orientation = $number($at + 8, 2);
 
-                return $orientation >= 1 && $orientation <= 8 ? $orientation : 1;
+                return $orientation <= 8 ? max(1, $orientation) : 1;
             }
         }
 
