@@ -61,19 +61,19 @@ it('defines the Arkansas Rural Community Health Study site', function (): void {
         ->and($site->url())->toEndWith('/cancer/arch')
         ->and($site->locale())->toBe('en_us')
         ->and(cancerSubsites())->toContain('cancer_arch', 'cancer_education');
-});
+})->coversNothing();
 
 it('lists every cancer site in the collections they share', function (string $handle): void {
     $collection = mustBe(Statamic\Entries\Collection::class, Collection::findByHandle($handle), $handle);
 
     expect(cancerSubsitesMissingFrom($collection->sites()))->toBe([]);
-})->with(['calculators', 'knowledge_bases', 'logo_list_items', 'pages', 'posts', 'tables']);
+})->with(['calculators', 'knowledge_bases', 'logo_list_items', 'pages', 'posts', 'tables'])->coversNothing();
 
 it('lists every cancer site in the taxonomy they share', function (): void {
     $taxonomy = mustBe(Statamic\Taxonomies\Taxonomy::class, Taxonomy::findByHandle('boilerplates'), 'boilerplates');
 
     expect(cancerSubsitesMissingFrom($taxonomy->sites()))->toBe([]);
-});
+})->coversNothing();
 
 it('gives every cancer site the same origin in each global', function (string $handle, ?string $origin): void {
     $global = mustBe(Statamic\Globals\GlobalSet::class, GlobalSet::findByHandle($handle), $handle);
@@ -87,7 +87,7 @@ it('gives every cancer site the same origin in each global', function (string $h
     ['uams_multisite_settings', 'cancer'],
     ['seo', 'default'],
     ['redirects', null],
-]);
+])->coversNothing();
 
 it('opens the pages of the new site in the Control Panel', function (): void {
     $user = mustBe(Statamic\Auth\File\User::class, User::make(), 'the user');
@@ -100,4 +100,4 @@ it('opens the pages of the new site in the Control Panel', function (): void {
         ->get(mustBeString(cp_route('collections.show', 'pages'), 'the pages route'))
         ->assertOk()
         ->assertSee('Arkansas Rural Community Health Study');
-});
+})->coversNothing();
