@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore cICP colrnclx ipco ipma iprp irot mdat uncopied gAMA iCCP nclx IMGTYPE LEFTBOTTOM TRUECOLOR acsp cprt curv gifsicle jpegoptim mntr optipng pngquant wtpt xmpmeta
+// cspell:ignore ERRORLEVEL cICP colrnclx ipco ipma iprp irot mdat uncopied gAMA iCCP nclx IMGTYPE LEFTBOTTOM TRUECOLOR acsp cprt curv gifsicle jpegoptim mntr optipng pngquant wtpt xmpmeta
 
 use App\Listeners\ProcessImageOnUpload;
 use App\Services\Assets\EmbeddedImageDetailsCopier;
@@ -68,6 +68,26 @@ function processingNeeds(string ...$programs): void
 function processingWithoutPrograms(): void
 {
     Config::set('image_optimization.program_directory', base_path('no-such-directory'));
+}
+
+/**
+ * Put a script in the place of a program, so its handling can be tested on any machine.
+ *
+ * @param  string  $directory  Absolute path of the directory the app then looks for programs in.
+ * @param  string  $code  PHP that runs as the program, with the image's path in `$file` and its options in `$options`.
+ */
+function processingStandIn(string $directory, string $program, string $code): void
+{
+    $script = "{$directory}/{$program}.php";
+    $isWindows = PHP_OS_FAMILY === 'Windows';
+    $command = "{$directory}/{$program}".($isWindows ? '.bat' : '');
+
+    File::put($script, '<?php $options = array_values(array_filter(array_slice($argv, 1), fn ($value) => $value[0] === "-" && ! str_starts_with($value, "--output"))); $file = end($argv); '.$code);
+    File::put($command, $isWindows
+        ? '@"'.PHP_BINARY."\" \"{$script}\" %*\r\n@exit /b %ERRORLEVEL%\r\n"
+        : "#!/bin/sh\nexec '".PHP_BINARY."' '{$script}' \"$@\"\n");
+    chmod($command, 0755);
+    Config::set('image_optimization.program_directory', $directory);
 }
 
 /**
@@ -431,16 +451,7 @@ it('reports what it would change without storing it', function (): void {
 });
 
 it('does not use the result of a program that stops halfway', function (string $format, string $program): void {
-    // Stand in for the program with one that cuts the file short and fails
-    $script = "{$this->directory}/cut.php";
-    File::put($script, '<?php $file = $argv[$argc - 1]; file_put_contents($file, substr(file_get_contents($file), 0, (int) (filesize($file) * 0.6))); exit(1);');
-    $isWindows = PHP_OS_FAMILY === 'Windows';
-    $command = "{$this->directory}/{$program}".($isWindows ? '.bat' : '');
-    File::put($command, $isWindows
-        ? '@"'.PHP_BINARY."\" \"{$script}\" %*\r\n@exit /b 1\r\n"
-        : "#!/bin/sh\nexec '".PHP_BINARY."' '{$script}' \"$@\"\n");
-    chmod($command, 0755);
-    Config::set('image_optimization.program_directory', $this->directory);
+    processingStandIn($this->directory, $program, 'file_put_contents($file, substr(file_get_contents($file), 0, (int) (filesize($file) * 0.6))); exit(1);');
 
     $source = processingImage("{$this->directory}/halfway.{$format}", function (Imagick $image): void {
         $image->setImageProperty('comment', 'SECRET-COMMENT');
@@ -585,3 +596,47 @@ it('reports a file that is not what its extension says', function (): void {
     expect($outcome['error'])->toContain('not in a format')
         ->and(file_get_contents(processingPath($asset)))->toBe(file_get_contents("{$this->directory}/scan.jpg"));
 });
+
+it('gives each program its settings, in order', function (string $format, int $quality, array $expected): void {
+    $log = "{$this->directory}/calls.txt";
+
+    // Write down each call instead of changing the image
+    foreach (['jpegoptim', 'pngquant', 'optipng', 'gifsicle'] as $program) {
+        processingStandIn($this->directory, $program, "file_put_contents('{$log}', '{$program} '.implode(' ', \$options).PHP_EOL, FILE_APPEND);");
+    }
+
+    processingUpload(processingImage("{$this->directory}/settings.{$format}", null, $quality));
+
+    expect(is_file($log) ? file($log, FILE_IGNORE_NEW_LINES) : [])->toBe($expected);
+})->with([
+    'JPEG above the limit' => ['jpg', 95, ['jpegoptim --strip-all --keep-icc --all-progressive --quiet --max=85']],
+    'JPEG at the limit' => ['jpg', 85, ['jpegoptim --strip-all --keep-icc --all-progressive --quiet']],
+    'PNG' => ['png', 95, ['pngquant --force --skip-if-larger --quality=95-100', 'optipng -o2 -quiet']],
+    'GIF' => ['gif', 95, ['gifsicle --optimize=3 --no-warnings']],
+    'WebP' => ['webp', 95, []],
+    'AVIF' => ['avif', 95, []],
+]);
+
+it('uses a program\'s result only when it is a smaller image of the same size', function (int $width, bool $used): void {
+    // Give the program a finished file to put in the place of the image
+    $result = "{$this->directory}/result.jpg";
+    $image = new Imagick;
+    $image->newImage($width, 160, 'rgb(20,40,60)');
+    $image->writeImage($result);
+    processingStandIn($this->directory, 'jpegoptim', "copy('{$result}', \$file);");
+    $source = processingImage("{$this->directory}/result-source.jpg");
+
+    $path = processingPath(processingUpload($source));
+
+    expect(processingPixels($path))->toBe(processingPixels($used ? $result : $source));
+})->with(['same size' => [240, true], 'another size' => [200, false]]);
+
+it('does not warn when a PNG keeps its colors because its quality would drop', function (int $code): void {
+    processingStandIn($this->directory, 'pngquant', "exit({$code});");
+    processingStandIn($this->directory, 'optipng', '');
+    $log = Log::spy();
+
+    processingUpload(processingImage("{$this->directory}/declined.png"));
+
+    $log->shouldNotHaveReceived('warning');
+})->with([98, 99]);
