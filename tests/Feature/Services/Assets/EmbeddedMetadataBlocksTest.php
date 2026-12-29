@@ -119,6 +119,6 @@ it('keeps the blocks read before the damage', function () {
 });
 
 it('finds nothing in a file that is not there', function () {
-    expect(EmbeddedMetadataBlocks::fromFile(storage_path('framework/testing/none.jpg')))
+    expect(EmbeddedMetadataBlocks::fromFile(__DIR__.'/none.jpg'))
         ->toEqual(new EmbeddedMetadataBlocks);
 });
