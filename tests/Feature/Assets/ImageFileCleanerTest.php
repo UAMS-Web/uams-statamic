@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore abcd hdlr iinf iloc infe ipco ipma iprp iref ispe pict pitm sPLT thmb udes ANMF mdat acTL eXIf exif fcTL iTXt PLASMA tEXt xmpmeta
+// cspell:ignore IDAT IEND PICTURESECRET ftyp abcd hdlr iinf iloc infe ipco ipma iprp iref ispe pict pitm sPLT thmb udes ANMF mdat acTL eXIf exif fcTL iTXt PLASMA tEXt xmpmeta
 
 use App\Services\Assets\AvifFileCleaner;
 use App\Services\Assets\EmbeddedMetadataBlocks;
@@ -270,7 +270,8 @@ it('cleans a picture that breaks off, and closes it', function (string $format, 
     $picture = (int) strrpos($bytes, $format === 'png' ? 'IDAT' : ',');
     $result = cleanerResult($this->directory, substr($bytes, 0, $picture + 400));
 
-    expect($result)->not->toContain('SECRET')->toEndWith($end)
+    expect($result)->not->toContain('SECRET')
+        ->and(str_ends_with($result, $end))->toBeTrue()
         ->and(cleanerResult($this->directory, $result))->toBe($result);
 })->with([
     'PNG' => ['png', "IEND\xAEB`\x82"],
@@ -288,8 +289,10 @@ it('removes private data that hides in a part it keeps', function (Closure $hide
     $source = cleanerImage("{$this->directory}/source.{$format}");
     $clean = cleanerResult($this->directory, (string) file_get_contents($source));
 
-    expect($hide($clean))->toContain('SECRET')
-        ->and(cleanerResult($this->directory, $hide($clean)))->not->toContain('SECRET')
+    $given = mustBeString($hide($clean), 'the changed file');
+
+    expect($given)->toContain('SECRET')
+        ->and(cleanerResult($this->directory, $given))->not->toContain('SECRET')
         ->and(cleanerPixels("{$this->directory}/result"))->toBe(cleanerPixels($source));
 })->with([
     'after the Adobe marker of a JPEG' => [
@@ -329,7 +332,7 @@ it('keeps only the repeat count of a GIF and the picture of a WebP frame', funct
         $given = substr($clean, 0, $at)."\6SECRET".substr($clean, $at);
     } else {
         $at = (int) strpos($clean, 'ANMF');
-        $length = (int) (unpack('V', substr($clean, $at + 4, 4)) ?: [1 => 0])[1];
+        $length = (int) hexdec(bin2hex(strrev(substr($clean, $at + 4, 4))));
         $given = substr($clean, 0, $at + 4).pack('V', $length + 14)
             .substr($clean, $at + 8, $length).'NOTE'.pack('V', 6).'SECRET'.substr($clean, $at + 8 + $length);
         $given = substr_replace($given, pack('V', strlen($given) - 8), 4, 4);

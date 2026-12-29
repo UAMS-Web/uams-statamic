@@ -8,10 +8,12 @@ use App\Services\Assets\AssetUploadMetadataMapper;
 use App\Services\Assets\AssetUploadTitleResolver;
 use App\Services\Assets\EmbeddedImageDetailsCopier;
 use App\Services\Assets\PdfDocumentMetadataReader;
+use Illuminate\Support\Facades\Log;
 use Statamic\Assets\Asset;
 use Statamic\Contracts\Assets\Asset as AssetContract;
 use Statamic\Events\AssetReuploaded;
 use Statamic\Events\AssetUploaded;
+use Throwable;
 
 /**
  * Sets asset `title` and container-specific meta after upload from embedded metadata
@@ -59,7 +61,7 @@ class SetAssetMetadataFromUpload
 
         // Fill an image's empty fields from its embedded details
         $isImage = $this->detailsCopier->covers($asset);
-        $updates = $isImage ? $this->detailsCopier->updatesFor($asset) : [];
+        $updates = $isImage ? $this->embeddedDetails($asset) : [];
 
         // Resolve the title from other sources, unless the image has one
         if (
@@ -122,6 +124,29 @@ class SetAssetMetadataFromUpload
 
         // Persist meta so the control panel and indexes see updates
         $asset->save();
+    }
+
+    /**
+     * Get the values an image's embedded details give its empty fields.
+     *
+     * The upload goes on without them when they cannot be read.
+     *
+     * @param  Asset  $asset  The uploaded image.
+     * @return array<string, mixed>
+     */
+    private function embeddedDetails(Asset $asset): array
+    {
+        try {
+            return $this->detailsCopier->updatesFor($asset);
+        } catch (Throwable $throwable) {
+            // Name the asset, so its details can be filled in by hand
+            Log::warning('The details embedded in an image could not be copied.', [
+                'asset' => $asset->id(),
+                'error' => $throwable->getMessage(),
+            ]);
+
+            return [];
+        }
     }
 
     /**

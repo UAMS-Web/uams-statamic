@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore cICP gAMA iCCP nclx IMGTYPE LEFTBOTTOM TRUECOLOR acsp cprt curv gifsicle jpegoptim mntr optipng pngquant wtpt xmpmeta
+// cspell:ignore cICP colrnclx ipco ipma iprp irot mdat uncopied gAMA iCCP nclx IMGTYPE LEFTBOTTOM TRUECOLOR acsp cprt curv gifsicle jpegoptim mntr optipng pngquant wtpt xmpmeta
 
 use App\Listeners\ProcessImageOnUpload;
 use App\Services\Assets\EmbeddedImageDetailsCopier;
@@ -462,11 +462,9 @@ it('keeps the shape of a large AVIF that is turned when it is shown', function (
     $source = processingImage("{$this->directory}/turned.avif");
     $bytes = (string) file_get_contents($source);
 
-    // Add the property that turns the picture by a quarter, and give it to the first item
     $image = new Imagick($source);
     expect($image->getImageWidth())->toBe(240);
-    $turned = processingTurnedAvif($bytes);
-    File::put($source, $turned);
+    File::put($source, processingAvifWith($bytes, pack('N', 9)."irot\1"));
     expect((new Imagick($source))->getImageWidth())->toBe(160);
 
     $stored = new Imagick(processingPath(processingUpload($source)));
@@ -475,9 +473,11 @@ it('keeps the shape of a large AVIF that is turned when it is shown', function (
 });
 
 /**
- * Add the property that turns an AVIF by a quarter, and give it to its first item.
+ * Add a property to an AVIF, and give it to its first item.
+ *
+ * @param  string  $property  The whole box, such as `irot`, which turns the picture.
  */
-function processingTurnedAvif(string $bytes): string
+function processingAvifWith(string $bytes, string $property): string
 {
     $size = fn (string $type): int => (int) hexdec(bin2hex(substr($bytes, (int) strpos($bytes, $type) - 4, 4)));
 
@@ -495,9 +495,11 @@ function processingTurnedAvif(string $bytes): string
     $count = ord($bytes[$list + 2]);
     $bytes = substr_replace($bytes, chr($count + 1), $list + 2, 1);
     $bytes = substr_replace($bytes, chr(0x80 | $number), $list + 3 + $count, 0);
-    $bytes = substr_replace($bytes, pack('N', 9)."irot\1", $end, 0);
+    $bytes = substr_replace($bytes, $property, $end, 0);
 
-    foreach (['ipma' => 1, 'ipco' => 9, 'iprp' => 10, 'meta' => 10] as $type => $added) {
+    $length = strlen($property);
+
+    foreach (['ipma' => 1, 'ipco' => $length, 'iprp' => $length + 1, 'meta' => $length + 1] as $type => $added) {
         $place = (int) strpos($bytes, $type) - 4;
         $bytes = substr_replace($bytes, pack('N', (int) hexdec(bin2hex(substr($bytes, $place, 4))) + $added), $place, 4);
     }
@@ -505,19 +507,21 @@ function processingTurnedAvif(string $bytes): string
     // The picture has moved by as much
     $data = (int) strpos($bytes, 'mdat') + 4;
 
-    return str_replace(pack('N', $data - 10), pack('N', $data), $bytes);
+    return str_replace(pack('N', $data - $length - 1), pack('N', $data), $bytes);
 }
 
 it('leaves an image whose colors are stated by number at its size', function (string $format, Closure $state): void {
     processingWithoutPrograms();
     Config::set('image_reduction.width', 60);
     Config::set('image_reduction.height', 60);
-    $source = processingImage("{$this->directory}/numbers.{$format}", fn (Imagick $image): bool => $image->addNoiseImage(Imagick::NOISE_GAUSSIAN));
+    $source = processingImage("{$this->directory}/numbers.{$format}", function (Imagick $image): void {
+        $image->addNoiseImage(Imagick::NOISE_GAUSSIAN);
+    });
     $plain = processingPath(processingUpload($source));
 
     expect(getimagesize($plain)[0] ?? null)->toBe(90);
 
-    File::put($source, $state((string) file_get_contents($source)));
+    File::put($source, mustBeString($state((string) file_get_contents($source)), 'the changed file'));
     $path = processingPath(processingUpload($source));
 
     expect(getimagesize($path)[0] ?? null)->toBe(240)
@@ -525,7 +529,7 @@ it('leaves an image whose colors are stated by number at its size', function (st
 })->with([
     'PNG with cICP' => ['png', fn (string $bytes): string => processingPngColors($bytes, 'cICP', "\x0C\x0D\0\1")],
     'PNG with gAMA' => ['png', fn (string $bytes): string => processingPngColors($bytes, 'gAMA', pack('N', 100000))],
-    'AVIF' => ['avif', fn (string $bytes): string => (string) preg_replace('/colrnclx..../s', "colrnclx\0\x0C\0\x0D", $bytes)],
+    'AVIF' => ['avif', fn (string $bytes): string => processingAvifWith($bytes, pack('N', 19)."colrnclx\0\x0C\0\x0D\0\6\x80")],
 ]);
 
 /**
@@ -559,9 +563,9 @@ it('keeps the numbers a small PNG states its colors by', function (): void {
 });
 
 it('keeps the whole file when its details cannot be copied to the asset', function (): void {
-    $this->mock(EmbeddedImageDetailsCopier::class)
-        ->shouldReceive('covers')->andReturn(false)
-        ->shouldReceive('updatesFor')->andThrow(new RuntimeException('The warp core is offline.'));
+    $copier = $this->mock(EmbeddedImageDetailsCopier::class);
+    $copier->shouldReceive('covers')->andReturn(false);
+    $copier->shouldReceive('updatesFor')->andThrow(new RuntimeException('The warp core is offline.'));
     $source = processingImage("{$this->directory}/uncopied.jpg", function (Imagick $image): void {
         $image->setImageProperty('comment', 'SECRET-COMMENT');
     });

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore IMGTYPE acTL cICP colr gAMA iCCP nclx sRGB IDAT LANCZOS Nlength
+// cspell:ignore IMGTYPE acTL cICP colr colrnclx colrprof colrr ftyp gAMA iCCP nclx sRGB IDAT LANCZOS Nlength
 
 namespace App\Services\Assets;
 
@@ -309,8 +309,7 @@ class ImageNormalizer
                 && ! str_contains($start, 'colrrICC')
                 && preg_match('/colrnclx(..)(..)/s', $start, $colors) === 1
                 // 1 is the range of sRGB, 13 its brightness curve, and 2 means neither is stated
-                && ! (\in_array($colors[1], ["\0\1", "\0\2"], true)
-                    && \in_array($colors[2], ["\0\1", "\0\2", "\0\6", "\0\x0D"], true));
+                && (! \in_array($colors[1], ["\0\1", "\0\2"], true) || ! \in_array($colors[2], ["\0\1", "\0\2", "\0\6", "\0\x0D"], true));
         }
 
         if (! str_starts_with($start, "\x89PNG")) {
@@ -365,7 +364,7 @@ class ImageNormalizer
 
                 // Read the start of the data, then step over the rest and the four-byte checksum
                 $wanted = min(16, $header['length']);
-                $chunks[$name] = $wanted === 0 ? '' : (string) fread($file, $wanted);
+                $chunks[$name] = $wanted < 1 ? '' : (string) fread($file, $wanted);
                 fseek($file, $header['length'] - $wanted + 4, SEEK_CUR);
             }
 

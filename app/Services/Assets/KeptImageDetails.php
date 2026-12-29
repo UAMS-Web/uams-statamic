@@ -102,7 +102,13 @@ class KeptImageDetails
         $values = array_filter($values);
 
         // Drop the longest value rather than cutting a license short, until the packet fits
-        while ($values !== [] && \strlen($packet = $this->write($values)) > self::LIMIT) {
+        while ($values !== []) {
+            $packet = $this->write($values);
+
+            if (\strlen($packet) <= self::LIMIT) {
+                return $packet;
+            }
+
             $lengths = array_map(fn (array $value): int => \strlen((string) json_encode($value)), $values);
             $longest = (string) array_search(max($lengths), $lengths, true);
             unset($values[$longest]);
@@ -110,7 +116,7 @@ class KeptImageDetails
             Log::warning('A detail embedded in an image was too long to keep in the file.', ['detail' => $longest]);
         }
 
-        return $values === [] ? null : $packet;
+        return null;
     }
 
     /**
@@ -185,7 +191,7 @@ class KeptImageDetails
 
         try {
             // Look again once it is parsed, since the check above cannot read every encoding
-            return $document->loadXML($xmp, LIBXML_NONET) && $document->doctype === null ? $document : null;
+            return $document->loadXML($xmp, LIBXML_NONET) && ! $document->doctype instanceof \DOMDocumentType ? $document : null;
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previous);

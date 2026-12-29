@@ -353,7 +353,7 @@ class AvifFileCleaner
         // The count before the entries is two bytes long in version 0
         $start = $this->integer($data, 0, 1) === 0 ? 6 : 8;
 
-        foreach ($this->boxes($data, $start, \strlen($data)) as [, $offset, $length]) {
+        foreach ($this->boxes($data, $start, \strlen($data)) as [, $offset]) {
             $version = $this->integer($data, $offset, 1);
 
             // Report the first two versions, which AVIF does not use

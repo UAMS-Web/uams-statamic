@@ -371,6 +371,19 @@ it('keeps the values already set when a file is imported or replaced', function 
         ->and($asset->get('credit_line'))->toBe('New credit');
 });
 
+it('fills a field that holds only blanks, but not one with an answer', function (mixed $source, mixed $expected): void {
+    $asset = detailsUpload(Files::jpeg(Files::xmp(
+        '<photoshop:Credit>New credit</photoshop:Credit>'
+        .'<Iptc4xmpExt:DigitalSourceType>trainedAlgorithmicMedia</Iptc4xmpExt:DigitalSourceType>'
+    )), data: ['credit_line' => '  ', 'digital_source_type' => $source]);
+
+    expect($asset->get('credit_line'))->toBe('New credit')
+        ->and($asset->get('digital_source_type'))->toBe($expected);
+})->with([
+    'a group of blanks' => [['preset' => null, 'origin_type' => ''], ['preset' => 'trainedAlgorithmicMedia_image_ai_pure']],
+    'a group with a no in it' => [['preset' => null, 'is_composite' => false], ['preset' => null, 'is_composite' => false]],
+]);
+
 it('uploads an image whose embedded details are absent or damaged as before', function (string $contents): void {
     Log::spy();
 
@@ -391,13 +404,10 @@ it('copies nothing in another container', function (): void {
     expect(array_keys(detailsData($asset)))->toBe(['title']);
 });
 
-it('logs a file it cannot read, and gives no values', function (): void {
-    $log = Log::spy();
+it('reports a stored file it cannot read, so that a caller does not take it for one without details', function (): void {
     $asset = detailsContainer('images')->makeAsset('details/none.jpg');
 
-    expect(app(EmbeddedImageDetailsCopier::class)->updatesFor($asset))->toBe([]);
-
-    $log->shouldHaveReceived('warning')->once();
+    expect(fn () => app(EmbeddedImageDetailsCopier::class)->updatesFor($asset))->toThrow(RuntimeException::class);
 });
 
 describe('details only editors may see', function (): void {
