@@ -212,11 +212,13 @@ it('records the new size and dimensions, on the asset and in storage', function 
 
 it('stores an image unchanged when it is not over the limit in both dimensions', function (int $width, int $height): void {
     reductionCoversSmallSize();
+    $log = mustBe(LegacyMockInterface::class, Log::spy(), 'the log spy');
     $source = reductionImage($this->directory.'/small.jpg', $width, $height);
 
     $asset = reductionUpload($source);
 
     expect(file_get_contents(reductionStoredPath($asset)))->toBe(file_get_contents($source));
+    $log->shouldNotHaveReceived('warning');
 })->with([
     'exactly the limit' => [512, 384],
     'at the height limit' => [2000, 384],
@@ -267,26 +269,31 @@ it('saves a JPEG at the configured quality', function (): void {
     expect((new Imagick(reductionStoredPath($asset)))->getImageCompressionQuality())->toBe(60);
 });
 
-it('covers the size as a rotated photo is shown, and keeps its orientation', function (): void {
+it('covers the size as a rotated photo is shown, and keeps its orientation', function (int $orientation): void {
     reductionCoversSmallSize();
 
-    // Orientation 6 shows these 1000 x 800 stored pixels as 800 x 1000
-    $source = reductionImage($this->directory.'/turned.jpg', 1000, 800, function (Imagick $image): void {
-        $image->setImageProfile('exif', "Exif\0\0II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0");
-        $image->setImageOrientation(Imagick::ORIENTATION_RIGHTTOP);
+    // These orientations show the 1000 x 800 stored pixels as 800 x 1000
+    $source = reductionImage($this->directory.'/turned.jpg', 1000, 800, function (Imagick $image) use ($orientation): void {
+        $image->setImageProfile('exif', "Exif\0\0II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0".chr($orientation)."\0\0\0\0\0\0\0");
+        $image->setImageOrientation($orientation);
     });
 
     // Show that the fixture carries the orientation
-    expect(exif_read_data($source)['Orientation'] ?? null)->toBe(6);
+    expect(exif_read_data($source)['Orientation'] ?? null)->toBe($orientation);
 
     $asset = reductionUpload($source);
 
     // Shown 512 wide and 640 tall, so stored 640 wide and 512 tall
     expect(reductionStoredSize($asset))->toBe([640, 512])
-        ->and(exif_read_data(reductionStoredPath($asset))['Orientation'] ?? null)->toBe(6)
+        ->and(exif_read_data(reductionStoredPath($asset))['Orientation'] ?? null)->toBe($orientation)
         ->and($asset->meta('width'))->toBe(512)
         ->and($asset->meta('height'))->toBe(640);
-});
+})->with([
+    'left top' => Imagick::ORIENTATION_LEFTTOP,
+    'right top' => Imagick::ORIENTATION_RIGHTTOP,
+    'right bottom' => Imagick::ORIENTATION_RIGHTBOTTOM,
+    'left bottom' => Imagick::ORIENTATION_LEFTBOTTOM,
+]);
 
 it('keeps transparency', function (string $extension): void {
     reductionCoversSmallSize();
@@ -362,6 +369,7 @@ it('keeps the fields read from the embedded metadata, which is read at full size
 
 it('leaves an animation unchanged', function (string $extension): void {
     reductionCoversSmallSize();
+    $log = mustBe(LegacyMockInterface::class, Log::spy(), 'the log spy');
     $source = $this->directory.'/moving.'.$extension;
 
     if ($extension === 'png') {
@@ -385,7 +393,32 @@ it('leaves an animation unchanged', function (string $extension): void {
     $asset = reductionUpload($source);
 
     expect(file_get_contents(reductionStoredPath($asset)))->toBe(file_get_contents($source));
+    $log->shouldNotHaveReceived('warning');
 })->with(['gif', 'png', 'webp']);
+
+it('leaves another format unchanged, whatever the file is named', function (): void {
+    reductionCoversSmallSize();
+    $log = mustBe(LegacyMockInterface::class, Log::spy(), 'the log spy');
+    $source = reductionImage($this->directory.'/really.gif', 1000, 800);
+
+    $asset = reductionUpload($source, name: 'named.jpg');
+
+    expect(file_get_contents(reductionStoredPath($asset)))->toBe(file_get_contents($source));
+    $log->shouldNotHaveReceived('warning');
+});
+
+it('rounds the other dimension to the nearest pixel', function (int $width, int $height, int $newWidth, int $newHeight): void {
+    reductionCoversSmallSize();
+
+    $asset = reductionUpload(reductionImage($this->directory.'/round.jpg', $width, $height));
+
+    expect(reductionStoredSize($asset))->toBe([$newWidth, $newHeight]);
+})->with([
+    'width 640.64' => [1001, 600, 641, 384],
+    'width 641.28' => [1002, 600, 641, 384],
+    'height 409.6' => [1000, 800, 512, 410],
+    'height 410.1' => [1000, 801, 512, 410],
+]);
 
 it('keeps the original when the reduced copy is not smaller', function (): void {
     reductionCoversSmallSize();
@@ -403,22 +436,50 @@ it('keeps the original when the reduced copy is not smaller', function (): void 
         ->and($asset->meta('width'))->toBe(520);
 });
 
-it('stores a file it cannot decode as uploaded, with a warning that names it', function (): void {
+it('keeps the original when the reduced copy is the same size', function (): void {
     reductionCoversSmallSize();
-    $log = mustBe(LegacyMockInterface::class, Log::spy(), 'the log spy');
-    $source = $this->directory.'/broken.jpg';
-    file_put_contents($source, 'not an image');
+    $source = $this->directory.'/equal.jpg';
+    $target = $this->directory.'/copy.jpg';
+    $image = new Imagick;
+    $image->newPseudoImage(520, 390, 'plasma:red-blue');
+    $image->setImageCompressionQuality(1);
+    $image->writeImage($source);
+
+    // Pad the source after its image data, which decoders skip, to the size of its reduced copy
+    app(OversizedImageReducer::class)->reduce($source, $target, 512, 384, Config::integer('image_reduction.quality'));
+    $size = (int) filesize($target);
+    file_put_contents($source, str_pad((string) file_get_contents($source), $size, "\0"));
+    clearstatcache();
+    expect(filesize($source))->toBe($size);
 
     $asset = reductionUpload($source);
 
-    expect(file_get_contents(reductionStoredPath($asset)))->toBe('not an image');
+    expect(file_get_contents(reductionStoredPath($asset)))->toBe(file_get_contents($source));
+});
+
+it('stores a file it cannot decode as uploaded, with a warning that names it', function (string $name, string $contents): void {
+    reductionCoversSmallSize();
+    $log = mustBe(LegacyMockInterface::class, Log::spy(), 'the log spy');
+    $source = $this->directory.'/'.$name;
+    file_put_contents($source, $contents);
+
+    $asset = reductionUpload($source);
+
+    expect(file_get_contents(reductionStoredPath($asset)))->toBe($contents);
 
     $log->shouldHaveReceived('warning')->withArgs(
         fn (string $message, array $context = []): bool => str_contains($message, 'could not be reduced')
-            && $context['asset'] === 'images::reduction/broken.jpg'
+            && $context['asset'] === 'images::reduction/'.$name
             && $context['error'] !== ''
     )->once();
-});
+})->with([
+    'a file that is not an image' => ['broken.jpg', 'not an image'],
+    'a PNG that ends after its header' => [
+        'cut.png',
+        "\x89PNG\r\n\x1a\n".pack('N', 13).'IHDR'.pack('NNC5', 1000, 800, 8, 2, 0, 0, 0)
+            .pack('N', crc32('IHDR'.pack('NNC5', 1000, 800, 8, 2, 0, 0, 0))),
+    ],
+]);
 
 it('puts the original back when recording the reduced copy fails', function (): void {
     reductionCoversSmallSize();

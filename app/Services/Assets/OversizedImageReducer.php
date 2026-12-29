@@ -77,8 +77,8 @@ class OversizedImageReducer
             return false;
         }
 
-        // Skip an image too small to need reducing whichever way up it is shown
-        if (min($storedWidth, $storedHeight) <= min($width, $height)) {
+        // Leave an animated PNG alone, which ImageMagick reads as a single image
+        if ($type === IMAGETYPE_PNG && $this->isAnimatedPng($source)) {
             return false;
         }
 
@@ -89,15 +89,14 @@ class OversizedImageReducer
         $header = new Imagick;
         $header->pingImage("{$format}:{$source}");
 
-        // Leave an animation alone, since resizing would keep one frame of it
-        if (
-            $header->getNumberImages() > 1
-            || ($type === IMAGETYPE_PNG && $this->isAnimatedPng($source))
-        ) {
+        // Leave any other animation alone, since resizing would keep one frame of it
+        if ($header->getNumberImages() > 1) {
             return false;
         }
 
-        // Turn the size to cover to match the stored pixels
+        // Turn the size to cover to match the stored pixels. Both sides are integers, so a loose
+        // comparison gives the same answer
+        // @pest-mutate-ignore: TrueToFalse
         if (\in_array($header->getImageOrientation(), self::QUARTER_TURNS, true)) {
             [$width, $height] = [$height, $width];
         }
@@ -116,6 +115,8 @@ class OversizedImageReducer
             (int) round($storedWidth * $scale),
             (int) round($storedHeight * $scale),
             Imagick::FILTER_LANCZOS,
+            // Adds no blur. ImageMagick 7 ignores this number, so no test there can tell it apart
+            // @pest-mutate-ignore: DecrementInteger, IncrementInteger
             1
         );
 
@@ -126,10 +127,6 @@ class OversizedImageReducer
 
         // Write the copy in the format the original had
         $image->writeImage("{$format}:{$target}");
-        $image->clear();
-
-        // Read the written size afresh, since PHP remembers file sizes
-        clearstatcache(true, $target);
 
         // Use the copy only when it saves space
         return filesize($target) < filesize($source);
@@ -146,34 +143,34 @@ class OversizedImageReducer
     {
         $file = fopen($path, 'rb');
 
-        // Report a file that cannot be opened
+        // Report a file that cannot be opened. Laravel turns the warning from `fopen()` into an
+        // exception first, so this only narrows the type
+        // @pest-mutate-ignore: FalseToTrue
         if ($file === false) {
             throw new RuntimeException('The file could not be opened.');
         }
 
-        try {
-            // Step over the eight-byte signature to the first chunk
-            fseek($file, 8);
+        // Step over the eight-byte signature to the first chunk
+        fseek($file, 8);
 
-            // Read each chunk's length and name until the image data starts
-            while (\strlen($chunk = (string) fread($file, 8)) === 8) {
-                $name = substr($chunk, 4);
+        // Read each chunk's length and name until the image data starts. An open file reads as
+        // an empty string at its end, so the cast only narrows the type
+        // @pest-mutate-ignore: RemoveStringCast
+        while (\strlen($chunk = (string) fread($file, 8)) === 8) {
+            $name = substr($chunk, 4);
 
-                // The chunk before the image data settles it
-                if ($name === 'acTL' || $name === 'IDAT') {
-                    return $name === 'acTL';
-                }
-
-                /** @var array{length: int} $header */
-                $header = unpack('Nlength', $chunk);
-
-                // Step over the chunk's data and its four-byte checksum
-                fseek($file, $header['length'] + 4, SEEK_CUR);
+            // The chunk before the image data settles it
+            if ($name === 'acTL' || $name === 'IDAT') {
+                return $name === 'acTL';
             }
 
-            return false;
-        } finally {
-            fclose($file);
+            /** @var array{length: int} $header */
+            $header = unpack('Nlength', $chunk);
+
+            // Step over the chunk's data and its four-byte checksum
+            fseek($file, $header['length'] + 4, SEEK_CUR);
         }
+
+        return false;
     }
 }
