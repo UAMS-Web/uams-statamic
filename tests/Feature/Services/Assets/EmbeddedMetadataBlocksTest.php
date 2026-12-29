@@ -160,8 +160,10 @@ it('reads a JPEG segment by segment', function (string $contents, EmbeddedMetada
             ['iptc' => "\x1C\x02IPTC"],
         ],
         'a list without the IPTC block' => [[["\xED", $photoshop.embeddedResource("\x04\x05", 'data')]], []],
-        'nothing past the start of the image data' => [[], [], "\xFF\xDA\xFF\xE1".pack('n', 37)."{$xmp}packet"],
-        'nothing past the end' => [[], [], "\xFF\xD9\xFF\xE1".pack('n', 37)."{$xmp}packet"],
+        'nothing in a segment after the image data starts' => [[["\xDA", ''], ["\xE1", "{$xmp}packet"]], []],
+        'nothing in a segment after the end' => [[["\xD9", ''], ["\xE1", "{$xmp}packet"]], []],
+        'nothing right after the start of the image data' => [[], [], "\xFF\xDA\xFF\xE1".pack('n', 37)."{$xmp}packet"],
+        'nothing right after the end' => [[], [], "\xFF\xD9\xFF\xE1".pack('n', 37)."{$xmp}packet"],
         'nothing of the resources after the IPTC block' => [
             [["\xED", $photoshop.$iptc.embeddedResource("\x04\x05", 'data')]], ['iptc' => "\x1C\x02IPTC"],
         ],
@@ -256,6 +258,14 @@ it('reads a GIF packet only when it is whole', function (string $contents, ?stri
     'cut short' => ["GIF89a\x21\xFF\x0BXMP DataXMPpacket", null],
     'without its header' => ["GIF89apacket\x01\xFF\xFE\xFD", null],
 ]);
+
+it('searches the first 32 MB of a GIF', function () {
+    $packet = "\x21\xFF\x0BXMP DataXMPpacket\x01\xFF\xFE\xFD";
+    $before = str_pad('GIF89a', 32 * 1024 * 1024 - strlen($packet), 'x');
+
+    expect(embeddedBlocks($before.$packet)->xmp)->toBe('packet')
+        ->and(embeddedBlocks("{$before}x{$packet}")->xmp)->toBeNull();
+});
 
 /**
  * An AVIF box.

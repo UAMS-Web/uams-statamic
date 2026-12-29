@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace App\Services\Assets;
 
+use Generator;
 use RuntimeException;
 use Throwable;
 
@@ -261,7 +262,7 @@ final readonly class EmbeddedMetadataBlocks
         $meta = self::avifMetaBox($file);
 
         // The box opens with a version and flags, then holds further boxes
-        $boxes = array_column(self::boxes(substr($meta, 4)), 1, 0);
+        $boxes = iterator_to_array(self::boxes(substr($meta, 4)));
         $locations = self::avifItemLocations(self::box($boxes, 'iloc'));
 
         foreach (self::avifItems(self::box($boxes, 'iinf')) as $id => $key) {
@@ -340,17 +341,15 @@ final readonly class EmbeddedMetadataBlocks
     }
 
     /**
-     * Split a run of boxes.
+     * Split a run of boxes, one at a time.
      *
      * @param  string  $data  One box after another.
-     * @return list<array{string, string}> Each box's type and contents.
+     * @return Generator<string, string> Each box's contents, by its type.
      *
      * @throws RuntimeException When a box is damaged.
      */
-    private static function boxes(string $data): array
+    private static function boxes(string $data): Generator
     {
-        $boxes = [];
-
         for ($at = 0; $at < \strlen($data); $at += $length) {
             $length = self::integer(substr($data, $at, 4));
 
@@ -358,10 +357,8 @@ final readonly class EmbeddedMetadataBlocks
                 throw new RuntimeException('A box is shorter than its header.');
             }
 
-            $boxes[] = [substr($data, $at + 4, 4), substr($data, $at + 8, $length - 8)];
+            yield substr($data, $at + 4, 4) => substr($data, $at + 8, $length - 8);
         }
-
-        return $boxes;
     }
 
     /**
@@ -390,7 +387,7 @@ final readonly class EmbeddedMetadataBlocks
         // Skip the version, the flags and a count that is two bytes long in version 0
         $entries = substr($data, ord($data[0] ?? "\0") === 0 ? 6 : 8);
 
-        foreach (self::boxes($entries) as [, $entry]) {
+        foreach (self::boxes($entries) as $entry) {
             // The item number is four bytes long from version 3 on, and two protection bytes follow
             $idLength = ord($entry[0] ?? "\0") >= 3 ? 4 : 2;
             $id = self::integer(substr($entry, 4, $idLength));
