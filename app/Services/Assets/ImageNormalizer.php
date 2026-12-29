@@ -299,7 +299,7 @@ class ImageNormalizer
      *
      * @param  string  $path  Absolute path of an image.
      */
-    public function statesColorsByNumber(string $path): bool
+    private function statesColorsByNumber(string $path): bool
     {
         $start = (string) file_get_contents($path, length: 65536);
 

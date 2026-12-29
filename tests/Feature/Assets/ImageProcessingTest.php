@@ -341,26 +341,44 @@ it('keeps the pixels of a JPEG at quality 85 or below', function (int $quality):
         ->and(filesize($path))->toBeLessThanOrEqual((int) filesize($source));
 })->with([60, 85]);
 
-it('reduces a PNG graphic to a palette, but not a photographic PNG', function (): void {
-    processingNeeds('pngquant', 'optipng');
-
-    // Flat colors fit in a palette without a visible change
-    $graphic = processingImage("{$this->directory}/graphic.png", function (Imagick $image): void {
-        $image->newImage(240, 160, 'white');
-        $image->setImageType(Imagick::IMGTYPE_TRUECOLOR);
-        $image->setOption('png:color-type', '2');
-    });
-    $photo = processingImage("{$this->directory}/photo.png", function (Imagick $image): void {
-        $image->addNoiseImage(Imagick::NOISE_GAUSSIAN);
+it('stores a PNG in less room without changing a pixel', function (Closure $change): void {
+    processingNeeds('optipng');
+    $source = processingImage("{$this->directory}/lossless.png", function (Imagick $image) use ($change): void {
+        $change($image);
         $image->setImageDepth(8);
+        $image->setOption('png:compression-level', '1');
     });
 
-    $colorType = fn (string $path): int => ord((string) file_get_contents($path, offset: 25, length: 1));
-    $storedPhoto = processingPath(processingUpload($photo));
+    $path = processingPath(processingUpload($source));
 
-    expect($colorType(processingPath(processingUpload($graphic))))->not->toBe(2)
-        ->and($colorType($storedPhoto))->toBe(2)
-        ->and(processingPixels($storedPhoto))->toBe(processingPixels($photo));
+    expect(processingPixels($path))->toBe(processingPixels($source))
+        ->and((new Imagick($path))->getImageColors())->toBe((new Imagick($source))->getImageColors())
+        ->and(filesize($path))->toBeLessThan((int) filesize($source));
+})->with([
+    'photo' => [fn (Imagick $image): bool => $image->addNoiseImage(Imagick::NOISE_GAUSSIAN)],
+    'gradient of more than 256 colors' => [fn (Imagick $image): bool => $image->newPseudoImage(240, 600, 'gradient:rgb(10,20,30)-rgb(250,90,200)')],
+    'chart' => [function (Imagick $image): void {
+        $image->newImage(240, 160, 'white');
+        $bars = new ImagickDraw;
+
+        foreach (['red', 'green', 'blue'] as $place => $color) {
+            $bars->setFillColor($color);
+            $bars->circle(40 + 70 * $place, 80, 40 + 70 * $place, 50);
+        }
+
+        $image->drawImage($bars);
+    }],
+]);
+
+it('keeps more than 256 colors in a large PNG when it is reduced', function (): void {
+    processingWithoutPrograms();
+    Config::set('image_reduction.width', 120);
+    Config::set('image_reduction.height', 80);
+
+    $path = processingPath(processingUpload(processingImage("{$this->directory}/reduced.png")));
+
+    expect(getimagesize($path)[0] ?? null)->toBe(120)
+        ->and((new Imagick($path))->getImageColors())->toBeGreaterThan(256);
 });
 
 it('makes a GIF smaller without changing it', function (): void {
@@ -402,7 +420,6 @@ it('stores the image and warns when a program is missing', function (string $for
     )->once();
 })->with([
     ['jpg', 'jpegoptim'],
-    ['png', 'pngquant'],
     ['png', 'optipng'],
     ['gif', 'gifsicle'],
 ]);
@@ -464,7 +481,7 @@ it('does not use the result of a program that stops halfway', function (string $
     $log->shouldHaveReceived('warning')->withArgs(
         fn (string $message, array $context): bool => ($context['program'] ?? null) === $program && $context['exit_code'] === 1
     )->once();
-})->with([['jpg', 'jpegoptim'], ['png', 'pngquant'], ['gif', 'gifsicle']]);
+})->with([['jpg', 'jpegoptim'], ['png', 'optipng'], ['gif', 'gifsicle']]);
 
 it('keeps the shape of a large AVIF that is turned when it is shown', function (): void {
     processingWithoutPrograms();
@@ -562,7 +579,7 @@ function processingPngColors(string $bytes, string $name, string $data): string
 }
 
 it('keeps the numbers a small PNG states its colors by', function (): void {
-    processingNeeds('pngquant', 'optipng');
+    processingNeeds('optipng');
     $source = processingImage("{$this->directory}/hdr.png", function (Imagick $image): void {
         $image->newImage(240, 160, 'white');
         $image->setImageType(Imagick::IMGTYPE_TRUECOLOR);
@@ -600,7 +617,7 @@ it('reports a file that is not what its extension says', function (): void {
 it('gives each program its settings, in order', function (string $format, int $quality, array $expected): void {
     $log = "{$this->directory}/calls.txt";
 
-    // Write down each call instead of changing the image
+    // Write down each call instead of changing the image. The one for 256 colors must never run
     foreach (['jpegoptim', 'pngquant', 'optipng', 'gifsicle'] as $program) {
         processingStandIn($this->directory, $program, "file_put_contents('{$log}', '{$program} '.implode(' ', \$options).PHP_EOL, FILE_APPEND);");
     }
@@ -611,7 +628,7 @@ it('gives each program its settings, in order', function (string $format, int $q
 })->with([
     'JPEG above the limit' => ['jpg', 95, ['jpegoptim --strip-all --keep-icc --all-progressive --quiet --max=85']],
     'JPEG at the limit' => ['jpg', 85, ['jpegoptim --strip-all --keep-icc --all-progressive --quiet']],
-    'PNG' => ['png', 95, ['pngquant --force --skip-if-larger --quality=95-100', 'optipng -o2 -quiet']],
+    'PNG' => ['png', 95, ['optipng -o2 -quiet']],
     'GIF' => ['gif', 95, ['gifsicle --optimize=3 --no-warnings']],
     'WebP' => ['webp', 95, []],
     'AVIF' => ['avif', 95, []],
@@ -630,13 +647,3 @@ it('uses a program\'s result only when it is a smaller image of the same size', 
 
     expect(processingPixels($path))->toBe(processingPixels($used ? $result : $source));
 })->with(['same size' => [240, true], 'another size' => [200, false]]);
-
-it('does not warn when a PNG keeps its colors because its quality would drop', function (int $code): void {
-    processingStandIn($this->directory, 'pngquant', "exit({$code});");
-    processingStandIn($this->directory, 'optipng', '');
-    $log = Log::spy();
-
-    processingUpload(processingImage("{$this->directory}/declined.png"));
-
-    $log->shouldNotHaveReceived('warning');
-})->with([98, 99]);

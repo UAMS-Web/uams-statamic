@@ -31,7 +31,7 @@ After the details are copied, the site prepares the file itself. A large photo c
 - **Size**: a very large image in **Images** is reduced until it only just covers 5120 x 3840 pixels.
 - **Color**: an image in Display P3, Adobe RGB, CMYK or another color profile is converted to sRGB, so every browser shows the right colors.
 - **Orientation**: a photo stored on its side is turned upright.
-- **File size**: JPEG, PNG and GIF files are made smaller. A photo saved as PNG keeps all its colors.
+- **File size**: JPEG, PNG and GIF files are made smaller. A PNG keeps all its colors.
 - **Private details**: the camera, serial number, location, thumbnail and edit history are removed. The photographer, copyright, licensing and AI statements stay in the file.
 
 The original file is not kept. An upload never fails because of these steps: a step that cannot run is skipped, and a warning in the log names the image. If the details cannot be copied to the image's fields, the file keeps them.
@@ -41,14 +41,13 @@ The original file is not kept. An upload never fails because of these steps: a s
 | Program | Used for |
 | --- | --- |
 | `jpegoptim` | JPEG |
-| `pngquant` and `optipng` | PNG |
+| `optipng` | PNG |
 | `gifsicle` | GIF |
 
 Check that the server has them, as the user the site runs as:
 
 ```bash
 jpegoptim --version
-pngquant --version
 optipng --version
 gifsicle --version
 ```

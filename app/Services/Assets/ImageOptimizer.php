@@ -13,7 +13,6 @@ use Spatie\ImageOptimizer\OptimizerChain;
 use Spatie\ImageOptimizer\Optimizers\Gifsicle;
 use Spatie\ImageOptimizer\Optimizers\Jpegoptim;
 use Spatie\ImageOptimizer\Optimizers\Optipng;
-use Spatie\ImageOptimizer\Optimizers\Pngquant;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 use Throwable;
 
@@ -25,14 +24,6 @@ use Throwable;
  */
 class ImageOptimizer
 {
-    /**
-     * The codes `pngquant` ends with when it leaves an image alone: the result would be larger,
-     * or would look worse than the lowest quality allows.
-     *
-     * @var list<int>
-     */
-    private const array PNGQUANT_DECLINED = [98, 99];
-
     /**
      * Create the optimizer.
      *
@@ -123,7 +114,8 @@ class ImageOptimizer
                 // Without a limit the same pixels are stored in less room
                 ...($this->jpegQuality($path) > $quality ? ["--max={$quality}"] : []),
             ])],
-            'image/png' => $this->pngOptimizers($path),
+            // Only a lossless program, and none for an animation, which it does not keep
+            'image/png' => $this->normalizer->isAnimatedPng($path) ? [] : [new Optipng(['-o2', '-quiet'])],
             'image/gif' => [new Gifsicle(['--optimize=3', '--no-warnings'])],
             default => [],
         };
@@ -134,35 +126,6 @@ class ImageOptimizer
         }
 
         return $optimizers;
-    }
-
-    /**
-     * Choose the programs for a PNG.
-     *
-     * @param  string  $path  Absolute path of the image.
-     * @return list<Optipng|Pngquant>
-     */
-    private function pngOptimizers(string $path): array
-    {
-        // Neither program keeps an animation
-        if ($this->normalizer->isAnimatedPng($path)) {
-            return [];
-        }
-
-        $lossless = new Optipng(['-o2', '-quiet']);
-
-        // An image with a palette has no colors to lose, and `pngquant` drops colors stated by number
-        if (
-            file_get_contents($path, offset: 25, length: 1) === "\x03"
-            || $this->normalizer->statesColorsByNumber($path)
-        ) {
-            return [$lossless];
-        }
-
-        return [
-            new Pngquant(['--force', '--skip-if-larger', '--quality='.Config::string('image_optimization.png_quality')]),
-            $lossless,
-        ];
     }
 
     /**
@@ -179,7 +142,7 @@ class ImageOptimizer
     }
 
     /**
-     * Log a program that is missing or failed, unless it only declined the image.
+     * Log a program that is missing or failed.
      *
      * @param  Throwable  $throwable  What went wrong.
      * @param  Optimizer  $optimizer  The program that ran.
@@ -188,11 +151,6 @@ class ImageOptimizer
     private function report(Throwable $throwable, Optimizer $optimizer, string $asset): void
     {
         $code = $throwable instanceof ProcessFailedException ? $throwable->getProcess()->getExitCode() : null;
-
-        // An image that keeps its colors is the setting doing its work
-        if ($optimizer instanceof Pngquant && \in_array($code, self::PNGQUANT_DECLINED, true)) {
-            return;
-        }
 
         Log::warning('An image program is missing or failed, so an image is stored without it.', [
             'program' => $optimizer->binaryName(),

@@ -405,7 +405,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends jpegoptim pngquant optipng gifsicle
+          sudo apt-get install -y -qq --no-install-recommends jpegoptim optipng gifsicle
           echo "IMAGE_PROGRAMS_REQUIRED=1" >> "$GITHUB_ENV"
 
       - name: Determine Composer cache directory
@@ -811,7 +811,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends jpegoptim pngquant optipng gifsicle
+          sudo apt-get install -y -qq --no-install-recommends jpegoptim optipng gifsicle
           echo "IMAGE_PROGRAMS_REQUIRED=1" >> "$GITHUB_ENV"
 
       - name: Determine Composer cache directory

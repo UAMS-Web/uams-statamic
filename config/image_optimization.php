@@ -20,25 +20,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | PNG quality
-    |--------------------------------------------------------------------------
-    |
-    | The lowest and highest quality, from 0 to 100, `pngquant` may reduce a
-    | PNG image to 256 colors at. An image that would fall below the lowest
-    | keeps all its colors.
-    |
-    */
-
-    'png_quality' => '95-100',
-
-    /*
-    |--------------------------------------------------------------------------
     | Program directory
     |--------------------------------------------------------------------------
     |
-    | The directory that holds `jpegoptim`, `pngquant`, `optipng` and
-    | `gifsicle`. Leave it empty where the web server finds them on its own
-    | path. A program that is missing is skipped with a logged warning.
+    | The directory that holds `jpegoptim`, `optipng` and `gifsicle`. Leave it
+    | empty where the web server finds them on its own path. A program that is
+    | missing is skipped with a logged warning.
     |
     */
 
