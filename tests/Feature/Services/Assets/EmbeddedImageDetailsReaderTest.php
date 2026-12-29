@@ -42,6 +42,7 @@ it('reads a detail from XMP', function (string $property, array $expected) {
     'copyright owner, older property' => [Files::xmpList('xmpRights:Owner', ['Example Inc.']), ['copyright_owners' => ['Example Inc.']]],
     'usage terms' => [Files::xmpText('xmpRights:UsageTerms', 'One use only'), ['usage_terms' => 'One use only']],
     'license link' => ['<xmpRights:WebStatement>https://example.com/license</xmpRights:WebStatement>', ['license_url' => 'https://example.com/license']],
+    'license link, not encrypted' => ['<xmpRights:WebStatement>http://example.com/license</xmpRights:WebStatement>', ['license_url' => 'http://example.com/license']],
     'Creative Commons link' => ['<cc:license rdf:resource="https://example.com/cc"/>', ['license_url' => 'https://example.com/cc']],
     'licensor' => [
         '<plus:Licensor><rdf:Seq><rdf:li><rdf:Description plus:LicensorName="Example Stock" plus:LicensorURL="https://example.com/buy" plus:LicensorEmail="a@example.com"/></rdf:li></rdf:Seq></plus:Licensor>',
@@ -86,6 +87,28 @@ it('reads a detail from XMP', function (string $property, array $expected) {
         ['keywords' => ['garden', 'Rose', 'Spring Fair', 'Example Club', 'Trowel']],
     ],
     'stock photo number' => ['<plus:ImageSupplierImageID>EX-1</plus:ImageSupplierImageID>', ['stock_photo_number' => 'EX-1']],
+    'stock photo number, Getty property' => ['<GettyImagesGIFT:AssetID>EX-2</GettyImagesGIFT:AssetID>', ['stock_photo_number' => 'EX-2']],
+    'a leap day' => ['<photoshop:DateCreated>2024-02-29</photoshop:DateCreated>', ['date_taken' => '2024-02-29']],
+    'a place that is not in a list' => [
+        '<Iptc4xmpExt:LocationCreated rdf:parseType="Resource"><Iptc4xmpExt:City>Little Rock</Iptc4xmpExt:City></Iptc4xmpExt:LocationCreated>',
+        ['city' => 'Little Rock'],
+    ],
+    'a place after plain text' => [
+        '<Iptc4xmpExt:LocationCreated><rdf:Bag><rdf:li>Somewhere</rdf:li><rdf:li rdf:parseType="Resource"><Iptc4xmpExt:City>Little Rock</Iptc4xmpExt:City></rdf:li></rdf:Bag></Iptc4xmpExt:LocationCreated>',
+        ['city' => 'Little Rock'],
+    ],
+    'coordinates south and west, in small letters' => [
+        '<exif:GPSLatitude>34,45.0s</exif:GPSLatitude><exif:GPSLongitude>92,30.0w</exif:GPSLongitude>',
+        ['coordinates' => '-34.750000, -92.500000'],
+    ],
+    'coordinates at the limits' => [
+        '<exif:GPSLatitude>90,0.0N</exif:GPSLatitude><exif:GPSLongitude>180,0.0E</exif:GPSLongitude>',
+        ['coordinates' => '90.000000, 180.000000'],
+    ],
+    'coordinates on the equator' => [
+        '<exif:GPSLatitude>0,0.0N</exif:GPSLatitude><exif:GPSLongitude>10,0.0E</exif:GPSLongitude>',
+        ['coordinates' => '0.000000, 10.000000'],
+    ],
     'people shown' => [
         Files::xmpList('Iptc4xmpExt:PersonInImage', ['Ann Example'])
             .'<Iptc4xmpExt:PersonInImageWDetails><rdf:Bag><rdf:li rdf:parseType="Resource">'.Files::xmpText('Iptc4xmpExt:PersonName', 'Bo Sample').'</rdf:li></rdf:Bag></Iptc4xmpExt:PersonInImageWDetails>',
@@ -117,6 +140,11 @@ it('reads a detail from XMP', function (string $property, array $expected) {
             .'</rdf:li></rdf:Bag></Iptc4xmpExt:ArtworkOrObject>',
         ['artwork' => [['title' => 'Untitled Blue', 'artist' => 'Cy Painter', 'copyright' => '(c) Cy Painter']]],
     ],
+    'artwork with only a title, after one with no details' => [
+        '<Iptc4xmpExt:ArtworkOrObject><rdf:Bag><rdf:li rdf:parseType="Resource"><Iptc4xmpExt:AOSource>Example Museum</Iptc4xmpExt:AOSource></rdf:li>'
+            .'<rdf:li rdf:parseType="Resource">'.Files::xmpText('Iptc4xmpExt:AOTitle', 'Untitled Blue').'</rdf:li></rdf:Bag></Iptc4xmpExt:ArtworkOrObject>',
+        ['artwork' => [['title' => 'Untitled Blue']]],
+    ],
 ]);
 
 it('reads details written as attributes and under other prefixes', function () {
@@ -129,12 +157,21 @@ it('reads details written as attributes and under other prefixes', function () {
     expect(embeddedDetails($xmp))->toBe(['city' => 'Little Rock', 'headline' => 'Garden opens']);
 });
 
+it('reads a packet with padding around it and line breaks between its elements', function () {
+    $xmp = Files::xmp(Files::xmpText('dc:title', 'Rose garden').Files::xmpList('dc:creator', ['Ann Example', 'Bo Sample']));
+
+    expect(embeddedDetails("\0 \r\n\t".str_replace('><', ">\n  <", $xmp)."\0\0"))
+        ->toBe(['title' => 'Rose garden', 'creators' => ['Ann Example', 'Bo Sample']]);
+});
+
 it('prefers the default language, then English, then the first', function (string $items, string $expected) {
     expect(embeddedDetails(Files::xmp("<dc:title><rdf:Alt>{$items}</rdf:Alt></dc:title>")))->toBe(['title' => $expected]);
 })->with([
     ['<rdf:li xml:lang="es">Rosas</rdf:li><rdf:li xml:lang="x-default">Roses</rdf:li>', 'Roses'],
     ['<rdf:li xml:lang="es">Rosas</rdf:li><rdf:li xml:lang="en-US">Roses</rdf:li>', 'Roses'],
     ['<rdf:li xml:lang="x-default"> </rdf:li><rdf:li xml:lang="es">Rosas</rdf:li>', 'Rosas'],
+    ['<rdf:li xml:lang="es">Rosas</rdf:li><rdf:li xml:lang="X-Default">Roses</rdf:li>', 'Roses'],
+    ['<rdf:li xml:lang="en-US">Roses</rdf:li><rdf:li xml:lang="en-GB">Red roses</rdf:li>', 'Roses'],
 ]);
 
 it('reads the details from IPTC', function () {
@@ -202,6 +239,18 @@ it('takes the place from one block', function () {
     expect(embeddedDetails($xmp, Files::iptc([90 => 'Little Rock', 95 => 'Texas'])))->toBe(['city' => 'Lowell']);
 });
 
+it('leaves out the other place when XMP names only a country', function () {
+    $xmp = Files::xmp('<photoshop:Country>Canada</photoshop:Country>');
+
+    expect(embeddedDetails($xmp, Files::iptc([90 => 'Little Rock'])))->toBe(['country' => 'Canada']);
+});
+
+it('takes the place from IPTC when XMP has other details but no place', function () {
+    $xmp = Files::xmp(Files::xmpText('dc:title', 'Rose garden'));
+
+    expect(embeddedDetails($xmp, Files::iptc([90 => 'Little Rock'])))->toBe(['title' => 'Rose garden', 'city' => 'Little Rock']);
+});
+
 it('reads older text as Windows-1252', function () {
     expect(embeddedDetails(iptc: Files::iptc([80 => "Jos\xE9 Example"])))->toBe(['creators' => ['José Example']]);
 });
@@ -216,17 +265,35 @@ it('leaves out a value that cannot be right', function (string $property) {
     'a year alone' => ['<photoshop:DateCreated>2026</photoshop:DateCreated>'],
     'a day that does not exist' => ['<photoshop:DateCreated>2026-02-30</photoshop:DateCreated>'],
     'an unset clock' => ['<photoshop:DateCreated>0000-00-00</photoshop:DateCreated>'],
+    'a month that does not exist' => ['<photoshop:DateCreated>2026-13-05</photoshop:DateCreated>'],
+    'a text that is only spaces' => [Files::xmpText('dc:title', ' ')],
+    'a kind of value this does not read' => ['<photoshop:City rdf:parseType="Resource"><rdf:value>Little Rock</rdf:value></photoshop:City>'],
+    'a link that is not to a web page' => ['<xmpRights:WebStatement>ftp://example.com/license</xmpRights:WebStatement>'],
+    'a broken link' => ['<xmpRights:WebStatement>https://exam ple.com/license</xmpRights:WebStatement>'],
     'a script link' => ['<xmpRights:WebStatement>javascript:alert(1)</xmpRights:WebStatement>'],
     'a latitude alone' => ['<exif:GPSLatitude>34,45.0N</exif:GPSLatitude>'],
     'an unknown position' => ['<exif:GPSLatitude>0,0.0N</exif:GPSLatitude><exif:GPSLongitude>0,0.0E</exif:GPSLongitude>'],
+    'a position just past the pole' => ['<exif:GPSLatitude>90,30.0N</exif:GPSLatitude><exif:GPSLongitude>10,0.0E</exif:GPSLongitude>'],
+    'a position just past the last meridian' => ['<exif:GPSLatitude>10,0.0N</exif:GPSLatitude><exif:GPSLongitude>180,30.0E</exif:GPSLongitude>'],
     'an impossible position' => ['<exif:GPSLatitude>94,0.0N</exif:GPSLatitude><exif:GPSLongitude>10,0.0E</exif:GPSLongitude>'],
 ]);
 
-it('leaves out an EXIF position with a fraction over zero', function () {
-    $gps = ['N', [[0, 0], [0, 0], [0, 0]], 'W', [[92, 1], [0, 1], [0, 1]]];
+it('reads an EXIF position without seconds', function () {
+    $gps = ['S', [[34, 1], [90, 2]], 'E', [[92, 1], [30, 1]]];
+
+    expect(embeddedDetails(exif: Files::exif(gps: $gps)))->toBe(['coordinates' => '-34.750000, 92.500000']);
+});
+
+it('leaves out an EXIF position that is not complete', function (?string $direction, array $latitude) {
+    /** @var list<array{int, int}> $latitude */
+    $gps = [$direction, $latitude, 'W', [[92, 1], [0, 1], [0, 1]]];
 
     expect(embeddedDetails(exif: Files::exif(gps: $gps)))->toBe([]);
-});
+})->with([
+    'fractions over zero' => ['N', [[0, 0], [0, 0], [0, 0]]],
+    'no direction' => [null, [[34, 1], [45, 1], [0, 1]]],
+    'an empty direction' => ['', [[34, 1], [45, 1], [0, 1]]],
+]);
 
 it('reads nothing from damaged blocks', function () {
     expect(embeddedDetails('<x:xmpmeta><broken', "\x1C\x02", "MM\0*\0\0\xFF\xFF"))->toBe([])

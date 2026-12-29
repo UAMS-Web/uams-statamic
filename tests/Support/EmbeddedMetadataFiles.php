@@ -103,8 +103,8 @@ final class EmbeddedMetadataFiles
      *
      * @param  array<int, string>  $main  Texts for the main directory, by tag number.
      * @param  string|null  $taken  When the photo was taken, such as `2026:05:04 10:30:00`.
-     * @param  array{string, list<array{int, int}>, string, list<array{int, int}>}|null  $gps
-     *                                                                                         The latitude's direction and fractions, then the longitude's.
+     * @param  array{string|null, list<array{int, int}>, string, list<array{int, int}>}|null  $gps
+     *                                                                                              The latitude's direction, or null to leave it out, and fractions, then the longitude's.
      */
     public static function exif(array $main = [], ?string $taken = null, ?array $gps = null): string
     {
@@ -124,7 +124,8 @@ final class EmbeddedMetadataFiles
         $children = array_filter([
             0x8769 => $taken === null ? null : [$text(0x9003, $taken)],
             0x8825 => $gps === null ? null : [
-                $text(1, $gps[0]), $fractions(2, $gps[1]), $text(3, $gps[2]), $fractions(4, $gps[3]),
+                ...($gps[0] === null ? [] : [$text(1, $gps[0])]),
+                $fractions(2, $gps[1]), $text(3, $gps[2]), $fractions(4, $gps[3]),
             ],
         ]);
 

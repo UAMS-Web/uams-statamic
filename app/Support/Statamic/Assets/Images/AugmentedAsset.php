@@ -50,6 +50,9 @@ class AugmentedAsset extends GenericAugmentedAssetWithCredit
     #[\Override]
     public function get($handle): Value
     {
+        // A handle is always a string, and so is every entry in the list, so a loose comparison
+        // gives the same answer.
+        // @pest-mutate-ignore: TrueToFalse
         return \in_array($handle, self::PRIVATE_FIELDS, true)
             ? new Value(null, $handle, null, $this->data)
             : parent::get($handle);

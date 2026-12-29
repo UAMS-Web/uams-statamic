@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
-// cspell:ignore Addl AIMLTRAINING datamining DCIM Descr exif ldf licensor Organisation useplus xap xmlns
+// cspell:ignore Addl AIMLTRAINING datamining DCIM Descr exif fdiv ldf licensor Organisation useplus xap xmlns
 
 namespace App\Services\Assets;
 
 use DOMAttr;
 use DOMDocument;
 use DOMElement;
+use DOMNode;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Support\Arr;
-use Throwable;
+use Illuminate\Support\Str;
 
 /**
  * Reads the details people embed in an image, such as its photographer and usage terms.
@@ -203,12 +205,8 @@ class EmbeddedImageDetailsReader
      */
     private function fromIptc(string $iptc): array
     {
-        $parsed = @iptcparse($iptc);
-
-        // Stop at a block that is absent or damaged
-        if ($parsed === false) {
-            return [];
-        }
+        // A block that is absent or damaged gives no data sets
+        $parsed = @iptcparse($iptc) ?: [];
 
         // Read each data set as UTF-8, whatever the file used
         $get = fn (string $number): array => array_map($this->utf8(...), $parsed["2#{$number}"] ?? []);
@@ -238,26 +236,11 @@ class EmbeddedImageDetailsReader
     private function fromExif(string $exif): array
     {
         // Give the block to PHP as the small TIFF file it is
-        $file = fopen('php://memory', 'w+b');
+        $file = Utils::tryFopen('php://memory', 'w+b');
+        fwrite($file, $exif);
 
-        if ($exif === '' || $file === false) {
-            return [];
-        }
-
-        try {
-            fwrite($file, $exif);
-            rewind($file);
-            $parsed = @exif_read_data($file, null, true);
-        } catch (Throwable) {
-            $parsed = false;
-        } finally {
-            fclose($file);
-        }
-
-        // Stop at a block that is damaged
-        if ($parsed === false) {
-            return [];
-        }
+        // A block that is absent or damaged gives no directories
+        $parsed = @exif_read_data($file, null, true) ?: [];
 
         $main = \is_array($parsed['IFD0'] ?? null) ? $parsed['IFD0'] : [];
         $camera = \is_array($parsed['EXIF'] ?? null) ? $parsed['EXIF'] : [];
@@ -297,31 +280,16 @@ class EmbeddedImageDetailsReader
             return [];
         }
 
+        // A damaged packet leaves the document empty, so it gives no descriptions
         $document = new DOMDocument;
-        $previous = libxml_use_internal_errors(true);
-
-        try {
-            $loaded = $document->loadXML($xmp, LIBXML_NONET);
-        } catch (Throwable) {
-            $loaded = false;
-        } finally {
-            libxml_clear_errors();
-            libxml_use_internal_errors($previous);
-        }
-
-        // Stop at a packet that is damaged
-        if (! $loaded) {
-            return [];
-        }
+        @$document->loadXML($xmp, LIBXML_NONET);
 
         $properties = [];
 
         // The properties are spread over any number of top-level descriptions
         foreach ($document->getElementsByTagNameNS(self::RDF, 'RDF') as $root) {
-            foreach ($root->childNodes as $description) {
-                if ($description instanceof DOMElement) {
-                    $properties += $this->xmpStructure($description);
-                }
+            foreach ($this->elements($root) as $description) {
+                $properties += $this->xmpStructure($description);
             }
         }
 
@@ -341,22 +309,56 @@ class EmbeddedImageDetailsReader
         // A short value can be written as an attribute
         foreach ($element->attributes as $attribute) {
             /** @var DOMAttr $attribute */
-            $prefix = self::NAMESPACES[(string) $attribute->namespaceURI] ?? null;
+            $name = $this->prefixedName($attribute);
 
-            if ($prefix !== null) {
-                $properties["{$prefix}:{$attribute->localName}"] = $attribute->value;
+            if ($name !== null) {
+                $properties[$name] = $attribute->value;
             }
         }
 
-        foreach ($element->childNodes as $child) {
-            $prefix = self::NAMESPACES[(string) $child->namespaceURI] ?? null;
+        foreach ($this->elements($element) as $child) {
+            $name = $this->prefixedName($child);
 
-            if ($child instanceof DOMElement && $prefix !== null) {
-                $properties["{$prefix}:{$child->localName}"] = $this->xmpValue($child);
+            if ($name !== null) {
+                $properties[$name] = $this->xmpValue($child);
             }
         }
 
         return $properties;
+    }
+
+    /**
+     * The name of a property, with the prefix used here for its namespace.
+     *
+     * @param  DOMNode  $node  The property's element or attribute.
+     * @return string|null The name, or null when nothing here reads that namespace.
+     */
+    private function prefixedName(DOMNode $node): ?string
+    {
+        // A name without a namespace has null here, which PHP 8.4 still takes as an empty key
+        // @pest-mutate-ignore: RemoveStringCast
+        $prefix = self::NAMESPACES[(string) $node->namespaceURI] ?? null;
+
+        return $prefix === null ? null : "{$prefix}:{$node->localName}";
+    }
+
+    /**
+     * The elements directly inside another, without the text between them.
+     *
+     * @param  DOMElement  $parent  The element that holds them.
+     * @return list<DOMElement>
+     */
+    private function elements(DOMElement $parent): array
+    {
+        $elements = [];
+
+        foreach ($parent->childNodes as $node) {
+            if ($node instanceof DOMElement) {
+                $elements[] = $node;
+            }
+        }
+
+        return $elements;
     }
 
     /**
@@ -372,18 +374,16 @@ class EmbeddedImageDetailsReader
             return $element->getAttributeNS(self::RDF, 'resource');
         }
 
-        foreach ($element->childNodes as $child) {
-            // Look for the element that says what kind of value this is
-            if (! $child instanceof DOMElement || $child->namespaceURI !== self::RDF) {
-                continue;
+        foreach ($this->elements($element) as $child) {
+            // The element from RDF says what kind of value this is
+            if ($child->namespaceURI === self::RDF) {
+                return match ($child->localName) {
+                    'Alt' => $this->xmpAlternative($child),
+                    'Bag', 'Seq' => array_map($this->xmpValue(...), $this->elements($child)),
+                    'Description' => $this->xmpStructure($child),
+                    default => '',
+                };
             }
-
-            return match ($child->localName) {
-                'Alt' => $this->xmpAlternative($child),
-                'Bag', 'Seq' => array_map($this->xmpValue(...), $this->xmpItems($child)),
-                'Description' => $this->xmpStructure($child),
-                default => '',
-            };
         }
 
         // The rest is a structure written without a description, or plain text
@@ -400,7 +400,7 @@ class EmbeddedImageDetailsReader
     {
         $values = [];
 
-        foreach ($this->xmpItems($element) as $item) {
+        foreach ($this->elements($element) as $item) {
             $language = strtolower($item->getAttribute('xml:lang'));
             $value = $this->xmpValue($item);
 
@@ -411,20 +411,6 @@ class EmbeddedImageDetailsReader
         }
 
         return $values['x-default'] ?? $values['en'] ?? Arr::first($values) ?? '';
-    }
-
-    /**
-     * The items of a list.
-     *
-     * @param  DOMElement  $element  The list.
-     * @return list<DOMElement>
-     */
-    private function xmpItems(DOMElement $element): array
-    {
-        return array_values(array_filter(
-            iterator_to_array($element->childNodes),
-            fn (mixed $child): bool => $child instanceof DOMElement && $child->localName === 'li'
-        ));
     }
 
     /**
@@ -483,6 +469,8 @@ class EmbeddedImageDetailsReader
 
         foreach (\is_array($value) ? $value : [$value] as $item) {
             // Trim every kind of space, and the null bytes that pad fixed-length values
+            // Only a date can still hold text that is not UTF-8, and a null is no date either
+            // @pest-mutate-ignore: RemoveStringCast
             $text = \is_string($item) ? (string) preg_replace('/^[\s\p{Z}\0]+|[\s\p{Z}\0]+$/u', '', $item) : '';
 
             if ($text !== '') {
@@ -532,11 +520,7 @@ class EmbeddedImageDetailsReader
     {
         $url = $this->text($value);
 
-        return $url !== null
-            && preg_match('~^https?://~i', $url) === 1
-            && filter_var($url, FILTER_VALIDATE_URL) !== false
-                ? $url
-                : null;
+        return Str::isUrl($url, ['http', 'https']) ? $url : null;
     }
 
     /**
@@ -560,7 +544,7 @@ class EmbeddedImageDetailsReader
     {
         // The formats separate the parts by a hyphen, a colon or nothing
         if (
-            preg_match('/^(\d{4})[-:]?(\d{2})[-:]?(\d{2})(?!\d)/', $this->text($value) ?? '', $parts) !== 1
+            preg_match('/^(\d{4})[-:]?(\d{2})[-:]?(\d{2})(?!\d)/', (string) $this->text($value), $parts) !== 1
             || ! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])
         ) {
             return null;
@@ -601,11 +585,11 @@ class EmbeddedImageDetailsReader
     {
         $pattern = '/^(\d+),(\d+(?:\.\d+)?)(?:,(\d+(?:\.\d+)?))?([NSEW])$/i';
 
-        if (preg_match($pattern, $this->text($value) ?? '', $parts) !== 1) {
+        if (preg_match($pattern, (string) $this->text($value), $parts) !== 1) {
             return null;
         }
 
-        return $this->degrees([(float) $parts[1], (float) $parts[2], (float) $parts[3]], $parts[4]);
+        return $this->degrees(array_map(floatval(...), \array_slice($parts, 1, -1)), $parts[4]);
     }
 
     /**
@@ -622,32 +606,35 @@ class EmbeddedImageDetailsReader
 
         $numbers = [];
 
-        foreach (array_values($value) as $fraction) {
-            [$top, $bottom] = [...explode('/', \is_string($fraction) ? $fraction : ''), '1'];
-
+        foreach ($value as $fraction) {
             // A fraction over zero is how an unknown value is written
-            if (! is_numeric($top) || ! is_numeric($bottom) || (float) $bottom === 0.0) {
+            if (! \is_string($fraction) || preg_match('~^(\d+)/(0*[1-9]\d*)$~', $fraction, $parts) !== 1) {
                 return null;
             }
 
-            $numbers[] = (float) $top / (float) $bottom;
+            $numbers[] = fdiv((float) $parts[1], (float) $parts[2]);
         }
 
-        return $numbers === [] ? null : $this->degrees($numbers, $direction);
+        return $this->degrees($numbers, $direction);
     }
 
     /**
      * Combine degrees, minutes and seconds.
      *
-     * @param  non-empty-list<float>  $numbers  Degrees, then minutes and seconds where given.
+     * @param  list<float>  $numbers  Degrees, then minutes and seconds where given.
      * @param  string  $direction  `N`, `S`, `E` or `W`.
      */
     private function degrees(array $numbers, string $direction): float
     {
-        $degrees = $numbers[0] + ($numbers[1] ?? 0) / 60 + ($numbers[2] ?? 0) / 3600;
+        $degrees = 0.0;
+
+        // Each number is a sixtieth of the one before it
+        foreach ($numbers as $place => $number) {
+            $degrees += $number / 60 ** $place;
+        }
 
         // South and west are below zero
-        return \in_array(strtoupper($direction[0]), ['S', 'W'], true) ? -$degrees : $degrees;
+        return preg_match('/^[SW]/i', $direction) === 1 ? -$degrees : $degrees;
     }
 
     /**
@@ -675,6 +662,8 @@ class EmbeddedImageDetailsReader
      */
     private function present(array $details): array
     {
+        // A detail is a text or a list, and no other text or list loosely equals one of these
+        // @pest-mutate-ignore: TrueToFalse
         return array_filter($details, fn (mixed $value): bool => ! \in_array($value, [null, '', []], true));
     }
 }

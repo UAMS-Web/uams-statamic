@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(AssetUploadMetadataMapper::class);
+
 /**
  * Unit tests for container-specific upload metadata mapping.
  *

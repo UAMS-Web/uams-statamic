@@ -3,28 +3,20 @@
 declare(strict_types=1);
 
 use App\Services\Assets\EmbeddedMetadataBlocks;
-use Illuminate\Support\Facades\File;
+use GuzzleHttp\Psr7\Utils;
 use Tests\Support\EmbeddedMetadataFiles as Files;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 covers(EmbeddedMetadataBlocks::class);
 
 /**
- * Read the blocks from a file with the given contents, under a name that says nothing.
+ * Read the blocks from a file with the given contents.
  */
 function embeddedBlocks(string $contents): EmbeddedMetadataBlocks
 {
-    $path = storage_path('framework/testing/embedded-blocks-'.uniqid('', true));
-    File::ensureDirectoryExists(dirname($path));
-    File::put($path, $contents);
+    $file = Utils::tryFopen('php://memory', 'w+b');
+    fwrite($file, $contents);
 
-    try {
-        return EmbeddedMetadataBlocks::fromFile($path);
-    } finally {
-        File::delete($path);
-    }
+    return EmbeddedMetadataBlocks::fromStream($file);
 }
 
 it('reads the blocks a format can hold', function (string $format, bool $holdsIptc, bool $holdsExif) {
@@ -116,9 +108,4 @@ it('keeps the blocks read before the damage', function () {
     $blocks = embeddedBlocks(substr($contents, 0, strlen($exif) + 60));
 
     expect($blocks->exif)->toBe($exif)->and($blocks->xmp)->toBeNull();
-});
-
-it('finds nothing in a file that is not there', function () {
-    expect(EmbeddedMetadataBlocks::fromFile(__DIR__.'/none.jpg'))
-        ->toEqual(new EmbeddedMetadataBlocks);
 });

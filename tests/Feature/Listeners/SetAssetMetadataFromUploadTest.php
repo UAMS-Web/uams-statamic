@@ -17,6 +17,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(SetAssetMetadataFromUpload::class, AssetUploadMetadataMapper::class);
+
 /**
  * @covers \App\Listeners\SetAssetMetadataFromUpload
  *
@@ -233,4 +235,43 @@ it('still titles an image whose embedded details cannot be read, and logs which 
         'asset' => 'images::campus-map.jpg',
         'error' => 'unreadable',
     ]);
+});
+
+it('adds a mapped field to an image only where nothing is set, and makes its text safe to print', function (): void {
+    $asset = uploadMetadataAsset('jpg');
+    $asset->shouldReceive('get')->andReturnUsing(
+        static fn (string $handle): ?string => $handle === 'alt' ? 'Alt text an editor wrote' : null
+    );
+
+    $c = uploadMetadataCollaborators();
+    $c['copier'] = Mockery::mock(EmbeddedImageDetailsCopier::class);
+    $c['copier']->shouldReceive('covers')->andReturn(true);
+    $c['copier']->shouldReceive('updatesFor')->once()->andReturn(['title' => 'Rose garden', 'caption' => 'From the file']);
+    $c['mapper']->shouldReceive('resolveMetaUpdates')->once()->andReturn([
+        'alt' => 'Mapped alt text',
+        'caption' => 'Mapped caption',
+        'excerpt' => 'Red <b>roses</b>',
+    ]);
+
+    $asset->shouldReceive('set')->once()->with('title', 'Rose garden');
+    $asset->shouldReceive('set')->once()->with('caption', 'From the file');
+    $asset->shouldReceive('set')->once()->with('excerpt', 'Red roses');
+    $asset->shouldReceive('save')->once();
+
+    uploadMetadataListener($c)->handle(new AssetUploaded($asset, 'rose-garden.jpg'));
+});
+
+it('leaves mapped text as it is for a file outside the image containers', function (): void {
+    $asset = uploadMetadataAsset('pdf');
+
+    $c = uploadMetadataCollaborators();
+    $c['pdf']->shouldReceive('loadDetails')->once()->andReturn([]);
+    $c['titles']->shouldReceive('resolveEmbeddedTitle')->once()->andReturn('Report');
+    $c['mapper']->shouldReceive('resolveMetaUpdates')->once()->andReturn(['excerpt' => 'Pressure <b>below</b> 40']);
+
+    $asset->shouldReceive('set')->once()->with('title', 'Report');
+    $asset->shouldReceive('set')->once()->with('excerpt', 'Pressure <b>below</b> 40');
+    $asset->shouldReceive('save')->once();
+
+    uploadMetadataListener($c)->handle(new AssetUploaded($asset, 'report.pdf'));
 });

@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Assets;
 
 use App\Support\Statamic\Assets\Images\AugmentedAsset;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
+use GuzzleHttp\Psr7\Utils;
 use RuntimeException;
 use Statamic\Assets\Asset;
 use Statamic\Fields\Field;
@@ -88,6 +87,8 @@ class EmbeddedImageDetailsCopier
      */
     public function covers(Asset $asset): bool
     {
+        // Handles are strings on both sides, so a loose comparison gives the same answer
+        // @pest-mutate-ignore: TrueToFalse
         return \in_array($asset->container()->handle(), AugmentedAsset::CONTAINERS, true);
     }
 
@@ -187,16 +188,11 @@ class EmbeddedImageDetailsCopier
             $values[$handle] = implode(', ', $details[$detail] ?? []);
         }
 
-        // Leave out a link that is not a web page
-        foreach (['license_url', 'licensor_url'] as $handle) {
-            if (! Str::isUrl($values[$handle] ?? null, ['http', 'https'])) {
-                $values[$handle] = null;
-            }
-        }
-
         // Leave out a code the field does not offer
         foreach (['data_mining', 'minor_age', 'model_release_status', 'property_release_status'] as $handle) {
-            if (! \in_array($values[$handle] ?? null, $this->options($this->field($asset, $handle)), true)) {
+            // Every option is a word, which no other text equals, so a loose comparison agrees
+            // @pest-mutate-ignore: TrueToFalse
+            if (! \in_array($values[$handle] ?? null, $this->options($asset->blueprint()->field($handle)), true)) {
                 $values[$handle] = null;
             }
         }
@@ -209,12 +205,13 @@ class EmbeddedImageDetailsCopier
 
         // The presets differ between photos and portraits, so read them from the image's own field
         if (isset($details['digital_source_type'])) {
-            $group = $this->field($asset, 'digital_source_type')?->fieldtype();
+            $field = $asset->blueprint()->field('digital_source_type');
+            $group = $field instanceof Field ? $field->fieldtype() : null;
             $questions = $group instanceof Group ? $group->fields() : null;
             $preset = $questions instanceof Fields ? $questions->get('preset') : null;
             $values['digital_source_type'] = $this->sourceTypes->forTerm(
                 $details['digital_source_type'],
-                $this->options($preset instanceof Field ? $preset : null)
+                $this->options($preset)
             );
         }
 
@@ -232,27 +229,16 @@ class EmbeddedImageDetailsCopier
     }
 
     /**
-     * A field of the image's blueprint, or null when it has none by that handle.
-     *
-     * @param  Asset  $asset  The image.
-     * @param  string  $handle  The field's handle.
-     */
-    private function field(Asset $asset, string $handle): ?Field
-    {
-        $field = $asset->blueprint()->field($handle);
-
-        return $field instanceof Field ? $field : null;
-    }
-
-    /**
      * The keys a select field offers.
      *
-     * @param  Field|null  $field  The field, or null when the blueprint has none.
-     * @return list<string>
+     * @param  mixed  $field  The field. Anything else, such as null for a field the blueprint lacks, offers none.
+     * @return array<array-key, string>
      */
-    private function options(?Field $field): array
+    private function options(mixed $field): array
     {
-        return array_values(array_filter(Arr::pluck(Arr::wrap($field?->get('options')), 'key'), \is_string(...)));
+        $options = $field instanceof Field ? $field->get('options') : null;
+
+        return array_filter(Arr::pluck(Arr::wrap($options), 'key'), \is_string(...));
     }
 
     /**
@@ -269,21 +255,10 @@ class EmbeddedImageDetailsCopier
             throw new RuntimeException('The stored file could not be read.');
         }
 
-        // Work on a local copy, since the container can be on a remote disk
-        $copy = tempnam(sys_get_temp_dir(), 'image-details-');
+        // Work on a copy, since the stream of a remote disk cannot go back
+        $copy = Utils::tryFopen('php://temp', 'w+b');
+        stream_copy_to_stream($stream, $copy);
 
-        try {
-            if ($copy === false || file_put_contents($copy, $stream) === false) {
-                throw new RuntimeException('The stored file could not be copied.');
-            }
-
-            return EmbeddedMetadataBlocks::fromFile($copy);
-        } finally {
-            fclose($stream);
-
-            if ($copy !== false) {
-                File::delete($copy);
-            }
-        }
+        return EmbeddedMetadataBlocks::fromStream($copy);
     }
 }

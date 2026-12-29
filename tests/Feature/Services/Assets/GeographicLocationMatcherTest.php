@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Services\Assets\GeographicLocationMatcher;
 use Statamic\Entries\Entry;
+use Statamic\Entries\EntryCollection;
 use Statamic\Facades\Entry as EntryFacade;
 use Tests\TestCase;
 
@@ -36,6 +37,8 @@ it('matches a place on the list', function (?string $city, ?string $state, ?stri
     'another dash' => ['Helena-West Helena', 'Arkansas', null, 'Helena–West Helena'],
     'a state' => [null, 'Arkansas', 'United States', 'Arkansas'],
     'a country' => [null, null, 'United States', 'United States of America'],
+    'a country, with periods' => [null, null, 'U.S.', 'United States of America'],
+    'a country, with periods in the longer short form' => [null, null, 'U.S.A.', 'United States of America'],
 ]);
 
 it('drops a place that is not an exact match', function (?string $city, ?string $state, ?string $country): void {
@@ -50,3 +53,20 @@ it('drops a place that is not an exact match', function (?string $city, ?string 
     'nothing' => [null, null, null],
     'spaces' => [' ', '', null],
 ]);
+
+it('looks up no locations when no place is named', function (): void {
+    EntryFacade::shouldReceive('whereCollection')->never();
+
+    expect((new GeographicLocationMatcher)->match(null, ' ', ''))->toBeNull();
+});
+
+it('drops a city whose linked record is missing', function (): void {
+    $city = new Entry;
+    $city->id('a-city');
+    $city->collection('geographic_locations');
+    $city->data(['title' => 'Sample City', 'schema_object' => 'no-such-record']);
+    EntryFacade::shouldReceive('whereCollection')->once()->with('geographic_locations')->andReturn(new EntryCollection([$city]));
+    EntryFacade::shouldReceive('find')->once()->with('no-such-record')->andReturn(null);
+
+    expect((new GeographicLocationMatcher)->match('Sample City', 'Arkansas', null))->toBeNull();
+});
