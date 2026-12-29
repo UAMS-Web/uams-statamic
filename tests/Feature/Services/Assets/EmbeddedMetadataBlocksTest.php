@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore apacket BXMP Cone Ctwo exifpacket ftyp hvc idat IEND IHDR iinf iloc infe iTXt JFIF ketpac mdat nxmp Ppacket WAVEXMP zTXt
+// cspell:ignore apacket BXMP Cone Ctwo exifpacket ftyp hvc idat IEND IHDR iinf iloc infe iTXt JFIF ketpac mdat nxmp Ppack Ppacket Ptwo WAVEXMP zTXt
 
 use App\Services\Assets\EmbeddedMetadataBlocks;
 use GuzzleHttp\Psr7\Utils;
@@ -160,8 +160,11 @@ it('reads a JPEG segment by segment', function (string $contents, EmbeddedMetada
             ['iptc' => "\x1C\x02IPTC"],
         ],
         'a list without the IPTC block' => [[["\xED", $photoshop.embeddedResource("\x04\x05", 'data')]], []],
-        'nothing past the start of the image data' => [[["\xDA", ''], ["\xE1", "{$xmp}packet"]], []],
-        'nothing past the end' => [[["\xD9", ''], ["\xE1", "{$xmp}packet"]], []],
+        'nothing past the start of the image data' => [[], [], "\xFF\xDA\xFF\xE1".pack('n', 37)."{$xmp}packet"],
+        'nothing past the end' => [[], [], "\xFF\xD9\xFF\xE1".pack('n', 37)."{$xmp}packet"],
+        'nothing of the resources after the IPTC block' => [
+            [["\xED", $photoshop.$iptc.embeddedResource("\x04\x05", 'data')]], ['iptc' => "\x1C\x02IPTC"],
+        ],
         'resources before the file breaks off' => [[["\xED", $photoshop.$iptc]], ['iptc' => "\x1C\x02IPTC"], "\xFF\xE1\xFF"],
     ]);
 });
@@ -188,6 +191,9 @@ it('reads a PNG chunk by chunk', function (string $contents, EmbeddedMetadataBlo
         'a packet with a language and a translated keyword' => [[['IHDR', 'data'], $packet, ['IEND', '']], ['xmp' => 'packet']],
         'a packet over the same one as text' => [[$raw('xmp', 'text'), $packet], ['xmp' => 'packet']],
         'not the text once there is a packet' => [[$packet, $raw('xmp', 'text')], ['xmp' => 'packet']],
+        'a packet with a null byte in it' => [[['iTXt', "XML:com.adobe.xmp\0\0\0\0\0pack\0et"]], ['xmp' => "pack\0et"]],
+        'no packet that is cut short' => [[['iTXt', "XML:com.adobe.xmp\0\0\0short"]], []],
+        'no text with half a byte' => [[['tEXt', "Raw profile type xmp\0\nxmp\n2\n616"]], []],
         'compressed text' => [
             [['zTXt', "Raw profile type xmp\0\0".gzcompress(Files::rawProfile('xmp', 'packet'))]], ['xmp' => 'packet'],
         ],
@@ -245,6 +251,8 @@ it('reads a GIF packet only when it is whole', function (string $contents, ?stri
 })->with([
     'whole' => ["GIF89a\x21\xFF\x0BXMP DataXMPpacket\x01\xFF\xFE\xFD", 'packet'],
     'with the closing bytes also before it' => ["GIF87a\x01\xFF\xFE\xFD\x21\xFF\x0BXMP DataXMPpacket\x01\xFF\xFE\xFD", 'packet'],
+    'the first of two' => ["GIF89a\x21\xFF\x0BXMP DataXMPone\x01\xFF\xFE\xFD\x21\xFF\x0BXMP DataXMPtwo\x01\xFF\xFE\xFD", 'one'],
+    'of several lines' => ["GIF89a\x21\xFF\x0BXMP DataXMPpack\net\x01\xFF\xFE\xFD", "pack\net"],
     'cut short' => ["GIF89a\x21\xFF\x0BXMP DataXMPpacket", null],
     'without its header' => ["GIF89apacket\x01\xFF\xFE\xFD", null],
 ]);
@@ -258,15 +266,16 @@ function embeddedBox(string $type, string $data): string
 }
 
 /**
- * An AVIF whose `meta` box follows sixteen bytes of data, which are at offset 16 of the file.
+ * An AVIF whose `meta` box follows its data.
  *
  * @param  string  $items  The contents of the `iinf` box.
  * @param  string  $locations  The contents of the `iloc` box.
  * @param  string  $beside  The contents of the `idat` box.
+ * @param  string  $data  The data outside the `meta` box, which starts at offset 16 of the file.
  */
-function embeddedAvif(string $items, string $locations, string $beside = ''): string
+function embeddedAvif(string $items, string $locations, string $beside = '', string $data = "\0\0\0\2..exifpacket"): string
 {
-    return embeddedBox('ftyp', '').embeddedBox('mdat', "\0\0\0\2..exifpacket")
+    return embeddedBox('ftyp', '').embeddedBox('mdat', $data)
         .embeddedBox('meta', "\0\0\0\0".embeddedBox('iinf', $items).embeddedBox('iloc', $locations).embeddedBox('idat', $beside));
 }
 
@@ -280,8 +289,9 @@ it('reads the lists of an AVIF in each version', function (string $contents, Emb
     // The version, then the sizes: offsets and lengths of four bytes
     $sizes = "\x44\0";
     $packet = $list($entry(7, $mime));
+    $half = 4 * 1024 * 1024;
 
-    return array_map(fn (array $case): array => [embeddedAvif($case[0], $case[1], $case[3] ?? ''), new EmbeddedMetadataBlocks(...$case[2])], [
+    return array_map(fn (array $case): array => [embeddedAvif($case[0], $case[1], ...\array_slice($case, 3)), new EmbeddedMetadataBlocks(...$case[2])], [
         'version 0' => [
             $list($entry(1, "hvc1\0"), $entry(2, "Exif\0"), $entry(7, $mime)),
             "\0\0\0\0{$sizes}".pack('n', 2).pack('nnnNN', 2, 0, 1, 16, 10).pack('nnnNN', 7, 0, 1, 26, 6),
@@ -306,6 +316,26 @@ it('reads the lists of an AVIF in each version', function (string $contents, Emb
         'an item beside its description' => [
             $packet, "\1\0\0\0{$sizes}".pack('n', 1).pack('nnnnNN', 7, 1, 0, 1, 2, 6), ['xmp' => 'inside'], '..inside..',
         ],
+        'an item in two parts beside its description' => [
+            $packet, "\1\0\0\0{$sizes}".pack('n', 1).pack('nnnnNNNN', 7, 1, 0, 2, 2, 3, 5, 3), ['xmp' => 'inside'], '..inside..',
+        ],
+        'numbers of one byte' => [
+            $packet, "\1\0\0\0\x11\x11".pack('n', 1).pack('nnnCnCCC', 7, 0, 0, 20, 1, 9, 6, 6), ['xmp' => 'packet'],
+        ],
+        'no offset but the shared starting point' => [
+            $packet, "\0\0\0\0\x04\x40".pack('n', 1).pack('nnNnN', 7, 0, 26, 1, 6), ['xmp' => 'packet'],
+        ],
+        'no lengths' => [$packet, "\0\0\0\0\x40\0".pack('n', 1).pack('nnnN', 7, 0, 1, 26), []],
+        'a list of locations that is cut short' => [$packet, "\0\0\0\0{$sizes}".pack('n', 2).pack('nnnNN', 7, 0, 1, 26, 6), []],
+        'an item whose parts reach the limit' => [
+            $packet, "\0\0\0\0{$sizes}".pack('n', 1).pack('nnnNNNN', 7, 0, 2, 16, $half, 16, $half), ['xmp' => str_repeat('x', 2 * $half)], '', str_repeat('x', $half),
+        ],
+        'an item whose parts pass the limit' => [
+            $packet, "\0\0\0\0{$sizes}".pack('n', 1).pack('nnnNNNN', 7, 0, 2, 16, $half, 16, $half + 1), [], '', str_repeat('x', $half + 1),
+        ],
+        'an item with no location, then one that has it' => [
+            $list($entry(8, $mime), $entry(7, $mime)), "\0\0\0\0{$sizes}".pack('n', 1).pack('nnnNN', 7, 0, 1, 26, 6), ['xmp' => 'packet'],
+        ],
         'the first of two items' => [
             $list($entry(7, $mime), $entry(8, $mime)),
             "\0\0\0\0{$sizes}".pack('n', 2).pack('nnnNN', 7, 0, 1, 26, 6).pack('nnnNN', 8, 0, 1, 22, 4), ['xmp' => 'packet'],
@@ -319,19 +349,38 @@ it('reads the lists of an AVIF in each version', function (string $contents, Emb
             $list($entry(7, "mime\0text/plain\0")), "\0\0\0\0{$sizes}".pack('n', 1).pack('nnnNN', 7, 0, 1, 26, 6), [],
         ],
         'an entry too short to be one' => [
-            $list(pack('N', 7).'infe', $entry(7, $mime)), "\0\0\0\0{$sizes}".pack('n', 1).pack('nnnNN', 7, 0, 1, 26, 6), [],
+            $list(pack('N', 7)."inf\0".substr($entry(7, $mime), 1)), "\0\0\0\0{$sizes}".pack('n', 1).pack('nnnNN', 7, 0, 1, 26, 6), [],
         ],
     ]);
 });
 
-it('finds the description of an AVIF among its outermost boxes', function (string $before, ?string $xmp) {
+/**
+ * An AVIF `meta` box with a packet beside its description.
+ *
+ * @param  string  $further  Boxes to put before the others.
+ */
+function embeddedMetaBox(string $further = ''): string
+{
     $items = "\0\0\0\0\0\1".embeddedBox('infe', "\2\0\0\0\0\7\0\0mime\0application/rdf+xml\0");
-    $meta = "\0\0\0\0".embeddedBox('iinf', $items)
-        .embeddedBox('iloc', "\1\0\0\0\x44\0\0\1".pack('nnnnNN', 7, 1, 0, 1, 0, 6)).embeddedBox('idat', 'packet');
 
-    expect(embeddedBlocks(embeddedBox('ftyp', 'avif').$before.embeddedBox('meta', $meta))->xmp)->toBe($xmp);
-})->with([
-    'after a box with a long length' => [pack('N', 1).'mdat'.pack('J', 20).'data', 'packet'],
-    'after an empty box' => [pack('N', 8).'free', 'packet'],
-    'not after one that runs to the end of the file' => [pack('N', 0).'mdat', null],
-]);
+    return embeddedBox('meta', "\0\0\0\0{$further}".embeddedBox('iinf', $items)
+        .embeddedBox('iloc', "\1\0\0\0\x44\0\0\1".pack('nnnnNN', 7, 1, 0, 1, 0, 6)).embeddedBox('idat', 'packet'));
+}
+
+it('finds the description of an AVIF among its outermost boxes', function (string $rest, ?string $xmp) {
+    expect(embeddedBlocks(embeddedBox('ftyp', 'avif').$rest)->xmp)->toBe($xmp);
+})->with(function (): array {
+    // How much a box can hold before its `meta` box passes the limit
+    $room = 8 * 1024 * 1024 + 8 - strlen(embeddedMetaBox(embeddedBox('free', '')));
+
+    return [
+        'after a box with a long length' => [pack('N', 1).'mdat'.pack('J', 20).'data'.embeddedMetaBox(), 'packet'],
+        'after an empty box' => [embeddedBox('free', '').embeddedMetaBox(), 'packet'],
+        'with an empty box inside' => [embeddedMetaBox(embeddedBox('free', '')), 'packet'],
+        'at the limit' => [embeddedMetaBox(embeddedBox('free', str_repeat('x', $room))), 'packet'],
+        'not past the limit' => [embeddedMetaBox(embeddedBox('free', str_repeat('x', $room + 1))), null],
+        'not after one that runs to the end of the file' => [pack('N', 0).'mdat'.embeddedMetaBox(), null],
+        'not after one shorter than its header' => [pack('N', 7)."fre\0".substr(embeddedMetaBox(), 1), null],
+        'not without the list of items' => [embeddedBox('meta', "\0\0\0\0".embeddedBox('idat', 'packet')), null],
+    ];
+});

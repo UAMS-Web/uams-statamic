@@ -293,6 +293,7 @@ it('leaves out an EXIF position that is not complete', function (?string $direct
     'fractions over zero' => ['N', [[0, 0], [0, 0], [0, 0]]],
     'no direction' => [null, [[34, 1], [45, 1], [0, 1]]],
     'an empty direction' => ['', [[34, 1], [45, 1], [0, 1]]],
+    'a blank direction' => [' ', [[34, 1], [45, 1], [0, 1]]],
 ]);
 
 it('reads nothing from damaged blocks', function () {
