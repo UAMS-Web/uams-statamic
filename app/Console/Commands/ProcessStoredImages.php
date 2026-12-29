@@ -90,13 +90,15 @@ class ProcessStoredImages extends Command
         foreach (Config::array('image_optimization.containers') as $handle) {
             $container = \is_string($handle) ? AssetContainer::find($handle) : null;
 
+            $disk = $container instanceof StatamicAssetContainer ? $container->diskHandle() : null;
+
             // A site need not have every container
-            if (! $container instanceof StatamicAssetContainer) {
+            if (! $container instanceof StatamicAssetContainer || ! \is_string($disk)) {
                 continue;
             }
 
             // Read the disk itself, since Statamic's own list of files can be out of date
-            foreach (Storage::disk($container->diskHandle())->allFiles() as $path) {
+            foreach (Storage::disk($disk)->allFiles() as $path) {
                 $asset = $container->makeAsset($path);
 
                 // Leave other kinds of file alone
