@@ -1,0 +1,116 @@
+title: 'UAMSWeb Image Details, Rights and Licensing'
+# The keys are the PLUS vocabulary's own codes, as an image file spells them.
+# cspell:ignore AIMLTRAINING GENAIMLTRAINING EXCEPTSEARCHENGINEINDEXING SEECONSTRAINT
+# cspell:ignore SEEEMBEDDEDRIGHTSEXPR SEELINKEDRIGHTSEXPR
+fields:
+  -
+    handle: credit_line
+    field:
+      type: text
+      display: 'Credit Line'
+      instructions: 'How the owner asks to be credited, e.g., Jane Smith / Example Photos.'
+      localizable: false
+  -
+    handle: image_source
+    field:
+      type: text
+      display: 'Source'
+      instructions: 'Who the image came from, if not the photographer.'
+      localizable: false
+  -
+    handle: copyright_notice
+    field:
+      type: text
+      display: 'Copyright Notice'
+      localizable: false
+  -
+    handle: copyright_owner
+    field:
+      type: text
+      display: 'Copyright Owner'
+      localizable: false
+  -
+    handle: usage_terms
+    field:
+      type: textarea
+      display: 'Usage Terms'
+      instructions: 'What the image may be used for.'
+      localizable: false
+  -
+    handle: license_url
+    field:
+      type: text
+      display: 'License Link'
+      instructions: 'Web page with the terms of the license.'
+      input_type: url
+      localizable: false
+  -
+    handle: licensor
+    field:
+      type: text
+      display: 'Licensor'
+      instructions: 'Who grants the license.'
+      localizable: false
+  -
+    handle: licensor_url
+    field:
+      type: text
+      display: 'Licensor Link'
+      instructions: 'Web page where a license can be obtained.'
+      input_type: url
+      localizable: false
+  -
+    handle: supplier
+    field:
+      type: text
+      display: 'Supplier'
+      instructions: 'The agency that supplied the image.'
+      localizable: false
+  -
+    handle: stock_photo_number
+    field:
+      type: text
+      display: 'Stock Photo Number'
+      instructions: 'The supplier’s number for the image.'
+      localizable: false
+  -
+    handle: other_restrictions
+    field:
+      type: textarea
+      display: 'Other Restrictions'
+      localizable: false
+  -
+    handle: data_mining
+    field:
+      type: select
+      display: 'Permission for AI Training and Data Mining'
+      clearable: true
+      options:
+        -
+          key: DMI-UNSPECIFIED
+          value: 'Unspecified - no prohibition defined'
+        -
+          key: DMI-ALLOWED
+          value: 'Allowed'
+        -
+          key: DMI-PROHIBITED-AIMLTRAINING
+          value: 'Prohibited for AI/ML training'
+        -
+          key: DMI-PROHIBITED-GENAIMLTRAINING
+          value: 'Prohibited for Generative AI/ML training'
+        -
+          key: DMI-PROHIBITED-EXCEPTSEARCHENGINEINDEXING
+          value: 'Prohibited except for search engine indexing'
+        -
+          key: DMI-PROHIBITED
+          value: 'Prohibited'
+        -
+          key: DMI-PROHIBITED-SEECONSTRAINT
+          value: 'Prohibited, see Other Restrictions'
+        -
+          key: DMI-PROHIBITED-SEEEMBEDDEDRIGHTSEXPR
+          value: 'Prohibited, see the rights expression in the file'
+        -
+          key: DMI-PROHIBITED-SEELINKEDRIGHTSEXPR
+          value: 'Prohibited, see the rights expression the file links to'
+      localizable: false

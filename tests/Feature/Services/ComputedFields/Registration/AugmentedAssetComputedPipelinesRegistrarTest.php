@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Services\ComputedFields\Registration\AugmentedAssetComputedPipelinesRegistrar;
 use App\Statamic\Eloquent\Assets\Asset as AppEloquentStatamicAsset;
+use App\Support\Statamic\Assets\Images\AugmentedAsset as ImagesAugmentedAsset;
 use App\Support\Statamic\Assets\Logos\AugmentedAsset as LogosAugmentedAsset;
 use App\Support\Statamic\Assets\LogosUnrestricted\AugmentedAsset as LogosUnrestrictedAugmentedAsset;
 use Illuminate\Support\Collection;
@@ -61,35 +62,38 @@ function runAssetPipelineHook(Closure $hook, string $containerHandle, mixed $aug
  *
  * @command php artisan test --compact tests/Feature/Services/ComputedFields/Registration/AugmentedAssetComputedPipelinesRegistrarTest.php
  */
-it('registers the three container pipelines in order, then the credit-text fallback, on the app\'s Asset class', function (): void {
+it('registers the six container pipelines in order, then the credit-text fallback, on the app\'s Asset class', function (): void {
     $before = count(assetPipelineAugmentedHooks(AppEloquentStatamicAsset::class));
 
     (new AugmentedAssetComputedPipelinesRegistrar)->register();
 
     $added = array_slice(assetPipelineAugmentedHooks(AppEloquentStatamicAsset::class), $before);
 
-    expect($added)->toHaveCount(4);
+    expect($added)->toHaveCount(7);
 
     // Each container hook swaps in its own wrapper for its own container only.
     $containers = [
         ['logos_unrestricted', LogosUnrestrictedAugmentedAsset::class],
         ['news_releases', NewsReleasesAugmentedAsset::class],
         ['logos', LogosAugmentedAsset::class],
+        ['images', ImagesAugmentedAsset::class],
+        ['portraits', ImagesAugmentedAsset::class],
+        ['portraits_wide', ImagesAugmentedAsset::class],
     ];
 
     foreach ($containers as $index => [$handle, $class]) {
         $original = Mockery::mock(AugmentedContract::class);
 
         expect(runAssetPipelineHook($added[$index], $handle, $original))->toBeInstanceOf($class)
-            ->and(runAssetPipelineHook($added[$index], 'portraits', $original))->toBe($original);
+            ->and(runAssetPipelineHook($added[$index], 'files', $original))->toBe($original);
     }
 
     // The last hook is the fallback: any container, any non-credit payload.
-    expect(runAssetPipelineHook($added[3], 'portraits', Mockery::mock(AugmentedContract::class)))
+    expect(runAssetPipelineHook($added[6], 'files', Mockery::mock(AugmentedContract::class)))
         ->toBeInstanceOf(GenericAugmentedAssetWithCredit::class);
 });
 
-it('registers the logos and credit pipelines on every Asset class, and the news_releases pipeline on the app\'s alone (#1819)', function (): void {
+it('registers the logos, image and credit pipelines on every Asset class, and the news_releases pipeline on the app\'s alone (#1819)', function (): void {
     $countFor = static function (string $class): int {
         $hooks = mustBe(Collection::class, app('statamic.hooks'), 'the statamic.hooks registry');
         $classHooks = mustBe(Collection::class, $hooks->get($class, collect()), "the {$class} hooks");
@@ -104,7 +108,7 @@ it('registers the logos and credit pipelines on every Asset class, and the news_
 
     // `aether-posts` registers news_releases on Statamic's and the Eloquent driver's classes
     expect(AugmentedAssetComputedPipelinesRegistrar::assetClasses())->toBe($classes)
-        ->and(array_map($countFor, $classes))->toBe([$before[0] + 3, $before[1] + 3, $before[2] + 4]);
+        ->and(array_map($countFor, $classes))->toBe([$before[0] + 6, $before[1] + 6, $before[2] + 7]);
 });
 
 it('gives every Asset class exactly one news_releases pipeline once the app has booted (#1819)', function (): void {

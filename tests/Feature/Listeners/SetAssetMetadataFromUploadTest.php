@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Services\Assets\AssetUploadMetadataMapper;
 use App\Services\Assets\AssetUploadTitleResolver;
+use App\Services\Assets\EmbeddedImageDetailsCopier;
 use App\Services\Assets\PdfDocumentMetadataReader;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
@@ -47,32 +48,41 @@ it('sets the title from embedded metadata and saves', function () {
         ->with('title', 'Embedded Title');
     $asset->shouldReceive('save')->once();
 
-    $listener = new SetAssetMetadataFromUpload($titleResolver, $pdfReader, $mapper);
+    $copier = Mockery::mock(EmbeddedImageDetailsCopier::class);
+    $copier->shouldReceive('covers')->andReturn(false);
+
+    $listener = new SetAssetMetadataFromUpload($titleResolver, $pdfReader, $mapper, $copier);
     $listener->handle(new AssetUploaded($asset, null));
 });
 
 /**
- * The three collaborators the listener is built from, as mocks keyed by role.
+ * The collaborators the listener is built from, as mocks keyed by role, for a file outside the
+ * image containers. `EmbeddedImageDetailsOnUploadTest` covers images, with real files.
  *
- * @return array{titles: AssetUploadTitleResolver&MockInterface, pdf: PdfDocumentMetadataReader&MockInterface, mapper: AssetUploadMetadataMapper&MockInterface}
+ * @return array{titles: AssetUploadTitleResolver&MockInterface, pdf: PdfDocumentMetadataReader&MockInterface, mapper: AssetUploadMetadataMapper&MockInterface, copier: EmbeddedImageDetailsCopier&MockInterface}
  */
 function uploadMetadataCollaborators(): array
 {
+    $copier = Mockery::mock(EmbeddedImageDetailsCopier::class);
+    $copier->shouldReceive('covers')->andReturn(false);
+    $copier->shouldReceive('updatesFor')->never();
+
     return [
         'titles' => Mockery::mock(AssetUploadTitleResolver::class),
         'pdf' => Mockery::mock(PdfDocumentMetadataReader::class),
         'mapper' => Mockery::mock(AssetUploadMetadataMapper::class),
+        'copier' => $copier,
     ];
 }
 
 /**
  * Build the listener from the collaborators.
  *
- * @param  array{titles: AssetUploadTitleResolver, pdf: PdfDocumentMetadataReader, mapper: AssetUploadMetadataMapper}  $collaborators
+ * @param  array{titles: AssetUploadTitleResolver, pdf: PdfDocumentMetadataReader, mapper: AssetUploadMetadataMapper, copier: EmbeddedImageDetailsCopier}  $collaborators
  */
 function uploadMetadataListener(array $collaborators): SetAssetMetadataFromUpload
 {
-    return new SetAssetMetadataFromUpload($collaborators['titles'], $collaborators['pdf'], $collaborators['mapper']);
+    return new SetAssetMetadataFromUpload($collaborators['titles'], $collaborators['pdf'], $collaborators['mapper'], $collaborators['copier']);
 }
 
 /**
