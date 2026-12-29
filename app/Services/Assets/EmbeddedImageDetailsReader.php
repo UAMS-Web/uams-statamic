@@ -12,6 +12,7 @@ use DOMElement;
 use DOMNode;
 use GuzzleHttp\Psr7\Utils;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 /**
  * Reads the details people embed in an image, such as its photographer and usage terms.
@@ -519,11 +520,7 @@ class EmbeddedImageDetailsReader
     {
         $url = $this->text($value);
 
-        return $url !== null
-            && preg_match('~^https?://~i', $url) === 1
-            && filter_var($url, FILTER_VALIDATE_URL) !== false
-                ? $url
-                : null;
+        return Str::isUrl($url, ['http', 'https']) ? $url : null;
     }
 
     /**

@@ -79,7 +79,7 @@ class DigitalSourceTypeAnswers
      * Answer the questions for a term.
      *
      * @param  string  $term  The IPTC term, such as `digitalCapture`.
-     * @param  list<string>  $presets  The keys of the presets the field offers.
+     * @param  array<array-key, string>  $presets  The keys of the presets the field offers.
      * @return array<string, bool|string>|null Values for the field, or null when no answer is clear.
      */
     public function forTerm(string $term, array $presets): ?array

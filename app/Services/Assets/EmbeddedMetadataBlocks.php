@@ -64,22 +64,16 @@ final readonly class EmbeddedMetadataBlocks
     /**
      * Read the blocks from a file, whatever its name says it is.
      *
-     * @param  string  $path  Absolute path of a local file.
+     * @param  resource  $file  The file, open and able to go back and forth.
      * @return self Blocks that are absent or unreadable are null. It never throws.
      */
-    public static function fromFile(string $path): self
+    public static function fromStream($file): self
     {
-        $file = @fopen($path, 'rb');
-
-        // A file that cannot be opened has nothing to offer
-        if ($file === false) {
-            return new self;
-        }
-
         /** @var array{xmp?: string, iptc?: string, exif?: string} $blocks */
         $blocks = [];
 
         try {
+            rewind($file);
             $start = (string) fread($file, 12);
 
             // Tell the format from the first bytes, and collect as far as the file is sound
@@ -96,8 +90,6 @@ final readonly class EmbeddedMetadataBlocks
             }
         } catch (Throwable) {
             // Keep what was read before the damage
-        } finally {
-            fclose($file);
         }
 
         return new self(

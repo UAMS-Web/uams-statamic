@@ -42,6 +42,7 @@ it('reads a detail from XMP', function (string $property, array $expected) {
     'copyright owner, older property' => [Files::xmpList('xmpRights:Owner', ['Example Inc.']), ['copyright_owners' => ['Example Inc.']]],
     'usage terms' => [Files::xmpText('xmpRights:UsageTerms', 'One use only'), ['usage_terms' => 'One use only']],
     'license link' => ['<xmpRights:WebStatement>https://example.com/license</xmpRights:WebStatement>', ['license_url' => 'https://example.com/license']],
+    'license link, not encrypted' => ['<xmpRights:WebStatement>http://example.com/license</xmpRights:WebStatement>', ['license_url' => 'http://example.com/license']],
     'Creative Commons link' => ['<cc:license rdf:resource="https://example.com/cc"/>', ['license_url' => 'https://example.com/cc']],
     'licensor' => [
         '<plus:Licensor><rdf:Seq><rdf:li><rdf:Description plus:LicensorName="Example Stock" plus:LicensorURL="https://example.com/buy" plus:LicensorEmail="a@example.com"/></rdf:li></rdf:Seq></plus:Licensor>',

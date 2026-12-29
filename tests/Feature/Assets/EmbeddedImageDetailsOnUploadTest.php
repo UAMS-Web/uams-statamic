@@ -9,6 +9,7 @@ use App\Services\Assets\DigitalSourceTypeAnswers;
 use App\Services\Assets\EmbeddedImageDetailsCopier;
 use App\Statamic\Eloquent\Assets\Asset as AppAsset;
 use App\Support\Statamic\Assets\Images\AugmentedAsset;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
@@ -18,9 +19,12 @@ use Illuminate\Support\Facades\Storage;
 use Statamic\Assets\Asset;
 use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Assets\ReplacementFile;
+use Statamic\Entries\Entry;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Asset as AssetFacade;
 use Statamic\Facades\AssetContainer;
+use Statamic\Facades\Blueprint as BlueprintFacade;
+use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Fieldset as FieldsetFacade;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\Fieldset;
@@ -333,11 +337,55 @@ it('leaves out a link that is not a web page', function (): void {
     expect($asset->get('license_url'))->toBeNull()->and($asset->get('credit_line'))->toBe('Credit');
 });
 
-it('leaves out a code the field does not offer', function (): void {
-    $asset = detailsUpload(Files::jpeg(Files::xmp('<plus:DataMining>DMI-SOMETHING</plus:DataMining>')));
+it('leaves out a code the field does not offer', function (string $property, string $handle): void {
+    $asset = detailsUpload(Files::jpeg(Files::xmp("<{$property}>EX-SOMETHING</{$property}><photoshop:Credit>Credit</photoshop:Credit>")));
 
-    expect($asset->get('data_mining'))->toBeNull();
-});
+    expect($asset->get($handle))->toBeNull()->and($asset->get('credit_line'))->toBe('Credit');
+})->with([
+    ['plus:DataMining', 'data_mining'],
+    ['plus:MinorModelAgeDisclosure', 'minor_age'],
+    ['plus:ModelReleaseStatus', 'model_release_status'],
+    ['plus:PropertyReleaseStatus', 'property_release_status'],
+]);
+
+it('links the place to its location, unless the country is another one', function (string $country, ?string $expected): void {
+    $asset = detailsUpload(Files::jpeg(Files::xmp(
+        "<photoshop:City>Little Rock</photoshop:City><photoshop:State>Arkansas</photoshop:State><photoshop:Country>{$country}</photoshop:Country>"
+    )));
+
+    $id = $asset->get('geographic_location');
+    $location = is_string($id) ? mustBe(Entry::class, EntryFacade::find($id), 'the location')->get('title') : null;
+
+    expect($location)->toBe($expected);
+})->with([
+    'the United States' => ['United States', 'Little Rock'],
+    'another country' => ['Canada', null],
+]);
+
+it('takes the digital source type presets from the image\'s own field', function (array $fields, array $expected): void {
+    $stream = Utils::tryFopen('php://memory', 'w+b');
+    fwrite($stream, Files::jpeg(Files::xmp('<Iptc4xmpExt:DigitalSourceType>print</Iptc4xmpExt:DigitalSourceType>')));
+    rewind($stream);
+
+    $asset = Mockery::mock(Asset::class);
+    $asset->shouldReceive('container')->andReturn(detailsContainer('images'));
+    $asset->shouldReceive('stream')->andReturn($stream);
+    $asset->shouldReceive('get')->andReturn(null);
+    $asset->shouldReceive('blueprint')->andReturn(BlueprintFacade::makeFromFields($fields));
+
+    expect(app(EmbeddedImageDetailsCopier::class)->updatesFor($asset))->toBe(['digital_source_type' => $expected]);
+})->with([
+    'a field with a preset, and an option without a key' => [
+        ['digital_source_type' => ['type' => 'group', 'fields' => [['handle' => 'preset', 'field' => [
+            'type' => 'select', 'options' => [['value' => 'Choose one'], ['key' => 'print_sample', 'value' => 'A scanned print']],
+        ]]]]],
+        ['preset' => 'print_sample'],
+    ],
+    'no such field' => [
+        [],
+        ['is_composite' => false, 'origin_type' => 'digitized', 'digitized_medium' => 'print', 'has_gen_ai_edits' => false, 'enhancement_type' => 'none'],
+    ],
+]);
 
 it('keeps the values already set when a file is imported or replaced', function (): void {
     $set = [
@@ -401,8 +449,24 @@ it('uploads an image whose embedded details are absent or damaged as before', fu
 it('copies nothing in another container', function (): void {
     $asset = detailsUpload(Files::jpeg(Files::xmp(detailsPrivateXmp())), container: 'files');
 
-    expect(array_keys(detailsData($asset)))->toBe(['title']);
+    expect(array_keys(detailsData($asset)))->toBe(['title'])
+        ->and(app(EmbeddedImageDetailsCopier::class)->updatesFor($asset))->toBe([]);
 });
+
+it('gives a caller text that is already safe to print', function (): void {
+    Storage::disk('images')->put('details/stored.jpg', Files::jpeg(Files::xmp('<photoshop:Credit>"Red" roses</photoshop:Credit>')));
+    $asset = mustBe(Asset::class, detailsContainer('images')->makeAsset('details/stored.jpg'), 'the asset');
+
+    expect(app(EmbeddedImageDetailsCopier::class)->updatesFor($asset))->toBe(['credit_line' => '“Red” roses']);
+});
+
+it('cleans text that XML could not carry', function (string $text, string $expected): void {
+    expect(EmbeddedImageDetailsCopier::safeText($text))->toBe($expected);
+})->with([
+    'a control character' => ["Red\x07 roses", 'Red roses'],
+    'spaces left by a tag' => ['<b></b> Red roses <br>', 'Red roses'],
+    'text that is not UTF-8' => ["Red \xFF roses", ''],
+]);
 
 it('reports a stored file it cannot read, so that a caller does not take it for one without details', function (): void {
     $asset = detailsContainer('images')->makeAsset('details/none.jpg');
