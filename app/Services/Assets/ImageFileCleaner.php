@@ -305,7 +305,7 @@ class ImageFileCleaner
                 $parts[] = $name === 'IDAT' ? $this->pngChunk('IDAT', substr($bytes, $at + 8, $length - 12)) : '';
                 $parts[] = $this->pngChunk('IEND', '');
                 $name = 'IEND';
-            } elseif (\in_array($name, self::PNG_CHUNKS, true)) {
+            } elseif ($this->isListed($name, self::PNG_CHUNKS)) {
                 $parts[] = [$at, $length];
             }
 
@@ -372,7 +372,7 @@ class ImageFileCleaner
                 $frame = $this->webpFrame($bytes, $at + 8, min($at + $length, $end));
                 $parts = [...$parts, ...$frame];
                 $size += array_sum(array_map(fn (string|array $part): int => \is_string($part) ? \strlen($part) : $part[1], $frame));
-            } elseif (\in_array($name, self::WEBP_CHUNKS, true)) {
+            } elseif ($this->isListed($name, self::WEBP_CHUNKS)) {
                 $header ??= $xmp === null && $orientation === 1 ? '' : $this->webpHeader($bytes, $at);
                 $available = min($length, $end - $at);
                 $parts[] = [$at, $available];
@@ -421,7 +421,7 @@ class ImageFileCleaner
                 throw new RuntimeException('The WebP is damaged.');
             }
 
-            if (\in_array(substr($bytes, $at, 4), self::WEBP_FRAME_CHUNKS, true)) {
+            if ($this->isListed(substr($bytes, $at, 4), self::WEBP_FRAME_CHUNKS)) {
                 $parts[] = [$at, $length];
                 $size += $length;
             }
@@ -488,7 +488,7 @@ class ImageFileCleaner
 
                 // Write the repeat count anew, since a program can add data of its own to it
                 if (
-                    \in_array(substr($bytes, $at + 1, 13), ["\xFF\x0BNETSCAPE2.0", "\xFF\x0BANIMEXTS1.0"], true)
+                    $this->isListed(substr($bytes, $at + 1, 13), ["\xFF\x0BNETSCAPE2.0", "\xFF\x0BANIMEXTS1.0"])
                     && substr($bytes, $at + 14, 2) === "\x03\x01"
                     && isset($bytes[$at + 17])
                 ) {
@@ -571,5 +571,19 @@ class ImageFileCleaner
         $number = unpack($format, $data);
 
         return $number[1];
+    }
+
+    /**
+     * Tell whether a part of a file is on a list of parts to keep.
+     *
+     * @param  string  $name  The part's name in the file.
+     * @param  list<string>  $names  The names to keep, none of which is a number.
+     */
+    private function isListed(string $name, array $names): bool
+    {
+        // No name in a list is a number, so a loose comparison gives the same answer
+        // owner: @joshdaugherty, review: 2027-01-28
+        // @pest-mutate-ignore: TrueToFalse
+        return \in_array($name, $names, true);
     }
 }

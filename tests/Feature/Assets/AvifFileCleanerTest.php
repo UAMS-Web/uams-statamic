@@ -359,6 +359,10 @@ it('refuses a file it cannot clean', function (Closure $bytes, string $message):
         fn (): string => avifSimple(['iloc' => "\1\0\0\0\x44\0\0\1".pack('nnnnNN', 1, 2, 0, 1, 0, 7)]),
         'The AVIF stores its items in an unknown way.',
     ],
+    'data kept in the list that runs past the end of the file' => [
+        fn (): string => avifSimple(['idat' => 'data', 'iloc' => "\1\0\0\0\x44\0\0\1".pack('nnnnNN', 1, 1, 0, 1, 100, 7)]),
+        'The AVIF is damaged.',
+    ],
     'data in another file' => [
         fn (): string => avifSimple(['iloc' => "\0\0\0\0\x44\0\0\1".pack('nnnNN', 1, 1, 1, 0, 7)]),
         'The AVIF stores its items in an unknown way.',

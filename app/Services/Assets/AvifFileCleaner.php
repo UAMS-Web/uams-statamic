@@ -169,7 +169,12 @@ class AvifFileCleaner
             // The type follows the number, which is longer from version 3 on
             $type = substr($entry, \ord($entry[8]) >= 3 ? 18 : 16, 4);
 
-            if (! \in_array($type, self::PICTURE_TYPES, true)) {
+            // No type in the list is a number, so a loose comparison gives the same answer
+            // owner: @joshdaugherty, review: 2027-01-28
+            // @pest-mutate-ignore: TrueToFalse
+            $isPicture = \in_array($type, self::PICTURE_TYPES, true);
+
+            if (! $isPicture) {
                 $removed[$id] = $id;
             }
         }
@@ -317,6 +322,9 @@ class AvifFileCleaner
 
                 // Leave an empty box for one that goes, since the lists count their places
                 foreach ($this->boxes($data, $offset, $offset + $length) as [$property, $at, $size]) {
+                    // No name in the list is a number, so a loose comparison gives the same answer
+                    // owner: @joshdaugherty, review: 2027-01-28
+                    // @pest-mutate-ignore: TrueToFalse
                     $content .= \in_array($property, self::PROPERTIES, true)
                         ? $this->box($property, substr($data, $at, $size))
                         : $this->box('free', '');
