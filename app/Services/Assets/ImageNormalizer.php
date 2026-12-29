@@ -41,6 +41,7 @@ class ImageNormalizer
      * How much of a file to look through for a statement near its start.
      */
     // A byte more or less finds the same statements
+    // owner: @joshdaugherty, review: 2027-01-28
     // @pest-mutate-ignore: DecrementInteger, IncrementInteger
     private const int START = 65536;
 
@@ -117,6 +118,7 @@ class ImageNormalizer
                 (int) round($height * $scale),
                 Imagick::FILTER_LANCZOS,
                 // Adds no blur. ImageMagick 7 ignores this number, so no test there can tell it apart
+                // owner: @joshdaugherty, review: 2027-01-28
                 // @pest-mutate-ignore: DecrementInteger, IncrementInteger
                 1
             );
@@ -218,6 +220,7 @@ class ImageNormalizer
         // Compare each part of each color with what it was
         foreach ($converted as $place => $value) {
             // No color moves by exactly this much, so one at the limit cannot be tested
+            // owner: @joshdaugherty, review: 2027-01-28
             // @pest-mutate-ignore: GreaterToGreaterOrEqual
             if (abs($value - $colors[$place]) > self::SRGB_TOLERANCE) {
                 return false;
@@ -367,6 +370,7 @@ class ImageNormalizer
     private function start(string $path): string
     {
         // Laravel turns a failure to read into an exception, so the cast only narrows the type
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: RemoveStringCast
         return (string) file_get_contents($path, length: self::START);
     }
@@ -384,6 +388,7 @@ class ImageNormalizer
 
         // Report a file that cannot be opened. Laravel turns the warning from `fopen()` into an
         // exception first, so this only narrows the type
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: FalseToTrue
         if ($file === false) {
             throw new RuntimeException('The file could not be opened.');
@@ -423,6 +428,7 @@ class ImageNormalizer
     private function read($file, int $length): string
     {
         // An open file reads as an empty string at its end, so the cast only narrows the type
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: RemoveStringCast
         return (string) fread($file, $length);
     }

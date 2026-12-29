@@ -55,6 +55,7 @@ class StoredImageProcessor
     public function handles(Asset $asset): bool
     {
         // Handles are strings on both sides, so a loose comparison gives the same answer
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: TrueToFalse
         $isListed = \in_array($asset->containerHandle(), Config::array('image_optimization.containers'), true);
 
@@ -174,6 +175,7 @@ class StoredImageProcessor
         $changes = [];
 
         // Handles are strings on both sides, so a loose comparison gives the same answer
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: TrueToFalse
         $isLimited = \in_array($asset->containerHandle(), Config::array('image_reduction.containers'), true);
 
@@ -202,6 +204,7 @@ class StoredImageProcessor
         }
 
         // An asset's ID is always a string, so the empty one only narrows the type
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: EmptyStringToNotEmpty
         $this->optimizer->optimize($working, $quality, \is_string($asset->id()) ? $asset->id() : '');
 
@@ -209,6 +212,7 @@ class StoredImageProcessor
         $clean = "{$directory}/clean";
 
         // The changes are all strings, so a loose comparison gives the same answer
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: TrueToFalse
         $orientation = \in_array('turned', $changes, true) ? 1 : $orientation;
 
@@ -261,6 +265,7 @@ class StoredImageProcessor
             $bytes = substr($exif, $at, $size);
 
             // At most four bytes are read, which always give an integer. The cast only narrows the type
+            // owner: @joshdaugherty, review: 2027-01-28
             // @pest-mutate-ignore: RemoveIntegerCast
             return (int) hexdec(bin2hex($isLittle ? strrev($bytes) : $bytes));
         };
@@ -333,6 +338,7 @@ class StoredImageProcessor
     {
         // Load the asset's own fields first, so they are written back with the new details. The
         // database driver has already loaded them on every asset it saves or finds
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: RemoveMethodCall
         $asset->hydrate();
 
@@ -340,6 +346,7 @@ class StoredImageProcessor
 
         // Report a copy that cannot be opened. Laravel turns the warning from `fopen()` into an
         // exception first, so this only narrows the type
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: FalseToTrue
         if ($stream === false) {
             throw new RuntimeException('The working copy could not be read.');

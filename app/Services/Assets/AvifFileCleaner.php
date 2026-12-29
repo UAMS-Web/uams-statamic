@@ -41,6 +41,7 @@ class AvifFileCleaner
     public function recognizes(string $bytes): bool
     {
         // Read no more of the box than this. A byte more holds no more whole names
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: IncrementInteger
         $limit = 256;
 

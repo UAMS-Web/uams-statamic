@@ -101,6 +101,7 @@ class ProcessStoredImages extends Command
 
                 // Leave other kinds of file alone. The app's own class makes every asset, so the
                 // first check only narrows the type
+                // owner: @joshdaugherty, review: 2027-01-28
                 // @pest-mutate-ignore: InstanceOfToTrue
                 if ($asset instanceof Asset && $processor->handles($asset)) {
                     yield "{$handle}::{$path}" => $asset;

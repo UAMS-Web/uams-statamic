@@ -115,6 +115,7 @@ class KeptImageDetails
             $lengths = array_map(fn (array $value): int => \strlen(json_encode($value, JSON_THROW_ON_ERROR)), $values);
 
             // One of the lengths is always the largest, so the cast only narrows the type
+            // owner: @joshdaugherty, review: 2027-01-28
             // @pest-mutate-ignore: RemoveStringCast
             $longest = (string) array_search(max($lengths), $lengths, true);
             unset($values[$longest]);
@@ -217,6 +218,7 @@ class KeptImageDetails
         $found = $xpath->query($query, $within);
 
         // Only a malformed query gives false, and none here is, so this only narrows the type
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: FalseToTrue
         return $found === false ? [] : iterator_to_array($found);
     }
@@ -235,6 +237,7 @@ class KeptImageDetails
 
         foreach ($this->nodes($xpath, $query, $within) as $node) {
             // The query finds nothing else, so this only narrows the type
+            // owner: @joshdaugherty, review: 2027-01-28
             // @pest-mutate-ignore: InstanceOfToTrue
             if ($node instanceof DOMElement) {
                 $elements[] = $node;
@@ -388,6 +391,7 @@ class KeptImageDetails
             $value = array_first($values);
 
             // The kinds written this way hold text only, so this only narrows the type
+            // owner: @joshdaugherty, review: 2027-01-28
             // @pest-mutate-ignore: EmptyStringToNotEmpty
             $value = \is_string($value) ? $value : '';
 
@@ -415,6 +419,7 @@ class KeptImageDetails
             } else {
                 if ($kind === 'Alt') {
                     // A language is never a number, so the cast only narrows the type
+                    // owner: @joshdaugherty, review: 2027-01-28
                     // @pest-mutate-ignore: RemoveStringCast
                     $xml->writeAttribute('xml:lang', (string) $key);
                 }

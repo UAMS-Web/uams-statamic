@@ -81,6 +81,7 @@ class ImageOptimizer
 
         // Read the size the program left, not one PHP remembers. PHP remembers one file at a time,
         // so whether this matters depends on what the package looked at last
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: RemoveFunctionCall
         clearstatcache();
 

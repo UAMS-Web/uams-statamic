@@ -75,6 +75,7 @@ class ImageFileCleaner
 
         // Report a file that cannot be read. Laravel turns the warning into an exception first, so
         // this only narrows the type
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: FalseToTrue
         if ($bytes === false) {
             throw new RuntimeException('The image could not be read.');
@@ -113,6 +114,7 @@ class ImageFileCleaner
 
         // Report a copy that cannot be made. Laravel turns the warning into an exception first, so
         // this only narrows the type
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: FalseToTrue
         if ($file === false) {
             throw new RuntimeException('The clean copy could not be created.');
@@ -123,6 +125,7 @@ class ImageFileCleaner
 
             for ($end = $offset + $length; $offset < $end; $offset += $size) {
                 // Copy a megabyte at a time. A byte more or less copies the same
+                // owner: @joshdaugherty, review: 2027-01-28
                 // @pest-mutate-ignore: DecrementInteger, IncrementInteger
                 $size = min(1048576, $end - $offset);
 
@@ -151,6 +154,7 @@ class ImageFileCleaner
 
         // Step over the two bytes every JPEG starts with. Stepping over the first alone finds the
         // same marker next
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: DecrementInteger
         $at = 2;
 
@@ -285,6 +289,7 @@ class ImageFileCleaner
 
             // Reading a length takes four bytes, and with fewer than twelve the part breaks off
             // whatever it is, so one more or less makes no difference
+            // owner: @joshdaugherty, review: 2027-01-28
             // @pest-mutate-ignore: DecrementInteger, IncrementInteger, SmallerToSmallerOrEqual
             $isTooShort = $left < 8;
 
