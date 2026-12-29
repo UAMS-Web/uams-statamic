@@ -88,6 +88,7 @@ class EmbeddedImageDetailsCopier
     public function covers(Asset $asset): bool
     {
         // Handles are strings on both sides, so a loose comparison gives the same answer
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: TrueToFalse
         return \in_array($asset->container()->handle(), AugmentedAsset::CONTAINERS, true);
     }
@@ -191,6 +192,7 @@ class EmbeddedImageDetailsCopier
         // Leave out a code the field does not offer
         foreach (['data_mining', 'minor_age', 'model_release_status', 'property_release_status'] as $handle) {
             // Every option is a word, which no other text equals, so a loose comparison agrees
+            // owner: @joshdaugherty, review: 2027-01-28
             // @pest-mutate-ignore: TrueToFalse
             if (! \in_array($values[$handle] ?? null, $this->options($asset->blueprint()->field($handle)), true)) {
                 $values[$handle] = null;
