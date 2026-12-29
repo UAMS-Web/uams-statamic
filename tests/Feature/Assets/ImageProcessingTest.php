@@ -9,13 +9,14 @@ use App\Services\Assets\EmbeddedMetadataBlocks;
 use App\Services\Assets\ImageNormalizer;
 use App\Services\Assets\ImageOptimizer;
 use App\Services\Assets\StoredImageProcessor;
+use App\Statamic\Eloquent\Assets\Asset;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
-use Statamic\Assets\Asset;
+use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Facades\AssetContainer;
 use Symfony\Component\Process\ExecutableFinder;
 use Tests\TestCase;
@@ -65,7 +66,7 @@ function processingNeeds(string ...$programs): void
  */
 function processingWithoutPrograms(): void
 {
-    Config::set('image_optimization.program_directory', storage_path('framework/testing/no-programs'));
+    Config::set('image_optimization.program_directory', base_path('no-such-directory'));
 }
 
 /**
@@ -102,8 +103,8 @@ function processingUpload(string $source, string $container = 'images'): Asset
     $copy = $source.'.upload';
     File::copy($source, $copy);
 
-    /** @var Asset $asset */
-    $asset = AssetContainer::find($container)->makeAsset('processing/'.basename($source));
+    $found = mustBe(StatamicAssetContainer::class, AssetContainer::find($container), "the {$container} container");
+    $asset = mustBe(Asset::class, $found->makeAsset('processing/'.basename($source)), 'the new asset');
     $asset->upload(new UploadedFile($copy, basename($source), null, null, true));
 
     return $asset;
@@ -114,7 +115,7 @@ function processingUpload(string $source, string $container = 'images'): Asset
  */
 function processingPath(Asset $asset): string
 {
-    return $asset->disk()->filesystem()->path($asset->path());
+    return Storage::disk(mustBeString($asset->containerHandle(), 'the container'))->path(mustBeString($asset->path(), 'the path'));
 }
 
 /**
@@ -282,7 +283,7 @@ it('turns a rotated photo upright, so it looks the same without the setting', fu
     expect(array_slice((array) getimagesize($path), 0, 2))->toBe([160, 240])
         ->and($stored->getImagePixelColor(80, 10)->getColor()['g'])->toBeLessThan(20)
         ->and($stored->getImagePixelColor(80, 200)->getColor()['g'])->toBeGreaterThan(235)
-        ->and(@exif_read_data($path)['Orientation'] ?? null)->toBeNull();
+        ->and((@exif_read_data($path) ?: [])['Orientation'] ?? null)->toBeNull();
 });
 
 it('keeps only the listed details in the file', function (): void {
@@ -304,7 +305,7 @@ it('makes a JPEG above quality 85 smaller', function (): void {
 
     $path = processingPath(processingUpload($source));
 
-    expect(filesize($path))->toBeLessThan(filesize($source))
+    expect(filesize($path))->toBeLessThan((int) filesize($source))
         // Some builds of the program use tables that read as a lower number
         ->and((new Imagick($path))->getImageCompressionQuality())->toBeLessThanOrEqual(85);
 });
@@ -316,7 +317,7 @@ it('keeps the pixels of a JPEG at quality 85 or below', function (int $quality):
     $path = processingPath(processingUpload($source));
 
     expect(processingPixels($path))->toBe(processingPixels($source))
-        ->and(filesize($path))->toBeLessThanOrEqual(filesize($source));
+        ->and(filesize($path))->toBeLessThanOrEqual((int) filesize($source));
 })->with([60, 85]);
 
 it('reduces a PNG graphic to a palette, but not a photographic PNG', function (): void {
@@ -356,7 +357,7 @@ it('makes a GIF smaller without changing it', function (): void {
     $animation->writeImages($source, true);
     $path = processingPath(processingUpload($source));
 
-    expect(filesize($path))->toBeLessThan(filesize($source));
+    expect(filesize($path))->toBeLessThan((int) filesize($source));
 });
 
 it('stores the image and warns when a program is missing', function (string $format, string $program): void {

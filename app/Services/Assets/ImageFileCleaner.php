@@ -177,7 +177,8 @@ class ImageFileCleaner
             if ($marker === 0xE0 && substr($bytes, $at + 2, 5) === "JFIF\0") {
                 $jfif = ["\xFF\xE0".pack('n', 16).substr($bytes, $at + 2, 12)."\0\0"];
             } elseif ($this->isPictureSegment($marker, substr($bytes, $at + 2, 12))) {
-                array_push($kept, "\xFF", $segment);
+                $kept[] = "\xFF";
+                $kept[] = $segment;
             }
 
             $at += $length;
@@ -316,7 +317,8 @@ class ImageFileCleaner
             } elseif (\in_array($name, self::WEBP_CHUNKS, true)) {
                 $header ??= $xmp === null ? '' : $this->webpHeader($bytes, $at);
                 $available = min($length, \strlen($bytes) - $at);
-                array_push($parts, [$at, $available], str_repeat("\0", $length - $available));
+                $parts[] = [$at, $available];
+                $parts[] = str_repeat("\0", $length - $available);
                 $size += $length;
             }
         }

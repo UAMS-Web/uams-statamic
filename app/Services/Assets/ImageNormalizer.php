@@ -178,7 +178,9 @@ class ImageNormalizer
         foreach ([0.0, 0.5, 1.0] as $red) {
             foreach ([0.0, 0.5, 1.0] as $green) {
                 foreach ([0.0, 0.5, 1.0] as $blue) {
-                    array_push($colors, $red, $green, $blue);
+                    $colors[] = $red;
+                    $colors[] = $green;
+                    $colors[] = $blue;
                 }
             }
         }

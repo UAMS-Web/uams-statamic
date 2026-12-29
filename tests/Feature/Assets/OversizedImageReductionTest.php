@@ -233,7 +233,7 @@ it('covers the size as a rotated photo is shown, and stores it upright', functio
 
     // Shown 512 wide and 640 tall, and now stored that way
     expect(reductionStoredSize($asset))->toBe([512, 640])
-        ->and(@exif_read_data(reductionStoredPath($asset))['Orientation'] ?? null)->toBeNull()
+        ->and((@exif_read_data(reductionStoredPath($asset)) ?: [])['Orientation'] ?? null)->toBeNull()
         ->and($asset->meta('width'))->toBe(512)
         ->and($asset->meta('height'))->toBe(640);
 });
@@ -330,7 +330,7 @@ it('keeps the size when the reduced copy is not smaller', function (): void {
 
     expect(reductionStoredSize($asset))->toBe([520, 390])
         ->and($asset->meta('width'))->toBe(520)
-        ->and(filesize(reductionStoredPath($asset)))->toBeLessThanOrEqual(filesize($source));
+        ->and(filesize(reductionStoredPath($asset)))->toBeLessThanOrEqual((int) filesize($source));
 });
 
 it('stores a file it cannot decode as uploaded, with a warning that names it', function (): void {

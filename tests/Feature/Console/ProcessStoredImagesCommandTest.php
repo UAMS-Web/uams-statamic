@@ -8,6 +8,7 @@ use App\Statamic\Eloquent\Assets\Asset;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Facades\Asset as AssetFacade;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Glide;
@@ -28,13 +29,13 @@ beforeEach(function (): void {
 
     // Look at one container, and run no program, so the result is the same on every machine
     Config::set('image_optimization.containers', ['images']);
-    Config::set('image_optimization.program_directory', storage_path('framework/testing/no-programs'));
+    Config::set('image_optimization.program_directory', base_path('no-such-directory'));
 });
 
 /**
- * Store a JPEG that carries a private comment, and return its asset.
+ * Store a JPEG that carries a private comment.
  */
-function storedImage(string $path): Asset
+function storedImage(string $path): void
 {
     $image = new Imagick;
     $image->newPseudoImage(80, 60, 'plasma:red-blue');
@@ -43,11 +44,17 @@ function storedImage(string $path): Asset
     $image->setImageProperty('comment', 'SECRET-COMMENT');
     Storage::disk('images')->put($path, $image->getImageBlob());
 
-    /** @var Asset $asset */
-    $asset = AssetContainer::find('images')->makeAsset($path);
+    $container = mustBe(StatamicAssetContainer::class, AssetContainer::find('images'), 'the images container');
+    $asset = mustBe(Asset::class, $container->makeAsset($path), 'the new asset');
     $asset->saveQuietly();
+}
 
-    return $asset;
+/**
+ * The credit saved on the asset the tests look at.
+ */
+function storedCredit(): mixed
+{
+    return mustBe(Asset::class, AssetFacade::find('images::stored/one.jpg'), 'the stored asset')->get('credit');
 }
 
 /**
@@ -63,10 +70,10 @@ function storedImageDetails(array $updates): void
 }
 
 it('prints what would change, and changes nothing without --write', function (): void {
-    $asset = storedImage('stored/one.jpg');
+    storedImage('stored/one.jpg');
     storedImageDetails(['credit' => 'Nyota Uhura']);
     $before = Storage::disk('images')->get('stored/one.jpg');
-    Glide::spy();
+    $glide = Glide::spy();
 
     pendingArtisan('assets:process-images')
         ->expectsOutputToContain('images::stored/one.jpg: cleaned')
@@ -74,14 +81,14 @@ it('prints what would change, and changes nothing without --write', function ():
         ->assertSuccessful();
 
     expect(Storage::disk('images')->get('stored/one.jpg'))->toBe($before)
-        ->and(AssetFacade::find($asset->id())->get('credit'))->toBeNull();
-    Glide::shouldNotHaveReceived('clearAsset');
+        ->and(storedCredit())->toBeNull();
+    $glide->shouldNotHaveReceived('clearAsset');
 });
 
 it('copies the details, stores the clean file and drops the resized copies with --write', function (): void {
-    $asset = storedImage('stored/one.jpg');
+    storedImage('stored/one.jpg');
     storedImageDetails(['credit' => 'Nyota Uhura']);
-    Glide::spy();
+    $glide = Glide::spy();
 
     pendingArtisan('assets:process-images', ['--write' => true])
         ->expectsOutputToContain('copies credit')
@@ -89,8 +96,8 @@ it('copies the details, stores the clean file and drops the resized copies with 
         ->assertSuccessful();
 
     expect(Storage::disk('images')->get('stored/one.jpg'))->not->toContain('SECRET')
-        ->and(AssetFacade::find($asset->id())->get('credit'))->toBe('Nyota Uhura');
-    Glide::shouldHaveReceived('clearAsset')->once();
+        ->and(storedCredit())->toBe('Nyota Uhura');
+    $glide->shouldHaveReceived('clearAsset')->once();
 });
 
 it('changes nothing the second time', function (): void {
@@ -107,21 +114,33 @@ it('changes nothing the second time', function (): void {
     expect(Storage::disk('images')->get('stored/one.jpg'))->toBe($stored);
 });
 
-it('goes on past an image it cannot read, and reports the failure', function (): void {
-    storedImage('stored/a-broken.jpg');
-    storedImage('stored/b-good.jpg');
-    storedImageDetails([]);
-    Storage::disk('images')->put('stored/a-broken.jpg', 'not an image');
-
-    // Take the file away altogether, which no step can work around
-    storedImage('stored/c-missing.jpg');
-    Storage::disk('images')->delete('stored/c-missing.jpg');
+it('goes on past an image that fails, and reports the failure', function (): void {
+    storedImage('stored/a-first.jpg');
+    storedImage('stored/b-second.jpg');
+    $this->mock(EmbeddedImageDetailsCopier::class)
+        ->shouldReceive('updatesFor')
+        ->andReturnUsing(fn (Asset $asset): array => $asset->path() === 'stored/a-first.jpg'
+            ? throw new RuntimeException('The warp core is offline.')
+            : []);
 
     pendingArtisan('assets:process-images', ['--write' => true])
-        ->expectsOutputToContain('images::stored/c-missing.jpg')
-        ->expectsOutputToContain('images::stored/b-good.jpg: cleaned')
+        ->expectsOutputToContain('images::stored/a-first.jpg: The warp core is offline.')
+        ->expectsOutputToContain('images::stored/b-second.jpg: cleaned')
+        ->expectsOutputToContain('1 images could not be processed.')
         ->assertFailed();
 
-    expect(Storage::disk('images')->get('stored/a-broken.jpg'))->toBe('not an image')
-        ->and(Storage::disk('images')->get('stored/b-good.jpg'))->not->toContain('SECRET');
+    expect(Storage::disk('images')->get('stored/a-first.jpg'))->toContain('SECRET')
+        ->and(Storage::disk('images')->get('stored/b-second.jpg'))->not->toContain('SECRET');
+});
+
+it('finds an image that has no record, and passes over other files', function (): void {
+    storedImage('stored/one.jpg');
+    Storage::disk('images')->copy('stored/one.jpg', 'stored/unrecorded.jpg');
+    Storage::disk('images')->put('stored/notes.txt', 'Captain\'s log');
+    storedImageDetails([]);
+
+    pendingArtisan('assets:process-images')
+        ->expectsOutputToContain('images::stored/unrecorded.jpg: cleaned')
+        ->expectsOutputToContain('Would change 2 of 2 images')
+        ->assertSuccessful();
 });

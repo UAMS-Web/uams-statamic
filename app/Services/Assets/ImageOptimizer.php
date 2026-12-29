@@ -103,7 +103,7 @@ class ImageOptimizer
      */
     private function optimizers(string $path, int $quality): array
     {
-        $optimizers = match ((new Image($path))->mime()) {
+        $optimizers = match (new Image($path)->mime()) {
             'image/jpeg' => [new Jpegoptim([
                 // The order matters: what is kept is named after everything is dropped
                 '--strip-all', '--keep-icc', '--all-progressive', '--quiet',

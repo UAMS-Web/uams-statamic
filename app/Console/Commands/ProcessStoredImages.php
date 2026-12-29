@@ -7,13 +7,16 @@ namespace App\Console\Commands;
 use App\Services\Assets\EmbeddedImageDetailsCopier;
 use App\Services\Assets\StoredImageProcessor;
 use App\Statamic\Eloquent\Assets\Asset;
+use Generator;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
 use RuntimeException;
-use Statamic\Facades\Asset as AssetFacade;
+use Statamic\Assets\AssetContainer as StatamicAssetContainer;
+use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Glide;
 use Throwable;
 
@@ -43,26 +46,16 @@ class ProcessStoredImages extends Command
         $write = $this->option('write') === true;
         $totals = ['images' => 0, 'changed' => 0, 'failed' => 0, 'saved' => 0];
 
-        // Read the assets a page at a time, since there can be tens of thousands
-        $assets = AssetFacade::query()
-            ->whereIn('container', Config::array('image_optimization.containers'))
-            ->orderBy('path')
-            ->lazy(200);
-
-        foreach ($assets as $asset) {
-            // Leave other kinds of file alone
-            if (! $asset instanceof Asset || ! $processor->handles($asset)) {
-                continue;
-            }
-
+        // Go by the files, since a file can be stored with no record of its own
+        foreach ($this->images($processor) as $id => $asset) {
             $totals['images']++;
 
             try {
-                $this->processImage($asset, $processor, $copier, $write, $totals);
+                $this->processImage($id, $asset, $processor, $copier, $write, $totals);
             } catch (Throwable $throwable) {
                 // Go on with the next image, and leave this one's file as it is
                 $totals['failed']++;
-                $this->error(sprintf('  %s: %s', $asset->id(), $throwable->getMessage()));
+                $this->error(sprintf('  %s: %s', $id, $throwable->getMessage()));
             }
         }
 
@@ -87,8 +80,37 @@ class ProcessStoredImages extends Command
     }
 
     /**
+     * List the images in the configured containers, one at a time, since there can be tens of thousands.
+     *
+     * @param  StoredImageProcessor  $processor  Tells an image from another kind of file.
+     * @return Generator<string, Asset> Each image, by its ID.
+     */
+    private function images(StoredImageProcessor $processor): Generator
+    {
+        foreach (Config::array('image_optimization.containers') as $handle) {
+            $container = \is_string($handle) ? AssetContainer::find($handle) : null;
+
+            // A site need not have every container
+            if (! $container instanceof StatamicAssetContainer) {
+                continue;
+            }
+
+            // Read the disk itself, since Statamic's own list of files can be out of date
+            foreach (Storage::disk($container->diskHandle())->allFiles() as $path) {
+                $asset = $container->makeAsset($path);
+
+                // Leave other kinds of file alone
+                if ($asset instanceof Asset && $processor->handles($asset)) {
+                    yield "{$handle}::{$path}" => $asset;
+                }
+            }
+        }
+    }
+
+    /**
      * Copy one image's details, process its file and print the result.
      *
+     * @param  string  $id  The image's asset ID, to print.
      * @param  Asset  $asset  The image.
      * @param  StoredImageProcessor  $processor  Processes the file.
      * @param  EmbeddedImageDetailsCopier  $copier  Reads the details to copy.
@@ -96,6 +118,7 @@ class ProcessStoredImages extends Command
      * @param  array{images: int, changed: int, failed: int, saved: int}  $totals  The counts so far.
      */
     private function processImage(
+        string $id,
         Asset $asset,
         StoredImageProcessor $processor,
         EmbeddedImageDetailsCopier $copier,
@@ -135,7 +158,7 @@ class ProcessStoredImages extends Command
 
         $this->line(sprintf(
             '  %s: %s, %s to %s%s',
-            $asset->id(),
+            $id,
             implode(', ', $outcome['changes']) ?: 'file unchanged',
             Number::fileSize($outcome['before'], 1),
             Number::fileSize($outcome['after'], 1),
