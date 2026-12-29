@@ -259,6 +259,14 @@ it('reads a GIF packet only when it is whole', function (string $contents, ?stri
     'without its header' => ["GIF89apacket\x01\xFF\xFE\xFD", null],
 ]);
 
+it('searches the first 32 MB of a GIF', function () {
+    $packet = "\x21\xFF\x0BXMP DataXMPpacket\x01\xFF\xFE\xFD";
+    $before = str_pad('GIF89a', 32 * 1024 * 1024 - strlen($packet), 'x');
+
+    expect(embeddedBlocks($before.$packet)->xmp)->toBe('packet')
+        ->and(embeddedBlocks("{$before}x{$packet}")->xmp)->toBeNull();
+});
+
 /**
  * An AVIF box.
  */
