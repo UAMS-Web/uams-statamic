@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace App\Services\Assets;
 
+use Illuminate\Support\Facades\File;
 use Imagick;
 use ImagickException;
 use RuntimeException;
@@ -32,9 +33,16 @@ class ImageNormalizer
     ];
 
     /**
-     * How far a color may move, out of 1, when its profile still counts as sRGB.
+     * How far a color may move, out of 1, when its profile still counts as sRGB: 2 steps of 255.
      */
-    private const float SRGB_TOLERANCE = 2 / 255;
+    private const float SRGB_TOLERANCE = 0.00784313725490196;
+
+    /**
+     * How much of a file to look through for a statement near its start.
+     */
+    // A byte more or less finds the same statements
+    // @pest-mutate-ignore: DecrementInteger, IncrementInteger
+    private const int START = 65536;
 
     /**
      * Write a changed copy of an image, when it needs any of the three changes.
@@ -88,7 +96,7 @@ class ImageNormalizer
         }
 
         // Leave colors stated by number alone, since saving would drop the statement and shift them
-        if ($this->statesColorsByNumber($source)) {
+        if ($this->statesColorsByNumber($source, $type)) {
             return [];
         }
 
@@ -100,10 +108,10 @@ class ImageNormalizer
 
         // Orientation has no effect in an AVIF, which turns the picture by other means
         $turned = $type !== IMAGETYPE_AVIF && $orientation !== 1;
-        $scale = $cover === null ? 1 : $this->scale($width, $height, $cover, $turned && $orientation > 4);
+        $scale = $cover === null ? null : $this->scale($width, $height, $cover, $turned && $orientation > 4);
 
         // Shrink first, so the other two changes have fewer pixels to work on
-        if ($scale < 1) {
+        if ($scale !== null && $scale < 1) {
             $image->resizeImage(
                 (int) round($width * $scale),
                 (int) round($height * $scale),
@@ -184,7 +192,8 @@ class ImageNormalizer
             return $space !== 'GRAY';
         }
 
-        // Take every mix of none, half and all of the three colors
+        // Take every mix of none, half and all of the three colors, and lay them out nine to a row
+        // on an image with room to spare
         $colors = [];
 
         foreach ([0.0, 0.5, 1.0] as $red) {
@@ -197,19 +206,19 @@ class ImageNormalizer
             }
         }
 
-        $count = intdiv(\count($colors), 3);
         $swatches = new Imagick;
-        $swatches->newImage($count, 1, 'black');
-        $swatches->setImageDepth(16);
-        $swatches->importImagePixels(0, 0, $count, 1, 'RGB', Imagick::PIXEL_FLOAT, $colors);
+        $swatches->newImage(\count($colors), \count($colors), 'black');
+        $swatches->importImagePixels(0, 0, 9, 3, 'RGB', Imagick::PIXEL_FLOAT, $colors);
         $swatches->setImageProfile('icc', $profile);
         $swatches->profileImage('icc', $this->profile('srgb'));
 
         /** @var list<float> $converted */
-        $converted = $swatches->exportImagePixels(0, 0, $count, 1, 'RGB', Imagick::PIXEL_FLOAT);
+        $converted = $swatches->exportImagePixels(0, 0, 9, 3, 'RGB', Imagick::PIXEL_FLOAT);
 
         // Compare each part of each color with what it was
         foreach ($converted as $place => $value) {
+            // No color moves by exactly this much, so one at the limit cannot be tested
+            // @pest-mutate-ignore: GreaterToGreaterOrEqual
             if (abs($value - $colors[$place]) > self::SRGB_TOLERANCE) {
                 return false;
             }
@@ -234,11 +243,6 @@ class ImageNormalizer
         }
 
         $image->profileImage('icc', $this->profile('srgb'));
-
-        // A JPEG in shades of gray cannot carry a profile for color, and is taken for sRGB without it
-        if ($image->getImageType() === Imagick::IMGTYPE_GRAYSCALE) {
-            $image->removeImageProfile('icc');
-        }
     }
 
     /**
@@ -248,14 +252,7 @@ class ImageNormalizer
      */
     private function profile(string $name): string
     {
-        $profile = file_get_contents(resource_path("color-profiles/{$name}.icc"));
-
-        // Report a missing file rather than leaving the colors wrong
-        if ($profile === false) {
-            throw new RuntimeException('A color profile could not be read.');
-        }
-
-        return $profile;
+        return File::get(resource_path("color-profiles/{$name}.icc"));
     }
 
     /**
@@ -275,11 +272,21 @@ class ImageNormalizer
         }
 
         // Keep a WebP that was saved without loss that way
-        if ($format === 'webp' && str_contains((string) file_get_contents($source, length: 65536), 'VP8L')) {
+        if ($format === 'webp' && str_contains($this->start($source), 'VP8L')) {
             $image->setOption('webp:lossless', 'true');
         }
 
         $image->writeImage("{$format}:{$target}");
+
+        // ImageMagick stores a picture with no color as shades of gray in a JPEG or PNG. That cannot
+        // carry a profile for color, so write it again without one, which means sRGB
+        $stored = new Imagick;
+        $stored->pingImage("{$format}:{$target}");
+
+        if ($stored->getImageColorspace() === Imagick::COLORSPACE_GRAY) {
+            $image->removeImageProfile('icc');
+            $image->writeImage("{$format}:{$target}");
+        }
     }
 
     /**
@@ -298,24 +305,46 @@ class ImageNormalizer
      * Whether an image says what its colors mean with numbers, not a profile, and they are not sRGB.
      *
      * @param  string  $path  Absolute path of an image.
+     * @param  int  $type  Its format, as one of PHP's `IMAGETYPE_` constants.
      */
-    private function statesColorsByNumber(string $path): bool
+    private function statesColorsByNumber(string $path, int $type): bool
     {
-        $start = (string) file_get_contents($path, length: 65536);
+        return match ($type) {
+            IMAGETYPE_AVIF => $this->avifStatesColorsByNumber($path),
+            IMAGETYPE_PNG => $this->pngStatesColorsByNumber($path),
+            default => false,
+        };
+    }
+
+    /**
+     * Whether an AVIF states its colors by number, and they are not sRGB.
+     *
+     * @param  string  $path  Absolute path of an AVIF file.
+     */
+    private function avifStatesColorsByNumber(string $path): bool
+    {
+        $start = $this->start($path);
 
         // An AVIF names its colors in a `colr` box, unless it holds a profile there
-        if (substr($start, 4, 4) === 'ftyp') {
-            return ! str_contains($start, 'colrprof')
-                && ! str_contains($start, 'colrrICC')
-                && preg_match('/colrnclx(..)(..)/s', $start, $colors) === 1
-                // 1 is the range of sRGB, 13 its brightness curve, and 2 means neither is stated
-                && (! \in_array($colors[1], ["\0\1", "\0\2"], true) || ! \in_array($colors[2], ["\0\1", "\0\2", "\0\6", "\0\x0D"], true));
-        }
-
-        if (! str_starts_with($start, "\x89PNG")) {
+        if (str_contains($start, 'colrprof') || str_contains($start, 'colrrICC')) {
             return false;
         }
 
+        $statement = strstr($start, 'colrnclx');
+
+        // The first number is the range of colors, which is 1 for sRGB. The second is the brightness
+        // curve, which is 1, 6 or 13 for sRGB. In both, 2 means that it is not stated
+        return $statement !== false
+            && preg_match('/^colrnclx\x00[\x01\x02]\x00[\x01\x02\x06\x0D]/', $statement) !== 1;
+    }
+
+    /**
+     * Whether a PNG states its colors by number, and they are not sRGB.
+     *
+     * @param  string  $path  Absolute path of a PNG file.
+     */
+    private function pngStatesColorsByNumber(string $path): bool
+    {
         $chunks = $this->pngChunks($path);
 
         // This chunk outranks the others
@@ -327,14 +356,29 @@ class ImageNormalizer
         return ! isset($chunks['iCCP'])
             && ! isset($chunks['sRGB'])
             && isset($chunks['gAMA'])
+            // Four bytes always fit a whole number, so the cast only narrows the type
+            // @pest-mutate-ignore: RemoveIntegerCast
             && abs((int) hexdec(bin2hex($chunks['gAMA'])) - 45455) > 1000;
+    }
+
+    /**
+     * Read the start of a file, where an image states its colors and how it was saved.
+     *
+     * @param  string  $path  Absolute path of a file.
+     */
+    private function start(string $path): string
+    {
+        // Laravel turns a failure to read into an exception, so the cast only narrows the type
+        // @pest-mutate-ignore: RemoveStringCast
+        return (string) file_get_contents($path, length: self::START);
     }
 
     /**
      * Read the chunks of a PNG that come before the picture.
      *
      * @param  string  $path  Absolute path of a PNG file.
-     * @return array<string, string> The first 16 bytes of each chunk, by its name.
+     * @return array<string, string> The first 4 bytes of each chunk, by its name. A shorter chunk is
+     *                               followed by part of its checksum.
      */
     private function pngChunks(string $path): array
     {
@@ -365,10 +409,11 @@ class ImageNormalizer
             /** @var array{length: int} $header */
             $header = unpack('Nlength', $chunk);
 
-            // Read the start of the data, then step over the rest and the four-byte checksum
-            $wanted = min(16, $header['length']);
-            $chunks[$name] = $wanted < 1 ? '' : (string) fread($file, $wanted);
-            fseek($file, $header['length'] - $wanted + 4, SEEK_CUR);
+            // Read four bytes, then step over as many as the data has, which also passes the
+            // four-byte checksum after it. The cast only narrows the type here too
+            // @pest-mutate-ignore: RemoveStringCast
+            $chunks[$name] = (string) fread($file, 4);
+            fseek($file, $header['length'], SEEK_CUR);
         }
 
         return $chunks;
