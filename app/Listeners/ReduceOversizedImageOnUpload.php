@@ -133,9 +133,9 @@ class ReduceOversizedImageOnUpload
             throw new RuntimeException('The stored file could not be read.');
         }
 
-        // Copy in pieces, since the file can be tens of megabytes. The stream closes when this
-        // method returns
+        // Copy in pieces, since the file can be tens of megabytes
         $copied = file_put_contents($target, $stream);
+        fclose($stream);
 
         // Report a copy that failed or stopped short
         if ($copied !== $asset->disk()->size($asset->path())) {
@@ -165,9 +165,16 @@ class ReduceOversizedImageOnUpload
             throw new RuntimeException('The working copy could not be read.');
         }
 
-        // Overwrite the stored file under the same name. The stream closes when this method
-        // returns, if the disk has not closed it
-        $stored = $asset->disk()->put($asset->path(), $stream);
+        try {
+            // Overwrite the stored file under the same name
+            $stored = $asset->disk()->put($asset->path(), $stream);
+        } finally {
+            // Close the working copy, which Windows cannot delete while it is open. The disk may
+            // have closed it already
+            if (\is_resource($stream)) {
+                fclose($stream);
+            }
+        }
 
         // Report a failed write, which the disk returns instead of throwing
         if ($stored === false) {

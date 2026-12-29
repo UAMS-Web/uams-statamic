@@ -10,6 +10,9 @@ use App\Models\Asset as AssetMetadataModel;
 use App\Providers\EventServiceProvider;
 use App\Services\Assets\OversizedImageReducer;
 use Facades\Statamic\Assets\ExtractInfo;
+use GuzzleHttp\Psr7\Utils;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
@@ -441,6 +444,87 @@ it('puts the original back when recording the reduced copy fails', function (): 
 
     $log->shouldHaveReceived('warning')->once();
 });
+
+it('keeps the original and removes its working copies when a step on the disk fails', function (string $step, string $error): void {
+    reductionCoversSmallSize();
+    $log = mustBe(LegacyMockInterface::class, Log::spy(), 'the log spy');
+    $source = reductionImage($this->directory.'/safe.jpg', 1000, 800);
+    $removed = [];
+    $streams = [];
+    $writes = 0;
+
+    // Note each set of working copies as it is removed
+    File::partialMock()->shouldReceive('deleteDirectory')->andReturnUsing(
+        function (string $directory, bool $preserve = false) use (&$removed): bool {
+            if (dirname($directory) === dirname(sys_get_temp_dir().'/copies')) {
+                $removed[] = $directory;
+            }
+
+            return (new Filesystem)->deleteDirectory($directory, $preserve);
+        }
+    );
+
+    // Break one step on the disk the upload is stored on, and leave the rest working
+    $disk = mustBe(FilesystemAdapter::class, Storage::disk('images'), 'the images disk');
+    $broken = Mockery::mock($disk::class, [$disk->getDriver(), $disk->getAdapter(), $disk->getConfig()])->makePartial();
+
+    if (in_array($step, ['store', 'throw'], true)) {
+        // The first write is the upload and the second is the reduced copy, which stops partway
+        $broken->shouldReceive('put')->andReturnUsing(function (string $path, mixed $contents) use ($disk, $step, &$streams, &$writes): bool {
+            /** @var resource $contents */
+            $streams[] = $contents;
+
+            if (++$writes !== 2) {
+                return $disk->put($path, $contents) !== false;
+            }
+
+            $disk->put($path, 'part of a file');
+
+            if ($step === 'throw') {
+                throw new RuntimeException('The disk is full.');
+            }
+
+            return false;
+        });
+    } else {
+        $broken->shouldReceive('readStream')->andReturnUsing(function (string $path) use ($disk, $step, &$streams): mixed {
+            if ($step === 'read') {
+                return null;
+            }
+
+            // Hand over all but the last bytes
+            $stream = Utils::tryFopen('php://memory', 'r+b');
+            fwrite($stream, substr((string) $disk->get($path), 0, -10));
+            rewind($stream);
+            $streams[] = $stream;
+
+            return $stream;
+        });
+    }
+
+    Storage::set('images', $broken);
+
+    $asset = reductionUpload($source);
+
+    // Statamic and the metadata step read the file first, and leave closing it to PHP
+    $ours = $step === 'copy' ? array_slice($streams, -1) : $streams;
+
+    expect(file_get_contents($disk->path('reduction/safe.jpg')))->toBe(file_get_contents($source))
+        ->and($asset->meta('width'))->toBe(1000)
+        ->and($asset->meta('size'))->toBe(filesize($source))
+        ->and($removed)->toHaveCount(1)
+        ->and(array_filter($removed, is_dir(...)))->toBe([])
+        ->and(array_filter($ours, is_resource(...)))->toBe([]);
+
+    $log->shouldHaveReceived('warning')->withArgs(
+        fn (string $message, array $context = []): bool => $context === ['asset' => 'images::reduction/safe.jpg', 'error' => $error]
+    )->once();
+})->with([
+    'reading the upload' => ['read', 'The stored file could not be read.'],
+    'copying the upload' => ['copy', 'The stored file could not be copied.'],
+    'storing the reduced copy' => ['store', 'The file could not be stored.'],
+    'storing the reduced copy, with an exception' => ['throw', 'The disk is full.'],
+]);
 
 it('reduces a replacement too', function (): void {
     reductionCoversSmallSize();
