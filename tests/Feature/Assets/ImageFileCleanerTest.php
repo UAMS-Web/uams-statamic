@@ -7,6 +7,7 @@ declare(strict_types=1);
 use App\Services\Assets\AvifFileCleaner;
 use App\Services\Assets\EmbeddedMetadataBlocks;
 use App\Services\Assets\ImageFileCleaner;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Support\Facades\File;
 use Tests\Support\TestMemory;
 use Tests\TestCase;
@@ -105,8 +106,8 @@ it('removes every detail and writes the kept ones, without changing a pixel', fu
 
     expect(app(ImageFileCleaner::class)->clean($source, $target, cleanerKeptXmp()))->toBeTrue()
         ->and((string) file_get_contents($target))->not->toContain('SECRET')
-        ->and(EmbeddedMetadataBlocks::fromFile($target)->xmp)->toContain('KEPT-VALUE')
-        ->and(EmbeddedMetadataBlocks::fromFile($target)->exif)->toBeNull()
+        ->and(EmbeddedMetadataBlocks::fromStream(Utils::tryFopen($target, 'rb'))->xmp)->toContain('KEPT-VALUE')
+        ->and(EmbeddedMetadataBlocks::fromStream(Utils::tryFopen($target, 'rb'))->exif)->toBeNull()
         ->and(cleanerPixels($target))->toBe(cleanerPixels($source))
         ->and(array_slice((array) getimagesize($target), 0, 3))->toBe(array_slice((array) getimagesize($source), 0, 3));
 })->with(['jpg', 'png', 'webp', 'avif', 'gif']);
@@ -117,7 +118,7 @@ it('writes no details when there are none to keep', function (string $format): v
 
     app(ImageFileCleaner::class)->clean($source, $target, null);
 
-    expect(EmbeddedMetadataBlocks::fromFile($target)->xmp)->toBeNull()
+    expect(EmbeddedMetadataBlocks::fromStream(Utils::tryFopen($target, 'rb'))->xmp)->toBeNull()
         ->and((string) file_get_contents($target))->not->toContain('SECRET')
         ->and(cleanerPixels($target))->toBe(cleanerPixels($source));
 })->with(['jpg', 'png', 'webp', 'avif', 'gif']);
@@ -349,7 +350,7 @@ it('writes the orientation of a PNG or WebP that was not turned', function (stri
     $source = cleanerImage("{$this->directory}/source.{$format}");
     $result = cleanerResult($this->directory, (string) file_get_contents($source), null, 6);
 
-    expect(bin2hex((string) EmbeddedMetadataBlocks::fromFile("{$this->directory}/result")->exif))
+    expect(bin2hex((string) EmbeddedMetadataBlocks::fromStream(Utils::tryFopen("{$this->directory}/result", 'rb'))->exif))
         ->toBe(bin2hex("MM\0*".pack('NnnnNnnN', 8, 1, 0x0112, 3, 1, 6, 0, 0)))
         ->and($result)->not->toContain('SECRET')
         ->and(cleanerPixels("{$this->directory}/result"))->toBe(cleanerPixels($source));

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Assets;
 
 use App\Statamic\Eloquent\Assets\Asset;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
@@ -159,7 +160,7 @@ class StoredImageProcessor
     private function prepare(Asset $asset, string $original, string $directory): array
     {
         // Read the details before anything can drop them
-        $blocks = EmbeddedMetadataBlocks::fromFile($original);
+        $blocks = EmbeddedMetadataBlocks::fromStream(Utils::tryFopen($original, 'rb'));
         $details = $this->detailsReader->read($blocks);
         $xmp = $this->keptDetails->packet(
             $blocks->xmp,

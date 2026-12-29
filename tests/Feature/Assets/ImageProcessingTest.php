@@ -11,6 +11,7 @@ use App\Services\Assets\ImageNormalizer;
 use App\Services\Assets\ImageOptimizer;
 use App\Services\Assets\StoredImageProcessor;
 use App\Statamic\Eloquent\Assets\Asset;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
@@ -320,7 +321,7 @@ it('keeps only the listed details in the file', function (): void {
 
     $path = processingPath(processingUpload($source));
 
-    expect(EmbeddedMetadataBlocks::fromFile($path)->xmp)->toContain('Nyota Uhura')->not->toContain('Iowa City');
+    expect(EmbeddedMetadataBlocks::fromStream(Utils::tryFopen($path, 'rb'))->xmp)->toContain('Nyota Uhura')->not->toContain('Iowa City');
 });
 
 it('makes a JPEG above quality 85 smaller', function (): void {
