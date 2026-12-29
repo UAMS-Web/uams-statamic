@@ -46,17 +46,20 @@ class GeographicLocationMatcher
     {
         [$city, $state, $country] = array_map($this->name(...), [$city, $state, $country]);
 
-        // Leave a place in another country, and a city that could be in several states
-        if (($country !== '' && $country !== self::COUNTRY) || ($city !== '' && $state === '')) {
+        // Leave a place in another country
+        if ($country !== '' && $country !== self::COUNTRY) {
             return null;
         }
 
-        // Look for the most precise place named, inside the state when that is a city
+        // Look for the most precise place named. A city must be in the state named, so a city
+        // without a state matches nothing.
         $wanted = $city ?: $state ?: $country;
         $ids = [];
 
         foreach ($wanted === '' ? [] : EntryFacade::whereCollection('geographic_locations') as $entry) {
             if (
+                // The query returns only entries; the check tells static analysis so
+                // @pest-mutate-ignore: InstanceOfToTrue
                 $entry instanceof Entry
                 && $this->name($entry->value('title')) === $wanted
                 && ($city === '' || $this->stateOf($entry) === $state)
@@ -93,7 +96,9 @@ class GeographicLocationMatcher
     {
         $name = \is_string($name) ? mb_strtolower(trim($name)) : '';
 
-        // Write every dash the same way, as in "Helena–West Helena"
+        // Write every dash the same way, as in "Helena–West Helena". Lowercasing already made the
+        // text valid UTF-8, so the replacement cannot fail; the cast is for static analysis.
+        // @pest-mutate-ignore: RemoveStringCast
         $name = (string) preg_replace('/\p{Pd}/u', '-', $name);
 
         return self::SHORT_FORMS[$name] ?? $name;
