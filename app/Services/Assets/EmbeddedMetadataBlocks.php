@@ -34,6 +34,11 @@ final readonly class EmbeddedMetadataBlocks
     private const int MAX_BLOCK_BYTES = 8 * 1024 * 1024;
 
     /**
+     * How much of a GIF is searched for its packet, in bytes.
+     */
+    private const int MAX_GIF_BYTES = 32 * 1024 * 1024;
+
+    /**
      * The marker before an EXIF block in a JPEG, and by mistake in some other files.
      */
     private const string EXIF_HEADER = "Exif\0\0";
@@ -74,7 +79,7 @@ final readonly class EmbeddedMetadataBlocks
 
         try {
             rewind($file);
-            $start = (string) fread($file, 12);
+            $start = self::read($file, 12);
 
             // Tell the format from the first bytes, and collect as far as the file is sound
             if (str_starts_with($start, "\xFF\xD8")) {
@@ -168,7 +173,10 @@ final readonly class EmbeddedMetadataBlocks
                 return;
             }
 
-            // Step over the chunk and its checksum when it cannot hold a block
+            // Step over the chunk and its checksum when it cannot hold a block. Every name is a word,
+            // which no other text loosely equals.
+            // owner: @joshdaugherty, review: 2027-01-28
+            // @pest-mutate-ignore: TrueToFalse
             if (! \in_array($name, ['iTXt', 'tEXt', 'zTXt', 'eXIf'], true) || $length > self::MAX_BLOCK_BYTES) {
                 fseek($file, $length + 4, SEEK_CUR);
 
@@ -206,12 +214,10 @@ final readonly class EmbeddedMetadataBlocks
      */
     private static function readWebp($file, array &$blocks): void
     {
-        fseek($file, 12);
-
-        // Read to the end of the file, since both chunks follow the image data
-        while (\strlen($header = (string) fread($file, 8)) === 8) {
-            $length = self::littleEndian(substr($header, 4));
-            $key = ['XMP ' => 'xmp', 'EXIF' => 'exif'][substr($header, 0, 4)] ?? null;
+        // Go on after the twelve bytes already read, until the file ends, since both chunks follow the image data
+        for (; ;) {
+            $key = ['XMP ' => 'xmp', 'EXIF' => 'exif'][self::read($file, 4)] ?? null;
+            $length = self::littleEndian(self::read($file, 4));
 
             // Read the chunk, or step over it
             if ($key !== null && $length <= self::MAX_BLOCK_BYTES) {
@@ -236,13 +242,11 @@ final readonly class EmbeddedMetadataBlocks
         rewind($file);
 
         // Take the text between the block's header and the bytes that close it
-        $contents = (string) stream_get_contents($file, 4 * self::MAX_BLOCK_BYTES);
-        $start = strpos($contents, "\x21\xFF\x0BXMP DataXMP");
-        $end = $start === false ? false : strpos($contents, "\x01\xFF\xFE\xFD", $start);
+        $pattern = '/\x21\xFF\x0BXMP DataXMP(.*?)\x01\xFF\xFE\xFD/s';
 
         // Leave out a packet that is absent or cut short
-        if ($start !== false && $end !== false) {
-            $blocks['xmp'] = substr($contents, $start + 14, $end - $start - 14);
+        if (preg_match($pattern, self::readUpTo($file, self::MAX_GIF_BYTES), $matches) === 1) {
+            $blocks['xmp'] = $matches[1];
         }
     }
 
@@ -257,11 +261,15 @@ final readonly class EmbeddedMetadataBlocks
         $meta = self::avifMetaBox($file);
 
         // The box opens with a version and flags, then holds further boxes
-        $boxes = self::boxes(substr($meta, 4));
-        $locations = self::avifItemLocations($boxes['iloc'] ?? '');
+        $boxes = array_column(self::boxes(substr($meta, 4)), 1, 0);
+        $locations = self::avifItemLocations(self::box($boxes, 'iloc'));
 
-        foreach (self::avifItems($boxes['iinf'] ?? '') as $id => $key) {
-            [$inMetaBox, $extents] = $locations[$id] ?? [false, []];
+        foreach (self::avifItems(self::box($boxes, 'iinf')) as $id => $key) {
+            if (! isset($locations[$id])) {
+                continue;
+            }
+
+            [$inMetaBox, $extents] = $locations[$id];
             $data = '';
 
             // Put the item together from its parts
@@ -273,7 +281,7 @@ final readonly class EmbeddedMetadataBlocks
 
                 // An item is either beside its description or elsewhere in the file
                 if ($inMetaBox) {
-                    $data .= substr($boxes['idat'] ?? '', $offset, $length);
+                    $data .= substr(self::box($boxes, 'idat'), $offset, $length);
                 } else {
                     fseek($file, $offset);
                     $data .= self::read($file, $length);
@@ -291,14 +299,17 @@ final readonly class EmbeddedMetadataBlocks
      * Find an AVIF file's `meta` box among its outermost boxes.
      *
      * @param  resource  $file  The open file.
-     * @return string The contents of the box, or an empty string.
+     * @return string The contents of the box.
+     *
+     * @throws RuntimeException When there is no such box, or it is too large.
      */
     private static function avifMetaBox($file): string
     {
         rewind($file);
 
-        while (\strlen($header = (string) fread($file, 8)) === 8) {
-            $length = self::integer(substr($header, 0, 4));
+        while (true) {
+            $length = self::integer(self::read($file, 4));
+            $type = self::read($file, 4);
             $headerLength = 8;
 
             // A length of 1 means the real length follows as eight bytes
@@ -309,43 +320,61 @@ final readonly class EmbeddedMetadataBlocks
 
             $length -= $headerLength;
 
-            // Stop at the box, at one that runs to the end of the file, or at a damaged one
-            if (substr($header, 4) === 'meta') {
-                return $length <= self::MAX_BLOCK_BYTES ? self::read($file, $length) : '';
-            }
-
+            // Stop at a box that runs to the end of the file, or at a damaged one
             if ($length < 0) {
-                return '';
+                throw new RuntimeException('A box is shorter than its header.');
             }
 
-            fseek($file, $length, SEEK_CUR);
-        }
+            if ($type !== 'meta') {
+                fseek($file, $length, SEEK_CUR);
 
-        return '';
+                continue;
+            }
+
+            if ($length > self::MAX_BLOCK_BYTES) {
+                throw new RuntimeException('The box is too large.');
+            }
+
+            return self::read($file, $length);
+        }
     }
 
     /**
-     * Split a run of boxes into their contents.
+     * Split a run of boxes.
      *
      * @param  string  $data  One box after another.
-     * @return array<string, string> The contents of the last box of each type.
+     * @return list<array{string, string}> Each box's type and contents.
+     *
+     * @throws RuntimeException When a box is damaged.
      */
     private static function boxes(string $data): array
     {
         $boxes = [];
 
-        for ($at = 0; $at + 8 <= \strlen($data); $at += $length) {
+        for ($at = 0; $at < \strlen($data); $at += $length) {
             $length = self::integer(substr($data, $at, 4));
 
-            // A box cannot be shorter than its own header
             if ($length < 8) {
-                break;
+                throw new RuntimeException('A box is shorter than its header.');
             }
 
-            $boxes[substr($data, $at + 4, 4)] = substr($data, $at + 8, $length - 8);
+            $boxes[] = [substr($data, $at + 4, 4), substr($data, $at + 8, $length - 8)];
         }
 
         return $boxes;
+    }
+
+    /**
+     * Get the contents of a box that has to be there.
+     *
+     * @param  array<string, string>  $boxes  Contents by type.
+     * @param  string  $type  The box's type.
+     *
+     * @throws RuntimeException When there is no such box.
+     */
+    private static function box(array $boxes, string $type): string
+    {
+        return $boxes[$type] ?? throw new RuntimeException("There is no {$type} box.");
     }
 
     /**
@@ -361,16 +390,7 @@ final readonly class EmbeddedMetadataBlocks
         // Skip the version, the flags and a count that is two bytes long in version 0
         $entries = substr($data, ord($data[0] ?? "\0") === 0 ? 6 : 8);
 
-        for ($at = 0; $at + 8 <= \strlen($entries); $at += $length) {
-            $length = self::integer(substr($entries, $at, 4));
-
-            // An entry cannot be shorter than its own header
-            if ($length < 8) {
-                break;
-            }
-
-            $entry = substr($entries, $at + 8, $length - 8);
-
+        foreach (self::boxes($entries) as [, $entry]) {
             // The item number is four bytes long from version 3 on, and two protection bytes follow
             $idLength = ord($entry[0] ?? "\0") >= 3 ? 4 : 2;
             $id = self::integer(substr($entry, 4, $idLength));
@@ -400,10 +420,15 @@ final readonly class EmbeddedMetadataBlocks
 
         // Take the next number of the given length
         $next = function (int $bytes) use ($data, &$at): int {
-            $value = self::integer(substr($data, $at, $bytes));
+            $value = substr($data, $at, $bytes);
             $at += $bytes;
 
-            return $value;
+            // Stop when the list ends before its numbers do
+            if (\strlen($value) !== $bytes) {
+                throw new RuntimeException('The list of locations ends too early.');
+            }
+
+            return self::integer($value);
         };
 
         $version = ord($data[0] ?? "\0");
@@ -415,9 +440,17 @@ final readonly class EmbeddedMetadataBlocks
         $baseOffsetSize = $sizes >> 4 & 15;
         $indexSize = $version === 0 ? 0 : $sizes & 15;
 
+        // Without lengths, the parts take up no space, so a small list could hold any number of them.
+        // Only the memory they take tells the two apart.
+        // owner: @joshdaugherty, review: 2027-01-28
+        // @pest-mutate-ignore: DecrementInteger
+        if ($lengthSize === 0) {
+            throw new RuntimeException('The items have no length.');
+        }
+
         $locations = [];
 
-        for ($count = $next($version < 2 ? 2 : 4); $count > 0 && $at < \strlen($data); $count--) {
+        for ($count = $next($version < 2 ? 2 : 4); $count > 0; $count--) {
             $id = $next($version < 2 ? 2 : 4);
             $inMetaBox = $version > 0 && ($next(2) & 15) === 1;
 
@@ -426,7 +459,7 @@ final readonly class EmbeddedMetadataBlocks
             $base = $next($baseOffsetSize);
             $extents = [];
 
-            for ($parts = $next(2); $parts > 0 && $at < \strlen($data); $parts--) {
+            for ($parts = $next(2); $parts > 0; $parts--) {
                 $at += $indexSize;
                 $extents[] = [$base + $next($offsetSize), $next($lengthSize)];
             }
@@ -485,12 +518,14 @@ final readonly class EmbeddedMetadataBlocks
      */
     private static function pngText(string $name, string $data): array
     {
-        [$keyword, $text] = [...explode("\0", $data, 2), ''];
+        $keywordLength = strcspn($data, "\0");
+        $keyword = substr($data, 0, $keywordLength);
+        $text = substr($data, $keywordLength + 1);
         $compressed = $name === 'zTXt';
 
         // The international chunk says whether it is compressed, and has two more fields
         if ($name === 'iTXt') {
-            $compressed = ($text[0] ?? '') === "\1";
+            $compressed = str_starts_with($text, "\1");
             $text = explode("\0", substr($text, 2), 3)[2] ?? '';
         } elseif ($compressed) {
             $text = substr($text, 1);
@@ -518,7 +553,12 @@ final readonly class EmbeddedMetadataBlocks
             return '';
         }
 
-        return (string) @hex2bin((string) preg_replace('/\s+/', '', $matches[1]));
+        // The match holds only digits and spaces, so the replacement cannot fail
+        // owner: @joshdaugherty, review: 2027-01-28
+        // @pest-mutate-ignore: RemoveStringCast
+        $digits = (string) preg_replace('/\s+/', '', $matches[1]);
+
+        return (string) @hex2bin($digits);
     }
 
     /**
@@ -563,12 +603,7 @@ final readonly class EmbeddedMetadataBlocks
      */
     private static function read($file, int $length): string
     {
-        // Reading nothing is allowed, though not by fread()
-        if ($length === 0) {
-            return '';
-        }
-
-        $data = $length > 0 ? (string) stream_get_contents($file, $length) : '';
+        $data = self::readUpTo($file, $length);
 
         // Report a file that is cut short
         if (\strlen($data) !== $length) {
@@ -576,6 +611,22 @@ final readonly class EmbeddedMetadataBlocks
         }
 
         return $data;
+    }
+
+    /**
+     * Read a number of bytes, or as many as are left.
+     *
+     * @param  resource  $file  The open file.
+     * @param  int  $length  How many bytes to read.
+     *
+     * @phpstan-impure  Each call moves on in the file.
+     */
+    private static function readUpTo($file, int $length): string
+    {
+        // Reading an open file gives a text, if an empty one; the cast is for static analysis
+        // owner: @joshdaugherty, review: 2027-01-28
+        // @pest-mutate-ignore: RemoveStringCast
+        return (string) stream_get_contents($file, $length);
     }
 
     /**
