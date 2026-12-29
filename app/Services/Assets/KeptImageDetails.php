@@ -9,6 +9,8 @@ namespace App\Services\Assets;
 use DOMAttr;
 use DOMDocument;
 use DOMElement;
+use DOMNameSpaceNode;
+use DOMNode;
 use DOMXPath;
 use Illuminate\Support\Facades\Log;
 use XMLWriter;
@@ -44,8 +46,9 @@ class KeptImageDetails
     /**
      * The properties to keep, and how each is written.
      *
-     * A link, a true or false answer and a single word are kept only when they are one. A list of names means the property describes people or companies, and only those parts of
-     * each are kept. PLUS also allows an address, phone numbers and an email there.
+     * A link, a true or false answer and a single word are kept only when they are one. A list of
+     * names means the property describes people or companies, and only those parts of each are
+     * kept. PLUS also allows an address, phone numbers and an email there.
      *
      * @var array<string, 'Alt'|'Bag'|'Seq'|'answer'|'link'|'resource'|'word'|list<string>>
      */
@@ -109,7 +112,10 @@ class KeptImageDetails
                 return $packet;
             }
 
-            $lengths = array_map(fn (array $value): int => \strlen((string) json_encode($value)), $values);
+            $lengths = array_map(fn (array $value): int => \strlen(json_encode($value, JSON_THROW_ON_ERROR)), $values);
+
+            // One of the lengths is always the largest, so the cast only narrows the type
+            // @pest-mutate-ignore: RemoveStringCast
             $longest = (string) array_search(max($lengths), $lengths, true);
             unset($values[$longest]);
 
@@ -145,11 +151,11 @@ class KeptImageDetails
 
         foreach (self::PROPERTIES as $property => $kind) {
             // A property is an element of the image's description, or an attribute of it
-            $found = $xpath->query("//rdf:RDF/rdf:Description/{$property} | //rdf:RDF/rdf:Description/@{$property}");
+            $found = $this->nodes($xpath, "//rdf:RDF/rdf:Description/{$property} | //rdf:RDF/rdf:Description/@{$property}");
             $values[$property] = [];
 
             // Take the first one, as other readers do
-            $node = $found === false ? null : $found->item(0);
+            $node = $found[0] ?? null;
 
             if ($node instanceof DOMAttr) {
                 $values[$property] = \is_array($kind) ? [] : $this->clean([$node->value]);
@@ -199,6 +205,46 @@ class KeptImageDetails
     }
 
     /**
+     * Find nodes in a packet.
+     *
+     * @param  DOMXPath  $xpath  Finds nodes in the packet.
+     * @param  string  $query  What to find.
+     * @param  DOMElement|null  $within  The element to look in, or null for the whole packet.
+     * @return array<int, DOMNameSpaceNode|DOMNode>
+     */
+    private function nodes(DOMXPath $xpath, string $query, ?DOMElement $within = null): array
+    {
+        $found = $xpath->query($query, $within);
+
+        // Only a malformed query gives false, and none here is, so this only narrows the type
+        // @pest-mutate-ignore: FalseToTrue
+        return $found === false ? [] : iterator_to_array($found);
+    }
+
+    /**
+     * Find elements in a packet.
+     *
+     * @param  DOMXPath  $xpath  Finds nodes in the packet.
+     * @param  string  $query  What to find, which names elements only.
+     * @param  DOMElement  $within  The element to look in.
+     * @return list<DOMElement>
+     */
+    private function elements(DOMXPath $xpath, string $query, DOMElement $within): array
+    {
+        $elements = [];
+
+        foreach ($this->nodes($xpath, $query, $within) as $node) {
+            // The query finds nothing else, so this only narrows the type
+            // @pest-mutate-ignore: InstanceOfToTrue
+            if ($node instanceof DOMElement) {
+                $elements[] = $node;
+            }
+        }
+
+        return $elements;
+    }
+
+    /**
      * Read the text of a property, whether it is a single value or a list.
      *
      * @param  DOMXPath  $xpath  Finds elements in the packet.
@@ -208,13 +254,11 @@ class KeptImageDetails
      */
     private function texts(DOMXPath $xpath, DOMElement $element, bool $byLanguage): array
     {
-        $found = $xpath->query('*/rdf:li', $element);
-        $items = $found === false || $found->length === 0 ? [$element] : iterator_to_array($found);
         $texts = [];
 
-        foreach ($items as $item) {
+        foreach ($this->elements($xpath, '*/rdf:li', $element) ?: [$element] as $item) {
             // Take a value of its own only, not the text of anything nested in it
-            if (! $item instanceof DOMElement || $item->childElementCount > 0) {
+            if ($item->childElementCount > 0) {
                 continue;
             }
 
@@ -239,24 +283,19 @@ class KeptImageDetails
      * @param  DOMXPath  $xpath  Finds elements in the packet.
      * @param  DOMElement  $element  The property.
      * @param  list<string>  $parts  The names of the parts to keep.
-     * @return list<array<string, string>>
+     * @return array<int, array<string, string>>
      */
     private function parties(DOMXPath $xpath, DOMElement $element, array $parts): array
     {
         $parties = [];
 
         // Each one is a list item that holds its parts, directly or in a description of their own
-        foreach ($xpath->query('rdf:Seq/rdf:li | rdf:Bag/rdf:li', $element) ?: [] as $item) {
-            // Only an element can have parts
-            if (! $item instanceof DOMElement) {
-                continue;
-            }
-
+        foreach ($this->elements($xpath, 'rdf:Seq/rdf:li | rdf:Bag/rdf:li', $element) as $item) {
             $party = [];
 
             foreach ($parts as $part) {
-                $found = $xpath->query("plus:{$part} | @plus:{$part} | rdf:Description/plus:{$part} | rdf:Description/@plus:{$part}", $item);
-                $node = $found === false ? null : $found->item(0);
+                $found = $this->nodes($xpath, "plus:{$part} | @plus:{$part} | rdf:Description/plus:{$part} | rdf:Description/@plus:{$part}", $item);
+                $node = $found[0] ?? null;
                 $party[$part] = $node instanceof DOMElement
                     ? ($node->getAttributeNS(self::RDF, 'resource') ?: $node->textContent)
                     : (string) $node?->nodeValue;
@@ -273,7 +312,7 @@ class KeptImageDetails
             $parties[] = $this->clean($party);
         }
 
-        return array_values(array_filter($parties));
+        return array_filter($parties);
     }
 
     /**
@@ -347,6 +386,9 @@ class KeptImageDetails
         // Write a single value on its own
         if (\is_string($kind) && isset(self::PATTERNS[$kind])) {
             $value = array_first($values);
+
+            // The kinds written this way hold text only, so this only narrows the type
+            // @pest-mutate-ignore: EmptyStringToNotEmpty
             $value = \is_string($value) ? $value : '';
 
             if ($kind === 'resource') {
@@ -372,6 +414,8 @@ class KeptImageDetails
                 }
             } else {
                 if ($kind === 'Alt') {
+                    // A language is never a number, so the cast only narrows the type
+                    // @pest-mutate-ignore: RemoveStringCast
                     $xml->writeAttribute('xml:lang', (string) $key);
                 }
 
