@@ -336,6 +336,7 @@ class EmbeddedImageDetailsReader
     private function prefixedName(DOMNode $node): ?string
     {
         // A name without a namespace has null here, which PHP 8.4 still takes as an empty key
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: RemoveStringCast
         $prefix = self::NAMESPACES[(string) $node->namespaceURI] ?? null;
 
@@ -470,6 +471,7 @@ class EmbeddedImageDetailsReader
         foreach (\is_array($value) ? $value : [$value] as $item) {
             // Trim every kind of space, and the null bytes that pad fixed-length values
             // Only a date can still hold text that is not UTF-8, and a null is no date either
+            // owner: @joshdaugherty, review: 2027-01-28
             // @pest-mutate-ignore: RemoveStringCast
             $text = \is_string($item) ? (string) preg_replace('/^[\s\p{Z}\0]+|[\s\p{Z}\0]+$/u', '', $item) : '';
 
@@ -663,6 +665,7 @@ class EmbeddedImageDetailsReader
     private function present(array $details): array
     {
         // A detail is a text or a list, and no other text or list loosely equals one of these
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: TrueToFalse
         return array_filter($details, fn (mixed $value): bool => ! \in_array($value, [null, '', []], true));
     }

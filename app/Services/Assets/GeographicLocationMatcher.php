@@ -59,6 +59,7 @@ class GeographicLocationMatcher
         foreach ($wanted === '' ? [] : EntryFacade::whereCollection('geographic_locations') as $entry) {
             if (
                 // The query returns only entries; the check tells static analysis so
+                // owner: @joshdaugherty, review: 2027-01-28
                 // @pest-mutate-ignore: InstanceOfToTrue
                 $entry instanceof Entry
                 && $this->name($entry->value('title')) === $wanted
@@ -98,6 +99,7 @@ class GeographicLocationMatcher
 
         // Write every dash the same way, as in "Helena–West Helena". Lowercasing already made the
         // text valid UTF-8, so the replacement cannot fail; the cast is for static analysis.
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: RemoveStringCast
         $name = (string) preg_replace('/\p{Pd}/u', '-', $name);
 

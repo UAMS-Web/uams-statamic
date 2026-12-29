@@ -225,8 +225,10 @@ class Asset extends EloquentDriverAsset
     public function getSearchValue(string $field): mixed
     {
         // Every handle compared here is a string, so a loose comparison gives the same answer
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: TrueToFalse
         $isPrivate = \in_array($field, ImagesAugmentedAsset::PRIVATE_FIELDS, true);
+        // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: TrueToFalse
         $isImage = \in_array($this->container()->handle(), ImagesAugmentedAsset::CONTAINERS, true);
 
