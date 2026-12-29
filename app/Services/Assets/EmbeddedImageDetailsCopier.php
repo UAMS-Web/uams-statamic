@@ -6,7 +6,6 @@ namespace App\Services\Assets;
 
 use App\Support\Statamic\Assets\Images\AugmentedAsset;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Statamic\Assets\Asset;
@@ -14,7 +13,6 @@ use Statamic\Fields\Field;
 use Statamic\Fields\Fields;
 use Statamic\Fieldtypes\Group;
 use Statamic\Support\Arr;
-use Throwable;
 
 /**
  * Works out which of an image's empty fields its embedded details can fill.
@@ -96,10 +94,13 @@ class EmbeddedImageDetailsCopier
     /**
      * Get a value for each empty field that the image's embedded details can fill.
      *
-     * It never throws. A file that cannot be read gives no values, and a warning is logged.
+     * Details that are absent or damaged give no values. Any other failure is thrown, so a caller
+     * that goes on to change the file knows that nothing was copied.
      *
      * @param  Asset  $asset  An image in one of the image containers. Any other asset gives no values.
      * @return array<string, mixed> The values by field handle, ready to set on the asset.
+     *
+     * @throws RuntimeException When the stored file cannot be read.
      */
     public function updatesFor(Asset $asset): array
     {
@@ -107,23 +108,13 @@ class EmbeddedImageDetailsCopier
             return [];
         }
 
-        try {
-            $details = $this->reader->read($this->blocksOf($asset));
+        $details = $this->reader->read($this->blocksOf($asset));
 
-            return array_filter(
-                array_map(self::safeText(...), $this->values($details, $asset)),
-                fn (mixed $value, string $handle): bool => ! self::isBlank($value) && self::isBlank($asset->get($handle)),
-                ARRAY_FILTER_USE_BOTH
-            );
-        } catch (Throwable $throwable) {
-            // Name the asset, so its details can be filled in by hand
-            Log::warning('The details embedded in an image could not be copied.', [
-                'asset' => $asset->id(),
-                'error' => $throwable->getMessage(),
-            ]);
-
-            return [];
-        }
+        return array_filter(
+            array_map(self::safeText(...), $this->values($details, $asset)),
+            fn (mixed $value, string $handle): bool => ! self::isBlank($value) && self::isBlank($asset->get($handle)),
+            ARRAY_FILTER_USE_BOTH
+        );
     }
 
     /**
