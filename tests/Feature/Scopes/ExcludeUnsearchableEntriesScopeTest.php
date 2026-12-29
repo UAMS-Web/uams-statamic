@@ -314,7 +314,7 @@ it('excludes exactly the listed non-searchable collections on the contains() pat
     // The literal list, so a collection dropped from the constant fails here rather
     // than leaving the expectation with it.
     $excluded = [
-        'calculators', 'clinical_conditions', 'clinical_specializations', 'clinical_services',
+        'calculators', 'campus_anchors', 'clinical_conditions', 'clinical_specializations', 'clinical_services',
         'faq_categories', 'geographic_locations', 'knowledge_base_tags',
         'logo_list_items', 'logos_item_categories', 'logos_item_labels', 'organizations',
         'patient_types', 'people_groups', 'points_of_interest', 'post_categories', 'post_tags', 'redirect_domains',
