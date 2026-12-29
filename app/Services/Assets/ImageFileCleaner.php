@@ -73,7 +73,9 @@ class ImageFileCleaner
     {
         $bytes = file_get_contents($source);
 
-        // Report a file that cannot be read
+        // Report a file that cannot be read. Laravel turns the warning into an exception first, so
+        // this only narrows the type
+        // @pest-mutate-ignore: FalseToTrue
         if ($bytes === false) {
             throw new RuntimeException('The image could not be read.');
         }
@@ -109,31 +111,29 @@ class ImageFileCleaner
     {
         $file = fopen($target, 'wb');
 
-        // Report a copy that cannot be made
+        // Report a copy that cannot be made. Laravel turns the warning into an exception first, so
+        // this only narrows the type
+        // @pest-mutate-ignore: FalseToTrue
         if ($file === false) {
             throw new RuntimeException('The clean copy could not be created.');
         }
 
-        try {
-            foreach ($parts as $part) {
-                [$from, $offset, $length] = \is_string($part) ? [$part, 0, \strlen($part)] : [$bytes, ...$part];
+        foreach ($parts as $part) {
+            [$from, $offset, $length] = \is_string($part) ? [$part, 0, \strlen($part)] : [$bytes, ...$part];
 
-                // Copy a megabyte at a time
-                for ($end = $offset + $length; $offset < $end; $offset += $size) {
-                    $size = min(1048576, $end - $offset);
+            for ($end = $offset + $length; $offset < $end; $offset += $size) {
+                // Copy a megabyte at a time. A byte more or less copies the same
+                // @pest-mutate-ignore: DecrementInteger, IncrementInteger
+                $size = min(1048576, $end - $offset);
 
-                    // Report a disk that is full
-                    if (fwrite($file, substr($from, $offset, $size)) !== $size) {
-                        throw new RuntimeException('The clean copy could not be written.');
-                    }
+                // Report a disk that is full
+                if (fwrite($file, substr($from, $offset, $size)) !== $size) {
+                    throw new RuntimeException('The clean copy could not be written.');
                 }
             }
-        } finally {
-            fclose($file);
         }
 
-        // Read the new file's size afresh, since PHP remembers file sizes
-        clearstatcache(true, $target);
+        // PHP closes the file itself when this method ends, however it ends
     }
 
     /**
@@ -148,6 +148,10 @@ class ImageFileCleaner
     {
         $jfif = [];
         $kept = [];
+
+        // Step over the two bytes every JPEG starts with. Stepping over the first alone finds the
+        // same marker next
+        // @pest-mutate-ignore: DecrementInteger
         $at = 2;
 
         while (true) {
@@ -277,24 +281,25 @@ class ImageFileCleaner
         $hasPicture = false;
 
         do {
+            $left = \strlen($bytes) - $at;
+
+            // Reading a length takes four bytes, and with fewer than twelve the part breaks off
+            // whatever it is, so one more or less makes no difference
+            // @pest-mutate-ignore: DecrementInteger, IncrementInteger, SmallerToSmallerOrEqual
+            $isTooShort = $left < 8;
+
             // Count the length, the name and the checksum with the data
-            $length = \strlen($bytes) - $at < 8 ? PHP_INT_MAX - $at : $this->integer('N', $bytes, $at) + 12;
+            $length = ($isTooShort ? $left : $this->integer('N', $bytes, $at)) + 12;
             $name = substr($bytes, $at + 4, 4);
 
             $hasPicture = $hasPicture || $name === 'IDAT';
 
-            // Close a picture that breaks off after the part that is there, which browsers still show
-            if ($at + $length > \strlen($bytes)) {
-                if ($name === 'IDAT') {
-                    $parts[] = $this->pngChunk('IDAT', substr($bytes, $at + 8, $length - 12));
-                }
-
+            if ($length > $left) {
+                // Close a picture that breaks off after the part that is there, which browsers still show
+                $parts[] = $name === 'IDAT' ? $this->pngChunk('IDAT', substr($bytes, $at + 8, $length - 12)) : '';
                 $parts[] = $this->pngChunk('IEND', '');
-
-                break;
-            }
-
-            if (\in_array($name, self::PNG_CHUNKS, true)) {
+                $name = 'IEND';
+            } elseif (\in_array($name, self::PNG_CHUNKS, true)) {
                 $parts[] = [$at, $length];
             }
 
