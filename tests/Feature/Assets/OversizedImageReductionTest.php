@@ -541,6 +541,7 @@ it('keeps the original and removes its working copies when a step on the disk fa
         ->and(array_filter($removed, is_dir(...)))->toBe([])
         ->and(array_filter($ours, is_resource(...)))->toBe([]);
 
+    // Copying the embedded details can fail on the same read, and logs a warning of its own
     $log->shouldHaveReceived('warning')->withArgs(
         fn (string $message, array $context = []): bool => str_contains($message, 'could not be processed')
             && $context === ['asset' => 'images::reduction/safe.jpg', 'error' => $error]
