@@ -7,6 +7,7 @@ declare(strict_types=1);
 use App\Services\Assets\AvifFileCleaner;
 use App\Services\Assets\ImageFileCleaner;
 use Illuminate\Support\Facades\File;
+use Tests\Support\TestMemory;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -23,14 +24,11 @@ covers(ImageFileCleaner::class);
 beforeEach(function (): void {
     $this->directory = storage_path('framework/testing/image-cleaner-bytes-'.uniqid());
     File::ensureDirectoryExists($this->directory);
-
-    // Stop a fault that repeats a part without end before it fills the computer's memory
-    $this->memory = (string) ini_get('memory_limit');
-    ini_set('memory_limit', '1G');
+    TestMemory::limit();
 });
 
 afterEach(function (): void {
-    ini_set('memory_limit', mustBeString($this->memory, 'the memory limit'));
+    TestMemory::restore();
     File::deleteDirectory($this->directory);
 });
 

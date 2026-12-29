@@ -8,6 +8,7 @@ use App\Services\Assets\AvifFileCleaner;
 use App\Services\Assets\EmbeddedMetadataBlocks;
 use App\Services\Assets\ImageFileCleaner;
 use Illuminate\Support\Facades\File;
+use Tests\Support\TestMemory;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -20,11 +21,13 @@ covers(ImageFileCleaner::class, AvifFileCleaner::class);
  * @command  php artisan test --compact tests/Feature/Assets/ImageFileCleanerTest.php
  */
 beforeEach(function (): void {
+    TestMemory::limit();
     $this->directory = storage_path('framework/testing/image-cleaner-'.uniqid());
     File::ensureDirectoryExists($this->directory);
 });
 
 afterEach(function (): void {
+    TestMemory::restore();
     File::deleteDirectory($this->directory);
 });
 

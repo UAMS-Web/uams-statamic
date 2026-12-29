@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Facades\AssetContainer;
 use Symfony\Component\Process\ExecutableFinder;
+use Tests\Support\TestMemory;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -36,6 +37,7 @@ covers(ProcessImageOnUpload::class, ImageNormalizer::class, ImageOptimizer::clas
  * @command  php artisan test --compact tests/Feature/Assets/ImageProcessingTest.php
  */
 beforeEach(function (): void {
+    TestMemory::limit();
     Storage::fake('images');
     Storage::fake('files');
 
@@ -47,6 +49,7 @@ beforeEach(function (): void {
 });
 
 afterEach(function (): void {
+    TestMemory::restore();
     File::deleteDirectory($this->directory);
 });
 

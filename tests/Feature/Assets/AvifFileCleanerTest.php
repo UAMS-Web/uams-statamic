@@ -5,6 +5,7 @@ declare(strict_types=1);
 // cspell:ignore Cddd Cdddkept Etileprivate Fmdat GRIDDAT GRIDDATA PREVIEWPRIVAT avifmif ftypavif mmavifmm pictureextra a1lx a1op amve auxC auxl avis cclv cdsc clap clli colr dimg ftyp grpl hdlr idat iden iinf iloc imir infe iovl ipco ipma iprp iref irot ispe junk lsel mdat mdcv mif1 mime moov ndwt pasp pict pitm pixi prem reve sato thmb tmap udes
 
 use App\Services\Assets\AvifFileCleaner;
+use Tests\Support\TestMemory;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -18,6 +19,9 @@ covers(AvifFileCleaner::class);
  *
  * @command  php artisan test --compact tests/Feature/Assets/AvifFileCleanerTest.php
  */
+beforeEach(fn () => TestMemory::limit());
+
+afterEach(fn () => TestMemory::restore());
 
 /**
  * Build a box.
@@ -280,6 +284,14 @@ it('keeps every kind of picture item', function (string $type): void {
     expect(avifResult(avifSimple(['iinf' => "\0\0\0\0\0\1".avifItem(1, $type)])))
         ->toBe(avifClean(avifSimpleList(7, $type), 'picture'));
 })->with(['av01', 'grid', 'iovl', 'iden', 'tmap', 'sato']);
+
+it('keeps a main picture that says it is a small copy of another', function (): void {
+    expect(avifResult(avifSimple(['iref' => "\0\0\0\0".avifBox('thmb', pack('n3', 1, 1, 2))])))
+        ->toBe(avifClean(fn (int $at): array => [
+            ...avifSimpleList(7)($at),
+            avifBox('iref', "\1\0\0\0", avifBox('thmb', pack('NnN', 1, 1, 2))),
+        ], 'picture'));
+});
 
 it('keeps every property that says how a picture looks', function (): void {
     $properties = avifBox('ipco', ...array_map(fn (string $name): string => avifBox($name, "about {$name}"), [

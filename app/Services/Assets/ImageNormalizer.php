@@ -356,9 +356,7 @@ class ImageNormalizer
         return ! isset($chunks['iCCP'])
             && ! isset($chunks['sRGB'])
             && isset($chunks['gAMA'])
-            // Four bytes always fit a whole number, so the cast only narrows the type
-            // @pest-mutate-ignore: RemoveIntegerCast
-            && abs((int) hexdec(bin2hex($chunks['gAMA'])) - 45455) > 1000;
+            && abs(hexdec(bin2hex($chunks['gAMA'])) - 45455) > 1000;
     }
 
     /**
@@ -396,10 +394,8 @@ class ImageNormalizer
         // Step over the eight-byte signature to the first chunk
         fseek($file, 8);
 
-        // Read each chunk's length and name until the image data starts. An open file reads as
-        // an empty string at its end, so the cast only narrows the type
-        // @pest-mutate-ignore: RemoveStringCast
-        while (\strlen($chunk = (string) fread($file, 8)) === 8) {
+        // Read each chunk's length and name until the image data starts
+        while (\strlen($chunk = $this->read($file, 8)) === 8) {
             $name = substr($chunk, 4);
 
             if ($name === 'IDAT') {
@@ -410,12 +406,24 @@ class ImageNormalizer
             $header = unpack('Nlength', $chunk);
 
             // Read four bytes, then step over as many as the data has, which also passes the
-            // four-byte checksum after it. The cast only narrows the type here too
-            // @pest-mutate-ignore: RemoveStringCast
-            $chunks[$name] = (string) fread($file, 4);
+            // four-byte checksum after it
+            $chunks[$name] = $this->read($file, 4);
             fseek($file, $header['length'], SEEK_CUR);
         }
 
         return $chunks;
+    }
+
+    /**
+     * Read the next bytes of an open file, or as many as it has left.
+     *
+     * @param  resource  $file  The file.
+     * @param  int<1, max>  $length  How many bytes to read.
+     */
+    private function read($file, int $length): string
+    {
+        // An open file reads as an empty string at its end, so the cast only narrows the type
+        // @pest-mutate-ignore: RemoveStringCast
+        return (string) fread($file, $length);
     }
 }
