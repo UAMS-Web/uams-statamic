@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Events\GlobalSetDeleted;
@@ -264,9 +265,12 @@ it('resolves the nearest tier on the real tree', function (): void {
     $belowResearch = $tree->descendants('research');
     $insideChildren = array_keys(array_filter($tree->parents, fn (?string $parent): bool => $parent === 'inside'));
 
+    // The tree comes from a global's origins, so a site missing there makes the counts differ
+    $sites = mustBe(Collection::class, Site::all(), 'the sites')->count();
+
     expect($tiers)->toHaveCount(20)
-        ->and($tree->parents)->toHaveCount(255)
-        ->and($tree->covered('default'))->toHaveCount(255)
+        ->and($tree->parents)->toHaveCount($sites)
+        ->and($tree->covered('default'))->toHaveCount($sites)
         ->and($tree->nearestTier('medicine'))->toBeNull()
         ->and($tree->subjects['inside'])->toBe('root')
         ->and($belowResearch)->not->toBeEmpty()

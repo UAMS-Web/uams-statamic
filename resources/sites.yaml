@@ -557,6 +557,10 @@ cancer:
   attributes:
     name_descriptor: 'Winthrop P. Rockefeller'
     name_function: 'Cancer Institute'
+cancer_arch:
+  name: 'Arkansas Rural Community Health Study'
+  url: '{{ config:app:url }}/cancer/arch/'
+  locale: en_us
 cancer_community_outreach_and_engagement:
   name: 'Community Outreach and Engagement (Winthrop P. Rockefeller Cancer Institute)'
   url: '{{ config:app:url }}/cancer/community-outreach-and-engagement/'
