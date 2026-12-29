@@ -247,6 +247,8 @@ it('covers the size as a rotated photo is shown, and stores it upright', functio
     // These orientations show the 1000 x 800 stored pixels as 800 x 1000
     $source = reductionImage($this->directory.'/turned.jpg', 1000, 800, function (Imagick $image) use ($orientation): void {
         $image->setImageProfile('exif', "Exif\0\0II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0".chr($orientation)."\0\0\0\0\0\0\0");
+
+        /** @var 5|6|7|8 $orientation */
         $image->setImageOrientation($orientation);
     });
 
