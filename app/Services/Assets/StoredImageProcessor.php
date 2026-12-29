@@ -127,10 +127,7 @@ class StoredImageProcessor
      */
     private function copyDetails(Asset $asset, bool $store): array
     {
-        $details = array_filter(
-            array_map(EmbeddedImageDetailsCopier::safeText(...), $this->detailsCopier->updatesFor($asset)),
-            fn (mixed $value): bool => ! EmbeddedImageDetailsCopier::isBlank($value)
-        );
+        $details = $this->detailsCopier->updatesFor($asset);
 
         // An upload has usually had them copied already
         if ($store && $details !== []) {
