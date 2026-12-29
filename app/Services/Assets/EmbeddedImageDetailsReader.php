@@ -602,7 +602,7 @@ class EmbeddedImageDetailsReader
      */
     private function exifDegrees(mixed $value, mixed $direction): ?float
     {
-        if (! \is_array($value) || ! \is_string($direction) || $direction === '') {
+        if (! \is_array($value) || ! \is_string($direction) || preg_match('/^[NSEW]/i', $direction) !== 1) {
             return null;
         }
 
@@ -610,11 +610,11 @@ class EmbeddedImageDetailsReader
 
         foreach ($value as $fraction) {
             // A fraction over zero is how an unknown value is written
-            if (! \is_string($fraction) || preg_match('~^(\d+)/(0*[1-9]\d*)$~', $fraction, $parts) !== 1) {
+            if (! \is_string($fraction) || preg_match('~^\d+/0*[1-9]\d*$~', $fraction) !== 1) {
                 return null;
             }
 
-            $numbers[] = fdiv((float) $parts[1], (float) $parts[2]);
+            $numbers[] = fdiv(...array_map(floatval(...), explode('/', $fraction)));
         }
 
         return $this->degrees($numbers, $direction);
