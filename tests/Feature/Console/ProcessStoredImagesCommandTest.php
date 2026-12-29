@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Console\Commands\ProcessStoredImages;
 use App\Services\Assets\EmbeddedImageDetailsCopier;
+use App\Services\Assets\StoredImageProcessor;
 use App\Statamic\Eloquent\Assets\Asset;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -144,3 +146,37 @@ it('finds an image that has no record, and passes over other files', function ()
         ->expectsOutputToContain('Would change 2 of 2 images')
         ->assertSuccessful();
 });
+
+it('prints each change and the total space saved', function (bool $write, string $total): void {
+    storedImage('stored/a.jpg');
+    storedImage('stored/b.jpg');
+    storedImage('stored/c.jpg');
+    Glide::spy();
+
+    // Give each image its own outcome. The last one needs nothing
+    $outcomes = [
+        'stored/a.jpg' => ['before' => 900, 'after' => 800, 'changes' => ['reduced', 'cleaned'], 'copied' => ['credit', 'caption'], 'error' => null],
+        'stored/b.jpg' => ['before' => 5632, 'after' => 5582, 'changes' => [], 'copied' => ['credit'], 'error' => null],
+        'stored/c.jpg' => ['before' => 700, 'after' => 700, 'changes' => [], 'copied' => [], 'error' => null],
+    ];
+    $processor = $this->mock(StoredImageProcessor::class);
+    $processor->shouldReceive('handles')->andReturnTrue();
+    $processor->shouldReceive('process')->times(3)->andReturnUsing(fn (Asset $asset, bool $store): array => $store === $write
+        ? $outcomes[mustBeString($asset->path(), 'the path')]
+        : throw new RuntimeException('The image was stored when it should not be, or not when it should.'));
+
+    // A container the site does not have comes first, and is passed over
+    Config::set('image_optimization.containers', ['no-such-container', 'images']);
+
+    $status = Artisan::call('assets:process-images', ['--write' => $write]);
+
+    expect($status)->toBe(0)
+        ->and(explode("\n", str_replace("\r", '', trim(Artisan::output(), "\r\n"))))->toBe([
+            '  images::stored/a.jpg: reduced, cleaned, 900.0 B to 800.0 B, copies credit, caption',
+            '  images::stored/b.jpg: file unchanged, 5.5 KB to 5.5 KB, copies credit',
+            $total,
+        ]);
+})->with([
+    'preview' => [false, 'Would change 2 of 3 images, 150.0 B smaller in all. Nothing was stored. Run it with --write to store the changes.'],
+    'write' => [true, 'Changed 2 of 3 images, 150.0 B smaller in all.'],
+]);
