@@ -57,7 +57,7 @@ it('maps the dc:description to the excerpt for audio', function () {
     expect($updates)->toBe(['excerpt' => 'Summary from XMP']);
 });
 
-it('maps XMP dc fields to alt, caption, and the alt exemption for images', function () {
+it('maps the XMP description to the caption for images, and leaves the alt text to the details copier', function () {
     ExtractInfo::shouldReceive('fromAsset')
         ->once()
         ->andReturn([
@@ -81,8 +81,6 @@ it('maps XMP dc fields to alt, caption, and the alt exemption for images', funct
 
     expect($updates)->toBe([
         'caption' => 'Caption from XMP',
-        'alt' => 'Alt from XMP',
-        'exempt_from_alt' => true,
     ]);
 });
 
@@ -120,7 +118,7 @@ it('does not write alt, caption, or exempt_from_alt for the logos_unrestricted c
     expect($updates)->toBe([]);
 });
 
-it('still maps alt, caption, and the alt exemption for content-image containers (#831)', function (string $containerHandle) {
+it('still maps the caption for content-image containers (#831)', function (string $containerHandle) {
     // Every retained image-style container keeps the mapping unchanged; pinning
     // each const member so a future removal of one goes red.
     ExtractInfo::shouldReceive('fromAsset')
@@ -146,8 +144,6 @@ it('still maps alt, caption, and the alt exemption for content-image containers 
 
     expect($updates)->toBe([
         'caption' => 'Caption from XMP',
-        'alt' => 'Alt from XMP',
-        'exempt_from_alt' => true,
     ]);
 })->with(['portraits', 'portraits_wide']);
 
@@ -247,8 +243,8 @@ it('writes only what an image analysis provides', function (array $analysis, arr
     expect(mapperUpdates($asset))->toBe($expected);
 })->with([
     'a caption only' => [['comments' => ['caption' => ['A caption']]], ['caption' => 'A caption']],
-    'an alt only' => [['comments' => ['headline' => 'A headline']], ['alt' => 'A headline', 'exempt_from_alt' => true]],
-    'a numeric title' => [['comments' => ['title' => 2024]], ['alt' => '2024', 'exempt_from_alt' => true]],
+    'a headline, which is no alt text (#2679)' => [['comments' => ['headline' => 'A headline']], []],
+    'a title, which the details copier reads' => [['comments' => ['title' => 2024]], []],
     'a float description' => [['comments' => ['description' => 1.5]], ['caption' => '1.5']],
     'nothing usable' => [['comments' => ['title' => true, 'caption' => ['', null]]], []],
 ]);

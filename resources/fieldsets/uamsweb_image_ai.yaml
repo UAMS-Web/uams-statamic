@@ -1,0 +1,15 @@
+title: 'UAMSWeb Image Details, AI System'
+fields:
+  -
+    handle: ai_system
+    field:
+      type: text
+      display: 'AI System'
+      instructions: 'The AI system used to make or change the image, if any.'
+      localizable: false
+  -
+    handle: ai_system_version
+    field:
+      type: text
+      display: 'AI System Version'
+      localizable: false
