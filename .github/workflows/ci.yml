@@ -398,6 +398,16 @@ jobs:
           ini-values: opcache.enable_cli=${{ runner.os == 'Windows' && 'off' || 'on' }}, opcache.jit_buffer_size=64M, opcache.jit=tracing, zend.assertions=1, pcre.jit=0
           # PARITY-END
 
+      # The programs that optimize an uploaded image (#2680). The tests that run them
+      # skip where one is missing, so this variable makes a missing one fail here
+      # instead. Windows and macOS skip them, as tests/skip-baseline.json records.
+      - name: Install the image programs (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends jpegoptim pngquant optipng gifsicle
+          echo "IMAGE_PROGRAMS_REQUIRED=1" >> "$GITHUB_ENV"
+
       - name: Determine Composer cache directory
         id: composer-cache
         run: echo "dir=$(composer config --global cache-files-dir)" >> "$GITHUB_OUTPUT"

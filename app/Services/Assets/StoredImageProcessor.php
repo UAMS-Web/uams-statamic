@@ -1,0 +1,304 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Assets;
+
+use App\Statamic\Eloquent\Assets\Asset;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Prepares an asset's stored image for the public site.
+ *
+ * It converts the image to sRGB, turns it upright, limits its size, optimizes it, and removes
+ * the embedded details that should not be public. Copy the details to the asset first.
+ */
+class StoredImageProcessor
+{
+    /**
+     * The extensions this applies to. The steps tell the format from the contents.
+     *
+     * @var list<string>
+     */
+    private const array EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'];
+
+    /**
+     * Create the processor with a class for each step.
+     *
+     * @param  ImageNormalizer  $normalizer  Converts, turns and shrinks the picture.
+     * @param  ImageOptimizer  $optimizer  Runs the program for the format.
+     * @param  ImageFileCleaner  $cleaner  Removes the embedded details.
+     * @param  KeptImageDetails  $keptDetails  Builds the block of details that stays.
+     * @param  EmbeddedImageDetailsReader  $detailsReader  Merges the details from every block.
+     */
+    public function __construct(
+        private readonly ImageNormalizer $normalizer,
+        private readonly ImageOptimizer $optimizer,
+        private readonly ImageFileCleaner $cleaner,
+        private readonly KeptImageDetails $keptDetails,
+        private readonly EmbeddedImageDetailsReader $detailsReader
+    ) {}
+
+    /**
+     * Whether an asset is an image in one of the configured containers.
+     *
+     * @param  Asset  $asset  The asset.
+     */
+    public function handles(Asset $asset): bool
+    {
+        return \in_array($asset->containerHandle(), Config::array('image_optimization.containers'), true)
+            && \in_array(strtolower((string) $asset->extension()), self::EXTENSIONS, true);
+    }
+
+    /**
+     * Process an asset's stored image, and store the result when it differs.
+     *
+     * It never throws. A step that fails is logged with the asset's ID, and the image is kept as
+     * it was or stored without that step.
+     *
+     * @param  Asset  $asset  The asset.
+     * @param  bool  $store  Whether to store the result. False only reports it.
+     * @return array{before: int, after: int, changes: list<string>, error: string|null} The size
+     *                                                                                   before and after in bytes, what changed, and why it failed if it did.
+     */
+    public function process(Asset $asset, bool $store = true): array
+    {
+        $directory = null;
+
+        try {
+            // Work on copies in a private directory, so the stored file stays whole until the end
+            $directory = $this->makeTemporaryDirectory();
+            $original = "{$directory}/original";
+            $this->copyFromDisk($asset, $original);
+
+            [$result, $changes] = $this->prepare($asset, $original, $directory);
+
+            // Store the result, and put the original back if that does not finish
+            if ($store && $changes !== []) {
+                try {
+                    $this->replaceFile($asset, $result);
+                } catch (Throwable $throwable) {
+                    $this->replaceFile($asset, $original);
+
+                    throw $throwable;
+                }
+            }
+
+            return [
+                'before' => (int) filesize($original),
+                'after' => (int) filesize($result),
+                'changes' => $changes,
+                'error' => null,
+            ];
+        } catch (Throwable $throwable) {
+            // Name the asset, so the image can be found and replaced by hand
+            Log::warning('An image could not be processed, so it was kept as uploaded, with its embedded details.', [
+                'asset' => $asset->id(),
+                'error' => $throwable->getMessage(),
+            ]);
+
+            return ['before' => 0, 'after' => 0, 'changes' => [], 'error' => $throwable->getMessage()];
+        } finally {
+            // Remove the copies
+            if ($directory !== null) {
+                File::deleteDirectory($directory);
+            }
+        }
+    }
+
+    /**
+     * Run the steps on a copy, and choose the file to store.
+     *
+     * @param  Asset  $asset  The asset, for its container and its ID.
+     * @param  string  $original  Absolute path of the image as it is stored.
+     * @param  string  $directory  Absolute path of the directory for further copies.
+     * @return array{string, list<string>} The path of the file to store, and what changed in it.
+     */
+    private function prepare(Asset $asset, string $original, string $directory): array
+    {
+        // Read the details before anything can drop them
+        $blocks = EmbeddedMetadataBlocks::fromFile($original);
+        $details = $this->detailsReader->read($blocks);
+        $xmp = $this->keptDetails->packet(
+            $blocks->xmp,
+            array_values(array_filter(Arr::wrap($details['creators'] ?? []), \is_string(...))),
+            \is_string($details['copyright_notice'] ?? null) ? $details['copyright_notice'] : null
+        );
+        $orientation = $this->orientation($blocks->exif);
+
+        $quality = Config::integer('image_reduction.quality');
+        $working = "{$directory}/working";
+        $changes = [];
+
+        try {
+            // Make every change to the picture in one save
+            $changes = $this->normalizer->normalize(
+                $original,
+                $working,
+                $quality,
+                \in_array($asset->containerHandle(), Config::array('image_reduction.containers'), true)
+                    ? [Config::integer('image_reduction.width'), Config::integer('image_reduction.height')]
+                    : null,
+                $orientation
+            );
+        } catch (Throwable $throwable) {
+            // Go on without it, since the details still have to be removed
+            Log::warning('An image could not be converted, turned or reduced, so its picture was kept as uploaded.', [
+                'asset' => $asset->id(),
+                'error' => $throwable->getMessage(),
+            ]);
+        }
+
+        // Start from the original when the picture needs no change, or could not be changed
+        if ($changes === []) {
+            File::copy($original, $working);
+        }
+
+        $this->optimizer->optimize($working, $quality, \is_string($asset->id()) ? $asset->id() : '');
+
+        // Write the kept details back, with the orientation where the picture was not turned
+        $clean = "{$directory}/clean";
+        $orientation = \in_array('turned', $changes, true) ? 1 : $orientation;
+
+        // Leave a format that cannot be cleaned as it is
+        if (! $this->cleaner->clean($working, $clean, $xmp, $orientation)) {
+            return [$original, []];
+        }
+
+        // Use the result when the picture had to change, whatever its size
+        if (array_intersect(['converted', 'turned'], $changes) !== []) {
+            return [$clean, [...$changes, 'cleaned']];
+        }
+
+        // Otherwise see what cleaning alone gives, which changes no pixels
+        $cleanOriginal = "{$directory}/clean-original";
+        $this->cleaner->clean($original, $cleanOriginal, $xmp, $orientation);
+        $isCleaned = md5_file($cleanOriginal) !== md5_file($original);
+
+        // Use whichever is smaller
+        if (filesize($clean) < filesize($cleanOriginal)) {
+            return [$clean, [...$changes, 'optimized', ...($isCleaned ? ['cleaned'] : [])]];
+        }
+
+        return [$cleanOriginal, $isCleaned ? ['cleaned'] : []];
+    }
+
+    /**
+     * Read the orientation from an EXIF block.
+     *
+     * @param  string|null  $exif  The block, from its TIFF header on.
+     * @return int<1, 8> From 1 to 8, where 1 is upright and stands for a missing or unknown value.
+     */
+    private function orientation(?string $exif): int
+    {
+        // The first two bytes say which end of a number comes first
+        $isLittle = str_starts_with($exif ?? '', 'II');
+        $number = function (int $at, int $size) use ($exif, $isLittle): int {
+            $bytes = substr($exif ?? '', $at, $size);
+
+            return (int) hexdec(bin2hex($isLittle ? strrev($bytes) : $bytes));
+        };
+
+        // Look through the first list of values, where the setting is
+        $start = $number(4, 4);
+
+        for ($entry = 0; $entry < $number($start, 2); $entry++) {
+            $at = $start + 2 + 12 * $entry;
+
+            if ($number($at, 2) === 0x0112) {
+                $orientation = $number($at + 8, 2);
+
+                return $orientation >= 1 && $orientation <= 8 ? $orientation : 1;
+            }
+        }
+
+        return 1;
+    }
+
+    /**
+     * Make an empty directory for the working copies.
+     *
+     * @return string Absolute path of the directory.
+     */
+    private function makeTemporaryDirectory(): string
+    {
+        $directory = sys_get_temp_dir().'/image-processing-'.bin2hex(random_bytes(8));
+
+        // Stop here when the copies have nowhere to go
+        if (! mkdir($directory, 0700)) {
+            throw new RuntimeException('A temporary directory could not be created.');
+        }
+
+        return $directory;
+    }
+
+    /**
+     * Copy an asset's stored file to a local path.
+     *
+     * @param  Asset  $asset  The asset.
+     * @param  string  $target  Absolute path to copy the file to.
+     */
+    private function copyFromDisk(Asset $asset, string $target): void
+    {
+        $stream = $asset->stream();
+
+        // Report a stored file that cannot be opened
+        if (! \is_resource($stream)) {
+            throw new RuntimeException('The stored file could not be read.');
+        }
+
+        // Copy in pieces, since the file can be tens of megabytes
+        $copied = file_put_contents($target, $stream);
+        fclose($stream);
+
+        // Report a copy that stopped short
+        if ($copied === false || $copied !== $asset->disk()->size($asset->path())) {
+            throw new RuntimeException('The stored file could not be copied.');
+        }
+    }
+
+    /**
+     * Overwrite an asset's stored file and record the new file's size and dimensions.
+     *
+     * @param  Asset  $asset  The asset.
+     * @param  string  $source  Absolute path of the file to store.
+     */
+    private function replaceFile(Asset $asset, string $source): void
+    {
+        // Load the asset's own fields first, so they are written back with the new details
+        $asset->hydrate();
+
+        $stream = fopen($source, 'rb');
+
+        // Report a copy that cannot be opened
+        if ($stream === false) {
+            throw new RuntimeException('The working copy could not be read.');
+        }
+
+        // Overwrite the stored file under the same name
+        $stored = $asset->disk()->put($asset->path(), $stream);
+
+        // The disk may have closed the stream already
+        if (\is_resource($stream)) {
+            fclose($stream);
+        }
+
+        // Report a failed write, which the disk returns instead of throwing
+        if ($stored === false) {
+            throw new RuntimeException('The file could not be stored.');
+        }
+
+        // Read the new file's size and time afresh, since PHP remembers them
+        clearstatcache();
+
+        // Replace the details held on the asset too, or its next save writes the old ones back
+        $meta = $asset->generateMeta();
+        $asset->hydrateMeta($meta);
+        $asset->writeMeta($meta);
+    }
+}

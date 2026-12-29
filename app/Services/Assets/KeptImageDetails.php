@@ -1,0 +1,333 @@
+<?php
+
+declare(strict_types=1);
+
+// cspell:ignore xmpmeta xpacket FEFF Cehi Hzre Tczkc tdmrep useplus
+
+namespace App\Services\Assets;
+
+use DOMAttr;
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
+use XMLWriter;
+
+/**
+ * Builds the small block of details that stays in a public image file.
+ *
+ * It holds who made the picture, who owns it, on what terms it may be used, and whether it
+ * was made with AI. Contact details inside those are left out. Each value is read out of the
+ * original and written anew, so nothing else in the original can come along with it.
+ */
+class KeptImageDetails
+{
+    /**
+     * The namespaces of the properties, by the prefix each is written with.
+     *
+     * @var array<string, string>
+     */
+    private const array NAMESPACES = [
+        'dc' => 'http://purl.org/dc/elements/1.1/',
+        'xmpRights' => 'http://ns.adobe.com/xap/1.0/rights/',
+        'plus' => 'http://ns.useplus.org/ldf/xmp/1.0/',
+        'cc' => 'http://creativecommons.org/ns#',
+        'Iptc4xmpExt' => 'http://iptc.org/std/Iptc4xmpExt/2008-02-29/',
+        'tdm' => 'http://www.w3.org/ns/tdmrep/',
+    ];
+
+    /**
+     * The namespace of the elements that give the block its structure.
+     */
+    private const string RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
+
+    /**
+     * The properties to keep, and how each is written.
+     *
+     * A list of names means the property describes people or companies, and only those parts of
+     * each are kept. PLUS also allows an address, phone numbers and an email there.
+     *
+     * @var array<string, 'Alt'|'Bag'|'Seq'|'link'|'text'|list<string>>
+     */
+    private const array PROPERTIES = [
+        'dc:creator' => 'Seq',
+        'dc:rights' => 'Alt',
+        'xmpRights:Marked' => 'text',
+        'xmpRights:Owner' => 'Bag',
+        'xmpRights:UsageTerms' => 'Alt',
+        'xmpRights:WebStatement' => 'text',
+        'cc:license' => 'link',
+        'plus:CopyrightOwner' => ['CopyrightOwnerName', 'CopyrightOwnerID'],
+        'plus:Licensor' => ['LicensorName', 'LicensorID', 'LicensorURL'],
+        'plus:ImageSupplier' => ['ImageSupplierName', 'ImageSupplierID'],
+        'plus:OtherConstraints' => 'Alt',
+        'plus:DataMining' => 'text',
+        'tdm:reservation' => 'text',
+        'tdm:policy' => 'text',
+        'Iptc4xmpExt:DigitalSourceType' => 'text',
+    ];
+
+    /**
+     * Build the block for an image.
+     *
+     * @param  string|null  $xmp  The XMP packet the image carries.
+     * @param  list<string>  $creators  Who made the picture, from whichever block says so.
+     * @param  string|null  $copyrightNotice  The copyright notice, from whichever block has one.
+     * @return string|null An XMP packet, or null when there is nothing to keep.
+     */
+    public function packet(?string $xmp, array $creators, ?string $copyrightNotice): ?string
+    {
+        $values = $this->read($xmp);
+
+        // Fall back to the older blocks, which can hold these two when the packet does not
+        $values['dc:creator'] = ($values['dc:creator'] ?? []) ?: $this->clean($creators);
+        $values['dc:rights'] = ($values['dc:rights'] ?? []) ?: $this->clean(['x-default' => $copyrightNotice ?? '']);
+        $values = array_filter($values);
+
+        return $values === [] ? null : $this->write($values);
+    }
+
+    /**
+     * Read the properties to keep from a packet.
+     *
+     * @param  string|null  $xmp  The packet.
+     * @return array<string, array<int|string, string|array<string, string>>> The values of each property found.
+     */
+    private function read(?string $xmp): array
+    {
+        $document = $this->parse($xmp);
+
+        // A packet that is missing or damaged has nothing to keep
+        if (! $document instanceof DOMDocument) {
+            return [];
+        }
+
+        $xpath = new DOMXPath($document);
+        $xpath->registerNamespace('rdf', self::RDF);
+
+        foreach (self::NAMESPACES as $prefix => $namespace) {
+            $xpath->registerNamespace($prefix, $namespace);
+        }
+
+        $values = [];
+
+        foreach (self::PROPERTIES as $property => $kind) {
+            // A property is an element of the image's description, or an attribute of it
+            $found = $xpath->query("//rdf:RDF/rdf:Description/{$property} | //rdf:RDF/rdf:Description/@{$property}");
+            $values[$property] = [];
+
+            // Take the first one, as other readers do
+            $node = $found === false ? null : $found->item(0);
+
+            if ($node instanceof DOMAttr) {
+                $values[$property] = \is_array($kind) ? [] : $this->clean([$node->value]);
+            } elseif ($node instanceof DOMElement) {
+                $values[$property] = \is_array($kind)
+                    ? $this->parties($xpath, $node, $kind)
+                    : $this->texts($xpath, $node, $kind === 'Alt');
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Parse a packet, without following anything it points to.
+     *
+     * @param  string|null  $xmp  The packet.
+     */
+    private function parse(?string $xmp): ?DOMDocument
+    {
+        // Packets are padded, and some writers leave zero bytes at the end
+        $xmp = trim((string) $xmp, " \n\r\t\0");
+
+        // Refuse a packet that defines entities, which no real one does
+        if ($xmp === '' || stripos($xmp, '<!DOCTYPE') !== false) {
+            return null;
+        }
+
+        $document = new DOMDocument;
+        $previous = libxml_use_internal_errors(true);
+
+        try {
+            return $document->loadXML($xmp, LIBXML_NONET) ? $document : null;
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+    }
+
+    /**
+     * Read the text of a property, whether it is a single value or a list.
+     *
+     * @param  DOMXPath  $xpath  Finds elements in the packet.
+     * @param  DOMElement  $element  The property.
+     * @param  bool  $byLanguage  Whether each value is for one language, which is then its key.
+     * @return array<int|string, string>
+     */
+    private function texts(DOMXPath $xpath, DOMElement $element, bool $byLanguage): array
+    {
+        $found = $xpath->query('*/rdf:li', $element);
+        $items = $found === false || $found->length === 0 ? [$element] : iterator_to_array($found);
+        $texts = [];
+
+        foreach ($items as $item) {
+            // Take a value of its own only, not the text of anything nested in it
+            if (! $item instanceof DOMElement || $item->childElementCount > 0) {
+                continue;
+            }
+
+            $text = $item->getAttributeNS(self::RDF, 'resource') ?: $item->textContent;
+
+            if ($byLanguage) {
+                $texts[$item->getAttribute('xml:lang') ?: 'x-default'] ??= $text;
+            } else {
+                $texts[] = $text;
+            }
+        }
+
+        return $this->clean($texts);
+    }
+
+    /**
+     * Read the named parts of each person or company a property lists.
+     *
+     * @param  DOMXPath  $xpath  Finds elements in the packet.
+     * @param  DOMElement  $element  The property.
+     * @param  list<string>  $parts  The names of the parts to keep.
+     * @return list<array<string, string>>
+     */
+    private function parties(DOMXPath $xpath, DOMElement $element, array $parts): array
+    {
+        $parties = [];
+
+        // Each one is a list item that holds its parts, directly or in a description of their own
+        foreach ($xpath->query('rdf:Seq/rdf:li | rdf:Bag/rdf:li', $element) ?: [] as $item) {
+            // Only an element can have parts
+            if (! $item instanceof DOMElement) {
+                continue;
+            }
+
+            $party = [];
+
+            foreach ($parts as $part) {
+                $found = $xpath->query("plus:{$part} | @plus:{$part} | rdf:Description/plus:{$part} | rdf:Description/@plus:{$part}", $item);
+                $node = $found === false ? null : $found->item(0);
+                $party[$part] = $node instanceof DOMElement
+                    ? ($node->getAttributeNS(self::RDF, 'resource') ?: $node->textContent)
+                    : (string) $node?->nodeValue;
+            }
+
+            $parties[] = $this->clean($party);
+        }
+
+        return array_values(array_filter($parties));
+    }
+
+    /**
+     * Trim values, and drop the ones that are empty or are not text.
+     *
+     * @template TKey of int|string
+     *
+     * @param  array<TKey, string>  $values  The values.
+     * @return array<TKey, string>
+     */
+    private function clean(array $values): array
+    {
+        // Drop the control characters XML cannot hold; a value that is not UTF-8 becomes empty
+        return array_filter(
+            array_map(fn (string $value): string => trim((string) preg_replace('/[^\P{C}\n\t]+/u', '', $value)), $values),
+            fn (string $value): bool => $value !== ''
+        );
+    }
+
+    /**
+     * Write the values as a packet. The same values always give the same bytes.
+     *
+     * @param  array<string, array<int|string, string|array<string, string>>>  $values  The values of each property.
+     */
+    private function write(array $values): string
+    {
+        $xml = new XMLWriter;
+        $xml->openMemory();
+        $xml->startElement('x:xmpmeta');
+        $xml->writeAttribute('xmlns:x', 'adobe:ns:meta/');
+        $xml->startElement('rdf:RDF');
+        $xml->writeAttribute('xmlns:rdf', self::RDF);
+        $xml->startElement('rdf:Description');
+        $xml->writeAttribute('rdf:about', '');
+
+        foreach (self::NAMESPACES as $prefix => $namespace) {
+            // Name only the vocabularies in use
+            if (array_any(array_keys($values), fn (string $property): bool => str_starts_with($property, "{$prefix}:"))) {
+                $xml->writeAttribute("xmlns:{$prefix}", $namespace);
+            }
+        }
+
+        // Follow the order of the list above, not the order the original had
+        foreach (self::PROPERTIES as $property => $kind) {
+            if (! isset($values[$property])) {
+                continue;
+            }
+
+            $xml->startElement($property);
+            $this->writeValues($xml, $values[$property], $kind);
+            $xml->endElement();
+        }
+
+        $xml->endElement();
+        $xml->endElement();
+        $xml->endElement();
+
+        // Mark where the packet starts and ends, for programs that search a file for it
+        return "<?xpacket begin=\"\u{FEFF}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>".$xml->outputMemory().'<?xpacket end="r"?>';
+    }
+
+    /**
+     * Write the values of one property.
+     *
+     * @param  XMLWriter  $xml  Receives them.
+     * @param  array<int|string, string|array<string, string>>  $values  The values.
+     * @param  string|list<string>  $kind  How the property is written.
+     */
+    private function writeValues(XMLWriter $xml, array $values, string|array $kind): void
+    {
+        // Write a single value on its own
+        if ($kind === 'text' || $kind === 'link') {
+            $value = array_first($values);
+            $value = \is_string($value) ? $value : '';
+
+            if ($kind === 'link') {
+                $xml->writeAttribute('rdf:resource', $value);
+            } else {
+                $xml->text($value);
+            }
+
+            return;
+        }
+
+        $xml->startElement(\is_array($kind) ? 'rdf:Seq' : "rdf:{$kind}");
+
+        foreach ($values as $key => $value) {
+            $xml->startElement('rdf:li');
+
+            if (\is_array($value)) {
+                // Write a person or company as its parts
+                $xml->writeAttribute('rdf:parseType', 'Resource');
+
+                foreach ($value as $part => $text) {
+                    $xml->writeElement("plus:{$part}", $text);
+                }
+            } else {
+                if ($kind === 'Alt') {
+                    $xml->writeAttribute('xml:lang', (string) $key);
+                }
+
+                $xml->text($value);
+            }
+
+            $xml->endElement();
+        }
+
+        $xml->endElement();
+    }
+}

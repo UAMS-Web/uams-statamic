@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-// cspell:ignore acsp ALPHACHANNEL cprt curv mntr RIGHTTOP wtpt xmpmeta
+// cspell:ignore ALPHACHANNEL RIGHTTOP
 
-use App\Listeners\ReduceOversizedImageOnUpload;
+use App\Listeners\ProcessImageOnUpload;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Models\Asset as AssetMetadataModel;
 use App\Providers\EventServiceProvider;
-use App\Services\Assets\OversizedImageReducer;
+use App\Services\Assets\ImageNormalizer;
+use App\Services\Assets\StoredImageProcessor;
 use Facades\Statamic\Assets\ExtractInfo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
@@ -28,7 +29,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-covers(ReduceOversizedImageOnUpload::class, OversizedImageReducer::class);
+covers(ProcessImageOnUpload::class, ImageNormalizer::class, StoredImageProcessor::class);
 
 /**
  * Each test goes through Statamic's real upload path and the registered listeners. All but the
@@ -81,44 +82,6 @@ function reductionImage(string $path, int $width, int $height, ?Closure $change 
     $image->writeImage($path);
 
     return $path;
-}
-
-/**
- * A minimal, valid RGB color profile with the Adobe RGB primaries and gamma.
- */
-function reductionWideGamutProfile(): string
-{
-    // Encode three numbers the way an XYZ tag holds them
-    $xyz = fn (float ...$values): string => "XYZ \0\0\0\0"
-        .implode('', array_map(fn (float $value): string => pack('N', (int) round($value * 65536)), $values));
-    $curve = "curv\0\0\0\0".pack('Nn', 1, 0x0233)."\0\0";
-    $tags = [
-        'desc' => "desc\0\0\0\0".pack('N', 5)."Wide\0".str_repeat("\0", 78)."\0",
-        'cprt' => "text\0\0\0\0None".str_repeat("\0", 4),
-        'wtpt' => $xyz(0.9505, 1.0, 1.0891),
-        'rXYZ' => $xyz(0.6097, 0.3111, 0.0195),
-        'gXYZ' => $xyz(0.2053, 0.6257, 0.0609),
-        'bXYZ' => $xyz(0.1492, 0.0632, 0.7446),
-        'rTRC' => $curve,
-        'gTRC' => $curve,
-        'bTRC' => $curve,
-    ];
-
-    // List each tag with its position, after the 128-byte header and the list itself
-    $list = pack('N', count($tags));
-    $body = '';
-    $start = 128 + 4 + 12 * count($tags);
-
-    foreach ($tags as $name => $data) {
-        $data .= str_repeat("\0", (4 - strlen($data) % 4) % 4);
-        $list .= $name.pack('NN', $start + strlen($body), strlen($data));
-        $body .= $data;
-    }
-
-    $header = "\0\0\0\0".pack('N', 0x02100000).'mntrRGB XYZ '.pack('n6', 2026, 1, 1, 0, 0, 0)
-        .'acsp'.str_repeat("\0", 28).pack('N3', 0xF6D6, 0x10000, 0xD32D).str_repeat("\0", 48);
-
-    return pack('N', $start + strlen($body)).$header.$list.$body;
 }
 
 /**
@@ -207,13 +170,13 @@ it('records the new size and dimensions, on the asset and in storage', function 
     }
 });
 
-it('stores an image unchanged when it is not over the limit in both dimensions', function (int $width, int $height): void {
+it('keeps the size of an image when it is not over the limit in both dimensions', function (int $width, int $height): void {
     reductionCoversSmallSize();
     $source = reductionImage($this->directory.'/small.jpg', $width, $height);
 
     $asset = reductionUpload($source);
 
-    expect(file_get_contents(reductionStoredPath($asset)))->toBe(file_get_contents($source));
+    expect(reductionStoredSize($asset))->toBe([$width, $height]);
 })->with([
     'exactly the limit' => [512, 384],
     'at the height limit' => [2000, 384],
@@ -254,7 +217,7 @@ it('saves a JPEG at the configured quality', function (): void {
     expect((new Imagick(reductionStoredPath($asset)))->getImageCompressionQuality())->toBe(60);
 });
 
-it('covers the size as a rotated photo is shown, and keeps its orientation', function (): void {
+it('covers the size as a rotated photo is shown, and stores it upright', function (): void {
     reductionCoversSmallSize();
 
     // Orientation 6 shows these 1000 x 800 stored pixels as 800 x 1000
@@ -268,9 +231,9 @@ it('covers the size as a rotated photo is shown, and keeps its orientation', fun
 
     $asset = reductionUpload($source);
 
-    // Shown 512 wide and 640 tall, so stored 640 wide and 512 tall
-    expect(reductionStoredSize($asset))->toBe([640, 512])
-        ->and(exif_read_data(reductionStoredPath($asset))['Orientation'] ?? null)->toBe(6)
+    // Shown 512 wide and 640 tall, and now stored that way
+    expect(reductionStoredSize($asset))->toBe([512, 640])
+        ->and(@exif_read_data(reductionStoredPath($asset))['Orientation'] ?? null)->toBeNull()
         ->and($asset->meta('width'))->toBe(512)
         ->and($asset->meta('height'))->toBe(640);
 });
@@ -297,30 +260,9 @@ it('keeps transparency', function (string $extension): void {
         ->and($stored->getImagePixelColor(450, 200)->getColorValue(Imagick::COLOR_ALPHA))->toBe(1.0);
 })->with(['png', 'webp']);
 
-it('keeps the color profile and the embedded metadata', function (string $extension): void {
-    reductionCoversSmallSize();
-    $profile = reductionWideGamutProfile();
-    $xmp = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/></x:xmpmeta>';
-
-    $asset = reductionUpload(reductionImage(
-        $this->directory.'/profile.'.$extension,
-        1000,
-        800,
-        function (Imagick $image) use ($profile, $xmp): void {
-            $image->setImageProfile('icc', $profile);
-            $image->setImageProfile('xmp', $xmp);
-        }
-    ));
-    $stored = new Imagick(reductionStoredPath($asset));
-
-    expect(reductionStoredSize($asset))->toBe([512, 410])
-        ->and($stored->getImageProfile('icc'))->toBe($profile)
-        ->and($stored->getImageProfile('xmp'))->toContain('adobe:ns:meta/');
-})->with(['jpg', 'png', 'webp']);
-
 it('is registered after the step that reads the metadata, for an upload and a replacement', function (): void {
     $listens = (new EventServiceProvider($this->app))->listens();
-    $expected = [SetAssetMetadataFromUpload::class, ReduceOversizedImageOnUpload::class];
+    $expected = [SetAssetMetadataFromUpload::class, ProcessImageOnUpload::class];
 
     expect($listens[AssetUploaded::class])->toBe($expected)
         ->and($listens[AssetReuploaded::class])->toBe($expected);
@@ -347,7 +289,7 @@ it('keeps the fields read from the embedded metadata, which is read at full size
         ->and($found->get('caption'))->toBe('Embedded caption');
 });
 
-it('leaves an animation unchanged', function (string $extension): void {
+it('keeps the size of an animation', function (string $extension): void {
     reductionCoversSmallSize();
     $source = $this->directory.'/moving.'.$extension;
 
@@ -371,10 +313,10 @@ it('leaves an animation unchanged', function (string $extension): void {
 
     $asset = reductionUpload($source);
 
-    expect(file_get_contents(reductionStoredPath($asset)))->toBe(file_get_contents($source));
+    expect(reductionStoredSize($asset))->toBe([1000, 800]);
 })->with(['gif', 'png', 'webp']);
 
-it('keeps the original when the reduced copy is not smaller', function (): void {
+it('keeps the size when the reduced copy is not smaller', function (): void {
     reductionCoversSmallSize();
 
     // An image saved at the lowest quality is smaller than any copy at the configured one
@@ -386,8 +328,9 @@ it('keeps the original when the reduced copy is not smaller', function (): void 
 
     $asset = reductionUpload($source);
 
-    expect(file_get_contents(reductionStoredPath($asset)))->toBe(file_get_contents($source))
-        ->and($asset->meta('width'))->toBe(520);
+    expect(reductionStoredSize($asset))->toBe([520, 390])
+        ->and($asset->meta('width'))->toBe(520)
+        ->and(filesize(reductionStoredPath($asset)))->toBeLessThanOrEqual(filesize($source));
 });
 
 it('stores a file it cannot decode as uploaded, with a warning that names it', function (): void {
@@ -401,7 +344,7 @@ it('stores a file it cannot decode as uploaded, with a warning that names it', f
     expect(file_get_contents(reductionStoredPath($asset)))->toBe('not an image');
 
     $log->shouldHaveReceived('warning')->withArgs(
-        fn (string $message, array $context = []): bool => str_contains($message, 'could not be reduced')
+        fn (string $message, array $context = []): bool => str_contains($message, 'could not be converted, turned or reduced')
             && $context['asset'] === 'images::reduction/broken.jpg'
             && $context['error'] !== ''
     )->once();
@@ -429,7 +372,10 @@ it('puts the original back when recording the reduced copy fails', function (): 
         ->and($asset->meta('width'))->toBe(1000)
         ->and($asset->meta('size'))->toBe(filesize($source));
 
-    $log->shouldHaveReceived('warning')->once();
+    // A machine without the optimizing programs logs those too
+    $log->shouldHaveReceived('warning')->withArgs(
+        fn (string $message): bool => str_contains($message, 'could not be processed')
+    )->once();
 });
 
 it('reduces a replacement too', function (): void {
@@ -450,12 +396,12 @@ it('removes its working copies, whether or not the image is reduced', function (
     $directory = null;
 
     // Note where the copies were, and leave one there
-    $this->mock(OversizedImageReducer::class)->shouldReceive('reduce')->once()->andReturnUsing(
-        function (string $source, string $target) use (&$directory, $reduces): bool {
+    $this->mock(ImageNormalizer::class)->shouldReceive('normalize')->once()->andReturnUsing(
+        function (string $source, string $target) use (&$directory, $reduces): array {
             $directory = dirname($target);
             File::copy($source, $target);
 
-            return $reduces;
+            return $reduces ? ['reduced'] : [];
         }
     );
 
