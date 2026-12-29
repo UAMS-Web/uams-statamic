@@ -40,9 +40,13 @@ class AvifFileCleaner
      */
     public function recognizes(string $bytes): bool
     {
-        // The first box names the formats the file can be read as
+        // Read no more of the box than this. A byte more holds no more whole names
+        // @pest-mutate-ignore: IncrementInteger
+        $limit = 256;
+
+        // The first box names the formats the file can be read as, four letters each
         return substr($bytes, 4, 4) === 'ftyp'
-            && preg_match('/^(?:.{4})*?avi[fs]/s', substr($bytes, 8, max(0, min(256, $this->integer($bytes, 0, 4)) - 8))) === 1;
+            && preg_match('/^.{8}(?:.{4})*?avi[fs]/s', substr($bytes, 0, min($limit, $this->integer($bytes, 0, 4)))) === 1;
     }
 
     /**
@@ -117,11 +121,12 @@ class AvifFileCleaner
             }
         }
 
+        // Find a number no item has had, since what refers to an item that is gone goes too
+        $id = max(array_keys($items + $removed)) + 1;
         $items = array_diff_key($items, $removed);
 
         // Add the details as an item that describes the main picture
         if ($xmp !== null) {
-            $id = max(array_keys($items + [0 => ''])) + 1;
             $items[$id] = $this->box('infe', "\3\0\0\0".pack('Nn', $id, 0)."mime\0application/rdf+xml\0");
             $locations[$id] = \strlen($xmp);
             $references[] = ['cdsc', $id, [$main]];
@@ -140,7 +145,7 @@ class AvifFileCleaner
         )));
 
         // The positions take the same room whatever they are, so build once to learn the length
-        $start = $first + \strlen($build(0)) + 8;
+        $start = $first + \strlen($build($first)) + 8;
 
         return [[0, $first], $build($start), pack('N', array_sum($locations) + 8).'mdat', ...$data];
     }
@@ -149,9 +154,9 @@ class AvifFileCleaner
      * Pick the items that hold details or a preview, or that are of an unknown kind.
      *
      * @param  array<int, string>  $items  Each item's entry, by its number.
-     * @param  list<array{string, int, list<int>}>  $references  How the items refer to each other.
+     * @param  list<array{string, int, array<int, int>}>  $references  How the items refer to each other.
      * @param  int  $main  The number of the main picture.
-     * @return array<int, true> The numbers of the items.
+     * @return array<int, int> The numbers of the items, as the keys.
      */
     private function itemsToRemove(array $items, array $references, int $main): array
     {
@@ -162,21 +167,21 @@ class AvifFileCleaner
             $type = substr($entry, \ord($entry[8]) >= 3 ? 18 : 16, 4);
 
             if (! \in_array($type, self::PICTURE_TYPES, true)) {
-                $removed[$id] = true;
+                $removed[$id] = $id;
             }
         }
 
         // A preview is an item that says which picture it is a small copy of
         foreach ($references as [$type, $from]) {
             if ($type === 'thmb' && $from !== $main) {
-                $removed[$from] = true;
+                $removed[$from] = $from;
             }
         }
 
         // A large preview can be put together from tiles, which go with it
         foreach ($references as [$type, $from, $to]) {
             if ($type === 'dimg' && isset($removed[$from])) {
-                $removed += array_fill_keys($to, true);
+                $removed += array_flip($to);
             }
         }
 
@@ -193,16 +198,16 @@ class AvifFileCleaner
     /**
      * Drop the references from or to an item that is gone.
      *
-     * @param  list<array{string, int, list<int>}>  $references  The references.
-     * @param  array<int, true>  $removed  The numbers of the items that are gone.
-     * @return list<array{string, int, list<int>}>
+     * @param  list<array{string, int, array<int, int>}>  $references  The references.
+     * @param  array<int, int>  $removed  The numbers of the items that are gone, as the keys.
+     * @return list<array{string, int, array<int, int>}>
      */
     private function remainingReferences(array $references, array $removed): array
     {
         $remaining = [];
 
         foreach ($references as [$type, $from, $to]) {
-            $to = array_values(array_filter($to, fn (int $id): bool => ! isset($removed[$id])));
+            $to = array_filter($to, fn (int $id): bool => ! isset($removed[$id]));
 
             if (! isset($removed[$from]) && $to !== []) {
                 $remaining[] = [$type, $from, $to];
@@ -219,10 +224,10 @@ class AvifFileCleaner
      * @param  array<string, string>  $contents  What each held.
      * @param  array<int, string>  $items  The entry of each remaining item.
      * @param  array<int, int>  $lengths  The length of each remaining item's data.
-     * @param  list<array{string, int, list<int>}>  $references  The remaining references.
-     * @param  array<int, true>  $removed  The numbers of the items that are gone.
+     * @param  list<array{string, int, array<int, int>}>  $references  The remaining references.
+     * @param  array<int, int>  $removed  The numbers of the items that are gone, as the keys.
      * @param  int  $start  Where the first item's data starts in the new file.
-     * @return list<string>
+     * @return array<string>
      */
     private function metaBoxes(
         array $boxes,
@@ -249,7 +254,9 @@ class AvifFileCleaner
         }
 
         // Write the references last, since a file without any may need some now
-        return [...array_values($written), $references === [] ? '' : $this->referenceBox($references)];
+        $written[] = $references === [] ? '' : $this->referenceBox($references);
+
+        return $written;
     }
 
     /**
@@ -273,7 +280,7 @@ class AvifFileCleaner
     /**
      * Write the box that says how the items refer to each other.
      *
-     * @param  list<array{string, int, list<int>}>  $references  The references.
+     * @param  list<array{string, int, array<int, int>}>  $references  The references.
      */
     private function referenceBox(array $references): string
     {
@@ -293,7 +300,7 @@ class AvifFileCleaner
      * empty the properties that do not say how a picture looks.
      *
      * @param  string  $data  The contents of the `iprp` box.
-     * @param  array<int, true>  $removed  The numbers of the items that are gone.
+     * @param  array<int, int>  $removed  The numbers of the items that are gone, as the keys.
      */
     private function properties(string $data, array $removed): string
     {
@@ -427,7 +434,7 @@ class AvifFileCleaner
      * Read how the items refer to each other from the `iref` box.
      *
      * @param  string  $data  The contents of the box, which a file may lack.
-     * @return list<array{string, int, list<int>}> The kind of reference, and the items it is from and to.
+     * @return list<array{string, int, array<int, int>}> The kind of reference, and the items it is from and to.
      */
     private function references(string $data): array
     {
@@ -539,6 +546,7 @@ class AvifFileCleaner
             throw new RuntimeException('The AVIF breaks off.');
         }
 
-        return $size === 0 ? 0 : (int) hexdec(bin2hex($bytes));
+        // A number too large for PHP becomes a negative one, which no caller accepts
+        return (int) hexdec(bin2hex($bytes));
     }
 }
