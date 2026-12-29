@@ -245,6 +245,16 @@ it('keeps the format', function (string $extension, int $type): void {
     'webp' => ['webp', IMAGETYPE_WEBP],
 ]);
 
+it('reduces a file whose extension is in capitals', function (): void {
+    reductionCoversSmallSize();
+    Config::set('statamic.assets.lowercase', false);
+
+    $asset = reductionUpload(reductionImage($this->directory.'/LOUD.JPG', 1000, 800));
+
+    expect($asset->path())->toBe('reduction/LOUD.JPG')
+        ->and(reductionStoredSize($asset))->toBe([512, 410]);
+});
+
 it('saves a JPEG at the configured quality', function (): void {
     reductionCoversSmallSize();
     Config::set('image_reduction.quality', 60);
@@ -448,11 +458,13 @@ it('reduces a replacement too', function (): void {
 
 it('removes its working copies, whether or not the image is reduced', function (bool $reduces): void {
     $directory = null;
+    $permissions = null;
 
     // Note where the copies were, and leave one there
     $this->mock(OversizedImageReducer::class)->shouldReceive('reduce')->once()->andReturnUsing(
-        function (string $source, string $target) use (&$directory, $reduces): bool {
+        function (string $source, string $target) use (&$directory, &$permissions, $reduces): bool {
             $directory = dirname($target);
+            $permissions = fileperms($directory) & 0777;
             File::copy($source, $target);
 
             return $reduces;
@@ -461,6 +473,12 @@ it('removes its working copies, whether or not the image is reduced', function (
 
     reductionUpload(reductionImage($this->directory.'/tidy.jpg', 600, 400));
 
-    expect($directory)->toBeString()
+    expect(dirname((string) $directory))->toBe(dirname(sys_get_temp_dir().'/copies'))
+        ->and(basename((string) $directory))->toMatch('/^image-reduction-[0-9a-f]{16}$/')
         ->and(is_dir((string) $directory))->toBeFalse();
+
+    // Only the owner may open the copies. Windows does not keep these permissions
+    if (PHP_OS_FAMILY !== 'Windows') {
+        expect($permissions)->toBe(0700);
+    }
 })->with([true, false]);

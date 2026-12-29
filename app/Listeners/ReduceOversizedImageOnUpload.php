@@ -50,11 +50,12 @@ class ReduceOversizedImageOnUpload
         /** @var Asset $asset */
         $asset = $event->asset;
 
+        // Handles are strings on both sides, so a loose comparison gives the same answer
+        // @pest-mutate-ignore: TrueToFalse
+        $isListed = \in_array($asset->containerHandle(), Config::array('image_reduction.containers'), true);
+
         // Leave other containers and file types alone
-        if (
-            ! \in_array($asset->containerHandle(), Config::array('image_reduction.containers'), true)
-            || ! \in_array(strtolower((string) $asset->extension()), self::EXTENSIONS, true)
-        ) {
+        if (! $isListed || ! $asset->extensionIsOneOf(self::EXTENSIONS)) {
             return;
         }
 
@@ -132,12 +133,12 @@ class ReduceOversizedImageOnUpload
             throw new RuntimeException('The stored file could not be read.');
         }
 
-        // Copy in pieces, since the file can be tens of megabytes
+        // Copy in pieces, since the file can be tens of megabytes. The stream closes when this
+        // method returns
         $copied = file_put_contents($target, $stream);
-        fclose($stream);
 
-        // Report a copy that stopped short
-        if ($copied === false || $copied !== $asset->disk()->size($asset->path())) {
+        // Report a copy that failed or stopped short
+        if ($copied !== $asset->disk()->size($asset->path())) {
             throw new RuntimeException('The stored file could not be copied.');
         }
     }
@@ -150,31 +151,28 @@ class ReduceOversizedImageOnUpload
      */
     private function replaceFile(Asset $asset, string $source): void
     {
-        // Load the asset's own fields first, so they are written back with the new details
+        // Load the asset's own fields first, so they are written back with the new details. The
+        // database driver has already loaded them on every asset it saves or finds
+        // @pest-mutate-ignore: RemoveMethodCall
         $asset->hydrate();
 
         $stream = fopen($source, 'rb');
 
-        // Report a copy that cannot be opened
+        // Report a copy that cannot be opened. Laravel turns the warning from `fopen()` into an
+        // exception first, so this only narrows the type
+        // @pest-mutate-ignore: FalseToTrue
         if ($stream === false) {
             throw new RuntimeException('The working copy could not be read.');
         }
 
-        // Overwrite the stored file under the same name
+        // Overwrite the stored file under the same name. The stream closes when this method
+        // returns, if the disk has not closed it
         $stored = $asset->disk()->put($asset->path(), $stream);
-
-        // The disk may have closed the stream already
-        if (\is_resource($stream)) {
-            fclose($stream);
-        }
 
         // Report a failed write, which the disk returns instead of throwing
         if ($stored === false) {
             throw new RuntimeException('The file could not be stored.');
         }
-
-        // Read the new file's size and time afresh, since PHP remembers them
-        clearstatcache();
 
         // Replace the details held on the asset too, or its next save writes the old ones back
         $meta = $asset->generateMeta();
