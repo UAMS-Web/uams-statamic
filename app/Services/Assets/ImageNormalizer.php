@@ -72,16 +72,18 @@ class ImageNormalizer
             return [];
         }
 
+        // Leave an animated PNG alone, which ImageMagick reads as a single image
+        if ($type === IMAGETYPE_PNG && $this->isAnimatedPng($source)) {
+            return [];
+        }
+
         // Name the format, so ImageMagick cannot pick another reader from the contents
         $format = self::FORMATS[$type];
         $header = new Imagick;
         $header->pingImage("{$format}:{$source}");
 
-        // Leave an animation alone, since saving it would keep one frame of it
-        if (
-            $header->getNumberImages() > 1
-            || ($type === IMAGETYPE_PNG && $this->isAnimatedPng($source))
-        ) {
+        // Leave any other animation alone, since saving it would keep one frame of it
+        if ($header->getNumberImages() > 1) {
             return [];
         }
 
@@ -106,6 +108,8 @@ class ImageNormalizer
                 (int) round($width * $scale),
                 (int) round($height * $scale),
                 Imagick::FILTER_LANCZOS,
+                // Adds no blur. ImageMagick 7 ignores this number, so no test there can tell it apart
+                // @pest-mutate-ignore: DecrementInteger, IncrementInteger
                 1
             );
             $changes[] = 'reduced';
@@ -257,7 +261,7 @@ class ImageNormalizer
     /**
      * Write the changed image in the format the original had.
      *
-     * @param  Imagick  $image  The image, which is cleared.
+     * @param  Imagick  $image  The image.
      * @param  string  $format  The format, as ImageMagick names it.
      * @param  string  $source  Absolute path of the original.
      * @param  string  $target  Absolute path to write to.
@@ -276,10 +280,6 @@ class ImageNormalizer
         }
 
         $image->writeImage("{$format}:{$target}");
-        $image->clear();
-
-        // Read the written size afresh, since PHP remembers file sizes
-        clearstatcache(true, $target);
     }
 
     /**
@@ -340,37 +340,37 @@ class ImageNormalizer
     {
         $file = fopen($path, 'rb');
 
-        // Report a file that cannot be opened
+        // Report a file that cannot be opened. Laravel turns the warning from `fopen()` into an
+        // exception first, so this only narrows the type
+        // @pest-mutate-ignore: FalseToTrue
         if ($file === false) {
             throw new RuntimeException('The file could not be opened.');
         }
 
-        try {
-            $chunks = [];
+        $chunks = [];
 
-            // Step over the eight-byte signature to the first chunk
-            fseek($file, 8);
+        // Step over the eight-byte signature to the first chunk
+        fseek($file, 8);
 
-            // Read each chunk's length and name until the image data starts
-            while (\strlen($chunk = (string) fread($file, 8)) === 8) {
-                $name = substr($chunk, 4);
+        // Read each chunk's length and name until the image data starts. An open file reads as
+        // an empty string at its end, so the cast only narrows the type
+        // @pest-mutate-ignore: RemoveStringCast
+        while (\strlen($chunk = (string) fread($file, 8)) === 8) {
+            $name = substr($chunk, 4);
 
-                if ($name === 'IDAT') {
-                    break;
-                }
-
-                /** @var array{length: int} $header */
-                $header = unpack('Nlength', $chunk);
-
-                // Read the start of the data, then step over the rest and the four-byte checksum
-                $wanted = min(16, $header['length']);
-                $chunks[$name] = $wanted < 1 ? '' : (string) fread($file, $wanted);
-                fseek($file, $header['length'] - $wanted + 4, SEEK_CUR);
+            if ($name === 'IDAT') {
+                break;
             }
 
-            return $chunks;
-        } finally {
-            fclose($file);
+            /** @var array{length: int} $header */
+            $header = unpack('Nlength', $chunk);
+
+            // Read the start of the data, then step over the rest and the four-byte checksum
+            $wanted = min(16, $header['length']);
+            $chunks[$name] = $wanted < 1 ? '' : (string) fread($file, $wanted);
+            fseek($file, $header['length'] - $wanted + 4, SEEK_CUR);
         }
+
+        return $chunks;
     }
 }
