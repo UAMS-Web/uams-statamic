@@ -17,6 +17,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(SetAssetMetadataFromUpload::class, AssetUploadMetadataMapper::class);
+
 /**
  * @covers \App\Listeners\SetAssetMetadataFromUpload
  *

@@ -224,9 +224,12 @@ class Asset extends EloquentDriverAsset
     #[\Override]
     public function getSearchValue(string $field): mixed
     {
-        $isPrivate = \in_array($field, ImagesAugmentedAsset::PRIVATE_FIELDS, true)
-            && \in_array($this->container()->handle(), ImagesAugmentedAsset::CONTAINERS, true);
+        // Every handle compared here is a string, so a loose comparison gives the same answer
+        // @pest-mutate-ignore: TrueToFalse
+        $isPrivate = \in_array($field, ImagesAugmentedAsset::PRIVATE_FIELDS, true);
+        // @pest-mutate-ignore: TrueToFalse
+        $isImage = \in_array($this->container()->handle(), ImagesAugmentedAsset::CONTAINERS, true);
 
-        return $isPrivate ? null : parent::getSearchValue($field);
+        return $isPrivate && $isImage ? null : parent::getSearchValue($field);
     }
 }
