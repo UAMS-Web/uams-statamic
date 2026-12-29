@@ -137,7 +137,7 @@ class ReduceOversizedImageOnUpload
         fclose($stream);
 
         // Report a copy that stopped short
-        if ($copied === false || $copied !== (int) $asset->disk()->size($asset->path())) {
+        if ($copied === false || $copied !== $asset->disk()->size($asset->path())) {
             throw new RuntimeException('The stored file could not be copied.');
         }
     }

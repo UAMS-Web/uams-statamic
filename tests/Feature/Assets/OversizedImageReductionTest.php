@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Mockery\LegacyMockInterface;
 use Statamic\Assets\Asset;
 use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Assets\ReplacementFile;
@@ -151,7 +152,14 @@ function reductionUpload(string $source, string $container = 'images', ?string $
  */
 function reductionStoredPath(Asset $asset): string
 {
-    return Storage::disk($asset->containerHandle())->path((string) $asset->path());
+    $path = $asset->path();
+
+    // Fail loudly rather than returning the disk's own directory
+    if (! is_string($path)) {
+        throw new RuntimeException('the asset has no path');
+    }
+
+    return Storage::disk($asset->containerHandle())->path($path);
 }
 
 /**
@@ -186,10 +194,9 @@ it('records the new size and dimensions, on the asset and in storage', function 
     $asset = reductionUpload(reductionImage($this->directory.'/meta.jpg', 1000, 800));
 
     // A later save writes what the asset holds, as an import does when it sets the alt text
-    $asset->set('alt', 'A description')->save();
-    $found = AssetFacade::find('images::reduction/meta.jpg');
-
-    expect($found)->toBeInstanceOf(Asset::class);
+    $asset->set('alt', 'A description');
+    $asset->save();
+    $found = mustBe(Asset::class, AssetFacade::find('images::reduction/meta.jpg'), 'the stored asset');
 
     foreach ([$asset, $found] as $read) {
         expect($read->meta('width'))->toBe(512)
@@ -230,8 +237,7 @@ it('keeps the format', function (string $extension, int $type): void {
     $asset = reductionUpload(reductionImage($this->directory.'/format.'.$extension, 1000, 800));
     $info = getimagesize(reductionStoredPath($asset));
 
-    expect($info)->toBeArray()
-        ->and([$info[0], $info[1], $info[2]])->toBe([512, 410, $type]);
+    expect($info === false ? [] : [$info[0], $info[1], $info[2]])->toBe([512, 410, $type]);
 })->with([
     'jpg' => ['jpg', IMAGETYPE_JPEG],
     'jpeg' => ['jpeg', IMAGETYPE_JPEG],
@@ -332,12 +338,13 @@ it('keeps the fields read from the embedded metadata, which is read at full size
     });
 
     $asset = reductionUpload(reductionImage($this->directory.'/fields.jpg', 1000, 800));
+    $found = mustBe(Asset::class, AssetFacade::find('images::reduction/fields.jpg'), 'the stored asset');
 
     expect(reductionStoredSize($asset))->toBe([512, 410])
         ->and(array_values(array_unique($widths)))->toBe([1000])
         ->and($asset->get('alt'))->toBe('Embedded title')
         ->and($asset->get('caption'))->toBe('Embedded caption')
-        ->and(AssetFacade::find('images::reduction/fields.jpg')?->get('caption'))->toBe('Embedded caption');
+        ->and($found->get('caption'))->toBe('Embedded caption');
 });
 
 it('leaves an animation unchanged', function (string $extension): void {
@@ -385,7 +392,7 @@ it('keeps the original when the reduced copy is not smaller', function (): void 
 
 it('stores a file it cannot decode as uploaded, with a warning that names it', function (): void {
     reductionCoversSmallSize();
-    Log::spy();
+    $log = mustBe(LegacyMockInterface::class, Log::spy(), 'the log spy');
     $source = $this->directory.'/broken.jpg';
     file_put_contents($source, 'not an image');
 
@@ -393,7 +400,7 @@ it('stores a file it cannot decode as uploaded, with a warning that names it', f
 
     expect(file_get_contents(reductionStoredPath($asset)))->toBe('not an image');
 
-    Log::shouldHaveReceived('warning')->withArgs(
+    $log->shouldHaveReceived('warning')->withArgs(
         fn (string $message, array $context = []): bool => str_contains($message, 'could not be reduced')
             && $context['asset'] === 'images::reduction/broken.jpg'
             && $context['error'] !== ''
@@ -402,7 +409,7 @@ it('stores a file it cannot decode as uploaded, with a warning that names it', f
 
 it('puts the original back when recording the reduced copy fails', function (): void {
     reductionCoversSmallSize();
-    Log::spy();
+    $log = mustBe(LegacyMockInterface::class, Log::spy(), 'the log spy');
     $source = reductionImage($this->directory.'/kept.jpg', 1000, 800);
     $failures = 0;
 
@@ -422,7 +429,7 @@ it('puts the original back when recording the reduced copy fails', function (): 
         ->and($asset->meta('width'))->toBe(1000)
         ->and($asset->meta('size'))->toBe(filesize($source));
 
-    Log::shouldHaveReceived('warning')->once();
+    $log->shouldHaveReceived('warning')->once();
 });
 
 it('reduces a replacement too', function (): void {
