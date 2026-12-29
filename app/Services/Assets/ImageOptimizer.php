@@ -9,11 +9,11 @@ use Illuminate\Support\Facades\Log;
 use Imagick;
 use Spatie\ImageOptimizer\Image;
 use Spatie\ImageOptimizer\Optimizer;
-use Spatie\ImageOptimizer\OptimizerChain;
 use Spatie\ImageOptimizer\Optimizers\Gifsicle;
 use Spatie\ImageOptimizer\Optimizers\Jpegoptim;
 use Spatie\ImageOptimizer\Optimizers\Optipng;
 use Symfony\Component\Process\Exception\ProcessFailedException;
+use Symfony\Component\Process\Process;
 use Throwable;
 
 /**
@@ -68,27 +68,37 @@ class ImageOptimizer
     private function run(Optimizer $optimizer, string $path, string $asset): void
     {
         $copy = "{$path}-optimized";
-        $succeeded = true;
+        copy($path, $copy);
+        $optimizer->setImagePath($copy);
 
-        $chain = new OptimizerChain;
-        $chain->setOptimizers([$optimizer]);
-        $chain->setTimeout(Config::integer('image_optimization.timeout'));
-        $chain->throws(function (Throwable $throwable, Optimizer $optimizer) use (&$succeeded, $asset): void {
-            $succeeded = false;
+        // Put the program in the place of the shell that starts it, or stopping it on time stops only
+        // the shell and the program runs on. Windows has no such command, and stops both
+        // owner: @joshdaugherty, review: 2027-01-28
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
+        $start = PHP_OS_FAMILY === 'Windows' ? '' : 'exec ';
+
+        // The package's own runner cannot do that, so only its commands are used
+        $process = Process::fromShellCommandline($start.$optimizer->getCommand());
+        $process->setTimeout(Config::integer('image_optimization.timeout'));
+
+        try {
+            $process->mustRun();
+        } catch (Throwable $throwable) {
             $this->report($throwable, $optimizer, $asset);
-        });
-        $chain->optimize($path, $copy);
+
+            // What it leaves can be a smaller file that is only part of the picture
+            return;
+        }
 
         // Read the size the program left, not one PHP remembers. PHP remembers one file at a time,
-        // so whether this matters depends on what the package looked at last
+        // so whether this matters depends on what was looked at last
         // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: RemoveFunctionCall
         clearstatcache();
 
-        // A program that stopped halfway can leave a smaller file that is only part of the picture
+        // Use a copy that is smaller and still the same kind and size of picture
         if (
-            $succeeded
-            && filesize($copy) < filesize($path)
+            filesize($copy) < filesize($path)
             && \array_slice(@getimagesize($copy) ?: [], 0, 3) === \array_slice(@getimagesize($path) ?: [], 0, 3)
         ) {
             rename($copy, $path);

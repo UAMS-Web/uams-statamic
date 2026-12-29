@@ -676,7 +676,7 @@ it('does not use a result of equal size', function (): void {
 });
 
 it('stops a program that takes too long, and goes on without it', function (): void {
-    processingStandIn($this->directory, 'jpegoptim', 'sleep(20);');
+    processingStandIn($this->directory, 'jpegoptim', 'sleep(3); touch(__DIR__."/ran-on");');
     Config::set('image_optimization.timeout', 1);
     $image = processingImage("{$this->directory}/slow.jpg");
     $before = file_get_contents($image);
@@ -690,6 +690,10 @@ it('stops a program that takes too long, and goes on without it', function (): v
             && $context['exit_code'] === null
             && str_contains(mustBeString($context['error'], 'the error'), 'exceeded the timeout of 1 second')
     )->once();
+
+    // Give a program that was not really stopped the time to finish
+    sleep(3);
+    expect("{$this->directory}/ran-on")->not->toBeFile();
 });
 
 it('logs an image it cannot read instead of throwing', function (): void {
