@@ -29,11 +29,12 @@ class ImageFileCleaner
     ];
 
     /**
-     * The chunks of a WebP that say how the picture looks. Every other chunk is left out.
+     * The chunks of a WebP to copy as they are. The header and the frames are kept too, but are
+     * written again. Every other chunk is left out.
      *
      * @var list<string>
      */
-    private const array WEBP_CHUNKS = ['VP8X', 'ICCP', 'ANIM', 'ANMF', 'ALPH', 'VP8 ', 'VP8L'];
+    private const array WEBP_CHUNKS = ['ICCP', 'ANIM', 'ALPH', 'VP8 ', 'VP8L'];
 
     /**
      * The chunks that make up one frame of an animated WebP.
