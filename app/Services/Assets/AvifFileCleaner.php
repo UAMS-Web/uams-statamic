@@ -121,12 +121,14 @@ class AvifFileCleaner
             }
         }
 
-        // Find a number no item has had, since what refers to an item that is gone goes too
-        $id = max(array_keys($items + $removed)) + 1;
         $items = array_diff_key($items, $removed);
+
+        // Drop these before the details are added, whose item can get the number of one that is gone
+        $references = $this->remainingReferences($references, $removed);
 
         // Add the details as an item that describes the main picture
         if ($xmp !== null) {
+            $id = max($main, ...array_keys($items)) + 1;
             $items[$id] = $this->box('infe', "\3\0\0\0".pack('Nn', $id, 0)."mime\0application/rdf+xml\0");
             $locations[$id] = \strlen($xmp);
             $references[] = ['cdsc', $id, [$main]];
@@ -139,7 +141,7 @@ class AvifFileCleaner
             $contents,
             $items,
             $locations,
-            $this->remainingReferences($references, $removed),
+            $references,
             $removed,
             $start
         )));

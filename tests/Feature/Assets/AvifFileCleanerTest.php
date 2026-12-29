@@ -199,16 +199,16 @@ it('keeps the picture of an AVIF, and drops its previews, details and unknown it
             pack('NnnnNN', 1, 0, 0, 1, $at, 8),
             pack('NnnnNN', 2, 0, 0, 1, $at + 8, 3),
             pack('NnnnNN', 3, 0, 0, 1, $at + 11, 3),
-            $location === '' ? '' : pack('NnnnNN', 13, 0, 0, 1, $at + 14, strlen($location))
+            $location === '' ? '' : pack('NnnnNN', 4, 0, 0, 1, $at + 14, strlen($location))
         ),
         avifBox('iref', "\1\0\0\0", ...$references, ...($reference === '' ? [] : [$reference])),
     ];
 
     expect(avifResult($given))->toBe(avifClean($clean('', '', '', 3), 'GRIDDATAbbCddd'))
         ->and(avifResult($given, 'kept'))->toBe(avifClean($clean(
-            avifBox('infe', "\3\0\0\0", pack('Nn', 13, 0), "mime\0application/rdf+xml\0"),
+            avifBox('infe', "\3\0\0\0", pack('Nn', 4, 0), "mime\0application/rdf+xml\0"),
             'kept',
-            avifBox('cdsc', pack('NnN', 13, 1, 1)),
+            avifBox('cdsc', pack('NnN', 4, 1, 1)),
             4
         ), 'GRIDDATAbbCdddkept'));
 });
