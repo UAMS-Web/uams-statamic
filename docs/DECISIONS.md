@@ -4525,3 +4525,13 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Adding the plural addresses*: neither the sitemaps, the plugin nor any of the 259 site exports has them. *A primary-area field*: an editor would have to fill it for every condition that lists more than one area. *Leaving an entry with no area as a 404*: it loses the link, which is what the redirects are for. *Building it into `aether-wordpress-migration-redirects`*: the destination is a UAMS decision, and that add-on is meant for any site.
 
 **Companion.** #159; the entry of 2026-07-11. **Residual.** A rule is not rewritten when an entry's areas change later. Delete the rule and run the command again.
+
+## 2026-12-29: An oversized image is reduced on upload until it only just covers 5120 x 3840 (#2678)
+
+**Decision.** An image uploaded, replaced or imported into the `images` container is scaled by `max(5120 / width, 3840 / height)`, and only when that is below 1. JPEG and WebP are saved at quality 85. The original is kept when the copy is not smaller or the image cannot be read.
+
+**Why.** In a sample of one site's content, 117 photos over 5 MB held almost half of all media, and several templates print the stored file. 5120 wide and 3840 tall are the largest sizes any view asks Glide for, so a file that covers both still fills every view.
+
+**Rejected.** *Statamic's `source_preset` with `fit: max`*: it fits the image inside the limit, so a 10000 x 4000 image becomes 5120 x 2048, too short for the overlay block, and it saves every smaller image again. *A 3840 px limit on the longest side*, *conversion to WebP* and *no limit*. *The configured image driver*: GD drops the color profile, so the step uses Imagick directly.
+
+**Companion.** #2678 and [`assets-metadata.md`](assets-metadata.md). **Residual.** Images already stored are not changed.
