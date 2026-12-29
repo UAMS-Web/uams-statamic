@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore acsp ALPHACHANNEL cprt curv mntr RIGHTTOP wtpt xmpmeta
+// cspell:ignore acsp ALPHACHANNEL cprt curv IHDR LEFTBOTTOM LEFTTOP mntr RIGHTBOTTOM RIGHTTOP wtpt xmpmeta
 
 use App\Listeners\ReduceOversizedImageOnUpload;
 use App\Listeners\SetAssetMetadataFromUpload;
