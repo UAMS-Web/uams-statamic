@@ -201,6 +201,50 @@ it('rewrites statamic entry links inside bard prosemirror marks', function (): v
         ->and($summary->occurrences)->toBe(1);
 });
 
+it('re-points a Link field to the survivor and keeps its ending (#2723)', function (string $ending): void {
+    repointMakeReferrer('button', ['link' => 'entry::'.REPOINT_LOSER.$ending]);
+
+    $summary = (new EntryReferenceRepointer)->repoint([REPOINT_LOSER => REPOINT_SURVIVOR]);
+
+    expect(repointReferrerData('button')['link'])->toBe('entry::'.REPOINT_SURVIVOR.$ending)
+        ->and($summary->occurrences)->toBe(1);
+})->with([
+    'no ending' => [''],
+    'a fragment' => ['#hours'],
+    'a query' => ['?type=x'],
+    'a query and a fragment' => ['?type=x#hours'],
+    'a fragment with a question mark' => ['#hours?'],
+]);
+
+it('re-points a Link field inside a Replicator, Grid, Group and Bard set (#2723)', function (): void {
+    $content = static fn (string $id): array => [
+        'replicator' => [['id' => 'r1', 'type' => 'button', 'enabled' => true, 'link' => 'entry::'.$id]],
+        'grid' => [['id' => 'g1', 'link' => 'entry::'.$id]],
+        'group' => ['link' => 'entry::'.$id],
+        'bard' => [['type' => 'set', 'attrs' => ['id' => 'b1', 'values' => ['type' => 'button', 'link' => 'entry::'.$id]]]],
+    ];
+    repointMakeReferrer('blocks', $content(REPOINT_LOSER));
+
+    $summary = (new EntryReferenceRepointer)->repoint([REPOINT_LOSER => REPOINT_SURVIVOR]);
+
+    expect(repointReferrerData('blocks'))->toBe($content(REPOINT_SURVIVOR))
+        ->and($summary->occurrences)->toBe(4);
+});
+
+it('leaves a string that is not a Link field to the retired entry (#2723)', function (string $value): void {
+    repointMakeReferrer('other-link', ['link' => $value]);
+
+    $summary = (new EntryReferenceRepointer)->repoint([REPOINT_LOSER => REPOINT_SURVIVOR]);
+
+    expect(repointReferrerData('other-link')['link'])->toBe($value)
+        ->and($summary->occurrences)->toBe(0);
+})->with([
+    'a longer id that starts with the old one' => ['entry::'.REPOINT_LOSER.'-extra'],
+    'a longer id with a fragment' => ['entry::'.REPOINT_LOSER.'-extra#'.REPOINT_LOSER],
+    'an asset' => ['asset::'.REPOINT_LOSER],
+    'text that names the value' => ['See entry::'.REPOINT_LOSER],
+]);
+
 it('does not partial-match a longer id sharing the loser id as a prefix', function (): void {
     // A link to a DIFFERENT entry whose id begins with the loser id must survive.
     $longerId = REPOINT_LOSER.'-extra';
