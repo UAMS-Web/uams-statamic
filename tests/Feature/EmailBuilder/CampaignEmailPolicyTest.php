@@ -409,7 +409,9 @@ it('voids an approval when a field the policy reads changes to another value the
     $same = campaignPolicyCampaign($fields);
     expect($sending->status($same))->toBe(ApprovalStatus::Approved);
 
+    /** @var array<string, string> $listChange */
     campaignPolicyList([...$list, ...$listChange]);
+    /** @var array<string, string> $campaignChange */
     $changed = campaignPolicyCampaign([...$fields, ...$campaignChange]);
 
     expect(campaignPolicyBlockers($changed))->toBe([])
