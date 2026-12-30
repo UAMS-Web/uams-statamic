@@ -80,6 +80,9 @@ final readonly class OrganizationEntryScope implements EntryScope
 
         $entry = EntryFacade::find($entryId);
 
+        // Equivalent: a collection handle is text or null, and no listed collection is empty
+        // or a number, so a loose in_array() matches as the strict one does.
+        // @pest-mutate-ignore: TrueToFalse
         return $entry instanceof Entry
             && \in_array($entry->collectionHandle(), self::COLLECTIONS, true)
             && $this->scope->governs($entry)

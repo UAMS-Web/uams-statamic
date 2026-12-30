@@ -137,6 +137,7 @@ it('reports the commit alone when no release tag is reachable', function (): voi
     $version = runningVersionResolver($this->runningVersionRepo)->resolve();
 
     expect($version)->toEqual(new RunningVersion(substr($head, 0, 7)))
+        ->and($version?->ahead)->toBe(0)
         ->and($version?->isOnRelease())->toBeFalse();
 });
 

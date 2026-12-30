@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Services\EmailBuilder\Policy\SendingPolicy;
 use App\Services\EmailBuilder\SiteBrandResolver;
 use Illuminate\Support\Facades\File;
 use Statamic\Assets\AssetContainer as ConcreteAssetContainer;
@@ -155,29 +156,29 @@ function emailBrandAddress(): array
 }
 
 /**
- * The add-on's newsletter template.
+ * A registered email template.
  */
-function emailBrandNewsletter(): EmailTemplate
+function emailBrandTemplate(string $handle): EmailTemplate
 {
-    $template = app(EmailTemplateRegistry::class)->find('newsletter');
+    $template = app(EmailTemplateRegistry::class)->find($handle);
     if (! $template instanceof EmailTemplate) {
-        throw new RuntimeException('The newsletter template is not registered.');
+        throw new RuntimeException("The {$handle} template is not registered.");
     }
 
     return $template;
 }
 
 /**
- * The brand values the bound resolver gives a site.
+ * The brand values the bound resolver gives a site, on the newsletter unless another template is named.
  */
-function emailBrandFor(string $site): BrandValues
+function emailBrandFor(string $site, string $template = 'newsletter'): BrandValues
 {
     $resolved = Site::get($site);
     if (! $resolved instanceof Statamic\Sites\Site) {
         throw new RuntimeException("No site '{$site}'.");
     }
 
-    return app(BrandResolver::class)->resolve($resolved, emailBrandNewsletter());
+    return app(BrandResolver::class)->resolve($resolved, emailBrandTemplate($template));
 }
 
 /**
@@ -205,7 +206,7 @@ function emailBrandSet(string $site, array $values): void
 function emailBrandCompile(string $site): string
 {
     return app(CampaignCompiler::class)->compileBlocks(
-        emailBrandNewsletter(),
+        emailBrandTemplate('newsletter'),
         [['type' => 'email_heading', 'text' => 'Bridge report', 'level' => 'h2']],
         emailBrandFor($site),
         'Bridge report',
@@ -306,6 +307,13 @@ it('rasterizes the lockup at the email height and makes a rooted address absolut
         ->andReturn('/raster/kirk.png');
 
     expect(emailBrandFor('kirk')->logoUrl)->toBe('http://localhost/raster/kirk.png');
+});
+
+it('carries the fundraising opt-out language on the fundraising template only', function (): void {
+    app()->instance(SendingPolicy::class, new SendingPolicy(['fundraising_notices' => ['Reply to opt out.']]));
+
+    expect(emailBrandFor('kirk', 'fundraising')->notices)->toBe(['Reply to opt out.'])
+        ->and(emailBrandFor('kirk')->notices)->toBe([]);
 });
 
 it('gives a site with no identity global only its name', function (): void {

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Stache\CollectionEntriesStore;
 use Illuminate\Support\Facades\File as LaravelFile;
 use Illuminate\Support\Facades\Queue;
 use Statamic\Facades\Collection;
@@ -38,6 +39,8 @@ use Tests\Support\StacheIsolatedTestCase;
  * @command  php artisan test --compact tests/Feature/Stache/StoreVanishedFileTest.php
  */
 uses(StacheIsolatedTestCase::class);
+
+covers(CollectionEntriesStore::class);
 
 const VANISHED_FILE_COLLECTION = 'vanished_file_probe';
 
