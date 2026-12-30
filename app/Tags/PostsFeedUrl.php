@@ -6,6 +6,8 @@ namespace App\Tags;
 
 use Statamic\Facades\Collection;
 use Statamic\Facades\Site;
+use Statamic\Sites\Site as SiteModel;
+use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Tags\Tags;
 
 /**
@@ -22,13 +24,18 @@ final class PostsFeedUrl extends Tags
     {
         // A checkout without content has no posts collection
         $collection = Collection::findByHandle('posts');
-        if ($collection === null) {
+        $site = Site::current();
+        if ($collection === null || ! $site instanceof SiteModel) {
             return '';
         }
 
-        $site = Site::current();
-        $posts = $collection->queryEntries()->where('site', $site->handle())->whereStatus('published');
+        /** @var EntryQueryBuilder $posts */
+        $posts = $collection->queryEntries();
+        $posts->where('site', $site->handle());
+        $posts->whereStatus('published');
 
-        return $posts->count() > 0 ? rtrim($site->absoluteUrl(), '/').'/feed.xml' : '';
+        $url = $site->absoluteUrl();
+
+        return $posts->count() > 0 && \is_string($url) ? rtrim($url, '/').'/feed.xml' : '';
     }
 }

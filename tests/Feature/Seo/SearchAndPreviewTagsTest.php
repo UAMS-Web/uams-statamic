@@ -5,12 +5,14 @@ declare(strict_types=1);
 use App\Services\Seo\PaginatedCanonical;
 use App\Tags\PostsFeedUrl;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection as SupportCollection;
 use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
+use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\Tree;
 use Tests\Support\ContentSubmodule;
@@ -36,6 +38,7 @@ covers(PaginatedCanonical::class, PostsFeedUrl::class);
  */
 function postForFeed(string $site): void
 {
+    /** @var EntryInstance $post */
     $post = Entry::make();
     $post->collection('posts');
     $post->locale($site);
@@ -44,6 +47,39 @@ function postForFeed(string $site): void
     $post->slug('zz-feed-discovery-post-'.$site);
     $post->data(['title' => 'ZZ Feed Discovery Post']);
     $post->saveQuietly();
+}
+
+/**
+ * Delete every post, so that no site has one.
+ */
+function withoutPosts(): void
+{
+    /** @var EntryQueryBuilder $query */
+    $query = Entry::query();
+    $query->where('collection', 'posts');
+    /** @var SupportCollection<int, EntryInstance> $posts */
+    $posts = $query->get();
+
+    foreach ($posts as $post) {
+        $post->deleteQuietly();
+    }
+}
+
+/**
+ * Save an entry of a collection.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function savedEntry(string $collection, string $slug, array $data): EntryInstance
+{
+    /** @var EntryInstance $entry */
+    $entry = Entry::make();
+    $entry->collection($collection);
+    $entry->slug($slug);
+    $entry->data($data);
+    $entry->save();
+
+    return $entry;
 }
 
 /**
@@ -75,9 +111,10 @@ it('leaves an ordinary page to search engines, and links the feed there once the
     }
 
     withoutVite();
-    Entry::query()->where('collection', 'posts')->get()->each->deleteQuietly();
+    withoutPosts();
 
     // A structured collection takes its addresses from its tree
+    /** @var EntryInstance $page */
     $page = Entry::make();
     $page->collection('post_categories');
     $page->locale('default');
@@ -165,20 +202,22 @@ it('keeps the bare address for a narrowed or reordered add-on archive', function
 ]);
 
 it('follows the locations directory block onto its later pages', function (int $locations, array $block, string $expected): void {
-    Collection::make('clinical_locations')->title('Clinical Locations')->save();
-    Collection::make('pages')->title('Pages')->save();
-
-    foreach (range(1, $locations) as $number) {
-        Entry::make()->collection('clinical_locations')->slug('location-'.$number)->data(['title' => 'Location '.$number])->save();
+    foreach (['clinical_locations', 'pages'] as $handle) {
+        $collection = Collection::make($handle);
+        $collection->title($handle);
+        $collection->save();
     }
 
-    $page = Entry::make()->collection('pages')->slug('directory')->data(['page_builder' => [[
+    foreach (range(1, $locations) as $number) {
+        savedEntry('clinical_locations', 'location-'.$number, ['title' => 'Location '.$number]);
+    }
+
+    $page = savedEntry('pages', 'directory', ['page_builder' => [[
         'type' => 'uamsweb_block_fad_locations',
         'block_heading' => 'Locations',
         'background_color' => 'bg-auto',
         ...$block,
     ]]]);
-    $page->save();
 
     expect(canonicalForQuery('?page=2', ['id' => $page->id()]))
         ->toBe('<link rel="canonical" href="'.$expected.'">');
@@ -195,7 +234,7 @@ it('keeps the bare address on a department hub, which lists nothing in pages', f
         #[Override]
         public function organization(string $siteHandle): EntryInstance
         {
-            return Entry::make();
+            return new EntryInstance;
         }
     });
 
@@ -210,7 +249,7 @@ it('names the feed of a site with a published post, and none without one', funct
 
     $render = fn (): string => trim((string) Antlers::parse('{{ posts_feed_url }}', [], true));
 
-    Entry::query()->where('collection', 'posts')->get()->each->deleteQuietly();
+    withoutPosts();
 
     expect($render())->toBe('');
 

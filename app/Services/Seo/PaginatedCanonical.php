@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Seo;
 
-use Statamic\Contracts\Entries\Collection;
-use Statamic\Contracts\Entries\Entry as EntryContract;
+use Statamic\Entries\Collection;
+use Statamic\Entries\Entry as EntryModel;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
+use Statamic\Sites\Site as SiteModel;
+use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Scopes\FadBlockChoices;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalResolver;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
@@ -98,9 +100,13 @@ final class PaginatedCanonical implements CanonicalResolver
         $collection = CanonicalUrl::value($context, 'collection');
         $archives = config('aether-seo.titles.archive_collections');
 
-        return $collection instanceof Collection
-            && \is_array($archives)
-            && \array_key_exists($collection->handle(), $archives);
+        if (! $collection instanceof Collection || ! \is_array($archives)) {
+            return false;
+        }
+
+        $handle = $collection->handle();
+
+        return \is_string($handle) && \array_key_exists($handle, $archives);
     }
 
     /**
@@ -114,7 +120,7 @@ final class PaginatedCanonical implements CanonicalResolver
     {
         $id = CanonicalUrl::value($context, 'id');
         $entry = \is_string($id) ? Entry::find($id) : null;
-        $blocks = $entry instanceof EntryContract ? $entry->value('page_builder') : null;
+        $blocks = $entry instanceof EntryModel ? $entry->value('page_builder') : null;
 
         if (! \is_array($blocks)) {
             return false;
@@ -151,11 +157,12 @@ final class PaginatedCanonical implements CanonicalResolver
      */
     private function countLocations(array $block): int
     {
-        $query = Entry::query()
-            ->where('collection', 'clinical_locations')
-            ->where('site', Site::current()->handle())
-            ->whereStatus('published')
-            ->where('editors_only', '!=', true);
+        /** @var EntryQueryBuilder $query */
+        $query = Entry::query();
+        $query->where('collection', 'clinical_locations');
+        $query->where('site', $this->siteHandle());
+        $query->whereStatus('published');
+        $query->where('editors_only', '!=', true);
 
         new FadBlockChoices()->apply($query, [
             'fad_collection' => 'clinical_locations',
@@ -165,7 +172,9 @@ final class PaginatedCanonical implements CanonicalResolver
             'fad_expertise' => $block['expertise'] ?? [],
         ]);
 
-        return $query->count();
+        $count = $query->count();
+
+        return \is_int($count) ? $count : 0;
     }
 
     /**
@@ -196,9 +205,18 @@ final class PaginatedCanonical implements CanonicalResolver
      */
     private function isHub(): bool
     {
-        $handle = Site::current()->handle();
-
         return app()->bound(DepartmentHubOrganizationLookup::class)
-            && app(DepartmentHubOrganizationLookup::class)->organization(\is_string($handle) ? $handle : '') !== null;
+            && app(DepartmentHubOrganizationLookup::class)->organization($this->siteHandle()) !== null;
+    }
+
+    /**
+     * The current site's handle, which the facade leaves untyped. Empty when no site resolves.
+     */
+    private function siteHandle(): string
+    {
+        $site = Site::current();
+        $handle = $site instanceof SiteModel ? $site->handle() : '';
+
+        return \is_string($handle) ? $handle : '';
     }
 }
