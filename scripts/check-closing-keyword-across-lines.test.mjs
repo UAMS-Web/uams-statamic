@@ -210,7 +210,12 @@ describe('a colon or an issue URL across lines (#2605)', () => {
         expect(check(body).status).toBe(1)
     })
 
-    it('leaves a same-line colon form alone', () => {
-        expect(check('Closes: #1\n').status).toBe(0)
+    it('reports an issue URL with the www host', () => {
+        expect(check('Closes\nhttps://www.github.com/UAMS-Web/uams-statamic/issues/1\n').status).toBe(1)
+    })
+
+    it('leaves the same-line forms and a pull request URL alone', () => {
+        expect(check('Closes: #1\nCloses https://github.com/UAMS-Web/uams-statamic/issues/2\n').status).toBe(0)
+        expect(check('Closed\nhttps://github.com/UAMS-Web/uams-statamic/pull/3\n').status).toBe(0)
     })
 })

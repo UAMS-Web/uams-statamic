@@ -52,8 +52,11 @@ import { spawnSync } from 'node:child_process'
  */
 const KEYWORD = String.raw`(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)`
 
+/** An issue URL, which GitHub honors like a number. A pull request or file URL is not a reference. */
+const ISSUE_URL = String.raw`https?:\/\/(?:www\.)?github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+`
+
 /** `#123`, the cross-repository `owner/repo#123`, and an issue URL. */
-const REFERENCE = String.raw`(?:(?:[\w.-]+\/[\w.-]+)?#\d+|https?:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+)`
+const REFERENCE = String.raw`(?:${ISSUE_URL}|(?:[\w.-]+\/[\w.-]+)?#\d+)`
 
 /**
  * Keyword, then whitespace or colons CONTAINING AT LEAST ONE NEWLINE, then a reference.
