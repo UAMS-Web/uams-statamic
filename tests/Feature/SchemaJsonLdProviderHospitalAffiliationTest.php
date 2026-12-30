@@ -20,7 +20,7 @@ use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
  * A provider's hospital affiliations as `hospitalAffiliation` in the provider's JSON-LD
  * (UAMS-Web/uams-statamic#2670).
  *
- * Renders the provider schema template over {@see SchemaFixtureStacheTestCase}'s
+ * Renders the person schema template, the one a provider's page uses, over {@see SchemaFixtureStacheTestCase}'s
  * Star-Trek graph, whose Stache is a throwaway copy, so the hospitals and locations
  * saved here stay disposable.
  *
@@ -30,8 +30,8 @@ uses(SchemaFixtureStacheTestCase::class);
 
 covers(SchemaHospitalAffiliations::class);
 
-/** The provider template: `Person` and `IndividualPhysician`. */
-const HOSPITAL_LD_PROVIDER_TEMPLATE = '1129c2ec-8d79-4c34-9e03-dcdf0deb6acc';
+/** The person template of every `people` page. */
+const HOSPITAL_LD_PERSON_TEMPLATE = '430ada55-4f2e-4dab-907f-4d51fbbe26bc';
 
 /** Leonard McCoy, in the fixture graph. */
 const HOSPITAL_LD_PROVIDER = 'aaaa1111-0000-4000-8000-000000000003';
@@ -95,21 +95,24 @@ function hospitalLdLocation(string $slug, array $data, bool $published = true): 
  * @param  list<string>|null  $slugs
  * @return array<string, mixed>
  */
-function hospitalLdProviderNode(?array $slugs): array
+function hospitalLdProviderNode(?array $slugs, bool $clinical = true): array
 {
     /** @var EntryInstance $provider */
     $provider = Entry::find(HOSPITAL_LD_PROVIDER);
 
+    $provider->set('clinical_role_query', $clinical);
+
     if ($slugs !== null) {
         $provider->set('clinical_hospital_affiliation', $slugs);
-        $provider->saveQuietly();
     }
 
-    $node = app(SchemaOutputService::class)->buildStandaloneSchemaObjectNode(HOSPITAL_LD_PROVIDER_TEMPLATE, $provider);
-    Assert::assertIsArray($node, 'Expected a node from the provider template.');
+    $provider->saveQuietly();
+
+    $node = app(SchemaOutputService::class)->buildStandaloneSchemaObjectNode(HOSPITAL_LD_PERSON_TEMPLATE, $provider);
+    Assert::assertIsArray($node, 'Expected a node from the person template.');
 
     // The template itself rendered, so a missing property is not a missing node
-    expect($node['@type'])->toContain('IndividualPhysician');
+    expect($node['@type'])->toContain('Person');
 
     return $node;
 }
@@ -209,6 +212,12 @@ it('passes over a location or schema object that no longer exists', function ():
 it('carries no hospitalAffiliation for a provider without one', function (?array $slugs): void {
     expect(hospitalLdProviderNode($slugs))->not->toHaveKey('hospitalAffiliation');
 })->with(['never set' => [null], 'emptied' => [[]]]);
+
+it('carries no hospitalAffiliation for a person without a clinical role', function (): void {
+    hospitalLdTerm('starfleet-medical', ['name' => 'Starfleet Medical']);
+
+    expect(hospitalLdProviderNode(['starfleet-medical'], clinical: false))->not->toHaveKey('hospitalAffiliation');
+});
 
 it('reads the field as an augmented value, a query or a list', function (): void {
     $term = hospitalLdTerm('starfleet-medical', ['name' => 'Starfleet <b>Medical</b> / Zoë']);

@@ -316,15 +316,8 @@ schema:
       mode: inherit
       value: {  }
     hospitalAffiliation:
-      mode: custom
-      value:
-        -
-          value:
-            code: '{{ schema_hospital_affiliations :hospitals="clinical_hospital_affiliation" }}'
-            mode: html
-          _id: prov2670hospitalaffil
-          type: antlers
-          enabled: true
+      mode: inherit
+      value: {  }
     isAcceptingNewPatients:
       mode: inherit
       value: {  }
