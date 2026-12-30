@@ -4535,6 +4535,15 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Loupe's own `stop_words` setting*: it needs a reindex for each change, and a config file an editor cannot reach. *Adding the synonyms to the indexed text*: it needs a reindex too, and a match on a synonym cannot then be told from a match on the entry's own words. *Adding the synonyms to one lookup*: Loupe scores by the share of the phrase's words found, so each added term lowers the score of the exact match. *One second lookup that holds all the synonyms of a single term*: for the same reason, an entry named for one of them scored low. On imported content, a search for "heart doctor" listed the cardiology clinics from place 151, after every page with the word "heart".
 
 **Companion.** #414; the starting lists ship in the `content` submodule. **Residual.** "At least as high" holds for a match in the same place: an entry with a synonym in its title can rank above one with the typed word in its text only. A search that holds a term of a group costs a lookup more, or one for each synonym of a single term, where the synonyms share the 1000 hits of one lookup. At the launch size of the index, 95% of these searches took at most 181 ms on one site and 375 ms on all sites, against the 400 ms limit. Loupe reads 10 words of a phrase, so the last terms of a long group can be left out. Only super users can edit the set, because no role grants it.
+## 2026-12-27: Posted QR codes open `campus/at/{code}`, and that address never changes (#2467)
+
+**Decision.** Josh Daugherty chose `campus/at`, the default of `aether-campus-wayfinding`, as the path of the page a posted QR code opens. It is set in `config/aether-campus-wayfinding.php` and is not read from the environment. The page names the place and shows no walking route. No code is printed for posting until the domain in front of the path is settled too.
+
+**Why.** The full address is printed on signs, so a later change breaks every posted code. The path is short and names no building or product. The site has no walkways file yet, and the add-on's own page says a walking route starts there, which would be untrue.
+
+**Rejected.** *A path that names the app or a building*: either can be renamed while the signs stay up. *An environment variable for the path*: one server's setting could break the posted codes. *The add-on's page as it ships*: it promises the route the site cannot give yet.
+
+**Companion.** #2467; #2441 (the add-on, with its pages off). **Residual.** The domain is open. The route can join the page once `content/wayfinding/walkways.geojson` exists. The `campus_anchors` collection is defined in the content submodule; until it is there, every code reads as not in use.
 
 ## 2026-12-29: An oversized image is reduced on upload until it only just covers 5120 x 3840 (#2678)
 

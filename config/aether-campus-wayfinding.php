@@ -9,7 +9,8 @@ declare(strict_types=1);
 |
 | What this application changes from the `uams-web/aether-campus-wayfinding`
 | add-on's defaults. The site serves the add-on's endpoints to the UAMS
-| wayfinding app and none of its pages (#2441). Laravel merges this file over
+| wayfinding app (#2441) and, of its pages, only the ones a posted QR code
+| opens (#2467). Laravel merges this file over
 | the add-on's at the top level only, so each group here replaces the add-on's
 | whole and restates every key of it.
 |
@@ -45,9 +46,11 @@ return [
         'url' => env('AETHER_CAMPUS_WAYFINDING_DIRECTORY_PAGES_URL', ''),
     ],
 
-    // No QR code pages
+    // The page a posted QR code opens, at `/campus/at/{code}`. The address is printed on signs, so
+    // changing it breaks every posted code; it is not read from the environment for that reason.
+    // The same path is kept out of the page cache in `config/statamic/static_caching.php`.
     'anchors' => [
-        'url' => env('AETHER_CAMPUS_WAYFINDING_ANCHORS_URL', ''),
+        'url' => 'campus/at',
     ],
 
 ];

@@ -70,6 +70,7 @@ return [
             '/site.webmanifest', // Added by studio1902/statamic-peak
             '/sitemap.xml', // Added by studio1902/statamic-peak
             '/sitemaps.xml', // Added by studio1902/statamic-peak
+            '/campus/at/*', // A retired QR code must stop answering at once (#2467)
         ],
 
     ],
