@@ -144,6 +144,17 @@ it('requires a site', function (): void {
     expect(localizeProbeLocalization('news'))->toBeNull();
 });
 
+it('refuses a site the collection is not in', function (string $site): void {
+    actingAs(localizeProbeUser(super: true));
+
+    postJson(localizeProbeRoute(), ['site' => $site])->assertStatus(422)->assertJsonValidationErrors('site');
+
+    expect(localizeProbeLocalization($site))->toBeNull();
+})->with([
+    'a site of the installation' => ['health'],
+    'no site at all' => ['starfleet'],
+]);
+
 it('refuses a user who may not edit the entry', function (): void {
     actingAs(localizeProbeUser(super: false));
 
