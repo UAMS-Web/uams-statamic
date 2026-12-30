@@ -4460,7 +4460,7 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 
 **Rejected.** *Adding the opt-out to any campaign whose purpose is fundraising*: the add-on resolves a campaign's footer from its site and template and does not pass the campaign, so it needs a change to the add-on, which #2418 leaves out. *Shipping likely combinations for later review*: they would allow sends nobody approved.
 
-**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** The add-on's approval does not cover the purpose, provenance or authorization basis, so changing one after approval does not void it; the rules run again at the send, but not when a scheduled send is dispatched. Its test email to typed addresses runs no preflight.
+**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** Changing the purpose, provenance or authorization basis after approval voids it, and the rules run again when a scheduled send is due, both since #2446. The add-on's test email to typed addresses runs no preflight.
 
 ## 2026-12-26: A link that works only through a redirect is reported as `redirected`, never as broken (#172)
 
