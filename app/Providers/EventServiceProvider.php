@@ -15,6 +15,7 @@ use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
 use App\Listeners\RedirectOrphanedDescendants;
 use App\Listeners\RedirectSuppressedDependents;
+use App\Listeners\ReduceOversizedImageOnUpload;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
@@ -103,12 +104,15 @@ class EventServiceProvider extends BaseServiceProvider
                 DeleteYamlAssetMetadata::class,
             ],
 
-            // Set an uploaded or replaced asset's metadata from the file
+            // Set an uploaded or replaced asset's metadata from the file, and only then
+            // reduce an oversized image, so the metadata is read from the file as uploaded
             AssetUploaded::class => [
                 SetAssetMetadataFromUpload::class,
+                ReduceOversizedImageOnUpload::class,
             ],
             AssetReuploaded::class => [
                 SetAssetMetadataFromUpload::class,
+                ReduceOversizedImageOnUpload::class,
             ],
 
             // ---

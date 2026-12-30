@@ -13,6 +13,7 @@ use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
 use App\Listeners\RedirectOrphanedDescendants;
 use App\Listeners\RedirectSuppressedDependents;
+use App\Listeners\ReduceOversizedImageOnUpload;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
@@ -164,9 +165,11 @@ it('maps each event to its listeners in the order they run', function (): void {
         ],
         AssetUploaded::class => [
             SetAssetMetadataFromUpload::class,
+            ReduceOversizedImageOnUpload::class,
         ],
         AssetReuploaded::class => [
             SetAssetMetadataFromUpload::class,
+            ReduceOversizedImageOnUpload::class,
         ],
         EntrySaved::class => [
             ScanLinksOnPublish::class,

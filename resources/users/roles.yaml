@@ -192,6 +192,7 @@ form_editor:
     - 'access caregiving_texarkana site'
     - 'access caregiving_teacher site'
     - 'access cancer site'
+    - 'access cancer_arch site'
     - 'access cancer_community_outreach_and_engagement site'
     - 'access cancer_cure site'
     - 'access cancer_education site'

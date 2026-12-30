@@ -65,6 +65,18 @@ During sync, `Asset::$skipYamlSync` is set so loading/saving rows does not rewri
 - **Save in CP (or API)**: Eloquent `saved` on `App\Models\Asset` writes/overwrites `content/models/assets/{id}.yml` unless `$skipYamlSync` is true.
 - **Delete in CP**: Eloquent `deleted` removes the YAML file (when not skipping); `DeleteYamlAssetMetadata` also deletes YAML keyed off the Statamic asset’s path/model lookup on `AssetDeleting`.
 
+## Oversized images are reduced on upload
+
+An image uploaded, replaced or imported into the `images` container is stored no larger than the site needs. `App\Listeners\ReduceOversizedImageOnUpload` reduces a JPEG, PNG or WebP image until it only just covers 5120 x 3840 pixels, so a 10000 x 4000 image is stored at 9600 x 3840. An image at or below either dimension is stored as it arrives.
+
+- **Settings**: `config/image_reduction.php` holds the containers, the width and height to cover, and the quality a JPEG or WebP image is saved at.
+- **Order**: it runs after `App\Listeners\SetAssetMetadataFromUpload`, which reads the embedded metadata from the file as uploaded.
+- **Kept**: the file name, format, orientation, transparency, color profile and embedded metadata. The stored width, height and size are those of the new file.
+- **Left alone**: GIF, SVG and animated images, and any image whose reduced copy would not be a smaller file.
+- **Failures**: the original is kept, and a warning naming the asset is logged. The upload does not fail because of this step.
+
+It uses Imagick whatever `IMAGE_MANIPULATION_DRIVER` says, because GD drops the color profile and the embedded metadata when it saves. Images stored before this step existed are not changed.
+
 ## Deploy / local workflow
 
 After updating the `content/` tree (including `content/models/assets/*.yml`), run:
