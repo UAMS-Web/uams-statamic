@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Statamic\Yaml\ParseException;
+use Statamic\Yaml\Yaml;
+
 /**
  * Service for sanitizing Bard content to prevent YAML parsing issues.
  *
@@ -75,6 +78,16 @@ class BardContentSanitizer
      * `alt_text` or `context`, from matching (#2164). Captured so a replacement keeps it.
      */
     private const string TEXT_KEY = '^([ \t]*(?:-[ \t]+)?)text:';
+
+    /**
+     * Pattern for an unquoted YAML separator that is the whole value of a line's
+     * own `text` key.
+     *
+     * The value has to end after the separator: quoting only the start of a longer
+     * value, such as `....` or `...more`, leaves characters behind the closing
+     * quote, and the YAML parser refuses the file (UAMS-Web/uams-statamic#2547).
+     */
+    private const string UNQUOTED_SEPARATOR = '/'.self::TEXT_KEY.'[ \t]*(\.\.\.|---)(?=[ \t]*\r?$)/m';
 
     /**
      * YAML document separators that need to be escaped.
@@ -280,20 +293,12 @@ class BardContentSanitizer
     public function containsYamlSeparatorsInRawFile(
         string $content
     ): bool {
-        // ---
-        // Define regex patterns to match unquoted YAML separators in text fields. These
-        // patterns look for "text: ..." or "text: ---" without quotes, on a line's
-        // own `text` key.
-        // ---
-        $patterns = [
-            '/'.self::TEXT_KEY.'\s*\.\.\./m',  // Matches "text: ..." with optional whitespace
-            '/'.self::TEXT_KEY.'\s*---/m',     // Matches "text: ---" with optional whitespace
-        ];
-
-        return array_any($patterns, fn (string $pattern): bool => \preg_match(
-            $pattern,
+        // Look for "text: ..." or "text: ---" without quotes, on a line's own `text`
+        // key and with nothing after the separator
+        return \preg_match(
+            self::UNQUOTED_SEPARATOR,
             $content
-        ) === 1);
+        ) === 1;
     }
 
     /**
@@ -314,7 +319,7 @@ class BardContentSanitizer
         // Unquoted: "text: " followed by value that contains \_
         if (
             \preg_match(
-                '/'.self::TEXT_KEY.'\s+([^\'"][^\n]*\\\\_[^\n]*)/m',
+                '/'.self::TEXT_KEY.'[ \t]+([^\'"][^\n]*\\\\_[^\n]*)/m',
                 $content
             ) === 1
         ) {
@@ -323,7 +328,7 @@ class BardContentSanitizer
 
         // Single-quoted: text: '...\_...' (value may contain '' for one quote)
         return \preg_match(
-            '/'.self::TEXT_KEY.'\s+\'((?:[^\']|\'\')*\\\\_(?:[^\']|\'\')*)\'/m',
+            '/'.self::TEXT_KEY.'[ \t]+\'((?:[^\']|\'\')*\\\\_(?:[^\']|\'\')*)\'/m',
             $content
         ) === 1;
     }
@@ -347,19 +352,11 @@ class BardContentSanitizer
     public function sanitizeRawFileContent(
         string $content
     ): string {
-        // Replace "text: ..." with "text: '...'" to quote the separator
+        // Quote a separator that is the whole value ("text: ..." → "text: '...'")
         /** @var string $content */
         $content = \preg_replace(
-            '/'.self::TEXT_KEY.'\s*\.\.\./m',
-            "\$1text: '...'",
-            $content
-        );
-
-        // Replace "text: ---" with "text: '---'" to quote the separator
-        /** @var string $content */
-        $content = \preg_replace(
-            '/'.self::TEXT_KEY.'\s*---/m',
-            "\$1text: '---'",
+            self::UNQUOTED_SEPARATOR,
+            "\$1text: '\$2'",
             $content
         );
 
@@ -367,32 +364,91 @@ class BardContentSanitizer
         // (e.g. text: '\_and ' → text: "\_and ") so output is consistent
         /** @var string $content */
         $content = \preg_replace_callback(
-            '/'.self::TEXT_KEY.'\s+\'((?:[^\']|\'\')*\\\\_(?:[^\']|\'\')*)\'/m',
+            '/'.self::TEXT_KEY.'[ \t]+\'((?:[^\']|\'\')*\\\\_(?:[^\']|\'\')*)\'/m',
             function (array $matches): string {
                 $value = \str_replace("''", "'", $matches[2]);
-                $escaped = \str_replace('"', '\\"', $value);
 
-                return $matches[1].'text: "'.$escaped.'"';
+                return $matches[1].'text: '.$this->doubleQuote($value);
             },
             $content
         );
 
-        // Wrap unquoted text values containing \_ in double quotes; only escape
-        // double quotes in the value so output is "\_and\_" not "\\_and\\_"
+        // Wrap unquoted text values containing \_ in double quotes
         /** @var string $content */
         $content = \preg_replace_callback(
-            '/'.self::TEXT_KEY.'\s+([^\'"][^\n]*\\\\_[^\n]*)/m',
-            function (array $matches): string {
-                $value = \trim($matches[2]);
-                $escaped = \str_replace('"', '\\"', $value);
-
-                return $matches[1].'text: "'.$escaped.'"';
-            },
+            '/'.self::TEXT_KEY.'[ \t]+([^\'"][^\n]*\\\\_[^\n]*)/m',
+            fn (array $matches): string => $matches[1].'text: '.$this->doubleQuote(\trim($matches[2])),
             $content
         );
 
         // Return sanitized content
         /** @var string $content */
         return $content;
+    }
+
+    /**
+     * Repair a raw YAML file that the parser refuses.
+     *
+     * A file that parses is never touched, whatever it holds. Statamic quotes the
+     * values it writes, so in a file it wrote a `\_` outside double quotes is text an
+     * editor typed, and a `text:` line inside a literal block is part of that text
+     * (UAMS-Web/uams-statamic#2547).
+     *
+     * @param  string  $content  The raw file content
+     * @return ?string The repaired content, or null when the file parses as it is or
+     *                 still does not parse after the repair
+     */
+    public function repairRawFileContent(
+        string $content
+    ): ?string {
+        // Leave a file that parses alone
+        if ($this->parses($content)) {
+            return null;
+        }
+
+        // Quote what the file needs quoted
+        $repaired = $this->sanitizeRawFileContent($content);
+
+        // Keep the repair only when it made the file readable
+        return $this->parses($repaired) ? $repaired : null;
+    }
+
+    /**
+     * Whether Statamic can parse the content of an entry file.
+     *
+     * @param  string  $content  The raw file content
+     */
+    private function parses(
+        string $content
+    ): bool {
+        try {
+            // The class, not the `YAML` facade: static analysis reads the
+            // facade's magic call as one that cannot throw
+            app(Yaml::class)->parse($content);
+        } catch (ParseException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Wrap a text value in double quotes, keeping its non-breaking spaces.
+     *
+     * A backslash starts an escape inside double quotes, so every backslash is
+     * doubled except the one in `\_`, which is the non-breaking space itself.
+     *
+     * @param  string  $value  The unquoted text value
+     * @return string The value as a double-quoted YAML string
+     */
+    private function doubleQuote(
+        string $value
+    ): string {
+        // Double the backslashes that do not start a non-breaking space
+        /** @var string $value */
+        $value = \preg_replace('/\\\\(?!_)/', '\\\\\\\\', $value);
+
+        // Escape the double quotes and add the surrounding ones
+        return '"'.\str_replace('"', '\\"', $value).'"';
     }
 }

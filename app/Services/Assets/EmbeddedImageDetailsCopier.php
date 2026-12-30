@@ -223,7 +223,7 @@ class EmbeddedImageDetailsCopier
 
             // The alt field shows only once this question is answered
             if ($values['alt'] !== null) {
-                $values['exempt_from_alt'] = true;
+                $values['exempt_from_alt'] = false;
             }
         }
 
