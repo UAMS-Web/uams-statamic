@@ -386,3 +386,20 @@ it('adds the first alternate name to an area of expertise in the directory filte
     'two alternate names' => [['Gastroenterology', 'GI'], 'Digestive Health (Gastroenterology)'],
     'no alternate name' => [[], 'Digestive Health'],
 ]);
+
+it('offers the new patients filter and marks only the providers who accept them (#81)', function (): void {
+    makeS1070Person('leonard-mccoy', 'Leonard McCoy', ['accepting_patients_query' => true]);
+    makeS1070Person('christine-chapel', 'Christine Chapel', ['accepting_patients_query' => false]);
+    // No answer stored at all
+    makeS1070Person('joseph-mbenga', 'Joseph MBenga');
+
+    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+
+    // The value of the option is the value on the card, which is what the filter compares.
+    // What it hides and shows is covered by `resources/js/fad-filter.test.js`.
+    expect($out)->toContain('data-fad-facet="accepting_patients"')
+        ->toContain('<option value="yes">Accepting new patients</option>')
+        ->and(substr_count($out, 'View Profile'))->toBe(3)
+        ->and(substr_count($out, 'data-accepting_patients="yes"'))->toBe(1)
+        ->and(substr_count($out, 'data-accepting_patients=""'))->toBe(2);
+});
