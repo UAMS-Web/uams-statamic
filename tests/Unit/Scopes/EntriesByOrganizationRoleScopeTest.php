@@ -8,6 +8,8 @@ use Statamic\Query\Builder;
 
 uses(MockeryPHPUnitIntegration::class);
 
+covers(EntriesByOrganizationRole::class);
+
 /**
  * @covers \App\Scopes\EntriesByOrganizationRole
  *

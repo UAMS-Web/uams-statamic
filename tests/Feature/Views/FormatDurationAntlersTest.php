@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modifiers\FormatDuration;
 use Statamic\Facades\Antlers;
 use Tests\TestCase;
 
 uses(TestCase::class);
+
+covers(FormatDuration::class);
 
 /**
  * Ensures App\Modifiers\FormatDuration works through valid Antlers pipe syntax

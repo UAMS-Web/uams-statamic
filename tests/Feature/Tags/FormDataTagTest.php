@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(FormData::class);
+
 /**
  * Returns the isolated forms directory for the current test.
  *

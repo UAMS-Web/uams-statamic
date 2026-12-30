@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaOrgTermUris::class);
+
 /**
  * Unit tests for the `schema_org_term_uris` Antlers tag.
  *

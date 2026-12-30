@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(CustomUserPolicy::class);
+
 /**
  * Regression coverage for UAMS-Web/uams-statamic-archive#926.
  *

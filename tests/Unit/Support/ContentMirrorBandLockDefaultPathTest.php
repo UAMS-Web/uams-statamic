@@ -8,6 +8,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(ContentMirrorBandLock::class);
+
 /**
  * The band lock path `ContentMirrorBandLock` falls back to with no mirror given (UAMS-Web/uams-statamic#1073).
  *

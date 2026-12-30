@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Tags\ProviderLanguageFacetOptions;
 use Illuminate\Support\Collection as SupportCollection;
 use Statamic\Entries\Collection;
 use Statamic\Facades\Antlers;
@@ -26,6 +27,8 @@ use Tests\Support\StacheIsolatedTestCase;
  * @command php artisan test --compact tests/Feature/Tags/ProviderLanguageFacetOptionsTest.php
  */
 uses(StacheIsolatedTestCase::class);
+
+covers(ProviderLanguageFacetOptions::class);
 
 beforeEach(function (): void {
     /** @var Collection $collection */

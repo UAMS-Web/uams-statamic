@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\CP\Collections\LocalizeEntryController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Assert;
@@ -33,6 +34,8 @@ use function Pest\Laravel\withoutMiddleware;
  * 0 mutants locally; coverage runs in CI.
  */
 uses(TestCase::class);
+
+covers(LocalizeEntryController::class);
 
 /**
  * Statamic user persisted during the test; deleted via the user facade in

@@ -6,6 +6,8 @@ use App\Support\Statamic\Modifiers\WordMetricsModifierInput;
 use Statamic\Fields\Value;
 use Statamic\Fields\Values;
 
+covers(WordMetricsModifierInput::class);
+
 /**
  * The text the UAMS word-count and read-time modifiers count, normalized as Statamic core does
  * (#310 coverage).

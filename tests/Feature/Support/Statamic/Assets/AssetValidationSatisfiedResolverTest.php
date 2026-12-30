@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(AssetValidationSatisfiedResolver::class);
+
 /**
  * Whether an asset's metadata passes its blueprint, with a single-select terms value stored as
  * a bare slug read as the one-item list the terms field validates (#310 coverage).

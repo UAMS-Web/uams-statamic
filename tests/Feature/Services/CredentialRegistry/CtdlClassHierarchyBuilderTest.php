@@ -7,6 +7,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(CtdlClassHierarchyBuilder::class);
+
 /**
  * Unit tests for CtdlClassHierarchyBuilder (CTDL class hierarchy preload maps
  * built from CredentialRegistry enum metadata).

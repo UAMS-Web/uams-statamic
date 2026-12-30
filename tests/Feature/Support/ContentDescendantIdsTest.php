@@ -14,6 +14,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(ContentDescendantIds::class);
+
 /**
  * Unit tests for `ContentDescendantIds` entry and term descendant walks.
  *

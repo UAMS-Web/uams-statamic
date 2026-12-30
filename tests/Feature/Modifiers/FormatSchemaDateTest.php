@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(FormatSchemaDate::class);
+
 /**
  * Covers `FormatSchemaDate` / `schema_date` (App\Modifiers\FormatSchemaDate) for
  * Schema.org-style partial dates: year / year-month / full-date precision from

@@ -18,6 +18,8 @@ use Tests\TestCase;
  */
 uses(TestCase::class);
 
+covers(HostThrottle::class);
+
 function htLimiter(): RateLimiter
 {
     return new RateLimiter(Cache::store('array'));

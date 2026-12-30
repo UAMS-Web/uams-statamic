@@ -17,6 +17,8 @@ use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 uses(TestCase::class);
 
+covers(MembershipHeading::class);
+
 /**
  * The level a person holds in a professional organization (UAMS-Web/uams-statamic#306):
  * each `member_of` row names an organization and a level. A Member row keeps the

@@ -6,6 +6,8 @@ use App\Modifiers\AdaptiveSentenceList;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
+covers(AdaptiveSentenceList::class);
+
 /**
  * Behavior of the `adaptive_sentence_list` Antlers modifier
  * (app/Modifiers/AdaptiveSentenceList.php): join a list into a human-readable

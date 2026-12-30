@@ -35,6 +35,8 @@ use function Pest\Laravel\actingAs;
 // Stache-isolated: each test saves domain records and redirect domain entries.
 uses(StacheIsolatedTestCase::class);
 
+covers(TrustHosts::class);
+
 /**
  * Coverage for UAMS-Web/uams-statamic-archive#3014's redirect-domain half: a published redirect domain is an
  * allowed host, read on each request, and matched exactly.

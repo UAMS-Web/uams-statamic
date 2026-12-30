@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaPronouns::class);
+
 /**
  * Unit tests for the `schema_pronouns` Antlers tag (App\Tags\SchemaPronouns).
  *

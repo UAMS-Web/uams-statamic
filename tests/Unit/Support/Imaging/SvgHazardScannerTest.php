@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Support\Imaging\SvgHazardScanner;
 
+covers(SvgHazardScanner::class);
+
 /**
  * Covers the at-rest SVG scan behind UAMS-Web/uams-statamic-archive#1739. Statamic sanitizes SVG on upload,
  * but `public/assets` is a submodule where a file can be committed directly,

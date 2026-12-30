@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\AuditDuplicateIdentifiers;
 use App\Services\Identifiers\IdentifierAuditSurface;
 use Illuminate\Support\Facades\Artisan;
 use Statamic\Entries\Entry as ConcreteEntry;
@@ -23,6 +24,8 @@ use Tests\Support\StacheIsolatedTestCase;
  * @command  php artisan test --compact tests/Feature/Console/AuditDuplicateIdentifiersTest.php
  */
 uses(StacheIsolatedTestCase::class);
+
+covers(AuditDuplicateIdentifiers::class);
 
 beforeEach(function (): void {
     foreach (['people', 'clinical_locations'] as $handle) {

@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(GetSite::class);
+
 /**
  * Feature tests for the App\Tags\GetSite Antlers tag (fetch a site variable for a
  * specific site, or the site object / [] / null fallbacks).
