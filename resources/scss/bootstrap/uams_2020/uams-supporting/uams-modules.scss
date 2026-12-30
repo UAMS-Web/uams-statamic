@@ -152,12 +152,9 @@
             //@extend .btn-primary;
         //}
 
-        // `[class~="btn"]` and not `.btn`: `.btn` is extended elsewhere, and Sass would write each
-        // state below once per extending selector and background. `@extend .btn-outline-primary`
-        // does the same. Together they were half of this stylesheet (UAMS-Web/uams-statamic#2574).
-        .more [class~="btn"]:not([class*="btn-"]) {
+        .more .btn:not([class*="btn-"]) {
             background-color: transparent;
-            @include button-outline-variant($primary);
+            @extend .btn-outline-primary;
         }
     }
 
@@ -248,10 +245,9 @@
             //@extend .btn-white;
         //}
 
-        // Not `.btn` and not `@extend`, for the reason given above the same rule for light backgrounds
-        .more [class~="btn"]:not([class*="btn-"]) {
+        .more .btn:not([class*="btn-"]) {
             background-color: transparent;
-            @include button-outline-variant($white);
+            @extend .btn-outline-white;
         }
     }
 

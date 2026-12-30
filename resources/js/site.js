@@ -82,25 +82,21 @@
 // such as this one.
 import Alpine from '@alpinejs/csp';
 
-// The fieldtype add-on's engines are imported from their own modules, not from its shared
-// `alpine.js`: that file also exports the calculation engine, which would put the formula
-// library `mathjs` into this bundle, and so on every page (UAMS-Web/uams-statamic#2573).
-
 // Import the custom Alpine component for checkbox groups with a "required" validation rule.
-import { registerCheckboxRequiredGroup } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/checkbox-required-group.js';
+import { registerCheckboxRequiredGroup } from '../../vendor/uams-web/aether-fieldtypes/resources/js/alpine.js';
 
 // Public-form Signature fieldtype engine. Captures a drawn signature on a
 // <canvas> via signature_pad (dynamically imported only when a signature field
 // is present) and writes the data URL to the field's hidden input, with an
 // accessible typed-name + attestation fallback. Mirrors the CP
 // SignatureFieldtype.vue value shape.
-import { registerSignatureField } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/signature-field.js';
+import { registerSignatureField } from '../../vendor/uams-web/aether-fieldtypes/resources/js/alpine.js';
 
 // Public-form Replicator engine. Clones a blank set template on "Add Set", clamps removal at
 // `min_sets`, and reindexes each set's field names to their DOM position on submit so the nested
 // payload matches Statamic\Fieldtypes\Replicator::process().
-import { registerListField } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/list-field.js';
-import { registerReplicatorField, registerReplicatorSet } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/replicator-field.js';
+import { registerListField } from '../../vendor/uams-web/aether-fieldtypes/resources/js/alpine.js';
+import { registerReplicatorField, registerReplicatorSet } from '../../vendor/uams-web/aether-fieldtypes/resources/js/alpine.js';
 
 // Accessible lightbox for the Image Gallery Bard set (UAMS-Web/uams-statamic-archive#188): prev/next, keyboard,
 // swipe, and focus management over the server-rendered gallery grid.
@@ -111,34 +107,52 @@ import { registerGalleryLightbox } from './gallery-lightbox.js';
 // uams-web/aether-media-embeds (#2328).
 import { registerLiteVideo } from '../../vendor/uams-web/aether-media-embeds/resources/frontend/lite-video.js';
 
-// Loads the calculator engines (calculation, composite split, reset, status and sync) and the
-// formula library they need, only on a page that has something for them to bind to.
-import { loadCalculatorEngines } from './calculator-engines-loader.js';
+// Public-form calculation engine. Mirrors the CP's `calculation_*` Vue
+// reactivity for public forms, importing the same pure math/text/format
+// helpers as `CustomInput.vue` via `resources/js/lib/calculation.js`.
+import { registerCalculationEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/alpine.js';
 
 // Public-form PersonName engine. Registers `uams-web/aether-people`'s
 // display_format recomputation, which uses the same `buildDisplayFormatOptions`
 // module as the add-on's Control Panel fieldtype (#696).
 import { registerPersonNameEngine } from './person-name-engine.js';
 
-// The Alpine component of a calculator.
+// Composite-variable split engine. Projects a single composite value (e.g.,
+// decimal pounds) into two adjacent display sub-inputs (lb, oz) and
+// recomposes the composite when either sub-input is edited.
+import { registerCompositeSplitEngine } from './composite-split-engine.js';
+
+// Calculator reset-button engine. Clears every variable input within a
+// calculator scope when the reset button is clicked.
 import { registerCalculator } from './calculator.js';
+import { registerCalculatorResetEngine } from './calculator-reset-engine.js';
+
+// Calculator status engine. Tells a screen reader the answer once typing has
+// paused (#2562).
+import { registerCalculatorStatusEngine } from './calculator-status-engine.js';
+
+// Cross-calculator value sync. Mirrors variables that share a handle and
+// have opted in via `sync_across_calculators` across every calculator on
+// the page (e.g. entering `weight_kg` in one calculator populates it in
+// every other calculator's `weight_kg` field).
+import { registerCalculatorSyncEngine } from './calculator-sync-engine.js';
 
 // Public-form option pricing engine. Sums each option field's selected
 // price(s), writes the result to the hidden `[line_total]` input, and
 // dispatches `product:price-changed` so a Total field (UAMS-Web/uams-statamic-archive#488) sums it alongside
 // products. Mirrors the CP-side feedback in `OptionFieldtype.vue`.
-import { registerOptionPricingEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/option-pricing-engine.js';
+import { registerOptionPricingEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/alpine.js';
 
 // Public-form product pricing engine. Computes each product field's line
 // subtotal (quantity × unit price), writes it to the hidden `[line_total]`
 // input, and dispatches `product:price-changed` so a Total field (UAMS-Web/uams-statamic-archive#488) can
 // sum the order. Mirrors the CP-side feedback in `ProductFieldtype.vue`.
-import { registerProductPricingEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/product-pricing-engine.js';
+import { registerProductPricingEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/alpine.js';
 
 // Public-form total pricing engine. Sums every product/option line subtotal in
 // the form on `product:price-changed` and writes the running order total to the
 // Total field's display + hidden input (UAMS-Web/uams-statamic-archive#488).
-import { registerTotalPricingEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/total-pricing-engine.js';
+import { registerTotalPricingEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/alpine.js';
 
 // Front-end Table set features (UAMS-Web/uams-statamic-archive#231). Progressive enhancement for tables the
 // render partial flags with `data-table-features`: sort, search, pagination,
@@ -178,12 +192,16 @@ registerLiteVideo(Alpine);
 registerFadFilter(Alpine);
 registerSiteSearchTypeahead(Alpine);
 
-// Queue each engine's binding for after Alpine initializes. An engine reaches into the form's
-// reactive scope via `Alpine.$data`, so the scope must exist first. The fieldtype add-on's
-// `registerAlpineEngine` helper each one wraps defers binding until `alpine:initialized`, or
-// binds at once when Alpine has already started, as it has when the calculator engines arrive.
-loadCalculatorEngines();
+// Queue calculation-engine binding for after Alpine initializes. Both
+// engines reach into each form's reactive scope via `Alpine.$data`, so
+// the scope must exist first. The fieldtype add-on's shared `alpine.js` helper
+// each engine wraps defers binding until `alpine:initialized`.
+registerCalculationEngine();
 registerPersonNameEngine();
+registerCompositeSplitEngine();
+registerCalculatorResetEngine();
+registerCalculatorStatusEngine();
+registerCalculatorSyncEngine();
 registerOptionPricingEngine();
 registerProductPricingEngine();
 registerTotalPricingEngine();

@@ -164,16 +164,6 @@ export function createCarousel(root) {
     const next = () => goTo((currentIndex() + 1) % items.length, 'next');
     const prev = () => goTo((currentIndex() - 1 + items.length) % items.length, 'prev');
 
-    // A later slide's image waits until its slide shows. Request it as soon as a visitor
-    // reaches for a control, so that the slide does not come in empty (#2575).
-    const loadImages = () => {
-        root.querySelectorAll('img[loading="lazy"]').forEach((image) => image.setAttribute('loading', 'eager'));
-    };
-    root.addEventListener('focusin', loadImages, { once: true });
-    [...root.querySelectorAll('[data-slide]'), ...indicators].forEach((control) => {
-        control.addEventListener('pointerenter', loadImages, { once: true });
-    });
-
     root.querySelectorAll('[data-slide="next"]').forEach((control) => {
         control.addEventListener('click', (event) => {
             event.preventDefault();

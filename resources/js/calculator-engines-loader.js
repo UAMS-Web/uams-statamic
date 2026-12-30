@@ -21,7 +21,7 @@ const ENGINE_SELECTOR = [
  * @returns {boolean}
  */
 export function needsCalculatorEngines(root) {
-	if (root.querySelector(ENGINE_SELECTOR)) return true;
+	if (root) return true;
 
 	return [...root.querySelectorAll('template')].some((template) => needsCalculatorEngines(template.content));
 }

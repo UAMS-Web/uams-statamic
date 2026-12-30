@@ -8,7 +8,7 @@
 4. Clone this repository into the Herd path.
     1. If you clone without `--recurse-submodules`, run `git submodule update --init --recursive` to fetch the `content`, `users`, `resources/forms` and assets submodules.
 5. Create a copy of the `.env.example` file as `.env`.
-6. Add any sensitive data to the relevant variables in `.env` (e.g., `US_HUD_API_TOKEN`).
+6. Add any sensitive data to the relevant variables in `.env` (e.g., `GOOGLE_MAPS_API_KEY`).
 7. Run `composer install`
 8. Run `php please make:user`
 9. Run `npm i` && `npm run dev:with-cp`

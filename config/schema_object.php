@@ -9,9 +9,31 @@ return [
     |--------------------------------------------------------------------------
     |
     | Configuration for the Schema Object fieldtype (schema_objects collection
-    | and any blueprint using type: schema_object).
+    | and any blueprint using type: schema_object). Also drives type options
+    | for the four schema slots (subject, website, webpage, main content).
     |
     */
+
+    // ---
+    // Slot type roots: limit which Schema.org types are offered per slot
+    // ---
+
+    // Root type(s) per slot. Used by SchemaTypeOptions (subjectTypes, websiteTypes,
+    // webpageTypes, mainContentTypes). Omit or set to null to use PHP fallbacks.
+    // main_content: null or empty = all types; list = restrict to those roots + descendants.
+    'slot_type_roots' => [
+        'subject' => [
+            'Person',
+            'Organization',
+        ],
+        'website' => [
+            'WebSite',
+        ],
+        'webpage' => [
+            'WebPage',
+        ],
+        'main_content' => null,
+    ],
 
     // Collection for Thing/entries replicator set (schema object references).
     'entries_collection' => 'schema_objects',
