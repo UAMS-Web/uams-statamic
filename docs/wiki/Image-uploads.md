@@ -73,3 +73,5 @@ php artisan portraits:audit-answers
 ```
 
 Each line names a portrait and the fields without an answer. The command changes nothing.
+
+A newly uploaded portrait has to answer the questions that apply, and name the place it was taken, before it saves. An imported portrait, or one uploaded earlier, saves without them. An answer that is given cannot be cleared.
