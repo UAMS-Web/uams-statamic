@@ -6,11 +6,9 @@ declare(strict_types=1);
 
 use App\Services\Assets\AvifFileCleaner;
 use App\Services\Assets\ImageFileCleaner;
-use Illuminate\Support\Facades\File;
+use Illuminate\Filesystem\Filesystem;
 use Tests\Support\TestLimits;
-use Tests\TestCase;
-
-uses(TestCase::class);
+use Tests\Support\TestWarnings;
 
 covers(ImageFileCleaner::class);
 
@@ -19,17 +17,22 @@ covers(ImageFileCleaner::class);
  * them are stand-ins, since the cleaner never decodes one. `ImageFileCleanerTest` tests it on
  * files that programs can open.
  *
- * @command  php artisan test --compact tests/Feature/Assets/ImageFileCleanerBytesTest.php
+ * They start no app, which would take far longer than the tests themselves. The tests of the tests
+ * run them hundreds of times, and must end within the time GitHub allows.
+ *
+ * @command  php artisan test --compact tests/Unit/Services/Assets/ImageFileCleanerBytesTest.php
  */
 beforeEach(function (): void {
-    $this->directory = storage_path('framework/testing/image-cleaner-bytes-'.uniqid());
-    File::ensureDirectoryExists($this->directory);
+    $this->directory = sys_get_temp_dir().'/image-cleaner-bytes-'.uniqid();
+    (new Filesystem)->ensureDirectoryExists($this->directory);
     TestLimits::apply();
+    TestWarnings::refuse();
 });
 
 afterEach(function (): void {
+    TestWarnings::restore();
     TestLimits::restore();
-    File::deleteDirectory($this->directory);
+    (new Filesystem)->deleteDirectory($this->directory);
 });
 
 /**
@@ -37,10 +40,10 @@ afterEach(function (): void {
  */
 function cleanerBytesResult(string $directory, string $bytes, ?string $xmp = null, int $orientation = 1): string
 {
-    File::put("{$directory}/given", $bytes);
+    (new Filesystem)->put("{$directory}/given", $bytes);
     (new ImageFileCleaner(new AvifFileCleaner))->clean("{$directory}/given", "{$directory}/result", $xmp, $orientation);
 
-    return bin2hex(File::get("{$directory}/result"));
+    return bin2hex((new Filesystem)->get("{$directory}/result"));
 }
 
 /**
@@ -109,6 +112,7 @@ it('keeps the parts of a JPEG that make up the picture, and drops the rest', fun
         // The ends of the range that describes the picture
         .cleanerBytesSegment(0xBF, 'no')
         .cleanerBytesSegment(0xC0, 'yes')
+        .cleanerBytesSegment(0xCF, 'yes')
         .cleanerBytesSegment(0xDF, 'yes')
         .cleanerBytesSegment(0xDA, 'scan')."one\xFF\0two\xFF\xD3three"
         .cleanerBytesSegment(0xDA, 'scan').'four'
@@ -121,6 +125,7 @@ it('keeps the parts of a JPEG that make up the picture, and drops the rest', fun
         .cleanerBytesSegment(0xEE, $adobe)
         .cleanerBytesSegment(0xE2, "ICC_PROFILE\0\1\1profile")
         .cleanerBytesSegment(0xC0, 'yes')
+        .cleanerBytesSegment(0xCF, 'yes')
         .cleanerBytesSegment(0xDF, 'yes')
         .cleanerBytesSegment(0xDA, 'scan')."one\xFF\0two\xFF\xD3three"
         .cleanerBytesSegment(0xDA, 'scan').'four'
@@ -248,6 +253,28 @@ it('keeps the frames of an animated WebP without what was added to them', functi
     )))->toBe(bin2hex(cleanerBytesWebp($header, $loop, $frame(''), $frame(''))));
 });
 
+it('keeps the flags of a WebP that it does not know', function (): void {
+    $header = fn (int $flags): string => cleanerBytesPiece('VP8X', chr($flags)."\0\0\0\x0F\0\0\x07\0\0");
+    $picture = cleanerBytesPiece('VP8 ', 'picture');
+
+    expect(cleanerBytesResult($this->directory, cleanerBytesWebp($header(0xFF), $picture)))
+        ->toBe(bin2hex(cleanerBytesWebp($header(0xF3), $picture)));
+});
+
+it('reads the frame of an animated WebP up to its end', function (): void {
+    $header = cleanerBytesPiece('VP8X', "\x02\0\0\0\x0F\0\0\x07\0\0");
+    $picture = 'sixteen of bytes'.cleanerBytesPiece('VP8 ', 'even');
+
+    // A last chunk that holds nothing is kept
+    $empty = cleanerBytesWebp($header, cleanerBytesPiece('ANMF', $picture.cleanerBytesPiece('ALPH', '')));
+    expect(cleanerBytesResult($this->directory, $empty))->toBe(bin2hex($empty));
+
+    // Seven bytes at the end of the file are too few to be a chunk
+    $extra = cleanerBytesWebp($header, cleanerBytesPiece('ANMF', "{$picture}seven b"));
+    expect(cleanerBytesResult($this->directory, substr($extra, 0, -1)))
+        ->toBe(bin2hex(cleanerBytesWebp($header, cleanerBytesPiece('ANMF', $picture))));
+});
+
 it('leaves a simple WebP simple when it has no details to add', function (string $name): void {
     $bytes = cleanerBytesWebp(cleanerBytesPiece($name, 'the picture data'));
 
@@ -281,6 +308,10 @@ it('adds the header that details need to a simple WebP', function (string $piece
         cleanerBytesPiece('VP8L', "\x2F".pack('V', 300 | 16383 << 14 | 1 << 28 | 7 << 29).'data'),
         "\x14\0\0\0\x2C\x01\0\xFF\x3F\0",
     ],
+    'without loss or transparency, with a version' => [
+        cleanerBytesPiece('VP8L', "\x2F".pack('V', 300 | 16383 << 14 | 7 << 29).'data'),
+        "\x04\0\0\0\x2C\x01\0\xFF\x3F\0",
+    ],
 ]);
 
 it('reads a WebP whose last chunk lacks its padding, or that has a few bytes too many', function (): void {
@@ -288,6 +319,8 @@ it('reads a WebP whose last chunk lacks its padding, or that has a few bytes too
     $clean = bin2hex(cleanerBytesWebp($piece));
 
     expect(cleanerBytesResult($this->directory, substr(cleanerBytesWebp($piece), 0, -1)))->toBe($clean)
+        // A stated end before the padding, with something else in its place
+        ->and(cleanerBytesResult($this->directory, 'RIFF'.pack('V', 19).'WEBP'.substr($piece, 0, -1).'private'))->toBe($clean)
         ->and(cleanerBytesResult($this->directory, cleanerBytesWebp($piece, 'seven b')))->toBe($clean)
         ->and(cleanerBytesResult($this->directory, cleanerBytesWebp($piece, cleanerBytesPiece('NOTE', ''))))->toBe($clean)
         ->and(cleanerBytesResult($this->directory, cleanerBytesWebp($piece, cleanerBytesPiece('ALPH', ''))))
@@ -351,6 +384,16 @@ it('keeps the frames, timing and repeat count of a GIF, and drops the rest', fun
         ->toBe(bin2hex("{$clean}!\xFF\x0BXMP DataXMPkept{$tail}\0;"));
 });
 
+it('reads the size of the colors of a GIF', function (string $bytes): void {
+    expect(cleanerBytesResult($this->directory, $bytes))->toBe(bin2hex($bytes));
+})->with([
+    // Every setting but the one that says there are colors
+    'none, with other settings' => [cleanerBytesGif(0x7F).",\0\0\0\0\4\0\4\0\x7F\2\1a\0;"],
+    'four shared, and four of a frame' => [
+        cleanerBytesGif(0x81).str_repeat('rgb', 4).",\0\0\0\0\4\0\4\0\x81".str_repeat('rgb', 4)."\2\1a\0;",
+    ],
+]);
+
 it('closes a GIF that breaks off', function (string $rest, string $kept): void {
     $start = cleanerBytesGif().",\0\0\0\0\4\0\4\0\0\2\3abc\0";
 
@@ -377,15 +420,15 @@ it('refuses a file that breaks off inside a number', function (string $bytes): v
 })->with(['JPEG' => ["\xFF\xD8\xFF\xDB\0"], 'WebP' => [cleanerBytesWebp(cleanerBytesPiece('VP8 ', 'ab'))]]);
 
 it('leaves a file that only starts like a WebP alone', function (string $bytes): void {
-    File::put("{$this->directory}/given", $bytes);
+    (new Filesystem)->put("{$this->directory}/given", $bytes);
 
     expect((new ImageFileCleaner(new AvifFileCleaner))->clean("{$this->directory}/given", "{$this->directory}/result", null))->toBeFalse();
 })->with(['a sound' => ["RIFF\x04\0\0\0WAVE"], 'the name alone' => ["RIFX\x04\0\0\0WEBP"]]);
 
 it('copies a file of more than a megabyte whole', function (): void {
     $bytes = "\xFF\xD8".cleanerBytesSegment(0xDA, 'scan').str_repeat('picture ', 200000)."\xFF\xD9";
-    File::put("{$this->directory}/given", $bytes);
+    (new Filesystem)->put("{$this->directory}/given", $bytes);
     (new ImageFileCleaner(new AvifFileCleaner))->clean("{$this->directory}/given", "{$this->directory}/result", null);
 
-    expect(File::hash("{$this->directory}/result"))->toBe(md5($bytes));
+    expect((new Filesystem)->hash("{$this->directory}/result"))->toBe(md5($bytes));
 });

@@ -8,28 +8,31 @@ use App\Services\Assets\AvifFileCleaner;
 use App\Services\Assets\EmbeddedMetadataBlocks;
 use App\Services\Assets\ImageFileCleaner;
 use GuzzleHttp\Psr7\Utils;
-use Illuminate\Support\Facades\File;
+use Illuminate\Filesystem\Filesystem;
 use Tests\Support\TestLimits;
-use Tests\TestCase;
-
-uses(TestCase::class);
+use Tests\Support\TestWarnings;
 
 covers(ImageFileCleaner::class, AvifFileCleaner::class);
 
 /**
  * Each test builds its files with Imagick, so no real photo is in the repository.
  *
- * @command  php artisan test --compact tests/Feature/Assets/ImageFileCleanerTest.php
+ * They start no app, which would take far longer than the tests themselves. The tests of the tests
+ * run them hundreds of times, and must end within the time GitHub allows.
+ *
+ * @command  php artisan test --compact tests/Unit/Services/Assets/ImageFileCleanerTest.php
  */
 beforeEach(function (): void {
     TestLimits::apply();
-    $this->directory = storage_path('framework/testing/image-cleaner-'.uniqid());
-    File::ensureDirectoryExists($this->directory);
+    TestWarnings::refuse();
+    $this->directory = sys_get_temp_dir().'/image-cleaner-'.uniqid();
+    (new Filesystem)->ensureDirectoryExists($this->directory);
 });
 
 afterEach(function (): void {
+    TestWarnings::restore();
     TestLimits::restore();
-    File::deleteDirectory($this->directory);
+    (new Filesystem)->deleteDirectory($this->directory);
 });
 
 /**
@@ -73,7 +76,7 @@ function cleanerImage(string $path): string
     $image->newPseudoImage(96, 64, 'plasma:red-blue');
     $image->setImageProfile('xmp', cleanerPrivateXmp());
     $image->setImageProfile('exif', "Exif\0\0".cleanerExif(6));
-    $image->setImageProfile('icc', (string) file_get_contents(resource_path('color-profiles/srgb.icc')));
+    $image->setImageProfile('icc', (string) file_get_contents(dirname(__DIR__, 4).'/resources/color-profiles/srgb.icc'));
     $image->setImageProperty('comment', 'SECRET-COMMENT');
     $image->writeImage($path);
 
@@ -104,7 +107,7 @@ it('removes every detail and writes the kept ones, without changing a pixel', fu
     // Make sure there is something to remove
     expect((string) file_get_contents($source))->toContain('SECRET');
 
-    expect(app(ImageFileCleaner::class)->clean($source, $target, cleanerKeptXmp()))->toBeTrue()
+    expect((new ImageFileCleaner(new AvifFileCleaner))->clean($source, $target, cleanerKeptXmp()))->toBeTrue()
         ->and((string) file_get_contents($target))->not->toContain('SECRET')
         ->and(EmbeddedMetadataBlocks::fromStream(Utils::tryFopen($target, 'rb'))->xmp)->toContain('KEPT-VALUE')
         ->and(EmbeddedMetadataBlocks::fromStream(Utils::tryFopen($target, 'rb'))->exif)->toBeNull()
@@ -116,7 +119,7 @@ it('writes no details when there are none to keep', function (string $format): v
     $source = cleanerImage("{$this->directory}/source.{$format}");
     $target = "{$this->directory}/target.{$format}";
 
-    app(ImageFileCleaner::class)->clean($source, $target, null);
+    (new ImageFileCleaner(new AvifFileCleaner))->clean($source, $target, null);
 
     expect(EmbeddedMetadataBlocks::fromStream(Utils::tryFopen($target, 'rb'))->xmp)->toBeNull()
         ->and((string) file_get_contents($target))->not->toContain('SECRET')
@@ -128,8 +131,8 @@ it('gives the same bytes when it cleans its own result', function (string $forma
     $first = "{$this->directory}/first.{$format}";
     $second = "{$this->directory}/second.{$format}";
 
-    app(ImageFileCleaner::class)->clean($source, $first, cleanerKeptXmp());
-    app(ImageFileCleaner::class)->clean($first, $second, cleanerKeptXmp());
+    (new ImageFileCleaner(new AvifFileCleaner))->clean($source, $first, cleanerKeptXmp());
+    (new ImageFileCleaner(new AvifFileCleaner))->clean($first, $second, cleanerKeptXmp());
 
     expect(file_get_contents($second))->toBe(file_get_contents($first));
 })->with(['jpg', 'png', 'webp', 'avif', 'gif']);
@@ -139,7 +142,7 @@ it('keeps the color profile', function (string $format): void {
     $target = "{$this->directory}/target.{$format}";
     $profile = (new Imagick($source))->getImageProfiles('icc')['icc'] ?? null;
 
-    app(ImageFileCleaner::class)->clean($source, $target, null);
+    (new ImageFileCleaner(new AvifFileCleaner))->clean($source, $target, null);
 
     expect($profile)->toBeString()
         ->and((new Imagick($target))->getImageProfiles('icc')['icc'] ?? null)->toBe($profile);
@@ -149,7 +152,7 @@ it('writes only the orientation of a JPEG that was not turned', function (): voi
     $source = cleanerImage("{$this->directory}/source.jpg");
     $target = "{$this->directory}/target.jpg";
 
-    app(ImageFileCleaner::class)->clean($source, $target, null, 6);
+    (new ImageFileCleaner(new AvifFileCleaner))->clean($source, $target, null, 6);
 
     $exif = exif_read_data($target, 'IFD0');
 
@@ -160,9 +163,9 @@ it('writes only the orientation of a JPEG that was not turned', function (): voi
 it('drops what follows the end of a JPEG, such as a second picture', function (): void {
     $source = cleanerImage("{$this->directory}/source.jpg");
     $target = "{$this->directory}/target.jpg";
-    File::append($source, 'SECRET-PICTURE');
+    (new Filesystem)->append($source, 'SECRET-PICTURE');
 
-    app(ImageFileCleaner::class)->clean($source, $target, null);
+    (new ImageFileCleaner(new AvifFileCleaner))->clean($source, $target, null);
 
     expect((string) file_get_contents($target))->not->toContain('SECRET')->toEndWith("\xFF\xD9");
 });
@@ -181,7 +184,7 @@ it('keeps an animation', function (string $format): void {
     $animation->setImageIterations(0);
     $animation->writeImages($source, true);
 
-    app(ImageFileCleaner::class)->clean($source, $target, cleanerKeptXmp());
+    (new ImageFileCleaner(new AvifFileCleaner))->clean($source, $target, cleanerKeptXmp());
 
     expect((new Imagick($target))->getNumberImages())->toBe(3)
         ->and(cleanerPixels($target))->toBe(cleanerPixels($source))
@@ -194,15 +197,15 @@ it('reports a format it cannot clean, and writes nothing', function (): void {
     $image->newImage(4, 4, 'red');
     $image->writeImage($source);
 
-    expect(app(ImageFileCleaner::class)->clean($source, "{$this->directory}/target.bmp", null))->toBeFalse()
+    expect((new ImageFileCleaner(new AvifFileCleaner))->clean($source, "{$this->directory}/target.bmp", null))->toBeFalse()
         ->and(is_file("{$this->directory}/target.bmp"))->toBeFalse();
 });
 
 it('refuses a file with no picture in it', function (string $format): void {
     $source = cleanerImage("{$this->directory}/source.{$format}");
-    File::put($source, substr((string) file_get_contents($source), 0, 30));
+    (new Filesystem)->put($source, substr((string) file_get_contents($source), 0, 30));
 
-    app(ImageFileCleaner::class)->clean($source, "{$this->directory}/target.{$format}", null);
+    (new ImageFileCleaner(new AvifFileCleaner))->clean($source, "{$this->directory}/target.{$format}", null);
 })->with(['jpg', 'png', 'webp', 'avif', 'gif'])->throws(RuntimeException::class);
 
 /**
@@ -210,8 +213,8 @@ it('refuses a file with no picture in it', function (string $format): void {
  */
 function cleanerResult(string $directory, string $bytes, ?string $xmp = null, int $orientation = 1): string
 {
-    File::put("{$directory}/given", $bytes);
-    app(ImageFileCleaner::class)->clean("{$directory}/given", "{$directory}/result", $xmp, $orientation);
+    (new Filesystem)->put("{$directory}/given", $bytes);
+    (new ImageFileCleaner(new AvifFileCleaner))->clean("{$directory}/given", "{$directory}/result", $xmp, $orientation);
 
     return (string) file_get_contents("{$directory}/result");
 }
@@ -262,7 +265,7 @@ it('cleans a file with stray bytes that browsers step over', function (string $f
         default => $bytes.'SECRET-AFTER',
     };
 
-    File::put("{$this->directory}/given.{$format}", $given);
+    (new Filesystem)->put("{$this->directory}/given.{$format}", $given);
 
     expect(cleanerResult($this->directory, $given))->not->toContain('SECRET')
         ->and(cleanerPixels("{$this->directory}/result"))->toBe(cleanerPixels($source));

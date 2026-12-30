@@ -409,7 +409,7 @@ class AvifFileCleaner
         for ($left = $this->integer($data, 6, $idSize); $left > 0; $left--) {
             $id = $this->integer($data, $at, $idSize);
             $at += $idSize;
-            $method = 0;
+            $method = null;
 
             // Later versions say whether the data is in the file or in the box
             if ($version > 0) {

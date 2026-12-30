@@ -484,7 +484,7 @@ class ImageFileCleaner
 
             if ($bytes[$at] === '!') {
                 // Keep the timing of each frame, and how often an animation repeats
-                $keep = ($bytes[$at + 1] ?? '') === "\xF9";
+                $keep = substr($bytes, $at + 1, 1) === "\xF9";
 
                 // Write the repeat count anew, since a program can add data of its own to it
                 if (

@@ -20,6 +20,7 @@ use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Events\AssetSaving;
 use Statamic\Facades\Asset as AssetFacade;
 use Statamic\Facades\AssetContainer;
+use Tests\Support\TestLimits;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -33,9 +34,12 @@ covers(StoredImageProcessor::class);
  * @command  php artisan test --compact tests/Feature/Assets/StoredImageProcessorTest.php
  */
 beforeEach(function (): void {
+    TestLimits::apply();
     Storage::fake('images');
     Queue::fake();
 });
+
+afterEach(fn () => TestLimits::restore());
 
 /**
  * A JPEG that holds an EXIF block and no picture.
@@ -232,6 +236,11 @@ it('reads which way up the picture is shown', function (string $exif, int $expec
         yield "only outside the list, {$name}" => [processorExif([$other], $little, $entry(6), $entry(6)), 1];
     }
 
+    // The bytes in front of the list look like a value that says 3
+    yield 'after what looks like a value' => [
+        "II*\0".pack('V', 18).pack('vvVv', 0x0112, 3, 1, 3).pack('v', 1).processorExifEntry(0x0112, 6, true).pack('V', 0),
+        6,
+    ];
     yield 'no block' => ['', 1];
 });
 

@@ -6,9 +6,7 @@ declare(strict_types=1);
 
 use App\Services\Assets\AvifFileCleaner;
 use Tests\Support\TestLimits;
-use Tests\TestCase;
-
-uses(TestCase::class);
+use Tests\Support\TestWarnings;
 
 covers(AvifFileCleaner::class);
 
@@ -17,11 +15,20 @@ covers(AvifFileCleaner::class);
  * them are stand-ins, since the cleaner never decodes one. `ImageFileCleanerTest` tests it on
  * files that programs can open.
  *
- * @command  php artisan test --compact tests/Feature/Assets/AvifFileCleanerTest.php
+ * They start no app, which would take far longer than the tests themselves. The tests of the tests
+ * run them hundreds of times, and must end within the time GitHub allows.
+ *
+ * @command  php artisan test --compact tests/Unit/Services/Assets/AvifFileCleanerTest.php
  */
-beforeEach(fn () => TestLimits::apply());
+beforeEach(function (): void {
+    TestLimits::apply();
+    TestWarnings::refuse();
+});
 
-afterEach(fn () => TestLimits::restore());
+afterEach(function (): void {
+    TestWarnings::restore();
+    TestLimits::restore();
+});
 
 /**
  * Build a box.
@@ -310,10 +317,32 @@ it('ignores the size of a number that the first version of the list does not hav
         ->and(avifResult($bytes))->toBe(avifClean(avifSimpleList(7), 'picture'));
 });
 
+it('reads the version of a list, and not the settings after it', function (): void {
+    // Every list here is of the first version, whose numbers are short, and has all settings on
+    $given = avifSimple([
+        'pitm' => "\0\xFF\xFF\xFF\0\1",
+        'iinf' => "\0\xFF\xFF\xFF\0\1".avifItem(1, 'av01'),
+        'iref' => "\0\xFF\xFF\xFF".avifBox('thmb', pack('n3', 1, 1, 2)),
+        'iprp' => avifBox('ipco', avifBox('ispe', 'size')).avifBox('ipma', "\0\xFF\xFF\xFE", pack('Nn', 1, 1), "\1\1"),
+    ]);
+
+    expect(avifResult($given))->toBe(avifClean(fn (int $at): array => [
+        avifBox('pitm', "\0\xFF\xFF\xFF\0\1"),
+        ...array_slice(avifSimpleList(7)($at), 1),
+        avifBox('iprp', avifBox('ipco', avifBox('ispe', 'size')), avifBox('ipma', "\0\xFF\xFF\xFE", pack('Nn', 1, 1), "\1\1")),
+        avifBox('iref', "\1\0\0\0", avifBox('thmb', pack('NnN', 1, 1, 2))),
+    ], 'picture'));
+});
+
+it('reads the data of a list of the first version from the file', function (): void {
+    // Only later versions can say that the data is in the list's own box
+    expect(avifResult(avifSimple(['idat' => 'another'])))->toBe(avifClean(avifSimpleList(7), 'picture'));
+});
+
 it('reads places whose numbers have an odd length', function (): void {
-    // A place in four bytes, a length in one, a base in three and a number to skip in one
+    // A place in four bytes, and a length, a base and a number to skip in one each
     $with = fn (int $at): string => avifSimple([
-        'iloc' => "\1\0\0\0\x41\x31\0\1".pack('nnn', 1, 0, 0)."\0\0\1".pack('nCNC', 1, 9, $at - 1, 7),
+        'iloc' => "\1\0\0\0\x41\x11\0\1".pack('nnnCnCNC', 1, 0, 0, 5, 1, 9, $at - 5, 7),
     ]);
 
     expect(avifResult($with(strlen($with(1)) - 7)))->toBe(avifClean(avifSimpleList(7), 'picture'));
