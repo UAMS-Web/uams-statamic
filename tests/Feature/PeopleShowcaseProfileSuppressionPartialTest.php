@@ -16,7 +16,7 @@ uses(TestCase::class);
 /**
  * Renders the People Showcase item partial to lock the UAMS-Web/uams-statamic-archive#43 heading-link guard:
  * a person at the Listed visibility level (`visibility_level`) renders an
- * UNLINKED heading even when a `url` is present, while a person at Full is
+ * UNLINKED heading even when a `permalink` is present, while a person at Full is
  * linked. The guard in the partial mirrors
  * `UAMSWeb\Aether\People\Entries\PersonEntry::route()`, so suppression is consistent end to end.
  *
@@ -43,7 +43,7 @@ function profileSuppressionRequirePeopleCollection(): CollectionContract
 
 /**
  * Render the showcase item partial for a person with the given
- * `visibility_level` and an injected own-profile `url`.
+ * `visibility_level` and an injected own-profile `permalink`.
  *
  * @param  string  $level  The person's public visibility level
  * @return string The rendered heading markup
@@ -68,8 +68,8 @@ function profileSuppressionRenderItem(string $level): string
     $context = $entry->toAugmentedArray();
 
     // The block normally supplies these; the default switch arm links to the
-    // person's own `url` when not suppressed.
-    $context['url'] = '/people/jane-doe';
+    // person's own `permalink`, since the person may be on another site.
+    $context['permalink'] = 'https://people.example.test/people/jane-doe';
     $context['display_detail'] = [['key' => 'name']];
     $context['block'] = [
         'entry_link_query' => true,
@@ -89,13 +89,13 @@ it('does not link the heading at the Listed level', function () {
     // The name renders as the heading text — `widont` joins the last two words
     // with a non-breaking space — and is NOT wrapped in a profile-page link.
     expect($html)->toContain('<h3 class="uamspeople-box-title">Jane&nbsp;Doe</h3>');
-    expect($html)->not->toContain('href="/people/jane-doe"');
+    expect($html)->not->toContain('href="https://people.example.test/people/jane-doe"');
 });
 
 it('links the heading to the profile page at the Full level', function () {
     $html = profileSuppressionRenderItem('full');
 
     // The same name renders linked to the person's own profile page.
-    expect($html)->toContain('<h3 class="uamspeople-box-title"><a href="/people/jane-doe">Jane&nbsp;Doe</a></h3>');
-    expect($html)->toContain('href="/people/jane-doe"');
+    expect($html)->toContain('<h3 class="uamspeople-box-title"><a href="https://people.example.test/people/jane-doe">Jane&nbsp;Doe</a></h3>');
+    expect($html)->toContain('href="https://people.example.test/people/jane-doe"');
 });
