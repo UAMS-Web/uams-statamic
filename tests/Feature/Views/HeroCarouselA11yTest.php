@@ -88,6 +88,28 @@ it('renders an empty live region for slide changes only when there are slides to
     expect(renderHero([heroSlide(1)]))->not->toContain('data-carousel-status');
 });
 
+it('describes each slide image by its own alt text, then by the asset\'s', function (): void {
+    // The first slide sets the text and the later ones do not, so a value kept
+    // from one slide to the next would show here.
+    $out = renderHero([
+        [...heroSlide(1), 'image_alt_text' => 'Nurse at a "field" desk'],
+        heroSlide(2),
+        [...heroSlide(3), 'image_alt_text' => ''],
+        [...heroSlide(4), 'image_alt_text' => '   '],
+    ]);
+
+    preg_match_all('/<img\b[^>]*\balt="([^"]*)"/', $out, $alts);
+
+    expect($alts[1])->toBe(['Nurse at a &quot;field&quot; desk', 'Alt 2', 'Alt 3', 'Alt 4']);
+});
+
+it('gives a slide image an empty alt when neither the slide nor the asset has a text', function (): void {
+    $slide = heroSlide(1);
+    $slide['image_desktop'] = ['url' => 'https://img.test/1.jpg', 'alt' => null];
+
+    expect(renderHero([$slide]))->toMatch('/<img\b[^>]*\balt=""/');
+});
+
 it('draws a white focus ring on the slide text and the carousel controls', function () {
     $scss = (string) file_get_contents(
         resource_path('scss/bootstrap/uams_2020/uams-supporting/hero.scss')
