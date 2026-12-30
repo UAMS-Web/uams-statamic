@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\UploadedFile;
 use Statamic\Facades\Blueprint as BlueprintFacade;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\Field;
+use Statamic\Fields\Fields;
+use Statamic\Fields\Validator as FieldValidator;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -41,13 +44,11 @@ function formAttachmentBlueprint(string $form): Blueprint
  */
 function formAttachmentErrors(string $form, UploadedFile $file): array
 {
-    return formAttachmentBlueprint($form)
-        ->fields()
-        ->addValues([FORM_ATTACHMENT_QUESTION => [$file]])
-        ->validator()
-        ->validator()
-        ->errors()
-        ->get(FORM_ATTACHMENT_QUESTION);
+    $values = [FORM_ATTACHMENT_QUESTION => [$file]];
+    $fields = mustBe(Fields::class, formAttachmentBlueprint($form)->fields()->addValues($values), 'the fields');
+    $validator = mustBe(FieldValidator::class, $fields->validator(), 'the field validator');
+
+    return mustBe(Validator::class, $validator->validator(), 'the validator')->errors()->get(FORM_ATTACHMENT_QUESTION);
 }
 
 it('accepts each file type it names', function (string $form, string $name, string $type): void {
