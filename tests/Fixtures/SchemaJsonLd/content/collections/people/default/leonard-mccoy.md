@@ -33,7 +33,7 @@ job_title:
     enabled: true
 priority: 0
 uams_worker_query: true
-profile_page_query: true
+visibility_level: full
 password_protected: false
 email: mccoy@example.test
 telephone: '+15015550103'
