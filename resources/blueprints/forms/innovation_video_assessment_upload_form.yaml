@@ -42,15 +42,13 @@ tabs:
               validate:
                 - required
           -
-            handle: files_field
+            handle: video_link
             field:
-              max_files: 1
-              type: files
-              display: 'Upload your video here (.mp4 format)'
-              instructions: 'Upload your .mp4 file. The maximum size is 70 MB (15-20 minute video).'
+              type: text
+              input_type: url
+              display: 'Link to your video'
+              instructions: 'Paste a link to your video (15-20 minutes) where it is hosted, and make sure anyone with the link can watch it.'
               localizable: false
               validate:
                 - required
-                - 'mimes:video/mp4'
-                - null
-                - 'max_filesize:73000'
+                - 'url:http,https'
