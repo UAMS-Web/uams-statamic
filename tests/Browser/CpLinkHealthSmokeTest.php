@@ -96,18 +96,34 @@ it('moves to the second page of stored links and back', function (): void {
     /** @var string $cpPassword */
     $cpPassword = $this->cpPassword;
 
+    $site = mustBeString(mustBe(StatamicSite::class, Site::default(), 'the default site')->handle(), 'its handle');
     $values = [];
+    $occurrences = [];
 
-    // One link more than a page holds, listed in the order of their keys
+    // One link more than a page holds, listed in the order of their keys. The report lists a
+    // link by the site it is on, so each one is stored with its place in the content.
     foreach (range(1, LinkHealthReport::PER_PAGE + 1) as $number) {
         $crew = sprintf('ensign-%02d', $number);
-        $values["entry:pages:{$crew}:page_builder.2.cta.url"] = "https://example.com/{$crew}";
+        $key = "entry:pages:{$crew}:page_builder.2.cta.url";
+        $values[$key] = "https://example.com/{$crew}";
+        $occurrences[$key] = new LinkOccurrence(
+            ContentItemType::Entry,
+            'pages',
+            $crew,
+            $site,
+            'page_builder',
+            [2, 'cta', 'url'],
+            $values[$key],
+            LinkKind::External,
+            false,
+        );
     }
 
     $first = 'https://example.com/ensign-01';
     $last = sprintf('https://example.com/ensign-%02d', LinkHealthReport::PER_PAGE + 1);
     $store = app(RunStore::class);
-    $store->complete($store->record(array_map(fn (): ProbeOutcome => ProbeOutcome::Broken, $values), $values), array_keys($values), []);
+    $run = $store->record(array_map(fn (): ProbeOutcome => ProbeOutcome::Broken, $values), $values, occurrences: $occurrences);
+    $store->complete($run, array_keys($values), []);
 
     $page = loginToCp($cpEmail, $cpPassword);
 
