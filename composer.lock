@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fa29af7b416ba1d7f8446b70139b92f7",
+    "content-hash": "617ae525289f1bf296c0bdfc34408f83",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12538,16 +12538,16 @@
         },
         {
             "name": "uams-web/aether-fieldtypes",
-            "version": "v0.10.2",
+            "version": "v0.10.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-fieldtypes.git",
-                "reference": "9a8ca37b8dfb3615a54ed68f48becbda66d73a1d"
+                "reference": "350060fc019ac199c512d013353cf8829991d3da"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-fieldtypes/zipball/9a8ca37b8dfb3615a54ed68f48becbda66d73a1d",
-                "reference": "9a8ca37b8dfb3615a54ed68f48becbda66d73a1d",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-fieldtypes/zipball/350060fc019ac199c512d013353cf8829991d3da",
+                "reference": "350060fc019ac199c512d013353cf8829991d3da",
                 "shasum": ""
             },
             "require": {
@@ -12617,8 +12617,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-fieldtypes/issues",
                 "source": "https://github.com/UAMS-Web/aether-fieldtypes"
             },
-            "time": "2026-12-30T17:32:07+00:00",
-            "published-time": "2026-12-30T17:36:28+00:00"
+            "time": "2026-12-30T20:18:36+00:00",
+            "published-time": "2026-12-30T20:22:32+00:00"
         },
         {
             "name": "uams-web/aether-form-settings",
