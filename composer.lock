@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fa29af7b416ba1d7f8446b70139b92f7",
+    "content-hash": "8385e695a47abd6d88863c56aa8601c0",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12538,16 +12538,16 @@
         },
         {
             "name": "uams-web/aether-fieldtypes",
-            "version": "v0.10.2",
+            "version": "v0.10.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-fieldtypes.git",
-                "reference": "9a8ca37b8dfb3615a54ed68f48becbda66d73a1d"
+                "reference": "350060fc019ac199c512d013353cf8829991d3da"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-fieldtypes/zipball/9a8ca37b8dfb3615a54ed68f48becbda66d73a1d",
-                "reference": "9a8ca37b8dfb3615a54ed68f48becbda66d73a1d",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-fieldtypes/zipball/350060fc019ac199c512d013353cf8829991d3da",
+                "reference": "350060fc019ac199c512d013353cf8829991d3da",
                 "shasum": ""
             },
             "require": {
@@ -12617,8 +12617,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-fieldtypes/issues",
                 "source": "https://github.com/UAMS-Web/aether-fieldtypes"
             },
-            "time": "2026-12-30T17:32:07+00:00",
-            "published-time": "2026-12-30T17:36:28+00:00"
+            "time": "2026-12-30T20:18:36+00:00",
+            "published-time": "2026-12-30T20:22:32+00:00"
         },
         {
             "name": "uams-web/aether-form-settings",
@@ -14416,16 +14416,16 @@
         },
         {
             "name": "uams-web/aether-search",
-            "version": "v0.5.0",
+            "version": "v0.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-search.git",
-                "reference": "bcdeb8565e76ce512754363d252ccb74db59c583"
+                "reference": "ffc2f5590fd72fdf7033b8f31039b7aa2cef58a1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-search/zipball/bcdeb8565e76ce512754363d252ccb74db59c583",
-                "reference": "bcdeb8565e76ce512754363d252ccb74db59c583",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-search/zipball/ffc2f5590fd72fdf7033b8f31039b7aa2cef58a1",
+                "reference": "ffc2f5590fd72fdf7033b8f31039b7aa2cef58a1",
                 "shasum": ""
             },
             "require": {
@@ -14443,7 +14443,7 @@
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "rector/rector": "^2.7",
                 "uams-web/patches-orchestra-testbench-core": "^1.3.0",
-                "uams-web/patches-pest-plugin-mutate": "^1.4.1"
+                "uams-web/patches-pest-plugin-mutate": "^1.7.0"
             },
             "type": "statamic-addon",
             "extra": {
@@ -14487,7 +14487,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-search/issues",
                 "source": "https://github.com/UAMS-Web/aether-search"
             },
-            "time": "2026-12-15T12:28:54+00:00"
+            "time": "2026-12-30T20:57:22+00:00",
+            "published-time": "2026-12-30T21:00:58+00:00"
         },
         {
             "name": "uams-web/aether-seo",
