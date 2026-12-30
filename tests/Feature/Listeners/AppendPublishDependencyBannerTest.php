@@ -14,6 +14,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(AppendPublishDependencyBanner::class);
+
 /**
  * @covers \App\Listeners\AppendPublishDependencyBanner
  *

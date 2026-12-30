@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modifiers\FormatBytes;
 
+covers(FormatBytes::class);
+
 /**
  * Behavior of the `format_bytes` Antlers modifier (app/Modifiers/FormatBytes.php).
  *

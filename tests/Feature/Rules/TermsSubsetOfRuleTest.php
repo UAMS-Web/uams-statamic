@@ -8,6 +8,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(TermsSubsetOf::class);
+
 /**
  * Behavior of the App\Rules\TermsSubsetOf validation rule: the attribute's taxonomy
  * term selections must be a subset of another root field's terms (by handle),

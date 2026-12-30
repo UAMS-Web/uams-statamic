@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\CheckGoogleBusinessProfileCategories;
 use App\Services\GoogleBusinessProfile\Categories\ApiCategorySource;
 use App\Services\GoogleBusinessProfile\Categories\CategoryCheckLog;
 use App\Services\GoogleBusinessProfile\Categories\CategorySourceUnavailable;
@@ -40,6 +41,8 @@ use Tests\Support\StacheIsolatedTestCase;
  * @command  php artisan test --compact tests/Feature/GoogleBusinessProfile/CheckGoogleBusinessProfileCategoriesApiTest.php
  */
 uses(StacheIsolatedTestCase::class);
+
+covers(CheckGoogleBusinessProfileCategories::class, ApiCategorySource::class);
 
 const GBP_API_FIXTURES = 'tests/Fixtures/GoogleBusinessProfile/api';
 

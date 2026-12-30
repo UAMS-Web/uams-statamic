@@ -40,6 +40,8 @@ use Tests\TestCase;
  */
 uses(TestCase::class, RequiresContentSubmodule::class);
 
+covers(ContentMirror::class);
+
 it('has a content mirror built from the content/ on disk now', function (): void {
     // The absent-submodule case is the trait's, not this test's: an uninitialized
     // `content/` is a documented skip the whole suite already reports one way, and

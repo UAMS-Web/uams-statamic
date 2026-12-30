@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Support\ContentMirrorBandLock;
 use Illuminate\Filesystem\Filesystem;
 
+covers(ContentMirrorBandLock::class);
+
 /**
  * What the content mirror band lock does when its file cannot be opened (UAMS-Web/uams-statamic-archive#2773).
  *

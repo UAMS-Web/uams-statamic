@@ -19,6 +19,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(PublishDependencyResolver::class);
+
 /**
  * @covers \App\Services\PublishDependencies\PublishDependencyResolver
  *

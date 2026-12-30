@@ -19,6 +19,8 @@ use UAMSWeb\Aether\Search\Contracts\SiteTree;
 // cspell:ignore anesthesiology
 uses(TestCase::class);
 
+covers(SubjectSiteTree::class);
+
 /**
  * `/search` on a parent site searches its subtree, and a site below a tier is offered
  * "All of <nearest tier>" (#480), through the `SiteTree` seam of `uams-web/aether-search`.

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\SeedTestStache;
 use App\Support\ContentMirrorBandLock;
 use App\Support\ContentRoot;
 use App\Support\StacheSeedStamp;
@@ -22,6 +23,8 @@ use function Pest\Laravel\artisan;
 // `storage/framework/stache-seed` snapshot, so it runs in the single-process
 // serial tail rather than contending with the parallel workers.
 uses(TestCase::class)->group('serial');
+
+covers(SeedTestStache::class);
 
 // This process holds the shared band lock from boot, as every test process does, and the
 // seed refuses while any process holds it (UAMS-Web/uams-statamic-archive#2762). The serial tail runs with no other test

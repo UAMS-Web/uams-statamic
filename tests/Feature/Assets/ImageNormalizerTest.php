@@ -301,6 +301,37 @@ it('gives a converted color image the sRGB profile, and a gray one none', functi
         ->toBe($isGray ? null : File::get(resource_path('color-profiles/srgb.icc')));
 })->with(['color' => false, 'gray' => true])->with(['jpg', 'png']);
 
+it('changes a picture without color, whether or not it has a color profile', function (string $format, bool $hasProfile, ?array $cover, int $orientation, array $changes, array $size): void {
+    /** @var array{int, int}|null $cover */
+    /** @var 1|6 $orientation */
+    $source = normalizerImage("{$this->directory}/colorless.{$format}", function (Imagick $image) use ($hasProfile): void {
+        $image->setImageType(Imagick::IMGTYPE_GRAYSCALE);
+
+        if ($hasProfile) {
+            $image->setImageProfile('icc', File::get(resource_path('color-profiles/srgb.icc')));
+        }
+    });
+
+    // Show that the file is what the case says
+    $original = new Imagick($source);
+
+    expect($original->getImageColorspace())->toBe(Imagick::COLORSPACE_GRAY)
+        ->and(isset($original->getImageProfiles('icc')['icc']))->toBe($hasProfile);
+
+    expect((new ImageNormalizer)->normalize($source, $this->target, 85, $cover, $orientation))->toBe($changes);
+
+    $stored = new Imagick($this->target);
+
+    expect([$stored->getImageWidth(), $stored->getImageHeight()])->toBe($size)
+        ->and($stored->getImageColorspace())->toBe(Imagick::COLORSPACE_GRAY)
+        ->and($stored->getImageProfiles('icc'))->toBe([]);
+})->with([
+    'a JPEG without one, reduced' => ['jpg', false, [200, 150], 1, ['reduced'], [200, 150]],
+    'a JPEG without one, turned' => ['jpg', false, null, 6, ['turned'], [300, 400]],
+    'a PNG without one, reduced' => ['png', false, [200, 150], 1, ['reduced'], [200, 150]],
+    'a JPEG with one, reduced' => ['jpg', true, [200, 150], 1, ['reduced'], [200, 150]],
+]);
+
 it('leaves an image alone when its profile is for another kind of color', function (): void {
     $source = normalizerImage("{$this->directory}/other.jpg", function (Imagick $image): void {
         $image->setImageProfile('icc', File::get(resource_path('color-profiles/press.icc')));

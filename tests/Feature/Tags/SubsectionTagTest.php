@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(Subsection::class);
+
 /**
  * Wiring coverage for the `{{ subsection }}` tag (UAMS-Web/uams-statamic-archive#52): it resolves the page id
  * (from `:id` or context), delegates to App\Support\Navigation\SubsectionResolver,

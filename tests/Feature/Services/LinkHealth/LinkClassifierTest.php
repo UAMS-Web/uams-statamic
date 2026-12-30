@@ -17,6 +17,8 @@ use Tests\TestCase;
  */
 uses(TestCase::class);
 
+covers(LinkClassifier::class);
+
 const LC_SERVED = ['www.uams.edu', 'uams.edu'];
 const LC_KNOWN_ENTRY = 'e1f2a3b4-0000-4000-8000-000000000001';
 

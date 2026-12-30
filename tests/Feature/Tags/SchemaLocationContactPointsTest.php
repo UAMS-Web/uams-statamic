@@ -13,6 +13,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaLocationContactPoints::class);
+
 /**
  * Unit tests for the `schema_location_contact_points` Antlers tag.
  *

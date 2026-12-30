@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Services\BardContentSanitizer;
 use Symfony\Component\Yaml\Yaml;
 
+covers(BardContentSanitizer::class);
+
 /**
  * Behavior of BardContentSanitizer (app/Services/BardContentSanitizer.php), both halves:
  *

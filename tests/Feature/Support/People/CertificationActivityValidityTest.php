@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(CertificationActivityValidity::class);
+
 /**
  * Unit tests for calendar parsing, duration encoding, and active-window logic.
  *

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modifiers\ReadTimeUams;
 
+covers(ReadTimeUams::class);
+
 /**
  * Behavior of the `read_time_uams` Antlers modifier (app/Modifiers/ReadTimeUams.php):
  * estimate whole minutes (default) or whole seconds to read text, resolving WPM and

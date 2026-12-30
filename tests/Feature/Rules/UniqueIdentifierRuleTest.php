@@ -31,6 +31,8 @@ use Tests\Support\StacheIsolatedTestCase;
  */
 uses(StacheIsolatedTestCase::class);
 
+covers(UniqueIdentifier::class, UniqueIdentifierList::class);
+
 beforeEach(function (): void {
     foreach (['people', 'clinical_locations'] as $handle) {
         $collection = Collection::make($handle);

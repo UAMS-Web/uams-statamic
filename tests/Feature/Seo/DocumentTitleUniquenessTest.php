@@ -14,6 +14,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, RequiresContentSubmodule::class);
 
+covers(DocumentTitle::class);
+
 /**
  * UAMS-Web/uams-statamic-archive#1330 "verified against the current content set": every rendered provider
  * `<title>` is unique within its site once App\Services\Seo\DocumentTitle has

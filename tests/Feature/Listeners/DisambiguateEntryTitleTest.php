@@ -14,6 +14,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(DisambiguateEntryTitle::class);
+
 /**
  * @covers \App\Listeners\DisambiguateEntryTitle
  *

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Support\ContentMirror;
 use Illuminate\Filesystem\Filesystem;
 
+covers(ContentMirror::class);
+
 /**
  * The staleness rules behind the test env's disposable `content/` mirror (UAMS-Web/uams-statamic-archive#1916).
  *

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore ALPHACHANNEL IHDR LEFTBOTTOM LEFTTOP RIGHTBOTTOM RIGHTTOP
+// cspell:ignore ALPHACHANNEL IHDR IMGTYPE LEFTBOTTOM LEFTTOP RIGHTBOTTOM RIGHTTOP
 
 use App\Listeners\ProcessImageOnUpload;
 use App\Listeners\SetAssetMetadataFromUpload;
@@ -239,6 +239,18 @@ it('saves a JPEG at the configured quality', function (): void {
     $asset = reductionUpload(reductionImage($this->directory.'/quality.jpg', 1000, 800));
 
     expect((new Imagick(reductionStoredPath($asset)))->getImageCompressionQuality())->toBe(60);
+});
+
+it('reduces a photo without color or a color profile, and logs no warning', function (): void {
+    reductionCoversSmallSize();
+    $log = mustBe(LegacyMockInterface::class, Log::spy(), 'the log spy');
+    $source = reductionImage($this->directory.'/colorless.jpg', 1024, 768, function (Imagick $image): void {
+        $image->setImageType(Imagick::IMGTYPE_GRAYSCALE);
+    });
+
+    expect(reductionStoredSize(reductionUpload($source)))->toBe([512, 384]);
+
+    $log->shouldNotHaveReceived('warning', reductionWarning());
 });
 
 it('covers the size as a rotated photo is shown, and stores it upright', function (int $orientation): void {

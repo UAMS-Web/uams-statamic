@@ -142,3 +142,33 @@ it('reads augmented rows: a Value over Values sets with a LabeledValue coding sy
     expect(decodeMedicalCodes(new Value([$set], 'schema_code')))
         ->toBe([['@type' => 'MedicalCode', 'codingSystem' => 'ICPC-3', 'codeValue' => 'KF', 'name' => 'Hypertension']]);
 });
+
+/**
+ * Call the tag directly: Antlers resolves a `Value` before a tag can see it.
+ */
+function medicalCodesFromTag(mixed $codes): string
+{
+    $tag = app(SchemaMedicalCodes::class);
+    $tag->setContext([]);
+    $tag->setParameters(['codes' => $codes]);
+
+    return $tag->index();
+}
+
+it('reads a Value it is given directly, around the rows and inside a row', function (): void {
+    expect(medicalCodesFromTag(new Value([['codevalue' => new Value('KF', 'codevalue')]], 'schema_code')))
+        ->toBe('[{"@type":"MedicalCode","codeValue":"KF"}]');
+});
+
+it('writes a number as text and skips a value or row it cannot read', function (): void {
+    expect(medicalCodesFromTag([
+        new stdClass,
+        ['codevalue' => ['E11'], 'name' => 'Metformin'],
+        ['codevalue' => 860975],
+    ]))->toBe('[{"@type":"MedicalCode","name":"Metformin"},{"@type":"MedicalCode","codeValue":"860975"}]');
+});
+
+it('keeps addresses and accents readable and replaces broken characters', function (): void {
+    expect(medicalCodesFromTag([['name' => "café\xB1", 'url' => 'https://example.org/a']]))
+        ->toBe('[{"@type":"MedicalCode","name":"café'.mb_chr(0xFFFD).'","url":"https://example.org/a"}]');
+});

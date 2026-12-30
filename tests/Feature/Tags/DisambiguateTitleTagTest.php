@@ -20,6 +20,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(DisambiguateTitle::class);
+
 /**
  * Feature tests for the {{ disambiguate_title }} paired tag.
  *

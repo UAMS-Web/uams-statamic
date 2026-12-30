@@ -15,6 +15,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(DeleteYamlAssetMetadata::class);
+
 /**
  * @covers \App\Listeners\DeleteYamlAssetMetadata
  *

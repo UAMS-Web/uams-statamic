@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaObject::class);
+
 /**
  * Unit tests for the `schema_object` Antlers tag.
  *
