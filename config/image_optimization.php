@@ -33,14 +33,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Time limit
+    | Time limits
     |--------------------------------------------------------------------------
     |
     | How many seconds each program may take on one image before it is stopped
-    | and the image is stored without it.
+    | and the image is stored without it. `timeout` applies to an upload, where
+    | a person waits. `console_timeout` applies to a command, such as an import
+    | or `assets:process-images`: `optipng` can need a minute for a PNG of
+    | 4 megapixels, and an image can have 20.
     |
     */
 
     'timeout' => 60,
+
+    'console_timeout' => 600,
 
 ];
