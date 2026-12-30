@@ -6,7 +6,7 @@ declare(strict_types=1);
  * UAMS-Web/uams-statamic#1851: the full mutation pass leaves out the boot-wide code, the
  * lines that nearly every test executes because those tests declare no `covers()`. Each
  * exclusion is a `@pest-mutate-ignore` marker under `app/` whose reason line, directly
- * above it, names #1851. #255 adds `covers()` to the existing tests in batches and removes
+ * above it or above its owner line, names #1851. #255 adds `covers()` to the existing tests in batches and removes
  * each marker once tests name its class.
  *
  * This test pins how many such markers there are, and in how many files: a new exclusion
@@ -27,8 +27,9 @@ const BOOT_WIDE_EXCLUSION_FILES = 30;
 /**
  * Every #1851 exclusion marker under app/, as path => number of markers.
  *
- * A marker counts when the line directly above it is a comment naming #1851; a reason
- * line with no marker under it fails the test instead, since it excludes nothing.
+ * A marker counts when the line directly above it is a comment naming #1851, with at most
+ * the marker's owner line between the two; a reason line with no marker under it fails the
+ * test instead, since it excludes nothing.
  *
  * @return array{markers: array<string, int>, orphanedReasons: list<string>}
  */
@@ -51,7 +52,14 @@ function bootWideExclusionMarkers(string $appDirectory): array
                 continue;
             }
 
-            if (str_starts_with(ltrim($lines[$index + 1] ?? ''), '// @pest-mutate-ignore: ')) {
+            $next = $index + 1;
+
+            // `check-mutate-ignore.php` wants the owner directly above an added or edited marker
+            if (str_starts_with(ltrim($lines[$next] ?? ''), '// owner: ')) {
+                $next++;
+            }
+
+            if (str_starts_with(ltrim($lines[$next] ?? ''), '// @pest-mutate-ignore: ')) {
                 $markers[$relative] = ($markers[$relative] ?? 0) + 1;
             } else {
                 $orphanedReasons[] = $relative.':'.($index + 1);
