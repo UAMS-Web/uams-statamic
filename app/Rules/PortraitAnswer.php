@@ -78,7 +78,7 @@ class PortraitAnswer implements ValidationRule
     {
         $asset = self::$validating ?? $this->savedAsset();
 
-        if ($asset === null || filled($asset->get($handle))) {
+        if (! $asset instanceof Asset || filled($asset->get($handle))) {
             return true;
         }
 
