@@ -65,17 +65,39 @@ During sync, `Asset::$skipYamlSync` is set so loading/saving rows does not rewri
 - **Save in CP (or API)**: Eloquent `saved` on `App\Models\Asset` writes/overwrites `content/models/assets/{id}.yml` unless `$skipYamlSync` is true.
 - **Delete in CP**: Eloquent `deleted` removes the YAML file (when not skipping); `DeleteYamlAssetMetadata` also deletes YAML keyed off the Statamic asset’s path/model lookup on `AssetDeleting`.
 
-## Oversized images are reduced on upload
+## Details embedded in an image are copied on upload
 
-An image uploaded, replaced or imported into the `images` container is stored no larger than the site needs. `App\Listeners\ReduceOversizedImageOnUpload` reduces a JPEG, PNG or WebP image until it only just covers 5120 x 3840 pixels, so a 10000 x 4000 image is stored at 9600 x 3840. An image at or below either dimension is stored as it arrives.
+An image uploaded, replaced or imported into `images`, `portraits` or `portraits_wide` has its embedded details (IPTC, XMP and EXIF) copied into the asset's empty fields (#2679). `App\Listeners\SetAssetMetadataFromUpload` saves what `App\Services\Assets\EmbeddedImageDetailsCopier::updatesFor()` returns. The [wiki page on image uploads](wiki/Image-uploads.md) lists the fields for editors.
 
-- **Settings**: `config/image_reduction.php` holds the containers, the width and height to cover, and the quality a JPEG or WebP image is saved at.
-- **Order**: it runs after `App\Listeners\SetAssetMetadataFromUpload`, which reads the embedded metadata from the file as uploaded.
-- **Kept**: the file name, format, orientation, transparency, color profile and embedded metadata. The stored width, height and size are those of the new file.
-- **Left alone**: GIF, SVG and animated images, and any image whose reduced copy would not be a smaller file.
-- **Failures**: the original is kept, and a warning naming the asset is logged. The upload does not fail because of this step.
+- **Empty fields only**: a value that is already set is kept, `title` included, so replacing a file does not undo an editor's work.
+- **Alt text**: the embedded alt text, else the embedded title, never the headline. `exempt_from_alt` is set to false with it. An image already marked as exempt gets no alt text.
+- **Location**: `App\Services\Assets\GeographicLocationMatcher` accepts only the place named. A city must come with its state, and a wider place is never used instead.
+- **Digital source type**: `App\Services\Assets\DigitalSourceTypeAnswers` picks a preset when exactly one opens with the embedded term, or answers the questions when the term has one clear answer. Otherwise the field stays empty.
+- **Safe text**: tags are removed and straight double quotes become curly, because some templates print these fields without escaping them.
+- **Editors-only fields**: `App\Support\Statamic\Assets\Images\AugmentedAsset::PRIVATE_FIELDS` names the fields the public never sees. Pages, structured data, the REST API and GraphQL read the augmented asset, which gives them no value, and `App\Statamic\Eloquent\Assets\Asset::getSearchValue()` does the same for search. Code that reads `$asset->data()` or `$asset->get()` gets the stored value, so never print from those. A field added to the `uamsweb_image_editors_only` fieldset must be added to the list, and a test compares the two.
+- **Failures**: the image uploads without the details, and a warning naming the asset is logged. `updatesFor()` itself throws, so a caller that goes on to change the file can stop.
 
-It uses Imagick whatever `IMAGE_MANIPULATION_DRIVER` says, because GD drops the color profile and the embedded metadata when it saves. Images stored before this step existed are not changed.
+## What happens to an uploaded image file
+
+An image uploaded, replaced or imported into the `images`, `portraits` or `portraits_wide` container is prepared for the public site. `App\Listeners\ProcessImageOnUpload` hands it to `App\Services\Assets\StoredImageProcessor`, after `App\Listeners\SetAssetMetadataFromUpload` has copied the embedded details to the asset. The processor checks that copy first, and leaves the file whole when it fails. The steps run in this order, and the picture is saved again at most once.
+
+1. **Size** (`images` only): a JPEG, PNG, WebP or AVIF image is reduced until it only just covers 5120 x 3840 pixels, so a 10000 x 4000 image is stored at 9600 x 3840. An image at or below either dimension keeps its size.
+2. **Color**: an image whose color profile is not sRGB is converted to sRGB. An image with no profile is taken to be sRGB, and a CMYK image with none to be from a standard US press.
+3. **Orientation**: a JPEG, PNG or WebP that relies on the EXIF orientation is turned upright.
+4. **Optimizing**: `jpegoptim` lowers a JPEG above quality 85 to 85, and stores any other in less room without changing a pixel. `optipng` and `gifsicle` store a PNG and a GIF in less room, also without changing a pixel. A PNG is never reduced to 256 colors. No program runs on WebP, AVIF or SVG.
+5. **Embedded details**: everything is removed except the photographer, copyright notice and owner, usage terms, license links, licensor and supplier names and links, other restrictions, the data mining permission, the digital source type and the color profile. The camera, location, thumbnail, edit history and Content Credentials are among what goes.
+
+- **Settings**: `config/image_reduction.php` holds the size limit and the quality. `config/image_optimization.php` holds the containers, a time limit for each program, and `IMAGE_PROGRAM_DIRECTORY` for a server that does not have the programs on its path.
+- **Smaller only**: a file that was only optimized is used when it is smaller. One that was converted, turned or cleaned is used whatever its size.
+- **Animations**: size, color and orientation are left alone. The details are still removed, except from an animated AVIF.
+- **Failures**: an upload never fails because of these steps. A missing program is skipped, a file that cannot be read is kept as it was with its embedded details, and each logs a warning that names the asset.
+- **Time**: the steps run while the file uploads. A photo of 50 megapixels can take several seconds.
+
+The steps use Imagick whatever `IMAGE_MANIPULATION_DRIVER` says, because GD drops the color profile when it saves. A PNG or AVIF that states colors other than sRGB by number, with no profile (as HDR images do), keeps its size, colors and orientation setting, because saving it would drop those numbers.
+
+### Images stored before
+
+`php artisan assets:process-images` prints what these steps would change in the images already stored, and `--write` stores the changes. It first copies the embedded details to asset fields that are empty, and leaves a file alone when that fails. It can be run again at any time; a second run changes nothing. Back up the asset disk first: the original files are replaced.
 
 ## Deploy / local workflow
 

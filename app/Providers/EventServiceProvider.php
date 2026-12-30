@@ -13,9 +13,9 @@ use App\Listeners\HashVisibilityPassword;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
+use App\Listeners\ProcessImageOnUpload;
 use App\Listeners\RedirectOrphanedDescendants;
 use App\Listeners\RedirectSuppressedDependents;
-use App\Listeners\ReduceOversizedImageOnUpload;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
@@ -105,14 +105,14 @@ class EventServiceProvider extends BaseServiceProvider
             ],
 
             // Set an uploaded or replaced asset's metadata from the file, and only then
-            // reduce an oversized image, so the metadata is read from the file as uploaded
+            // process the image, since that removes most of the metadata from the file
             AssetUploaded::class => [
                 SetAssetMetadataFromUpload::class,
-                ReduceOversizedImageOnUpload::class,
+                ProcessImageOnUpload::class,
             ],
             AssetReuploaded::class => [
                 SetAssetMetadataFromUpload::class,
-                ReduceOversizedImageOnUpload::class,
+                ProcessImageOnUpload::class,
             ],
 
             // ---

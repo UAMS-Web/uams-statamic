@@ -24,13 +24,11 @@ class AssetUploadMetadataMapper
     ) {}
 
     /**
-     * Containers that receive image-style alt, caption, and exempt_from_alt rules.
+     * Containers that receive a caption. `EmbeddedImageDetailsCopier` fills their other fields.
      *
      * The logo containers (`logos`, `logos_unrestricted`) are intentionally
-     * excluded: UAMS-Web/uams-statamic-archive#49 removed `alt` / `caption` / `exempt_from_alt` from their
-     * blueprints (the logo `alt` is computed via TitleAltResolver / AltFormatter),
-     * so writing those keys on upload would only orphan data with no backing
-     * fields (UAMS-Web/uams-statamic-archive#831).
+     * excluded: UAMS-Web/uams-statamic-archive#49 removed `caption` from their blueprints, so writing it
+     * on upload would only orphan data with no backing field (UAMS-Web/uams-statamic-archive#831).
      *
      * @var list<string>
      */
@@ -47,17 +45,6 @@ class AssetUploadMetadataMapper
      */
     private const array DC_DESCRIPTION_ANALYSIS_PATHS = [
         'xmp.dc.description',
-    ];
-
-    /**
-     * getID3 dot paths for short label / title-like text used as alt text.
-     *
-     * @var list<string>
-     */
-    private const array IMAGE_ALT_ANALYSIS_PATHS = [
-        'xmp.dc.title',
-        'comments.title',
-        'comments.headline',
     ];
 
     /**
@@ -201,11 +188,11 @@ class AssetUploadMetadataMapper
     }
 
     /**
-     * Alt, caption, and exempt_from_alt for configured image containers.
+     * Caption for configured image containers.
      *
      * @param  Asset  $asset  Asset passed to getID3 for XMP / comment fields.
      * @param  string  $containerHandle  Handle of the asset container.
-     * @return array<string, mixed> Caption and/or alt-related keys, or empty.
+     * @return array<string, mixed> `caption` entry when a description exists, else empty.
      */
     private function imageStyleMetaUpdates(
         Asset $asset,
@@ -218,44 +205,14 @@ class AssetUploadMetadataMapper
             return [];
         }
 
-        // Attempt to analyze the stored file with getID3
-        try {
-            /** @var array<string, mixed> $analysis */
-            $analysis = ExtractInfo::fromAsset($asset);
-        } catch (Throwable) {
-            return [];
-        }
-
-        // Resolve alt and caption strings from the same analysis payload
-        $alt = $this->firstStringFromAnalysisArray(
-            $analysis,
-            self::IMAGE_ALT_ANALYSIS_PATHS
-        );
-
-        // Resolve caption string from the same analysis payload
-        $caption = $this->firstStringFromAnalysisArray(
-            $analysis,
+        // Resolve the caption from getID3 analysis
+        $caption = $this->firstStringAtAnalysisPaths(
+            $asset,
             self::IMAGE_CAPTION_ANALYSIS_PATHS
         );
 
-        // Initialize updates map
-        $updates = [];
-
-        // Apply caption when present
-        if ($caption !== null) {
-            $updates['caption'] = $caption;
-        }
-
-        // Apply alt and exempt flag when alt text is present
-        if ($alt !== null) {
-            $updates['alt'] = $alt;
-
-            // Mark alt as sourced so dashboard / validation rules can treat it accordingly
-            $updates['exempt_from_alt'] = true;
-        }
-
-        // Return the updates map
-        return $updates;
+        // Return the caption update when there is one
+        return $caption === null ? [] : ['caption' => $caption];
     }
 
     /**

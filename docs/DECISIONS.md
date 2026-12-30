@@ -4535,3 +4535,23 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Statamic's `source_preset` with `fit: max`*: it fits the image inside the limit, so a 10000 x 4000 image becomes 5120 x 2048, too short for the overlay block, and it saves every smaller image again. *A 3840 px limit on the longest side*, *conversion to WebP* and *no limit*. *The configured image driver*: GD drops the color profile, so the step uses Imagick directly.
 
 **Companion.** #2678 and [`assets-metadata.md`](assets-metadata.md). **Residual.** Images already stored are not changed.
+
+## 2026-12-29: Details embedded in an image fill its empty fields, and the personal ones stay with editors (#2679)
+
+**Decision.** An image uploaded, replaced or imported into `images`, `portraits` or `portraits_wide` has its embedded IPTC, XMP and EXIF details copied into the fields that are empty. A headline is no longer used as alt text. GPS coordinates, the people shown, their ages and ethnicity, the minor notice and the releases are stored for editors, and the augmented asset and search give them no value.
+
+**Why.** The files carry captions, credits and license terms that editors otherwise type again or lose. The private fields stay in the augmented asset's keys with a null value instead of being left out, because the structured data starts from the stored values and lays the augmented ones over them: a key left out would keep its stored value there.
+
+**Rejected.** *Overwriting on replacement*: it undoes an editor's work. *Falling back to the state when the city is not on the list*: it states a place the file did not. *Choosing the nearest digital source type*: the field is a disclosure, so an unclear term is left for the editor. *`visibility` settings on the fields*: Statamic uses them only in the Control Panel.
+
+**Companion.** #2679, #2678 and [`assets-metadata.md`](assets-metadata.md). **Residual.** Images already stored are not read again, and the file itself keeps its details.
+
+## 2026-12-29: An uploaded image is stored as sRGB, optimized, and without private embedded details (#2680)
+
+**Decision.** Images in `images`, `portraits` and `portraits_wide` are converted to sRGB, turned upright, optimized and cleaned after their details are copied to the asset. JPEG goes to quality 85 at most, PNG and GIF are only stored in less room without changing a pixel, and WebP and AVIF are cleaned without being compressed again. The file keeps who made the picture, who owns it, the terms of use, the AI and data mining statements and the color profile. `assets:process-images` does the same for stored images.
+
+**Why.** A browser or resized copy that ignores a wide or CMYK profile shows the wrong colors. Camera serial numbers, locations and contact details do not belong in a public file.
+
+**Rejected.** *The default settings of `spatie/image-optimizer`*: they remove the copyright notice and color profile and reduce every PNG to 256 colors. *Reducing a PNG to 256 colors where a quality score allows it*: the project owner declined it after a side-by-side comparison, for charts and gradients as well as photographs. *`exiftool` or a list of details to remove*: a new private detail would get through, so the file keeps only a known list. *Comparing profiles by name or bytes to recognize sRGB*: many versions exist, so 27 colors are converted and compared instead. *The color profiles of the operating system*: they differ between servers, so two public domain ones are kept in `resources/color-profiles`.
+
+**Companion.** #2678 (the size limit), #2679 (copying the details) and [`assets-metadata.md`](assets-metadata.md). **Residual.** A PNG or AVIF that states its colors by number is not converted or reduced, an animated AVIF is not cleaned, and the steps run during the upload request.

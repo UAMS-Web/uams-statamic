@@ -11,9 +11,9 @@ use App\Listeners\HashVisibilityPassword;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
+use App\Listeners\ProcessImageOnUpload;
 use App\Listeners\RedirectOrphanedDescendants;
 use App\Listeners\RedirectSuppressedDependents;
-use App\Listeners\ReduceOversizedImageOnUpload;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
@@ -165,11 +165,11 @@ it('maps each event to its listeners in the order they run', function (): void {
         ],
         AssetUploaded::class => [
             SetAssetMetadataFromUpload::class,
-            ReduceOversizedImageOnUpload::class,
+            ProcessImageOnUpload::class,
         ],
         AssetReuploaded::class => [
             SetAssetMetadataFromUpload::class,
-            ReduceOversizedImageOnUpload::class,
+            ProcessImageOnUpload::class,
         ],
         EntrySaved::class => [
             ScanLinksOnPublish::class,
