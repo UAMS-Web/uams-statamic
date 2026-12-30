@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// cspell:ignore ERRORLEVEL cICP colrnclx ipco ipma iprp irot mdat uncopied gAMA iCCP nclx IMGTYPE LEFTBOTTOM TRUECOLOR acsp cprt curv gifsicle jpegoptim mntr optipng pngquant wtpt xmpmeta
+// cspell:ignore ERRORLEVEL cICP colrnclx irot mdat uncopied gAMA iCCP nclx IMGTYPE LEFTBOTTOM TRUECOLOR acsp cprt curv gifsicle jpegoptim mntr optipng pngquant wtpt xmpmeta
 
 use App\Listeners\ProcessImageOnUpload;
 use App\Services\Assets\EmbeddedImageDetailsCopier;
@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Storage;
 use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Facades\AssetContainer;
 use Symfony\Component\Process\ExecutableFinder;
+use Tests\Support\AvifFiles;
 use Tests\Support\TestLimits;
 use Tests\TestCase;
 
@@ -501,51 +502,13 @@ it('keeps the shape of a large AVIF that is turned when it is shown', function (
 
     $image = new Imagick($source);
     expect($image->getImageWidth())->toBe(240);
-    File::put($source, processingAvifWith($bytes, pack('N', 9)."irot\1"));
+    File::put($source, AvifFiles::withProperty($bytes, pack('N', 9)."irot\1"));
     expect((new Imagick($source))->getImageWidth())->toBe(160);
 
     $stored = new Imagick(processingPath(processingUpload($source)));
 
     expect([$stored->getImageWidth(), $stored->getImageHeight()])->toBe([60, 90]);
 });
-
-/**
- * Add a property to an AVIF, and give it to its first item.
- *
- * @param  string  $property  The whole box, such as `irot`, which turns the picture.
- */
-function processingAvifWith(string $bytes, string $property): string
-{
-    $size = fn (string $type): int => (int) hexdec(bin2hex(substr($bytes, (int) strpos($bytes, $type) - 4, 4)));
-
-    // Count the properties there are, to give the new one the next number
-    $at = (int) strpos($bytes, 'ipco') + 4;
-    $end = $at + $size('ipco') - 8;
-    $number = 1;
-
-    for ($next = $at; $next < $end; $next += (int) hexdec(bin2hex(substr($bytes, $next, 4)))) {
-        $number++;
-    }
-
-    // Add to the end of the first item's list, then to each length around it, from the back
-    $list = (int) strpos($bytes, 'ipma') + 4 + 8;
-    $count = ord($bytes[$list + 2]);
-    $bytes = substr_replace($bytes, chr($count + 1), $list + 2, 1);
-    $bytes = substr_replace($bytes, chr(0x80 | $number), $list + 3 + $count, 0);
-    $bytes = substr_replace($bytes, $property, $end, 0);
-
-    $length = strlen($property);
-
-    foreach (['ipma' => 1, 'ipco' => $length, 'iprp' => $length + 1, 'meta' => $length + 1] as $type => $added) {
-        $place = (int) strpos($bytes, $type) - 4;
-        $bytes = substr_replace($bytes, pack('N', (int) hexdec(bin2hex(substr($bytes, $place, 4))) + $added), $place, 4);
-    }
-
-    // The picture has moved by as much
-    $data = (int) strpos($bytes, 'mdat') + 4;
-
-    return str_replace(pack('N', $data - $length - 1), pack('N', $data), $bytes);
-}
 
 it('leaves an image whose colors are stated by number at its size', function (string $format, Closure $state): void {
     processingWithoutPrograms();
@@ -566,7 +529,7 @@ it('leaves an image whose colors are stated by number at its size', function (st
 })->with([
     'PNG with cICP' => ['png', fn (string $bytes): string => processingPngColors($bytes, 'cICP', "\x0C\x0D\0\1")],
     'PNG with gAMA' => ['png', fn (string $bytes): string => processingPngColors($bytes, 'gAMA', pack('N', 100000))],
-    'AVIF' => ['avif', fn (string $bytes): string => processingAvifWith($bytes, pack('N', 19)."colrnclx\0\x0C\0\x0D\0\6\x80")],
+    'AVIF' => ['avif', fn (string $bytes): string => AvifFiles::withProperty($bytes, pack('N', 19)."colrnclx\0\x0C\0\x0D\0\6\x80")],
 ]);
 
 /**

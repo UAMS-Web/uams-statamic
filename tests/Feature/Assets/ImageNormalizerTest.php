@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-// cspell:ignore IMGTYPE acTL acsp cICP colr colrnclx colrprof colrr curv gAMA iCCP IDAT IHDR ipco ipma iprp irot mdat mntr nclx prtr wtpt
+// cspell:ignore IMGTYPE acTL acsp cICP colr colrnclx colrprof colrr curv gAMA iCCP IDAT IHDR irot mdat mntr nclx prtr wtpt
 
 use App\Services\Assets\ImageNormalizer;
 use Illuminate\Support\Facades\File;
+use Tests\Support\AvifFiles;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -175,44 +176,6 @@ function normalizerPngWith(string $path, array $statements): string
     File::put($path, $result);
 
     return $path;
-}
-
-/**
- * Add a property to an AVIF, and give it to its first item.
- *
- * @param  string  $property  The whole box, such as `irot`, which turns the picture.
- */
-function normalizerAvifWith(string $bytes, string $property): string
-{
-    $size = fn (string $type): int => (int) hexdec(bin2hex(substr($bytes, (int) strpos($bytes, $type) - 4, 4)));
-
-    // Count the properties there are, to give the new one the next number
-    $at = (int) strpos($bytes, 'ipco') + 4;
-    $end = $at + $size('ipco') - 8;
-    $number = 1;
-
-    for ($next = $at; $next < $end; $next += (int) hexdec(bin2hex(substr($bytes, $next, 4)))) {
-        $number++;
-    }
-
-    // Add to the end of the first item's list, then to each length around it, from the back
-    $list = (int) strpos($bytes, 'ipma') + 4 + 8;
-    $count = ord($bytes[$list + 2]);
-    $bytes = substr_replace($bytes, chr($count + 1), $list + 2, 1);
-    $bytes = substr_replace($bytes, chr(0x80 | $number), $list + 3 + $count, 0);
-    $bytes = substr_replace($bytes, $property, $end, 0);
-
-    $length = strlen($property);
-
-    foreach (['ipma' => 1, 'ipco' => $length, 'iprp' => $length + 1, 'meta' => $length + 1] as $type => $added) {
-        $place = (int) strpos($bytes, $type) - 4;
-        $bytes = substr_replace($bytes, pack('N', (int) hexdec(bin2hex(substr($bytes, $place, 4))) + $added), $place, 4);
-    }
-
-    // The picture has moved by as much
-    $data = (int) strpos($bytes, 'mdat') + 4;
-
-    return str_replace(pack('N', $data - $length - 1), pack('N', $data), $bytes);
 }
 
 it('leaves an image that needs nothing alone, and writes no copy', function (?array $cover): void {
@@ -421,7 +384,7 @@ it('leaves an AVIF alone only when it states other colors than sRGB by number', 
     $statement = "colrnclx{$range}{$curve}";
     File::put($source, str_contains($bytes, 'colrnclx')
         ? (string) preg_replace('/colrnclx..../s', $statement, $bytes, 1)
-        : normalizerAvifWith($bytes, pack('N', 19)."{$statement}\0\6\x80"));
+        : AvifFiles::withProperty($bytes, pack('N', 19)."{$statement}\0\6\x80"));
 
     expect(File::get($source))->toContain($statement)
         ->and((new ImageNormalizer)->normalize($source, $this->target, 50, [40, 30]))->toBe($isLeft ? [] : ['reduced']);
@@ -441,7 +404,7 @@ it('reads an AVIF by its profile when it has one, whatever numbers it also state
     $bytes = File::get($source);
 
     expect($bytes)->toContain('colrprof');
-    File::put($source, normalizerAvifWith(
+    File::put($source, AvifFiles::withProperty(
         str_replace('colrprof', $name, $bytes),
         pack('N', 19)."colrnclx\0\x0C\0\x0D\0\6\x80"
     ));
