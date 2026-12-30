@@ -2110,8 +2110,11 @@ jobs:
       # and the slowest shard of the full pass came within a minute of its own (#2662). The plugin
       # gives each mutant its own TEST_TOKEN, which keeps their caches and content roots apart.
       mutate-parallel: true
-      # The values the `pest` job above gives the suite.
-      mutate-php-ini-values: zend.assertions=1, pcre.jit=0
+      # The values the `pest` job above gives the suite, and a memory limit. The runner's PHP has
+      # none, so a mutant that loops while it fills memory could take all of the runner's and end
+      # the job, more so with one mutant per processor. At the limit PHP ends that mutant alone,
+      # which counts as killed. `tests/CreatesApplication.php` keeps Statamic from lifting it.
+      mutate-php-ini-values: zend.assertions=1, pcre.jit=0, memory_limit=3G
       # The seconds one run of the covering tests takes, rounded up, which sizes each mutant's
       # time limit. The default multiplies the measured time by the runner's CPUs, for a
       # parallel run, and `mutate-coverage-command` below is not one. 156 test files took 499 s

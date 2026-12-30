@@ -179,6 +179,11 @@ trait CreatesApplication
             'content root' => ContentRoot::path(Config::string('app.env')),
         ]);
 
+        // Keep the memory limit this process started with. Statamic sets `memory_limit` to this
+        // setting, no limit by default, when it starts a process or generates an image, and a
+        // mutant that then fills memory without end takes the whole CI runner with it (#2659).
+        Config::set('statamic.system.php_memory_limit', \ini_get('memory_limit'));
+
         $this->isolateSearchIndexes($app);
 
         // Swap the `file` cache store for one that retries a transient Windows
