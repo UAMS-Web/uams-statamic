@@ -105,7 +105,7 @@ final readonly class SharedHomepageRender
             $this->key($url, $generation),
             [
                 'schema' => $schemaKey,
-                'html' => $nonce === '' ? $html : str_replace($nonce, self::NONCE_PLACEHOLDER, $html),
+                'html' => str_replace($nonce, self::NONCE_PLACEHOLDER, $html),
                 'type' => $type,
                 'needs_nonce' => $nonce !== '' && str_contains($html, $nonce),
                 'allowances' => $request->attributes->get(SecurityHeaders::ALLOWANCES_KEY, []),

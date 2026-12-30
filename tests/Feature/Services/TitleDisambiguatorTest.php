@@ -28,6 +28,8 @@ use Tests\Support\StacheIsolatedTestCase;
  */
 uses(StacheIsolatedTestCase::class);
 
+covers(TitleDisambiguator::class);
+
 const TITLE_DISAMBIG_COLLECTION = 'title_disambig_test';
 
 /**
