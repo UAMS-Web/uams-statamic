@@ -7,6 +7,17 @@ schema:
     - MedicalOrganization
     - LocalBusiness
   properties:
+    brand:
+      mode: custom
+      value:
+        -
+          value:
+            code: |-
+              {{ if brand_organization_query }}{{ schema_thing_from_relationship mode="direct" current_field="brand_organization" }}{{ else }}{{ schema_default_organizations setting="clinical" }}{{ /if }}
+            mode: html
+          _id: loc7b3e9f42brand0001
+          type: antlers
+          enabled: true
     name:
       mode: custom
       value:
