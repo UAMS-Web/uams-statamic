@@ -4546,6 +4546,62 @@ Access is by site, not by collection. A user who may open a site sees the addres
 
 **Companion.** #2467; #2441 (the add-on, with its pages off). **Residual.** The domain is open. The route can join the page once `content/wayfinding/walkways.geojson` exists. The `campus_anchors` collection is defined in the content submodule; until it is there, every code reads as not in use.
 
+## 2026-12-28: The `innovation` video form asks for a link, and the site stores no video (#2529)
+
+**Decision.** Decided by Josh on 2026-12-28. The form stays, and asks for a link to a video hosted elsewhere in place of the upload. Staff are notified with the link.
+
+**Why.** A file the site never holds needs no retention or access rules, and the 70 MB attachment limit and the deletion of temporary attachments no longer apply to it.
+
+**Rejected.** *Storing the upload in an asset container*: retention and access rules would have to be settled for a large, possibly personal file. *Removing the form*: it is still wanted.
+
+**Companion.** #2529; the build is #2667. **Residual.** Whether the form's owner confirms that visitors can host a video, and who receives the notification.
+
+## 2026-12-28: Every Find-a-Doc setting that nothing read is put to use (#2554)
+
+**Decision.** Decided by Josh on 2026-12-28, for all four groups. The site prints the section texts and images, the names and archive texts of each kind of item, the default brand organizations and the jump links heading, and it uses the four MyChart scheduling settings. Each template prints the setting, with today's text as the fallback.
+
+**Why.** Editors gain control of wording that is fixed in the templates today.
+
+**Rejected.** *Removing the groups*: the stored text would leave the page. *Keeping them with a note that they are not in use*: the page stays long and still changes nothing.
+
+**Companion.** #2554; #2668 and #2669 here; UAMS-Web/aether-clinical#410, UAMS-Web/aether-clinical#411, UAMS-Web/aether-clinical#412 and UAMS-Web/aether-clinical#413. **Residual.** Where each setting's text appears, and what placeholders such as `[Provider Short Name]` resolve to.
+
+## 2026-12-28: A provider's hospital affiliations are structured data only (#2555)
+
+**Decision.** Decided by Josh on 2026-12-28. The affiliations are emitted as `hospitalAffiliation`, which Schema.org defines for a physician. The provider profile does not show them.
+
+**Rejected.** *A list on the profile as well, linked to the hospital's location profile where one is chosen*. *Showing them nowhere*: the required field would then have no use, and would have to become optional or go.
+
+**Companion.** #2555; the build is #2670. **Residual.** A visible list would be a ticket of its own.
+
+## 2026-12-28: The `drugs` taxonomy stays and is used, and `education_types` goes (#2556)
+
+**Decision.** Decided by Josh on 2026-12-28, one taxonomy at a time. `drugs` stays a flat taxonomy, and treatments pick drug records from it. `education_types` is removed: the blueprint, the taxonomy, the search index and its ten terms.
+
+**Why.** Schema.org's `Drug` type is valid on several types the site already models, and a drug defined once is not entered twice in two ways. A drug has no parent or child, so a flat structure fits. The set an education row is in already carries its type.
+
+**Rejected.** *A collection for drugs*: nothing about a drug record needs drafts or revisions. *Removing `drugs`, or keeping it unused*. *Keeping `education_types` as a vocabulary for the structured data, or as a field in each row*.
+
+**Companion.** #2556; #2671 here; UAMS-Web/aether-clinical#414, UAMS-Web/aether-clinical#415, UAMS-Web/aether-clinical#416 and UAMS-Web/aether-wordpress-importer#1233. **Residual.** Whether a vocabulary of drug classes is wanted.
+
+## 2026-12-28: The four portrait questions stay required, and gaps are reported (#2557)
+
+**Decision.** Decided by Josh on 2026-12-28. `date_taken`, `studio_query`, `background_query` and `direction_query` keep their required rule in both portrait containers. A report lists the portraits that have no answers.
+
+**Rejected.** *Keeping the questions without the rule*: nothing would then drive the gaps to be filled. *Removing them*.
+
+**Companion.** #2557; the report is #2672. **Residual.** An imported portrait without answers still cannot be saved until they are given. #2672 settles how an unrelated edit gets past that.
+
+## 2026-12-28: The Sass `@import` to `@use` move waits until Bootstrap 4 leaves (#2666)
+
+**Decision.** Decided by Josh on 2026-12-28. The move stays deferred. #30 stays open and is not startable.
+
+**Why.** Moving the first-party rules removes no `@import` from the build while Bootstrap 4 is in it, and does not lift the hold on `sass`. Once Bootstrap 4 is gone, the move is done once.
+
+**Rejected.** *Moving every module now, in five pull requests*: the wrapper it needs is thrown away later. *Moving only the logo list, people showcase and alert styles*: it removes no build warning either.
+
+**Companion.** #2666; #30. **Residual.** When Bootstrap 4 leaves is a separate decision.
+
 ## 2026-12-29: An oversized image is reduced on upload until it only just covers 5120 x 3840 (#2678)
 
 **Decision.** An image uploaded, replaced or imported into the `images` container is scaled by `max(5120 / width, 3840 / height)`, and only when that is below 1. JPEG and WebP are saved at quality 85. The original is kept when the copy is not smaller or the image cannot be read.
