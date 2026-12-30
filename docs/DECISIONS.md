@@ -4460,7 +4460,7 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 
 **Rejected.** *Adding the opt-out to any campaign whose purpose is fundraising*: the add-on resolves a campaign's footer from its site and template and does not pass the campaign, so it needs a change to the add-on, which #2418 leaves out. *Shipping likely combinations for later review*: they would allow sends nobody approved.
 
-**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** The add-on's approval does not cover the purpose, provenance or authorization basis, so changing one after approval does not void it; the rules run again at the send, but not when a scheduled send is dispatched. Its test email to typed addresses runs no preflight.
+**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** Changing the purpose, provenance or authorization basis after approval voids it, and the rules run again when a scheduled send is due, both since #2446. The add-on's test email to typed addresses runs no preflight.
 
 ## 2026-12-26: A link that works only through a redirect is reported as `redirected`, never as broken (#172)
 
@@ -4631,4 +4631,3 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *The default settings of `spatie/image-optimizer`*: they remove the copyright notice and color profile and reduce every PNG to 256 colors. *Reducing a PNG to 256 colors where a quality score allows it*: the project owner declined it after a side-by-side comparison, for charts and gradients as well as photographs. *`exiftool` or a list of details to remove*: a new private detail would get through, so the file keeps only a known list. *Comparing profiles by name or bytes to recognize sRGB*: many versions exist, so 27 colors are converted and compared instead. *The color profiles of the operating system*: they differ between servers, so two public domain ones are kept in `resources/color-profiles`.
 
 **Companion.** #2678 (the size limit), #2679 (copying the details) and [`assets-metadata.md`](assets-metadata.md). **Residual.** A PNG or AVIF that states its colors by number is not converted or reduced, an animated AVIF is not cleaned, and the steps run during the upload request.
-**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** Changing the purpose, provenance or authorization basis after approval voids it, and the rules run again when a scheduled send is due, both since #2446. The add-on's test email to typed addresses runs no preflight.
