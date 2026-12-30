@@ -140,6 +140,30 @@ function clinicalContentPageUrl(Statamic\Entries\Entry $entry): string
     return $url;
 }
 
+/**
+ * Place an entry alone in its collection's `health` tree, which gives it a URL.
+ *
+ * @param  string  $collection  The collection handle.
+ * @param  Statamic\Entries\Entry  $entry  The entry.
+ * @return Statamic\Entries\Entry The entry, read again.
+ */
+function placeClinicalContentPageEntry(string $collection, Statamic\Entries\Entry $entry): Statamic\Entries\Entry
+{
+    /** @var Statamic\Entries\Collection $statamicCollection */
+    $statamicCollection = CollectionFacade::findByHandle($collection);
+    /** @var CollectionStructure $structure */
+    $structure = $statamicCollection->structure();
+    /** @var Tree $tree */
+    $tree = $structure->in('health');
+    $tree->tree([['entry' => $entry->id()]]);
+    $tree->save();
+
+    /** @var Statamic\Entries\Entry $reread */
+    $reread = Entry::find($entry->id());
+
+    return $reread;
+}
+
 beforeEach(fn () => tearDownClinicalContentPageFixtures());
 afterEach(fn () => tearDownClinicalContentPageFixtures());
 
@@ -200,17 +224,7 @@ it('renders the parent entry through its collection template', function (string 
 
     $parent = makeClinicalContentPageEntry($collection, CLINICAL_CONTENT_PAGE_COLLECTIONS[$collection]['parent'], ['title' => 'ZZ Clinical Parent']);
 
-    /** @var Statamic\Entries\Collection $statamicCollection */
-    $statamicCollection = CollectionFacade::findByHandle($collection);
-    /** @var CollectionStructure $structure */
-    $structure = $statamicCollection->structure();
-    /** @var Tree $tree */
-    $tree = $structure->in('health');
-    $tree->tree([['entry' => $parent->id()]]);
-    $tree->save();
-
-    /** @var Statamic\Entries\Entry $reread */
-    $reread = Entry::find($parent->id());
+    $reread = placeClinicalContentPageEntry($collection, $parent);
 
     expect($reread->template())->toBe(CLINICAL_CONTENT_PAGE_COLLECTIONS[$collection]['template']);
 
@@ -219,3 +233,25 @@ it('renders the parent entry through its collection template', function (string 
 
     $test->get(clinicalContentPageUrl($reread))->assertOk()->assertSee('ZZ Clinical Parent');
 })->with(array_keys(CLINICAL_CONTENT_PAGE_COLLECTIONS));
+
+it('keeps the alternate name out of the title and heading of an area of expertise page (#72)', function (): void {
+    if (! CollectionFacade::find('clinical_expertise')) {
+        ContentSubmodule::reportMissing('clinical_expertise collection config');
+    }
+
+    $entry = placeClinicalContentPageEntry('clinical_expertise', makeClinicalContentPageEntry('clinical_expertise', 'clinical_expertise', [
+        'title' => 'ZZ Digestive Health',
+        'alternate_name' => [['id' => 'zz-alternate', 'type' => 'new_set', 'enabled' => true, 'text' => 'ZZGastroenterology']],
+    ]));
+
+    /** @var TestCase $test */
+    $test = $this;
+    $html = (string) $test->get(clinicalContentPageUrl($entry))->assertOk()->getContent();
+
+    // The name is on the page, so its absence from the title and heading is not an empty check
+    expect($html)->toContain('ZZGastroenterology')
+        ->and(preg_match('/<title>(.*?)<\/title>/s', $html, $title))->toBe(1)
+        ->and($title[1] ?? '')->toContain('ZZ Digestive Health')->not->toContain('ZZGastroenterology')
+        ->and(preg_match('/<h1[^>]*>(.*?)<\/h1>/s', $html, $heading))->toBe(1)
+        ->and($heading[1] ?? '')->toContain('Digestive')->not->toContain('ZZGastroenterology');
+});

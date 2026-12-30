@@ -364,3 +364,43 @@ it('adds a provider to the eligible listing when their only location is publishe
 
     expect((string) Antlers::parse($template, [], true))->toContain('[Leonard McCoy]');
 });
+
+it('adds the first alternate name to an area of expertise in the directory filter (#72)', function (array $names, string $label): void {
+    /** @var list<string> $names */
+    makeS1070Person('leonard-mccoy', 'Leonard McCoy');
+
+    /** @var EntryInstance $expertise */
+    $expertise = Entry::make();
+    $expertise->collection('clinical_expertise');
+    $expertise->slug('digestive-health');
+    $expertise->published(true);
+    $expertise->data([
+        'title' => 'Digestive Health',
+        'alternate_name' => array_map(fn (string $name): array => ['type' => 'new_set', 'enabled' => true, 'text' => $name], $names),
+    ]);
+    $expertise->saveQuietly();
+
+    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+
+    expect($out)->toContain('<option value="digestive-health">'.$label.'</option>');
+})->with([
+    'two alternate names' => [['Gastroenterology', 'GI'], 'Digestive Health (Gastroenterology)'],
+    'no alternate name' => [[], 'Digestive Health'],
+]);
+
+it('offers the new patients filter and marks only the providers who accept them (#81)', function (): void {
+    makeS1070Person('leonard-mccoy', 'Leonard McCoy', ['accepting_patients_query' => true]);
+    makeS1070Person('christine-chapel', 'Christine Chapel', ['accepting_patients_query' => false]);
+    // No answer stored at all
+    makeS1070Person('nyota-uhura', 'Nyota Uhura');
+
+    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+
+    // The value of the option is the value on the card, which is what the filter compares.
+    // What it hides and shows is covered by `resources/js/fad-filter.test.js`.
+    expect($out)->toContain('data-fad-facet="accepting_patients"')
+        ->toContain('<option value="yes">Accepting new patients</option>')
+        ->and(substr_count($out, 'View Profile'))->toBe(3)
+        ->and(substr_count($out, 'data-accepting_patients="yes"'))->toBe(1)
+        ->and(substr_count($out, 'data-accepting_patients=""'))->toBe(2);
+});
