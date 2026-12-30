@@ -440,7 +440,6 @@ tests/Feature/Scopes/CredentialTypeCertificationScopeTest.php
 tests/Feature/Scopes/EntriesByBlueprintDynamicDerivationTest.php
 tests/Feature/Scopes/EntriesByBlueprintScopeTest.php
 tests/Feature/Scopes/EntriesBySchemaTypeUnifiedScopeTest.php
-tests/Feature/Scopes/ExcludeUnsearchableEntriesScopeTest.php
 tests/Feature/Scopes/LogoItemsWithLabelsScopeTest.php
 tests/Feature/Scopes/PostsInPostCategoryBySlugScopeTest.php
 tests/Feature/Scopes/PostsInPostTagBySlugQueryTest.php
@@ -532,7 +531,6 @@ tests/Feature/Services/SchemaTemplates/SchemaTemplatesCascadeServiceTest.php
 tests/Feature/Services/SchemaTemplates/SubsiteHubResolverTest.php
 tests/Feature/Services/TitleDisambiguatorTest.php
 tests/Feature/SetupGitHooksTest.php
-tests/Feature/SiteSearchTest.php
 tests/Feature/SitesHydrationCacheTest.php
 tests/Feature/SkipBaselineGuardTest.php
 tests/Feature/SlowestClassGuardTest.php

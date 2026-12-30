@@ -16,6 +16,8 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
 
+covers(ExcludeNonSearchableCollections::class);
+
 uses(TestCase::class);
 
 /**
@@ -123,6 +125,10 @@ it('lists exactly the non-reader-facing collections it excludes from the default
         // `logos_item_labels` followed in UAMS-Web/uams-statamic-archive#2533: label names are not reader-facing
         // search hits either.
         'logos_item_labels',
+        // The lookup and recognition lists have no page address, so a hit among them leads
+        // nowhere and takes the place of a page (#2645).
+        'lookup_lists',
+        'lookup_options',
         'organizations',
         // `patient_types` became a structured collection in UAMS-Web/uams-statamic-archive#2598: patient-type names
         // are filter options, not reader-facing search hits.
@@ -133,6 +139,7 @@ it('lists exactly the non-reader-facing collections it excludes from the default
         // `post_tags` followed as a structured collection in UAMS-Web/uams-statamic-archive#2532, for the same
         // reason: tag names are not reader-facing search hits.
         'post_tags',
+        'recognition_lists',
         // `redirect_domains` holds redirect rules for domains that are not Statamic
         // sites (UAMS-Web/uams-statamic-archive#2678), which are infrastructure, not reader-facing search hits.
         'redirect_domains',

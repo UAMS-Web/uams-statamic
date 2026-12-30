@@ -137,6 +137,31 @@ beforeEach(function (): void {
     $portraits->save();
 });
 
+it('keeps the entries of a list out of the site search, so the type-ahead still suggests a page (#2645)', function (string $list): void {
+    $collection = Collection::make($list);
+    $collection->sites(['default', 'second']);
+    $collection->save();
+
+    // More than the 16 hits the type-ahead reads, each a closer match than the page
+    foreach (range(1, 20) as $number) {
+        /** @var StatamicEntry $option */
+        $option = Entry::make();
+        $option->collection($list);
+        $option->locale('second');
+        $option->slug("cardiology-{$number}");
+        $option->published(true);
+        $option->data(['title' => 'Cardiology']);
+        $option->saveQuietly();
+    }
+
+    loupeSearchPerson('second', 'beverly-crusher', 'Beverly Crusher, Chief of Cardiology');
+
+    $hits = loupeRawHits(builtLoupeSearchIndex('default')->search('cardiology'));
+
+    expect($hits)->toHaveCount(1)
+        ->and(loupeSuggestedTitles('cardiology'))->toBe(['Beverly Crusher, Chief of Cardiology']);
+})->with(['lookup_lists', 'lookup_options', 'recognition_lists']);
+
 it('keeps up to 1000 hits per search on the default index (#511)', function (): void {
     expect(config('statamic.search.indexes.default.max_total_hits'))->toBe(1000)
         ->and(mustBe(SiteFilteredLoupeIndex::class, Search::index('default'), 'the default search index')->configuration()->getMaxTotalHits())->toBe(1000);

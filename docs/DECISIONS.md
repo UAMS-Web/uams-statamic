@@ -4535,6 +4535,7 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Loupe's own `stop_words` setting*: it needs a reindex for each change, and a config file an editor cannot reach. *Adding the synonyms to the indexed text*: it needs a reindex too, and a match on a synonym cannot then be told from a match on the entry's own words. *Adding the synonyms to one lookup*: Loupe scores by the share of the phrase's words found, so each added term lowers the score of the exact match.
 
 **Companion.** #414; the starting lists ship in the `content` submodule. **Residual.** "At least as high" holds for a match in the same place: an entry with a synonym in its title can rank above one with the typed word in its text only. A search that holds a term of a group costs two lookups, and that has not been timed at the launch size of the index. Loupe reads 10 words of a phrase, so the last terms of a long group can be left out. Only super users can edit the set, because no role grants it.
+
 ## 2026-12-29: An oversized image is reduced on upload until it only just covers 5120 x 3840 (#2678)
 
 **Decision.** An image uploaded, replaced or imported into the `images` container is scaled by `max(5120 / width, 3840 / height)`, and only when that is below 1. JPEG and WebP are saved at quality 85. The original is kept when the copy is not smaller or the image cannot be read.
