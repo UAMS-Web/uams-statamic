@@ -9,9 +9,11 @@ tabs:
             field:
               type: text
               display: 'Jump Links Title'
-              instructions: "When a page has a list of jump links (a.k.a. anchor links), this title defines the text used in the list's heading. Left empty, the heading is \"On this page\"."
-              placeholder: 'On this page'
-              default: 'On this page'
+              instructions: "When a page has a list of jump links (a.k.a. anchor links), this title defines the text used in the list's heading."
+              placeholder: Contents
+              default: Contents
+              validate:
+                - required
               localizable: false
       -
         display: 'API Keys'

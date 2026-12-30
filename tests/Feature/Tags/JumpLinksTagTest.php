@@ -15,7 +15,7 @@ uses(TestCase::class);
 covers(JumpLinks::class);
 
 /**
- * Coverage for the "On this page" jump-links nav (UAMS-Web/uams-statamic#1575): the
+ * Coverage for the jump-links nav (UAMS-Web/uams-statamic#1575): the
  * `jump_links` tag ({@see JumpLinks}), its `partials/jump_links` markup, and the
  * three Find-a-Doc profile views that use it.
  *
@@ -64,11 +64,11 @@ function expectedJumpLinksNav(array $links): string
     return (string) Antlers::parse('{{ partial:jump_links :links="links" }}', ['links' => $links]);
 }
 
-it('shows the nav, named by its On this page heading, once two sections render', function (): void {
+it('shows the nav, named by its Contents heading, once two sections render', function (): void {
     $html = renderJumpLinks('<h2 id="hours" data-jump-link="">Hours</h2><p>x</p><h2 id="parking" data-jump-link="Parking Information">Parking and Directions</h2>');
 
     expect($html)->toContain('<nav class="jump-links" id="jump-links" aria-labelledby="jump-links-title">')
-        ->and($html)->toContain('<h2 id="jump-links-title">On this page</h2>')
+        ->and($html)->toContain('<h2 id="jump-links-title">Contents</h2>')
         ->and(jumpLinkTargets($html))->toBe(['hours' => 'Hours', 'parking' => 'Parking Information']);
 });
 
@@ -85,8 +85,8 @@ it('takes the heading from the Find-a-Doc settings, escaped, and falls back when
 })->with([
     'a title' => ['Ship Directory', 'Ship Directory'],
     'markup in a title' => ['Sickbay <b>&</b> Bridge', 'Sickbay &lt;b&gt;&amp;&lt;/b&gt; Bridge'],
-    'an empty title' => ['', 'On this page'],
-    'no title' => [null, 'On this page'],
+    'an empty title' => ['', 'Contents'],
+    'no title' => [null, 'Contents'],
 ]);
 
 it('reads the heading from the settings global as a page holds it', function (): void {

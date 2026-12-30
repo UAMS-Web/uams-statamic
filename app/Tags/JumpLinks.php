@@ -8,7 +8,7 @@ use Statamic\Facades\Antlers;
 use Statamic\Tags\Tags;
 
 /**
- * The "On this page" jump-links nav on the Find-a-Doc profile pages (UAMS-Web/uams-statamic#1575).
+ * The jump-links nav on the Find-a-Doc profile pages (UAMS-Web/uams-statamic#1575).
  *
  * A pair tag around a page's sections. It renders them, collects each `<h2>` that carries a
  * `data-jump-link` attribute, in page order, and shows a nav linking to them when there are
