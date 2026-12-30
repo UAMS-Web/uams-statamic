@@ -19,7 +19,7 @@
  *
  *--------------------------------------------------------------------------*/
 
-import { sanitizeAlertHtml, safeAlertUrl, splitTeaser } from './uamsalert-sanitize.js';
+import { safeAlertUrl, splitTeaser } from './uamsalert-sanitize.js';
 import { resolveSiteStatus } from './uamsalert-site.js';
 
 // Thanks Dane!
@@ -48,7 +48,31 @@ var strScript = document.createElement('script');
 strScript.setAttribute('src', strBaseUrl + strDataFeed);
 document.getElementsByTagName('head')[0].appendChild(strScript);
 
-// displayAlert - grab content to display message
+// How long a banner waits for the text cleaner before it shows without its text, in milliseconds.
+// A download can hang without failing, and an alert must not wait for it.
+var intCleanerWait = 3000;
+
+// cleanAlertHtml - clean the feed's rich text for display. The cleaner is downloaded here, so
+// that a page without an alert does not pay for it. Resolves to null when it cannot be loaded,
+// takes too long or fails: the text must never be shown as it came (#2577).
+function cleanAlertHtml(strHtml)
+{
+    var objCleaned = import('./uamsalert-sanitize-html.js')
+        .then(function(module) {
+            return module.sanitizeAlertHtml(strHtml);
+        })
+        .catch(function() {
+            return null;
+        });
+    var objTooLate = new Promise(function(resolve) {
+        setTimeout(resolve, intCleanerWait, null);
+    });
+
+    return Promise.race([objCleaned, objTooLate]);
+}
+
+// displayAlert - grab content to display message. Returns a promise that resolves once the
+// banner is on the page, or false when there is nothing to show.
 function displayAlert(objAlertData)
 {
 
@@ -101,23 +125,34 @@ function displayAlert(objAlertData)
         // Don't load anything unless we have something to present
         if (strSuccess)
         {
-            addElement(strAlertTitle,strAlertLink,strAlertColor,strAlertContent); // Removed strAlertMessage
+            // Split on the teaser marker BEFORE sanitizing: DOMPurify strips HTML
+            // comments, so the marker must be read while it still exists. The visible
+            // (pre-marker) body is the rich feed HTML and is sanitized before display.
+            var alertContentParts = splitTeaser(strAlertContent);
 
-            // For the Statamic CMS, uamsalert.css is loaded via Vite in the layout; no need to inject a link here.
+            return cleanAlertHtml(alertContentParts.visible).then(function(strCleanHtml) {
+                // Without its text, the banner needs the link to it
+                var blnShowLink = alertContentParts.hasMore || strCleanHtml === null;
+                addElement(strAlertTitle,strAlertLink,strAlertColor,strCleanHtml || '',blnShowLink); // Removed strAlertMessage
 
-            setTimeout(function() {
-                var strHeight = document.getElementById('uamsalert-alert-message').offsetHeight;
-                var bodyTag = document.getElementsByTagName('body')[0];
-                bodyTag.style.backgroundPosition='0px '+strHeight+'px';
-            },intStatusPause + 10); // After an FYI banner has its text, and so its height
-            break;
+                // For the Statamic CMS, uamsalert.css is loaded via Vite in the layout; no need to inject a link here.
+
+                setTimeout(function() {
+                    var strHeight = document.getElementById('uamsalert-alert-message').offsetHeight;
+                    var bodyTag = document.getElementsByTagName('body')[0];
+                    bodyTag.style.backgroundPosition='0px '+strHeight+'px';
+                },intStatusPause + 10); // After an FYI banner has its text, and so its height
+            });
         }
     }
+
+    return false;
 }
 
 // addElement - display HTML on page right below the body page
 // don't want the alert to show up randomly
-function addElement(strAlertTitle,strAlertLink,strAlertColor,strAlertContent) // Removed strAlertMessage
+// strCleanHtml has to be sanitized already
+function addElement(strAlertTitle,strAlertLink,strAlertColor,strCleanHtml,alertLinkTrue) // Removed strAlertMessage
 {
     // Grab the tag to start the party
     var bodyTag = document.getElementsByTagName('body')[0];
@@ -155,14 +190,7 @@ function addElement(strAlertTitle,strAlertLink,strAlertColor,strAlertContent) //
 
     var wrapperText = document.createElement('div');
     wrapperText.setAttribute('class', 'text-container');
-    // Split on the teaser marker BEFORE sanitizing — DOMPurify strips HTML
-    // comments, so the marker must be read while it still exists. The visible
-    // (pre-marker) body is the rich feed HTML and is sanitized before display.
-    var alertContentParts = splitTeaser(strAlertContent);
-    wrapperText.innerHTML = sanitizeAlertHtml(alertContentParts.visible);
-    if (alertContentParts.hasMore) {
-        var alertLinkTrue = true; // Set to true if more link is used
-    }
+    wrapperText.innerHTML = strCleanHtml;
 
     var wrapperBtn = document.createElement('div');
     wrapperBtn.setAttribute('class', 'btn-container');

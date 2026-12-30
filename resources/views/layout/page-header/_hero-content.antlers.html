@@ -161,8 +161,9 @@
 						{{# Mobile Image, Aspect ratio 16:9 #}}
 						<source srcset="{{ glide :src="$image_mobile:id" w="768" h="432" fit="crop_focal" }} 1x, {{ glide :src="$image_mobile:id" w="1536" h="864" fit="crop_focal" }} 2x" media="(min-width: 576px)">
 						<source srcset="{{ glide :src="$image_mobile:id" w="576" h="324" fit="crop_focal" }} 1x, {{ glide :src="$image_mobile:id" w="1152" h="648" fit="crop_focal" }} 2x" media="(min-width: 1px)">
-						{{# Fallback #}}
-						<img src="{{ glide :src="$image_tablet:id" w="455" h="256" fit="crop_focal" }}" alt="{{ $image_alt | sanitize }}" />
+						{{# Fallback. Only the first slide is in view when the page opens, so its image
+						    comes first and a later one waits (UAMS-Web/uams-statamic#2575). #}}
+						<img {{ if $hero_item_index == 0 }}fetchpriority="high"{{ else }}loading="lazy"{{ /if }} src="{{ glide :src="$image_tablet:id" w="455" h="256" fit="crop_focal" }}" alt="{{ $image_alt | sanitize }}" />
 					</picture>
 					{{# Opt-in per-slide media credit over the hero image. Anchored to the slide's
 					    `.image-container` (made `position: relative` in the hero SCSS); the scrim
