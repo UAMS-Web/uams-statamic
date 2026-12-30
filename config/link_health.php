@@ -27,6 +27,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Queue connection
+    |--------------------------------------------------------------------------
+    |
+    | The connection from `config/queue.php` that the nightly scan and the scan
+    | for page sections run on. Unset, they use the default one. A scan may run
+    | for five hours, and the connection's `retry_after` has to be longer than
+    | that, or a second worker takes the same scan up. A connection of its own
+    | keeps every other job from waiting that long after a crash (#2532).
+    |
+    */
+
+    'queue_connection' => env('LINK_HEALTH_QUEUE_CONNECTION'),
+
+    /*
+    |--------------------------------------------------------------------------
     | On-publish scan
     |--------------------------------------------------------------------------
     |
