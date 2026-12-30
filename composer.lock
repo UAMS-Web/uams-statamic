@@ -13482,16 +13482,16 @@
         },
         {
             "name": "uams-web/aether-multisite-identities",
-            "version": "v0.1.0",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-multisite-identities.git",
-                "reference": "0797d34adac632db46a2a23d2f402280dc01b869"
+                "reference": "272d7bd530dbf65fafb55914470e27341007c664"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-multisite-identities/zipball/0797d34adac632db46a2a23d2f402280dc01b869",
-                "reference": "0797d34adac632db46a2a23d2f402280dc01b869",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-multisite-identities/zipball/272d7bd530dbf65fafb55914470e27341007c664",
+                "reference": "272d7bd530dbf65fafb55914470e27341007c664",
                 "shasum": ""
             },
             "require": {
@@ -13559,8 +13559,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-multisite-identities/issues",
                 "source": "https://github.com/UAMS-Web/aether-multisite-identities"
             },
-            "time": "2026-12-25T17:22:02+00:00",
-            "published-time": "2026-12-25T17:26:49+00:00"
+            "time": "2026-12-27T09:39:41+00:00",
+            "published-time": "2026-12-27T10:21:14+00:00"
         },
         {
             "name": "uams-web/aether-page-builder",
