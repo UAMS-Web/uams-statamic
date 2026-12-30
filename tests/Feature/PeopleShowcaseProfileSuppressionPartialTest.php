@@ -15,9 +15,9 @@ uses(TestCase::class);
 
 /**
  * Renders the People Showcase item partial to lock the UAMS-Web/uams-statamic-archive#43 heading-link guard:
- * a person flagged "no profile page" (`profile_page_query === false`) renders
- * an UNLINKED heading even when a `url` is present, while a person with a
- * profile page is linked. The strict `!== false` guard in the partial mirrors
+ * a person at the Listed visibility level (`visibility_level`) renders an
+ * UNLINKED heading even when a `url` is present, while a person at Full is
+ * linked. The guard in the partial mirrors
  * `UAMSWeb\Aether\People\Entries\PersonEntry::route()`, so suppression is consistent end to end.
  *
  * Template-only (Antlers partial); content-gated like the sibling
@@ -43,12 +43,12 @@ function profileSuppressionRequirePeopleCollection(): CollectionContract
 
 /**
  * Render the showcase item partial for a person with the given
- * `profile_page_query` value and an injected own-profile `url`.
+ * `visibility_level` and an injected own-profile `url`.
  *
- * @param  bool  $profilePageQuery  The person's "create a profile page?" flag
+ * @param  string  $level  The person's public visibility level
  * @return string The rendered heading markup
  */
-function profileSuppressionRenderItem(bool $profilePageQuery): string
+function profileSuppressionRenderItem(string $level): string
 {
     $collection = profileSuppressionRequirePeopleCollection();
 
@@ -61,7 +61,7 @@ function profileSuppressionRenderItem(bool $profilePageQuery): string
     $entry->locale('default');
     $entry->data([
         'title' => 'Jane Doe',
-        'profile_page_query' => $profilePageQuery,
+        'visibility_level' => $level,
     ]);
 
     /** @var array<string, mixed> $context */
@@ -83,8 +83,8 @@ function profileSuppressionRenderItem(bool $profilePageQuery): string
     );
 }
 
-it('does not link the heading when profile_page_query is false', function () {
-    $html = profileSuppressionRenderItem(false);
+it('does not link the heading at the Listed level', function () {
+    $html = profileSuppressionRenderItem('listed');
 
     // The name renders as the heading text — `widont` joins the last two words
     // with a non-breaking space — and is NOT wrapped in a profile-page link.
@@ -92,8 +92,8 @@ it('does not link the heading when profile_page_query is false', function () {
     expect($html)->not->toContain('href="/people/jane-doe"');
 });
 
-it('links the heading to the profile page when profile_page_query is true', function () {
-    $html = profileSuppressionRenderItem(true);
+it('links the heading to the profile page at the Full level', function () {
+    $html = profileSuppressionRenderItem('full');
 
     // The same name renders linked to the person's own profile page.
     expect($html)->toContain('<h3 class="uamspeople-box-title"><a href="/people/jane-doe">Jane&nbsp;Doe</a></h3>');

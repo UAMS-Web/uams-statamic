@@ -140,7 +140,7 @@ it('gates people additionally by profile routability', function (): void {
     /** @var Statamic\Entries\Entry $nonRoutable */
     $nonRoutable = $nonRoutable->collection('people');
     /** @var Statamic\Entries\Entry $nonRoutable */
-    $nonRoutable = $nonRoutable->data(['profile_page_query' => false]);
+    $nonRoutable = $nonRoutable->data(['visibility_level' => 'listed']);
 
     /** @var Statamic\Entries\Entry $private */
     $private = Entry::make();
@@ -150,7 +150,7 @@ it('gates people additionally by profile routability', function (): void {
     $private = $private->data(['editors_only' => true]);
 
     // A routable, public person is listed; a person with no front-end profile page
-    // (profile_page_query === false, URI unset) is excluded even though published.
+    // (visibility_level below Full, URI unset) is excluded even though published.
     expect($routable->getComputed($include))->toBeTrue()
         ->and($nonRoutable->getComputed($include))->toBeFalse()
         ->and($private->getComputed($include))->toBeFalse();
