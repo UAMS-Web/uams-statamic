@@ -57,10 +57,14 @@ class JumpLinks extends Tags
 
         $content = $linked;
 
-        // Render the nav through the shared partial. The cast only names the type: the
-        // concatenations below turn the parser's Stringable result into a string anyway.
+        // Render the nav through the shared partial, with the settings that hold its heading. The
+        // cast only names the type: the concatenations below turn the parser's Stringable result
+        // into a string anyway.
         // @pest-mutate-ignore: RemoveStringCast
-        $nav = (string) Antlers::parse('{{ partial:jump_links :links="links" }}', ['links' => $links]);
+        $nav = (string) Antlers::parse('{{ partial:jump_links :links="links" }}', [
+            'links' => $links,
+            'uams_fad_settings' => $this->context->get('uams_fad_settings'),
+        ]);
 
         // Put the nav at the first marker, or before the content when there is none
         $at = strpos($content, self::MARKER);
