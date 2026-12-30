@@ -45,6 +45,7 @@ function everyLensField(): array
         'academic_profile_url' => 'https://academic.uams.edu/jane',
         'research_profile_url' => 'https://tri.uams.edu/jane',
         'email' => 'jane.mccoy@uams.edu',
+        'email_public_query' => true,
         'telephone' => '5015551212',
         'location' => 'Sickbay, Deck 7',
         'orcid_id' => '0000-0002-1825-0097',
@@ -143,6 +144,13 @@ it('academic and institutional lenses render genuinely different field selection
         ->and($academic)->not->toContain('mailto:jane.mccoy@uams.edu');
 });
 
+it('institutional lens hides the contact email until someone answers yes', function (mixed $answer): void {
+    $html = renderLensProfile('institutional', ['email_public_query' => $answer] + everyLensField());
+
+    expect($html)->toContain('data-lens="institutional"')
+        ->not->toContain('jane.mccoy@uams.edu');
+})->with(['no answer' => [null], 'no' => [false]]);
+
 it('academic lens renders the scholarly professional background when present', function (): void {
     $html = renderLensProfile('academic', [
         ...everyLensField(),
@@ -183,6 +191,7 @@ it('sanitizes the institutional lens contact email href against attribute breako
     $html = renderLensProfile('institutional', [
         ...everyLensField(),
         'email' => 'a@b.com"><svg onload=alert(1)>',
+        'email_public_query' => true,
     ]);
 
     // The `"` that would break out of the mailto href is HTML-encoded, so no live tag escapes.

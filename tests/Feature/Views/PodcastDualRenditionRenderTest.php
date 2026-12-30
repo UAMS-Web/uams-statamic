@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Statamic\Facades\Antlers;
+use Statamic\Fields\ArrayableString;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 
@@ -34,12 +35,13 @@ function podcastAudioRow(string $title): array
 {
     return [
         'type' => 'local_file',
-        'file' => [
+        // Prints its address and carries fields, as the asset a real row holds does
+        'file' => new ArrayableString('/assets/audio/episode.mp3', [
             'url' => '/assets/audio/episode.mp3',
             'title' => $title,
             'mime_type' => 'audio/mpeg',
             'extension' => 'mp3',
-        ],
+        ]),
     ];
 }
 
@@ -154,6 +156,7 @@ it('renders an audio-only episode with the audio player and no video affordance'
     expect($out)
         ->toContain('Episode 114')
         ->toContain('<audio')
+        ->toContain('<source src="/assets/audio/episode.mp3" type="audio/mpeg">')
         ->toContain('entry-segment-audio')
         ->not->toContain('entry-segment-video')
         ->not->toContain('<iframe')
