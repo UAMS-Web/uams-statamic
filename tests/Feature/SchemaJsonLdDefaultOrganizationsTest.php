@@ -175,7 +175,7 @@ function defaultOrgLdNode(string $template, EntryInstance $entry): array
  * The names of the organizations in a property, one or many, in order.
  *
  * @param  array<string, mixed>  $node
- * @return list<string|null>
+ * @return list<mixed>
  */
 function defaultOrgLdNames(array $node, string $property): array
 {
@@ -204,15 +204,16 @@ it('gives a provider the default brand and affiliations', function (): void {
     // Each has an id of its own, or a search engine would read them as one organization
     $affiliations = $node['affiliation'];
     Assert::assertIsArray($affiliations);
-    expect(array_column($affiliations, '@id'))->sequence(
-        fn ($id) => $id->toEndWith('#vulcan-academy'),
-        fn ($id) => $id->toEndWith('#starfleet-medical'),
-    );
+    $ids = array_column($affiliations, '@id');
+    expect($ids)->toHaveCount(2)
+        ->and($ids[0])->toEndWith('#vulcan-academy')
+        ->and($ids[1])->toEndWith('#starfleet-medical');
 });
 
 it('gives a provider page and a location page the default credit and copyright', function (string $template, Closure $build): void {
     defaultOrgLdSettings(['credit' => ['starfleet-medical', 'vulcan-academy'], 'copyright' => 'vulcan-academy']);
 
+    /** @var array<string, mixed> $node */
     $node = $build($template);
 
     expect(defaultOrgLdNames($node, 'creator'))->toBe(['Starfleet Medical', 'Vulcan Science Academy']);
@@ -232,7 +233,9 @@ it('gives a location the default brand', function (): void {
 it('names only an organization that is a place as where the page was created', function (string $template, Closure $build): void {
     defaultOrgLdSettings(['locationcreated' => ['starfleet-medical', 'uams']]);
 
-    $json = json_encode($build($template)['locationCreated'] ?? null);
+    /** @var array<string, mixed> $node */
+    $node = $build($template);
+    $json = json_encode($node['locationCreated'] ?? null);
 
     expect($json)->toContain(DEFAULT_ORG_LD_UAMS)->not->toContain('Starfleet Medical');
 })->with([
@@ -299,6 +302,7 @@ it('keeps the site\'s own values when the settings are empty', function (array $
     $affiliation = defaultOrgLdProvider(DEFAULT_ORG_LD_PERSON, $person)['affiliation'];
     $page = defaultOrgLdProvider(DEFAULT_ORG_LD_PERSON_PAGE, $person);
 
+    /** @var array<string, mixed> $settings */
     defaultOrgLdSettings($settings);
 
     $provider = defaultOrgLdProvider(DEFAULT_ORG_LD_PERSON);

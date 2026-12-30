@@ -8,6 +8,7 @@ use Illuminate\Support\Arr;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
+use Statamic\Globals\Variables;
 use Statamic\Tags\Context;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
@@ -105,8 +106,10 @@ class SchemaDefaultOrganizations extends Tags
 
         // Share the graph's record of nodes already printed, so a repeated one is a reference
         if ($schemaObject instanceof EntryInstance) {
+            /** @var string $schemaObjectId */
+            $schemaObjectId = $schemaObject->id();
             $node = json_decode($service->buildSchemaTemplateNodeJsonForTag(
-                [$schemaObject->id()],
+                [$schemaObjectId],
                 SchemaTemplateEmitContextRuntimeStack::peek()
             ), true);
 
@@ -118,7 +121,9 @@ class SchemaDefaultOrganizations extends Tags
 
         // The template's own id would make every such organization the same one
         if (isset($node['@id']) && \is_string($node['@id'])) {
-            $node['@id'] = str_replace((string) $template, (string) $organization->id(), $node['@id']);
+            /** @var string $organizationId */
+            $organizationId = $organization->id();
+            $node['@id'] = str_replace((string) $template, $organizationId, $node['@id']);
         }
 
         return $node;
@@ -132,9 +137,9 @@ class SchemaDefaultOrganizations extends Tags
      */
     private function organizations(string $setting): array
     {
-        $stored = GlobalSet::findByHandle(self::GLOBAL_SET)
-            ?->inDefaultSite()
-            ?->get(self::FIELD_PREFIX.$setting);
+        /** @var Variables|null $settings */
+        $settings = GlobalSet::findByHandle(self::GLOBAL_SET)?->inDefaultSite();
+        $stored = $settings?->get(self::FIELD_PREFIX.$setting);
 
         $organizations = [];
 
@@ -173,7 +178,9 @@ class SchemaDefaultOrganizations extends Tags
         $schema = $schemaObject->value('schema');
         $types = Arr::wrap(\is_array($schema) ? ($schema['type'] ?? null) : null);
 
-        return array_intersect($types, ['Place', ...SchemaType::descendantsOf('Place')]) !== [];
+        $places = ['Place', ...SchemaType::descendantsOf('Place')];
+
+        return \array_any($types, static fn (mixed $type): bool => \in_array($type, $places, true));
     }
 
     /**
