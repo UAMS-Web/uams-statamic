@@ -4526,6 +4526,16 @@ Access is by site, not by collection. A user who may open a site sees the addres
 
 **Companion.** #159; the entry of 2026-07-11. **Residual.** A rule is not rewritten when an entry's areas change later. Delete the rule and run the command again.
 
+## 2026-12-27: Search synonyms and stop words are applied to the query, from a global set (#414)
+
+**Decision.** The `search_vocabulary` global set holds the synonym groups and the stop words. `App\Search\SearchVocabulary` applies both to what the reader types, for the results page and the type-ahead alike. A phrase that holds a term of a group is looked up as typed, and again with the group's other terms in place of the one typed. A phrase that is one term and nothing else is looked up once for each of the other terms. The results are merged by entry, and a synonym's score is held below the score of the typed word in the same place. Stop words are left out, unless the search has no other word.
+
+**Why.** Loupe has no synonym setting. Its stop words are part of the index configuration, so changing them means building the index again, while a list applied to the query takes effect at once and an editor can change it. One lookup with every term added would let an entry that lists many synonyms outrank the entry named for the word typed.
+
+**Rejected.** *Loupe's own `stop_words` setting*: it needs a reindex for each change, and a config file an editor cannot reach. *Adding the synonyms to the indexed text*: it needs a reindex too, and a match on a synonym cannot then be told from a match on the entry's own words. *Adding the synonyms to one lookup*: Loupe scores by the share of the phrase's words found, so each added term lowers the score of the exact match. *One second lookup that holds all the synonyms of a single term*: for the same reason, an entry named for one of them scored low. On imported content, a search for "heart doctor" listed the cardiology clinics from place 151, after every page with the word "heart".
+
+**Companion.** #414; the starting lists ship in the `content` submodule. **Residual.** "At least as high" holds for a match in the same place: an entry with a synonym in its title can rank above one with the typed word in its text only. A search that holds a term of a group costs a lookup more, or one for each synonym of a single term, where the synonyms share the 1000 hits of one lookup. At the launch size of the index, 95% of these searches took at most 181 ms on one site and 375 ms on all sites, against the 400 ms limit. Loupe reads 10 words of a phrase, so the last terms of a long group can be left out. Only super users can edit the set, because no role grants it.
+
 ## 2026-12-27: Posted QR codes open `campus/at/{code}`, and that address never changes (#2467)
 
 **Decision.** Josh Daugherty chose `campus/at`, the default of `aether-campus-wayfinding`, as the path of the page a posted QR code opens. It is set in `config/aether-campus-wayfinding.php` and is not read from the environment. The page names the place and shows no walking route. No code is printed for posting until the domain in front of the path is settled too.

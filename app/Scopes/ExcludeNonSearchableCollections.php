@@ -15,7 +15,8 @@ use Statamic\Query\Scopes\Scope;
  * The `default` index indexes `collection:*` (every collection); this scope
  * constrains it to the reader-facing collections, dropping the ones that are
  * infrastructure or building blocks rather than pages a visitor would search for —
- * reusable content blocks, schema.org objects, table data, logo-list items — plus
+ * reusable content blocks, schema.org objects, table data, logo-list items, lookup
+ * and recognition lists — plus
  * the content-type collections surfaced through their own directories rather than
  * site search (calculators, clinical conditions and services, points of interest,
  * organizations, post categories).
@@ -57,12 +58,15 @@ final class ExcludeNonSearchableCollections extends Scope
         'logo_list_items',
         'logos_item_categories',
         'logos_item_labels',
+        'lookup_lists',
+        'lookup_options',
         'organizations',
         'patient_types',
         'people_groups',
         'points_of_interest',
         'post_categories',
         'post_tags',
+        'recognition_lists',
         'redirect_domains',
         'redirect_hosts',
         'reusable_content',
