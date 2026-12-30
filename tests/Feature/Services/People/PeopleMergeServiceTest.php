@@ -255,10 +255,12 @@ it('re-points entries, global sets and terms on merge, with preview counts equal
     pmMakePerson('surv', 'survivor', ['bio' => 'A']);
     pmMakePerson('lose', 'loser', ['bio' => 'B']);
 
-    // An entry holding the loser as a relationship value and as a link token inside text
+    // An entry holding the loser as a relationship value, as a link token inside text, and in
+    // the Link field shape (#2723)
     pmMakeArticle('art', 'art', [
         'author' => 'lose',
         'note' => 'See statamic://entry::lose for details',
+        'button' => 'entry::lose',
     ]);
 
     // A global set localization holding the loser
@@ -268,7 +270,7 @@ it('re-points entries, global sets and terms on merge, with preview counts equal
     $contacts->save();
     /** @var Variables $contactVars */
     $contactVars = $contacts->makeLocalization($site);
-    $contactVars->data(['lead' => ['lose']]);
+    $contactVars->data(['lead' => ['lose'], 'button' => 'entry::lose']);
     $contactVars->save();
 
     // A taxonomy term holding the loser
@@ -283,7 +285,7 @@ it('re-points entries, global sets and terms on merge, with preview counts equal
     /** @var LocalizedTerm $localizedTerm */
     $localizedTerm = $term->inDefaultLocale();
     $localizedTerm->slug('team');
-    $localizedTerm->data(['members' => ['lose']]);
+    $localizedTerm->data(['members' => ['lose'], 'button' => 'entry::lose']);
     $localizedTerm->saveQuietly();
 
     $globalData = static function () use ($site): array {
@@ -313,22 +315,28 @@ it('re-points entries, global sets and terms on merge, with preview counts equal
     // The preview writes nothing
     expect(pmData('art')['author'])->toBe('lose')
         ->and(pmData('art')['note'])->toBe('See statamic://entry::lose for details')
+        ->and(pmData('art')['button'])->toBe('entry::lose')
         ->and($globalData()['lead'])->toBe(['lose'])
-        ->and($termData()['members'])->toBe(['lose']);
+        ->and($globalData()['button'])->toBe('entry::lose')
+        ->and($termData()['members'])->toBe(['lose'])
+        ->and($termData()['button'])->toBe('entry::lose');
 
     $merge = pmService()->merge(['surv', 'lose'], 'surv', []);
 
     // Every reference now points at the survivor
     expect(pmData('art')['author'])->toBe('surv')
         ->and(pmData('art')['note'])->toBe('See statamic://entry::surv for details')
+        ->and(pmData('art')['button'])->toBe('entry::surv')
         ->and($globalData()['lead'])->toBe(['surv'])
-        ->and($termData()['members'])->toBe(['surv']);
+        ->and($globalData()['button'])->toBe('entry::surv')
+        ->and($termData()['members'])->toBe(['surv'])
+        ->and($termData()['button'])->toBe('entry::surv');
 
     // The confirm screen's counts are what the commit changed, and each kind is non-zero
     expect($preview->references->entries)->toBe(1)
         ->and($preview->references->globals)->toBe(1)
         ->and($preview->references->terms)->toBe(1)
-        ->and($preview->references->occurrences)->toBe(4)
+        ->and($preview->references->occurrences)->toBe(7)
         ->and($merge->references->entries)->toBe($preview->references->entries)
         ->and($merge->references->globals)->toBe($preview->references->globals)
         ->and($merge->references->terms)->toBe($preview->references->terms)

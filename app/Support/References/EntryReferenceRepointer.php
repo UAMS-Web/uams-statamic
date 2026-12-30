@@ -26,14 +26,17 @@ use UAMSWeb\Aether\People\Support\ReferenceRepointSummary;
  * that gap.
  *
  * The rewrite is value-shape based rather than blueprint-driven: it walks the
- * raw stored data of every entry / global / term and rewrites two reference
+ * raw stored data of every entry / global / term and rewrites three reference
  * shapes wherever they appear, however deeply nested (inside groups, grids,
  * replicator/Bard sets, or Bard prosemirror marks):
  *
  *   1. A string that is exactly an old entry id — how the `entries` fieldtype
  *      stores a relationship (a single id, or one element of an id array).
- *   2. A `statamic://entry::<old-id>` token inside any string — how Bard,
- *      Markdown, and Link fields store inline entry links. The token is matched
+ *   2. A string that is `entry::<old-id>`, alone or followed by a query or a
+ *      fragment (`entry::<old-id>#hours`), which is kept. This is how the `link`
+ *      fieldtype stores a link to an entry (#2723).
+ *   3. A `statamic://entry::<old-id>` token inside any string, which is how Bard
+ *      and Markdown fields store an inline entry link. The token is matched
  *      with a trailing boundary so one id can never partial-match a longer id.
  *
  * Entry ids in this application are non-guessable unique tokens (UUID-like), so
@@ -51,7 +54,12 @@ use UAMSWeb\Aether\People\Support\ReferenceRepointSummary;
 class EntryReferenceRepointer implements EntryReferenceRepointerContract
 {
     /**
-     * The inline-entry-link token prefix stored by Bard / Markdown / Link.
+     * What the `link` fieldtype stores before the id of the entry it links to.
+     */
+    private const string LINK_FIELD_PREFIX = 'entry::';
+
+    /**
+     * The inline-entry-link token prefix stored by Bard / Markdown.
      */
     private const string ENTRY_LINK_PREFIX = 'statamic://entry::';
 
@@ -233,7 +241,7 @@ class EntryReferenceRepointer implements EntryReferenceRepointerContract
     }
 
     /**
-     * Recursively rewrite both reference shapes within an arbitrary value.
+     * Recursively rewrite every reference shape within an arbitrary value.
      *
      * @param  mixed  $value  Any stored data value (scalar, array, or nested tree).
      * @param  array<string, string>  $idMap  Old entry id => new entry id.
@@ -241,7 +249,7 @@ class EntryReferenceRepointer implements EntryReferenceRepointerContract
      */
     private function rewriteValue(mixed $value, array $idMap): array
     {
-        // A relationship id stored as a plain string, or an inline entry link
+        // A relationship id stored as a plain string, a Link field, or an inline entry link
         if (\is_string($value)) {
             return $this->rewriteString($value, $idMap);
         }
@@ -256,7 +264,7 @@ class EntryReferenceRepointer implements EntryReferenceRepointerContract
     }
 
     /**
-     * Rewrite a single string value: exact id match, then inline entry links.
+     * Rewrite a single string value: exact id match, then a Link field, then inline entry links.
      *
      * @param  array<string, string>  $idMap  Old entry id => new entry id.
      * @return array{0: string, 1: int} The rewritten string and occurrence count.
@@ -266,6 +274,17 @@ class EntryReferenceRepointer implements EntryReferenceRepointerContract
         // Whole-string id (the `entries` fieldtype storage shape) — one reference
         if (isset($idMap[$value])) {
             return [$idMap[$value], 1];
+        }
+
+        // A Link field: the id ends at the query or fragment, which stays as it is
+        if (str_starts_with($value, self::LINK_FIELD_PREFIX)) {
+            $start = \strlen(self::LINK_FIELD_PREFIX);
+            $length = strcspn($value, '?#', $start);
+            $oldId = substr($value, $start, $length);
+
+            if (isset($idMap[$oldId])) {
+                return [self::LINK_FIELD_PREFIX.$idMap[$oldId].substr($value, $start + $length), 1];
+            }
         }
 
         // Cheap bail when the string holds no inline entry link at all
