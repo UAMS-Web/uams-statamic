@@ -5,7 +5,7 @@ declare(strict_types=1);
 // cspell:ignore Cddd Cdddkept Etileprivate Fmdat GRIDDAT GRIDDATA PREVIEWPRIVAT avifmif ftypavif mmavifmm pictureextra a1lx a1op amve auxC auxl avis cclv cdsc clap clli colr dimg ftyp grpl hdlr idat iden iinf iloc imir infe iovl ipco ipma iprp iref irot ispe junk lsel mdat mdcv mif1 mime moov ndwt pasp pict pitm pixi prem reve sato thmb tmap udes
 
 use App\Services\Assets\AvifFileCleaner;
-use Tests\Support\TestMemory;
+use Tests\Support\TestLimits;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -19,9 +19,9 @@ covers(AvifFileCleaner::class);
  *
  * @command  php artisan test --compact tests/Feature/Assets/AvifFileCleanerTest.php
  */
-beforeEach(fn () => TestMemory::limit());
+beforeEach(fn () => TestLimits::apply());
 
-afterEach(fn () => TestMemory::restore());
+afterEach(fn () => TestLimits::restore());
 
 /**
  * Build a box.

@@ -7,7 +7,7 @@ declare(strict_types=1);
 use App\Services\Assets\AvifFileCleaner;
 use App\Services\Assets\ImageFileCleaner;
 use Illuminate\Support\Facades\File;
-use Tests\Support\TestMemory;
+use Tests\Support\TestLimits;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -24,11 +24,11 @@ covers(ImageFileCleaner::class);
 beforeEach(function (): void {
     $this->directory = storage_path('framework/testing/image-cleaner-bytes-'.uniqid());
     File::ensureDirectoryExists($this->directory);
-    TestMemory::limit();
+    TestLimits::apply();
 });
 
 afterEach(function (): void {
-    TestMemory::restore();
+    TestLimits::restore();
     File::deleteDirectory($this->directory);
 });
 
