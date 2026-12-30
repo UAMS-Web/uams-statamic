@@ -21,6 +21,8 @@ use Tests\TestCase;
  */
 uses(TestCase::class);
 
+covers(SubmittedFieldDisplay::class);
+
 /**
  * Build a mocked asset with the given URL and path.
  *

@@ -13,6 +13,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(CredentialTypeCertification::class);
+
 /**
  * Unit tests for `CredentialTypeCertification` query scope `apply` behavior,
  * including the `credential_type_certification_or_certificate` alias (UAMS-Web/uams-statamic-archive#2972).

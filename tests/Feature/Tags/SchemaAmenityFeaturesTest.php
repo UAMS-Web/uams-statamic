@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaAmenityFeatures::class);
+
 /**
  * Unit tests for the `schema_amenity_features` Antlers tag.
  *

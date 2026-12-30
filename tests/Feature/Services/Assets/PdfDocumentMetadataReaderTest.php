@@ -13,6 +13,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(PdfDocumentMetadataReader::class);
+
 /**
  * Unit tests for PDF Info / XMP metadata extraction helpers.
  *

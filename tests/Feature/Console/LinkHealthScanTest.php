@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\LinkHealthScan;
 use App\Services\LinkHealth\Dismissals\DismissalScope;
 use App\Services\LinkHealth\Dismissals\DismissalStore;
 use App\Services\LinkHealth\Dismissals\LinkDismissal;
@@ -41,6 +42,8 @@ use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
  * @command  php artisan test --compact tests/Feature/Console/LinkHealthScanTest.php
  */
 uses(StacheIsolatedTestCase::class, RefreshDatabase::class);
+
+covers(LinkHealthScan::class);
 
 const LHS_COLLECTION = 'lhs_pages';
 

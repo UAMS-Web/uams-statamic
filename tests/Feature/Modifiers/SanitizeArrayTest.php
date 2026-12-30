@@ -8,6 +8,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SanitizeArray::class);
+
 /**
  * Behavior of the `sanitize_array` Antlers modifier (App\Modifiers\SanitizeArray):
  * htmlspecialchars each list item with ENT_QUOTES and the Statamic charset,

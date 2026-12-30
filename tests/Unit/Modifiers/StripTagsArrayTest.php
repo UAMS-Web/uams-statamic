@@ -6,6 +6,8 @@ use App\Modifiers\StripTagsArray;
 use Illuminate\Support\Str;
 use Statamic\Fields\Value;
 
+covers(StripTagsArray::class);
+
 /**
  * Behavior of the `strip_tags_array` Antlers modifier
  * (app/Modifiers/StripTagsArray.php): strip HTML tags from each string in a list

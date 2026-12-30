@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaPlace::class);
+
 /**
  * Unit tests for the `schema_place` Antlers tag.
  *

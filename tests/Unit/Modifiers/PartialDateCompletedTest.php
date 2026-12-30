@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(PartialDateCompleted::class);
+
 /**
  * Behavior of the `partial_date_completed` Antlers modifier
  * (app/Modifiers/PartialDateCompleted.php): decide whether a partial-date storage

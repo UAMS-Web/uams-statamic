@@ -41,6 +41,8 @@ use UAMSWeb\Aether\Redirects\Tags\FindRedirectRule;
  */
 uses(StacheIsolatedTestCase::class);
 
+covers(InternalResolver::class);
+
 const IR_COLLECTION = 'ir_pages';
 const IR_TAXONOMY = 'ir_topics';
 

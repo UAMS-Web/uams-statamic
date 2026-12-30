@@ -19,6 +19,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(EnumCase::class);
+
 /**
  * Unit tests for the `enum_case` Antlers tag across every `App\Enums\*` enum.
  *

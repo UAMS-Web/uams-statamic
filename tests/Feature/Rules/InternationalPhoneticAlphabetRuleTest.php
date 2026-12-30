@@ -8,6 +8,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(InternationalPhoneticAlphabet::class);
+
 /**
  * Behavior of the App\Rules\InternationalPhoneticAlphabet validation rule: accept
  * IPA strings against the Unicode inventory, optionally allowing /…/ or […]

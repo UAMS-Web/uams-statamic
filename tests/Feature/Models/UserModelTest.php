@@ -15,6 +15,8 @@ use Tests\TestCase;
  */
 uses(TestCase::class);
 
+covers(User::class);
+
 it('allows mass assignment of the name, email and password only', function (): void {
     expect((new User)->getFillable())->toBe(['name', 'email', 'password']);
 });

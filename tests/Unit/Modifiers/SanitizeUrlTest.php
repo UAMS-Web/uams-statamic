@@ -6,6 +6,8 @@ use App\Modifiers\SanitizeUrl;
 use Illuminate\Support\Str;
 use Statamic\Fields\Value;
 
+covers(SanitizeUrl::class);
+
 /**
  * Behavior of the `sanitize_url` Antlers modifier (app/Modifiers/SanitizeUrl.php):
  * make an editor/importer-controlled URL safe to render into an `href`/`itemid`/`src`

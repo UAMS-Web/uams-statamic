@@ -15,6 +15,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(ContentAncestorIds::class);
+
 /**
  * Unit tests for `ContentAncestorIds` entry and term ancestor walks.
  *

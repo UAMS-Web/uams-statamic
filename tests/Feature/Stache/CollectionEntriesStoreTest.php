@@ -18,6 +18,8 @@ use UAMSWebAetherKnowledgeBase\Entries\KnowledgeBaseEntry;
 
 uses(StacheIsolatedTestCase::class);
 
+covers(CollectionEntriesStore::class);
+
 /**
  * `App\Stache\CollectionEntriesStore` re-wraps the entries it builds from content files:
  * `knowledge_bases` rows become `KnowledgeBaseEntry` and `people` rows `PersonEntry`, with

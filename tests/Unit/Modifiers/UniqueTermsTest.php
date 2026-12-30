@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modifiers\UniqueTerms;
 
+covers(UniqueTerms::class);
+
 /**
  * Behavior of the `unique_terms` Antlers modifier (app/Modifiers/UniqueTerms.php):
  * normalize list input with NormalizeList, then deduplicate by a stable key,

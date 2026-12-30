@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(DepInDeclaredList::class);
+
 /**
  * Behavior of the App\Rules\DepInDeclaredList validation rule: every Epic
  * Department (DEP) ID on a MyChart scheduling widget's `dep` replicator must be

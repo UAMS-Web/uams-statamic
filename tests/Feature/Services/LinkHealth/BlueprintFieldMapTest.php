@@ -6,6 +6,8 @@ use App\Services\LinkHealth\BlueprintFieldMap;
 use Statamic\Fields\Field;
 use Statamic\Fields\Fields;
 
+covers(BlueprintFieldMap::class);
+
 /**
  * `BlueprintFieldMap::normalize()` reduces the two shapes a blueprint's `fields` key can take —
  * a LIST of `['handle' => …, 'field' => …]` pairs, and a KEYED map of handle => config — to one

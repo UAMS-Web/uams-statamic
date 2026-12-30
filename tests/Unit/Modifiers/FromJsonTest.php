@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modifiers\FromJson;
 use Statamic\Fields\Value;
 
+covers(FromJson::class);
+
 /**
  * Behavior of the `from_json` Antlers modifier (app/Modifiers/FromJson.php):
  * decode a JSON string (the inverse of core `to_json`), unwrapping a Statamic

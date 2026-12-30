@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\CollapseRoleTitleScopeJoiners;
 use App\Services\People\RoleTitleScopeJoinerMigrator;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Validator;
@@ -21,6 +22,8 @@ use UAMSWeb\Aether\People\Support\RoleTitleDefinition;
 use UAMSWeb\Aether\People\Support\RoleTitleValue;
 
 uses(TestCase::class);
+
+covers(CollapseRoleTitleScopeJoiners::class, RoleTitleScopeJoinerMigrator::class);
 
 /**
  * The scope joiner stores a preposition, and the article is separate (UAMS-Web/uams-statamic-archive#2546).
