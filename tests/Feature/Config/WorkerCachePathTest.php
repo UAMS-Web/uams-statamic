@@ -28,16 +28,16 @@ uses(TestCase::class);
  */
 
 /**
- * Evaluate config/cache.php under a controlled TEST_TOKEN and environment, and return the file store path.
+ * Evaluate config/cache.php under a controlled TEST_TOKEN and environment, and return its stores.
  *
  * The ambient token is absent in a serial run and present under --parallel, so it
  * cannot exercise both branches. This re-reads the config file with the token forced.
  *
  * @param  string|null  $token  The token to expose, or null to unset it.
  * @param  string  $environment  The value of `APP_ENV` while the file is read.
- * @return string The resolved path, with separators normalized.
+ * @return array{file: array{path: string}, kept: array{driver: string, path: string}} The stores.
  */
-function workerCachePathWithToken(?string $token, string $environment = 'testing'): string
+function cacheStoresWithToken(?string $token, string $environment = 'testing'): array
 {
     $restore = getenv('TEST_TOKEN');
     $restoreEnv = $_ENV['TEST_TOKEN'] ?? null;
@@ -59,14 +59,26 @@ function workerCachePathWithToken(?string $token, string $environment = 'testing
     $applyVariable('APP_ENV', $environment);
 
     try {
-        /** @var array{stores: array{file: array{path: string}}} $config */
+        /** @var array{stores: array{file: array{path: string}, kept: array{driver: string, path: string}}} $config */
         $config = require config_path('cache.php');
     } finally {
         $applyVariable('TEST_TOKEN', is_string($restoreEnv) ? $restoreEnv : (is_string($restore) && $restore !== '' ? $restore : null));
         $applyVariable('APP_ENV', 'testing');
     }
 
-    return str_replace('\\', '/', $config['stores']['file']['path']);
+    return $config['stores'];
+}
+
+/**
+ * The file store's path under a controlled TEST_TOKEN and environment.
+ *
+ * @param  string|null  $token  The token to expose, or null to unset it.
+ * @param  string  $environment  The value of `APP_ENV` while the file is read.
+ * @return string The resolved path, with separators normalized.
+ */
+function workerCachePathWithToken(?string $token, string $environment = 'testing'): string
+{
+    return str_replace('\\', '/', cacheStoresWithToken($token, $environment)['file']['path']);
 }
 
 it('keys a worker cache on its token and its process id', function (): void {
@@ -91,6 +103,21 @@ it('gives the test environment a cache root no other environment uses', function
         ->and(str_starts_with($outside, $testing))->toBeFalse()
         ->and(str_starts_with($testing, $outside))->toBeFalse();
 })->with(['local', 'production']);
+
+it('keeps fetched results in a folder that clearing the default cache leaves alone', function (string $environment): void {
+    // `cache:clear` empties every folder inside the file store's own (#2585)
+    $kept = cacheStoresWithToken(null, $environment)['kept'];
+    $path = str_replace('\\', '/', $kept['path']).'/';
+
+    expect($kept['driver'])->toBe('file')
+        ->and($path)->toEndWith('/storage/framework/cache/kept/')
+        ->and(str_starts_with($path, workerCachePathWithToken(null, $environment).'/'))->toBeFalse();
+})->with(['local', 'production']);
+
+it('keeps fetched results in memory under test', function (): void {
+    expect(cacheStoresWithToken('7')['kept']['driver'])->toBe('array')
+        ->and(cacheStoresWithToken(null)['kept']['driver'])->toBe('array');
+});
 
 it('wires that path through to the running application', function (): void {
     /** @var string|null $token */
