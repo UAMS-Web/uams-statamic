@@ -159,7 +159,7 @@ it('names an entry whose save is refused, repairs the others and fails', functio
 
     // A listener that answers null lets the save go on
     Event::listen(EntrySaving::class, static function (EntrySaving $event) use ($refused, $message): ?bool {
-        if ($event->entry->id() !== $refused) {
+        if (mustBe(EntryInstance::class, $event->entry, 'the entry being saved')->id() !== $refused) {
             return null;
         }
 
