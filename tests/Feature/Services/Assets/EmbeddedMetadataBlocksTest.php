@@ -373,13 +373,15 @@ it('reads the lists of an AVIF in each version', function (string $contents, Emb
  * An AVIF `meta` box with a packet beside its description.
  *
  * @param  string  $further  Boxes to put before the others.
+ * @param  int  $length  How long the packet is said to be.
+ * @param  string  $after  Boxes to put after the others.
  */
-function embeddedMetaBox(string $further = ''): string
+function embeddedMetaBox(string $further = '', int $length = 6, string $after = ''): string
 {
     $items = "\0\0\0\0\0\1".embeddedBox('infe', "\2\0\0\0\0\7\0\0mime\0application/rdf+xml\0");
 
     return embeddedBox('meta', "\0\0\0\0{$further}".embeddedBox('iinf', $items)
-        .embeddedBox('iloc', "\1\0\0\0\x44\0\0\1".pack('nnnnNN', 7, 1, 0, 1, 0, 6)).embeddedBox('idat', 'packet'));
+        .embeddedBox('iloc', "\1\0\0\0\x44\0\0\1".pack('nnnnNN', 7, 1, 0, 1, 0, $length)).embeddedBox('idat', 'packet').$after);
 }
 
 it('finds the description of an AVIF among its outermost boxes', function (string $rest, ?string $xmp) {
@@ -392,6 +394,7 @@ it('finds the description of an AVIF among its outermost boxes', function (strin
         'after a box with a long length' => [pack('N', 1).'mdat'.pack('J', 20).'data'.embeddedMetaBox(), 'packet'],
         'after an empty box' => [embeddedBox('free', '').embeddedMetaBox(), 'packet'],
         'with an empty box inside' => [embeddedMetaBox(embeddedBox('free', '')), 'packet'],
+        'with nothing from the next box' => [embeddedMetaBox('', 20, embeddedBox('free', 'other')), 'packet'],
         'at the limit' => [embeddedMetaBox(embeddedBox('free', str_repeat('x', $room))), 'packet'],
         'not past the limit' => [embeddedMetaBox(embeddedBox('free', str_repeat('x', $room + 1))), null],
         'not after one that runs to the end of the file' => [pack('N', 0).'mdat'.embeddedMetaBox(), null],
