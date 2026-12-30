@@ -183,8 +183,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-09-12T10:28:18+00:00",
-            "published-time": "2026-09-12T12:23:30+00:00"
+            "time": "2026-09-12T10:28:18+00:00"
         },
         {
             "name": "carbonphp/carbon-doctrine-types",
@@ -1181,8 +1180,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-28T15:37:14+00:00",
-            "published-time": "2026-12-28T15:38:22+00:00"
+            "time": "2026-12-28T15:37:14+00:00"
         },
         {
             "name": "el-schneider/statamic-admin-bar",
@@ -1392,16 +1390,16 @@
         },
         {
             "name": "giggsey/libphonenumber-for-php-lite",
-            "version": "9.0.45",
+            "version": "9.0.46",
             "source": {
                 "type": "git",
                 "url": "https://github.com/giggsey/libphonenumber-for-php-lite.git",
-                "reference": "093bd3abc78366194eef57e89d493e43708ac76e"
+                "reference": "2d5ff4124ea36eb0e73bd92db03ba8cfa851a290"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/giggsey/libphonenumber-for-php-lite/zipball/093bd3abc78366194eef57e89d493e43708ac76e",
-                "reference": "093bd3abc78366194eef57e89d493e43708ac76e",
+                "url": "https://api.github.com/repos/giggsey/libphonenumber-for-php-lite/zipball/2d5ff4124ea36eb0e73bd92db03ba8cfa851a290",
+                "reference": "2d5ff4124ea36eb0e73bd92db03ba8cfa851a290",
                 "shasum": ""
             },
             "require": {
@@ -1466,7 +1464,7 @@
                 "issues": "https://github.com/giggsey/libphonenumber-for-php-lite/issues",
                 "source": "https://github.com/giggsey/libphonenumber-for-php-lite"
             },
-            "time": "2026-12-04T12:12:00+00:00"
+            "time": "2026-12-21T13:58:59+00:00"
         },
         {
             "name": "graham-campbell/result-type",
@@ -1532,22 +1530,22 @@
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "7.19.1",
+            "version": "7.19.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/guzzle.git",
-                "reference": "b63861354193ae6b39c8fba17338076742d3d38e"
+                "reference": "aa93127dc199759e92aaba876cea19f9d1631fd7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/b63861354193ae6b39c8fba17338076742d3d38e",
-                "reference": "b63861354193ae6b39c8fba17338076742d3d38e",
+                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/aa93127dc199759e92aaba876cea19f9d1631fd7",
+                "reference": "aa93127dc199759e92aaba876cea19f9d1631fd7",
                 "shasum": ""
             },
             "require": {
                 "ext-json": "*",
-                "guzzlehttp/promises": "^2.6.2",
-                "guzzlehttp/psr7": "^2.13.8",
+                "guzzlehttp/promises": "^2.6.5",
+                "guzzlehttp/psr7": "^2.13.9",
                 "php": "^7.2.5 || ^8.0",
                 "psr/http-client": "^1.0",
                 "symfony/deprecation-contracts": "^2.5 || ^3.0",
@@ -1640,7 +1638,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/guzzle/issues",
-                "source": "https://github.com/guzzle/guzzle/tree/7.19.1"
+                "source": "https://github.com/guzzle/guzzle/tree/7.19.2"
             },
             "funding": [
                 {
@@ -1656,20 +1654,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-17T00:46:39+00:00"
+            "time": "2026-12-26T16:10:38+00:00"
         },
         {
             "name": "guzzlehttp/promises",
-            "version": "2.6.2",
+            "version": "2.6.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/promises.git",
-                "reference": "72e93ed2b1f3d8c09d1460c950bd5726face7ccd"
+                "reference": "293a170c8f93052adda4a6b96d56f50e434fa36e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/promises/zipball/72e93ed2b1f3d8c09d1460c950bd5726face7ccd",
-                "reference": "72e93ed2b1f3d8c09d1460c950bd5726face7ccd",
+                "url": "https://api.github.com/repos/guzzle/promises/zipball/293a170c8f93052adda4a6b96d56f50e434fa36e",
+                "reference": "293a170c8f93052adda4a6b96d56f50e434fa36e",
                 "shasum": ""
             },
             "require": {
@@ -1724,7 +1722,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/promises/issues",
-                "source": "https://github.com/guzzle/promises/tree/2.6.2"
+                "source": "https://github.com/guzzle/promises/tree/2.6.5"
             },
             "funding": [
                 {
@@ -1740,20 +1738,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-21T03:45:23+00:00"
+            "time": "2026-12-26T16:04:05+00:00"
         },
         {
             "name": "guzzlehttp/psr7",
-            "version": "2.13.8",
+            "version": "2.13.9",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/psr7.git",
-                "reference": "18359f9bc85cd6827f5dc59fc820499fc2ddd9f3"
+                "reference": "028e99fa327daac5d032c42c70d2f2c3eee69886"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/psr7/zipball/18359f9bc85cd6827f5dc59fc820499fc2ddd9f3",
-                "reference": "18359f9bc85cd6827f5dc59fc820499fc2ddd9f3",
+                "url": "https://api.github.com/repos/guzzle/psr7/zipball/028e99fa327daac5d032c42c70d2f2c3eee69886",
+                "reference": "028e99fa327daac5d032c42c70d2f2c3eee69886",
                 "shasum": ""
             },
             "require": {
@@ -1843,7 +1841,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/psr7/issues",
-                "source": "https://github.com/guzzle/psr7/tree/2.13.8"
+                "source": "https://github.com/guzzle/psr7/tree/2.13.9"
             },
             "funding": [
                 {
@@ -1859,7 +1857,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T23:17:28+00:00"
+            "time": "2026-12-26T16:05:29+00:00"
         },
         {
             "name": "guzzlehttp/uri-template",
@@ -2525,16 +2523,16 @@
         },
         {
             "name": "laravel/framework",
-            "version": "v13.49.0",
+            "version": "v13.50.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/framework.git",
-                "reference": "c784622ee7ca60c909fe97bd02acbd26bc1df6ac"
+                "reference": "695d9d48b17aca2eb2830e51bb21ec864c70a085"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/framework/zipball/c784622ee7ca60c909fe97bd02acbd26bc1df6ac",
-                "reference": "c784622ee7ca60c909fe97bd02acbd26bc1df6ac",
+                "url": "https://api.github.com/repos/laravel/framework/zipball/695d9d48b17aca2eb2830e51bb21ec864c70a085",
+                "reference": "695d9d48b17aca2eb2830e51bb21ec864c70a085",
                 "shasum": ""
             },
             "require": {
@@ -2643,7 +2641,7 @@
                 "ext-gmp": "*",
                 "fakerphp/faker": "^1.24",
                 "intervention/image": "^4.2",
-                "jasonmccreary/double": "^1.2.1",
+                "jasonmccreary/double": "^1.5",
                 "laravel/pint": "^1.18",
                 "league/flysystem-aws-s3-v3": "^3.25.1",
                 "league/flysystem-ftp": "^3.25.1",
@@ -2655,10 +2653,10 @@
                 "orchestra/testbench-core": "^11.6.0",
                 "pda/pheanstalk": "^7.0.0 || ^8.0.0",
                 "php-http/discovery": "^1.15",
-                "phpstan/phpstan": "2.3.5",
+                "phpstan/phpstan": "2.4.1",
                 "phpunit/phpunit": "^11.5.50 || ^12.5.8 || ^13.0.3",
                 "predis/predis": "^2.3 || ^3.0",
-                "rector/rector": "2.6.3",
+                "rector/rector": "2.9.7",
                 "resend/resend-php": "^1.0",
                 "symfony/cache": "^7.4.0 || ^8.0.0",
                 "symfony/http-client": "^7.4.0 || ^8.0.0",
@@ -2754,7 +2752,7 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-12-22T15:23:42+00:00"
+            "time": "2026-12-29T21:47:33+00:00"
         },
         {
             "name": "laravel/prompts",
@@ -2945,16 +2943,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.12.0",
+            "version": "2.13.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6"
+                "reference": "eca8c9df55e6b826ae97fd7c6ed186279ac29548"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
-                "reference": "10aa7e58cf977bd51c3207d9b2535681b1d3d0c6",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/eca8c9df55e6b826ae97fd7c6ed186279ac29548",
+                "reference": "eca8c9df55e6b826ae97fd7c6ed186279ac29548",
                 "shasum": ""
             },
             "require": {
@@ -2991,7 +2989,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "2.13-dev"
+                    "dev-main": "2.14-dev"
                 }
             },
             "autoload": {
@@ -3044,8 +3042,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-28T10:47:56+00:00",
-            "published-time": "2026-12-28T11:09:07+00:00"
+            "time": "2026-12-30T12:20:38+00:00"
         },
         {
             "name": "league/config",
@@ -3358,16 +3355,16 @@
         },
         {
             "name": "league/glide",
-            "version": "4.2.1",
+            "version": "4.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/glide.git",
-                "reference": "1a30fd6d47e9987474d6f928102142c30737eb07"
+                "reference": "150577a016eec81c0daf02e3dc8be3bd24a5e561"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/glide/zipball/1a30fd6d47e9987474d6f928102142c30737eb07",
-                "reference": "1a30fd6d47e9987474d6f928102142c30737eb07",
+                "url": "https://api.github.com/repos/thephpleague/glide/zipball/150577a016eec81c0daf02e3dc8be3bd24a5e561",
+                "reference": "150577a016eec81c0daf02e3dc8be3bd24a5e561",
                 "shasum": ""
             },
             "require": {
@@ -3418,9 +3415,9 @@
             ],
             "support": {
                 "issues": "https://github.com/thephpleague/glide/issues",
-                "source": "https://github.com/thephpleague/glide/tree/4.2.1"
+                "source": "https://github.com/thephpleague/glide/tree/4.2.3"
             },
-            "time": "2026-12-01T15:26:36+00:00"
+            "time": "2026-12-28T16:54:32+00:00"
         },
         {
             "name": "league/mime-type-detection",
@@ -4474,8 +4471,7 @@
                     "type": "opencollective"
                 }
             ],
-            "time": "2026-12-26T11:48:04+00:00",
-            "published-time": "2026-12-26T11:58:22+00:00"
+            "time": "2026-12-26T11:48:04+00:00"
         },
         {
             "name": "nette/schema",
@@ -4546,16 +4542,16 @@
         },
         {
             "name": "nette/utils",
-            "version": "v4.1.6",
+            "version": "v4.1.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nette/utils.git",
-                "reference": "6bf24518accf32cf845bca305e0b92078700fd01"
+                "reference": "08d394957db169a7295fcd455f63af200721610d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nette/utils/zipball/6bf24518accf32cf845bca305e0b92078700fd01",
-                "reference": "6bf24518accf32cf845bca305e0b92078700fd01",
+                "url": "https://api.github.com/repos/nette/utils/zipball/08d394957db169a7295fcd455f63af200721610d",
+                "reference": "08d394957db169a7295fcd455f63af200721610d",
                 "shasum": ""
             },
             "require": {
@@ -4605,35 +4601,28 @@
                 {
                     "name": "David Grudl",
                     "homepage": "https://davidgrudl.com"
-                },
-                {
-                    "name": "Nette Community",
-                    "homepage": "https://nette.org/contributors"
                 }
             ],
-            "description": "🛠  Nette Utils: lightweight utilities for string & array manipulation, image handling, safe JSON encoding/decoding, validation, slug or strong password generating etc.",
-            "homepage": "https://nette.org",
+            "description": "🛠 Nette Utils: small, well-tested helpers you would otherwise write yourself. Strings and arrays with UTF-8 in mind, safe JSON, images, validators, the file system and more.",
+            "homepage": "https://doc.nette.org/utils",
             "keywords": [
-                "array",
-                "core",
-                "datetime",
+                "arrays",
+                "filesystem",
+                "helpers",
                 "images",
                 "json",
                 "nette",
-                "paginator",
-                "password",
-                "slugify",
-                "string",
-                "unicode",
+                "slug",
+                "strings",
                 "utf-8",
-                "utility",
+                "utilities",
                 "validation"
             ],
             "support": {
                 "issues": "https://github.com/nette/utils/issues",
-                "source": "https://github.com/nette/utils/tree/v4.1.6"
+                "source": "https://github.com/nette/utils/tree/v4.1.7"
             },
-            "time": "2026-10-20T17:07:56+00:00"
+            "time": "2026-12-26T19:58:23+00:00"
         },
         {
             "name": "nikic/php-parser",
@@ -5043,16 +5032,16 @@
         },
         {
             "name": "phpdocumentor/type-resolver",
-            "version": "2.1.0",
+            "version": "2.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpDocumentor/TypeResolver.git",
-                "reference": "dbe2133bb23e2e33a6834f4ed417f24a1b167769"
+                "reference": "9c80abdc54a571f4d7ab5edd7a9e54115a2568f6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpDocumentor/TypeResolver/zipball/dbe2133bb23e2e33a6834f4ed417f24a1b167769",
-                "reference": "dbe2133bb23e2e33a6834f4ed417f24a1b167769",
+                "url": "https://api.github.com/repos/phpDocumentor/TypeResolver/zipball/9c80abdc54a571f4d7ab5edd7a9e54115a2568f6",
+                "reference": "9c80abdc54a571f4d7ab5edd7a9e54115a2568f6",
                 "shasum": ""
             },
             "require": {
@@ -5095,22 +5084,22 @@
             "description": "A PSR-5 based resolver of Class names, Types and Structural Element Names",
             "support": {
                 "issues": "https://github.com/phpDocumentor/TypeResolver/issues",
-                "source": "https://github.com/phpDocumentor/TypeResolver/tree/2.1.0"
+                "source": "https://github.com/phpDocumentor/TypeResolver/tree/2.1.1"
             },
-            "time": "2026-09-27T19:32:54+00:00"
+            "time": "2026-12-26T11:57:00+00:00"
         },
         {
             "name": "phpoffice/phpspreadsheet",
-            "version": "5.13.0",
+            "version": "5.14.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPOffice/PhpSpreadsheet.git",
-                "reference": "5b1987f100a008392e774da82413fb08c9ff13dd"
+                "reference": "b1228021e744ac7c9815651642e6906ff4cf95cd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPOffice/PhpSpreadsheet/zipball/5b1987f100a008392e774da82413fb08c9ff13dd",
-                "reference": "5b1987f100a008392e774da82413fb08c9ff13dd",
+                "url": "https://api.github.com/repos/PHPOffice/PhpSpreadsheet/zipball/b1228021e744ac7c9815651642e6906ff4cf95cd",
+                "reference": "b1228021e744ac7c9815651642e6906ff4cf95cd",
                 "shasum": ""
             },
             "require": {
@@ -5209,9 +5198,9 @@
             ],
             "support": {
                 "issues": "https://github.com/PHPOffice/PhpSpreadsheet/issues",
-                "source": "https://github.com/PHPOffice/PhpSpreadsheet/tree/5.13.0"
+                "source": "https://github.com/PHPOffice/PhpSpreadsheet/tree/5.14.0"
             },
-            "time": "2026-12-14T06:20:14+00:00"
+            "time": "2026-12-27T10:31:30+00:00"
         },
         {
             "name": "phpoffice/wmf",
@@ -5618,8 +5607,7 @@
                 "issues": "https://github.com/php-fig/clock/issues",
                 "source": "https://github.com/php-fig/clock/tree/1.0.0"
             },
-            "time": "2022-11-25T14:36:26+00:00",
-            "published-time": "2022-11-25T14:59:22+00:00"
+            "time": "2022-11-25T14:36:26+00:00"
         },
         {
             "name": "psr/container",
@@ -6374,16 +6362,16 @@
         },
         {
             "name": "rhukster/dom-sanitizer",
-            "version": "1.0.22",
+            "version": "1.0.23",
             "source": {
                 "type": "git",
                 "url": "https://github.com/rhukster/dom-sanitizer.git",
-                "reference": "56e7f26f0932da7cb946d9d751c88200ff3e6eb0"
+                "reference": "06a96cbb1068391b94dbd63980413d69092bf0d2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/rhukster/dom-sanitizer/zipball/56e7f26f0932da7cb946d9d751c88200ff3e6eb0",
-                "reference": "56e7f26f0932da7cb946d9d751c88200ff3e6eb0",
+                "url": "https://api.github.com/repos/rhukster/dom-sanitizer/zipball/06a96cbb1068391b94dbd63980413d69092bf0d2",
+                "reference": "06a96cbb1068391b94dbd63980413d69092bf0d2",
                 "shasum": ""
             },
             "require": {
@@ -6413,9 +6401,9 @@
             "description": "A simple but effective DOM/SVG/MathML Sanitizer for PHP 7.4+",
             "support": {
                 "issues": "https://github.com/rhukster/dom-sanitizer/issues",
-                "source": "https://github.com/rhukster/dom-sanitizer/tree/1.0.22"
+                "source": "https://github.com/rhukster/dom-sanitizer/tree/1.0.23"
             },
-            "time": "2026-12-21T17:22:44+00:00"
+            "time": "2026-12-25T14:03:47+00:00"
         },
         {
             "name": "scrivo/highlight.php",
@@ -6656,16 +6644,16 @@
         },
         {
             "name": "spatie/browsershot",
-            "version": "5.5.5",
+            "version": "5.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/spatie/browsershot.git",
-                "reference": "9d441d56da6a0953b6a2bad219af9f2d6eabfbec"
+                "reference": "41f338c4c62de601007ac47cd0d2274e139fee7f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/spatie/browsershot/zipball/9d441d56da6a0953b6a2bad219af9f2d6eabfbec",
-                "reference": "9d441d56da6a0953b6a2bad219af9f2d6eabfbec",
+                "url": "https://api.github.com/repos/spatie/browsershot/zipball/41f338c4c62de601007ac47cd0d2274e139fee7f",
+                "reference": "41f338c4c62de601007ac47cd0d2274e139fee7f",
                 "shasum": ""
             },
             "require": {
@@ -6712,7 +6700,7 @@
                 "webpage"
             ],
             "support": {
-                "source": "https://github.com/spatie/browsershot/tree/5.5.5"
+                "source": "https://github.com/spatie/browsershot/tree/5.6.0"
             },
             "funding": [
                 {
@@ -6720,7 +6708,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-15T11:11:42+00:00"
+            "time": "2026-12-26T11:19:22+00:00"
         },
         {
             "name": "spatie/error-solutions",
@@ -6989,16 +6977,16 @@
         },
         {
             "name": "spatie/laravel-pdf",
-            "version": "2.14.0",
+            "version": "2.14.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/spatie/laravel-pdf.git",
-                "reference": "9581e64f96092cc3a0857b76d9ee180d6abdce78"
+                "reference": "69c7b2de5238c5713d6581d3cfa12a82283c2312"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/spatie/laravel-pdf/zipball/9581e64f96092cc3a0857b76d9ee180d6abdce78",
-                "reference": "9581e64f96092cc3a0857b76d9ee180d6abdce78",
+                "url": "https://api.github.com/repos/spatie/laravel-pdf/zipball/69c7b2de5238c5713d6581d3cfa12a82283c2312",
+                "reference": "69c7b2de5238c5713d6581d3cfa12a82283c2312",
                 "shasum": ""
             },
             "require": {
@@ -7008,7 +6996,7 @@
                 "spatie/temporary-directory": "^2.2.1"
             },
             "require-dev": {
-                "chrome-php/chrome": "^1.0",
+                "chrome-php/chrome": "^1.12",
                 "dompdf/dompdf": "^3.0",
                 "ext-imagick": "*",
                 "larastan/larastan": "^2.7.0|^3.0",
@@ -7034,9 +7022,9 @@
                 "wnx/sidecar-browsershot": "^2.0"
             },
             "suggest": {
-                "chrome-php/chrome": "Required for the Chrome PHP driver (^1.0)",
+                "chrome-php/chrome": "Required for the Chrome PHP driver (^1.12)",
                 "dompdf/dompdf": "Required for the DOMPDF driver (^3.0)",
-                "spatie/browsershot": "Required for the Browsershot driver (^4.0|^5.0)",
+                "spatie/browsershot": "Required for the Browsershot driver (^5.6 recommended)",
                 "tecnickcom/tc-lib-pdf-encrypt": "Required to password-protect PDFs with the default encrypter (^2.5)"
             },
             "type": "library",
@@ -7078,9 +7066,9 @@
             ],
             "support": {
                 "issues": "https://github.com/spatie/laravel-pdf/issues",
-                "source": "https://github.com/spatie/laravel-pdf/tree/2.14.0"
+                "source": "https://github.com/spatie/laravel-pdf/tree/2.14.1"
             },
-            "time": "2026-10-05T08:48:41+00:00"
+            "time": "2026-12-26T11:45:17+00:00"
         },
         {
             "name": "spatie/schema-org",
@@ -7283,16 +7271,16 @@
         },
         {
             "name": "spomky-labs/aes-key-wrap",
-            "version": "v7.0.1",
+            "version": "7.0.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Spomky-Labs/aes-key-wrap.git",
-                "reference": "08a83f62d311ab348f137cad30a893d5cbe58580"
+                "reference": "3a95351f6faf9ba6985e9120a28425c34e6c9b42"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Spomky-Labs/aes-key-wrap/zipball/08a83f62d311ab348f137cad30a893d5cbe58580",
-                "reference": "08a83f62d311ab348f137cad30a893d5cbe58580",
+                "url": "https://api.github.com/repos/Spomky-Labs/aes-key-wrap/zipball/3a95351f6faf9ba6985e9120a28425c34e6c9b42",
+                "reference": "3a95351f6faf9ba6985e9120a28425c34e6c9b42",
                 "shasum": ""
             },
             "require": {
@@ -7313,6 +7301,10 @@
             "authors": [
                 {
                     "name": "Florent Morselli",
+                    "homepage": "https://github.com/Spomky"
+                },
+                {
+                    "name": "All contributors",
                     "homepage": "https://github.com/Spomky-Labs/aes-key-wrap/contributors"
                 }
             ],
@@ -7331,7 +7323,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Spomky-Labs/aes-key-wrap/issues",
-                "source": "https://github.com/Spomky-Labs/aes-key-wrap/tree/v7.0.1"
+                "source": "https://github.com/Spomky-Labs/aes-key-wrap/tree/7.0.2"
             },
             "funding": [
                 {
@@ -7343,20 +7335,20 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-06T06:58:11+00:00"
+            "time": "2026-12-07T10:43:38+00:00"
         },
         {
             "name": "spomky-labs/cbor-php",
-            "version": "3.5.0",
+            "version": "3.5.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Spomky-Labs/cbor-php.git",
-                "reference": "bd9637e9dc31115c1616a419582425864a12e630"
+                "reference": "0fe47ba58ebba10c7748cdcca0ec69650dc669db"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Spomky-Labs/cbor-php/zipball/bd9637e9dc31115c1616a419582425864a12e630",
-                "reference": "bd9637e9dc31115c1616a419582425864a12e630",
+                "url": "https://api.github.com/repos/Spomky-Labs/cbor-php/zipball/0fe47ba58ebba10c7748cdcca0ec69650dc669db",
+                "reference": "0fe47ba58ebba10c7748cdcca0ec69650dc669db",
                 "shasum": ""
             },
             "require": {
@@ -7367,7 +7359,6 @@
             },
             "require-dev": {
                 "ext-json": "*",
-                "roave/security-advisories": "dev-latest",
                 "symfony/error-handler": "^6.4|^7.1|^8.0",
                 "symfony/var-dumper": "^6.4|^7.1|^8.0"
             },
@@ -7403,7 +7394,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Spomky-Labs/cbor-php/issues",
-                "source": "https://github.com/Spomky-Labs/cbor-php/tree/3.5.0"
+                "source": "https://github.com/Spomky-Labs/cbor-php/tree/3.5.1"
             },
             "funding": [
                 {
@@ -7415,20 +7406,20 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-05T22:33:32+00:00"
+            "time": "2026-12-23T15:14:15+00:00"
         },
         {
             "name": "spomky-labs/pki-framework",
-            "version": "1.6.5",
+            "version": "1.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Spomky-Labs/pki-framework.git",
-                "reference": "4f6f5a392a0175e7a2dd90c040325b669bbcfd1f"
+                "reference": "1b1f82dcc32c7d88257d73262899748160bbf135"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Spomky-Labs/pki-framework/zipball/4f6f5a392a0175e7a2dd90c040325b669bbcfd1f",
-                "reference": "4f6f5a392a0175e7a2dd90c040325b669bbcfd1f",
+                "url": "https://api.github.com/repos/Spomky-Labs/pki-framework/zipball/1b1f82dcc32c7d88257d73262899748160bbf135",
+                "reference": "1b1f82dcc32c7d88257d73262899748160bbf135",
                 "shasum": ""
             },
             "require": {
@@ -7447,7 +7438,7 @@
                 "ext-bcmath": "For better performance (or GMP)",
                 "ext-gmp": "For better performance (or BCMath)",
                 "ext-openssl": "For OpenSSL based cyphering",
-                "ext-sodium": "To verify Ed25519 signatures where the OpenSSL extension has no EdDSA"
+                "ext-sodium": "To verify Ed25519 signatures and derive missing Ed25519 and X25519 public keys where the OpenSSL extension cannot"
             },
             "type": "library",
             "autoload": {
@@ -7502,7 +7493,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Spomky-Labs/pki-framework/issues",
-                "source": "https://github.com/Spomky-Labs/pki-framework/tree/1.6.5"
+                "source": "https://github.com/Spomky-Labs/pki-framework/tree/1.7.0"
             },
             "funding": [
                 {
@@ -7514,8 +7505,7 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-23T17:40:10+00:00",
-            "published-time": "2026-12-23T19:57:17+00:00"
+            "time": "2026-12-23T21:13:03+00:00"
         },
         {
             "name": "statamic/cms",
@@ -7981,16 +7971,16 @@
         },
         {
             "name": "symfony/clock",
-            "version": "v8.2.0",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/clock.git",
-                "reference": "7e6b34563da2870b8041066a12f21e2f69101458"
+                "reference": "edbe94a5a8e5002cb0e8f627c664ed438151c98a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/clock/zipball/7e6b34563da2870b8041066a12f21e2f69101458",
-                "reference": "7e6b34563da2870b8041066a12f21e2f69101458",
+                "url": "https://api.github.com/repos/symfony/clock/zipball/edbe94a5a8e5002cb0e8f627c664ed438151c98a",
+                "reference": "edbe94a5a8e5002cb0e8f627c664ed438151c98a",
                 "shasum": ""
             },
             "require": {
@@ -8034,7 +8024,7 @@
                 "time"
             ],
             "support": {
-                "source": "https://github.com/symfony/clock/tree/v8.2.0"
+                "source": "https://github.com/symfony/clock/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -8054,20 +8044,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-10-12T14:32:11+00:00"
+            "time": "2026-12-17T20:47:58+00:00"
         },
         {
             "name": "symfony/console",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/console.git",
-                "reference": "a4d1531da6c392a76233dc52f6e3ab610f6dae20"
+                "reference": "e118ac57813062a47ec6aa20e9a11c08f0aa850c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/console/zipball/a4d1531da6c392a76233dc52f6e3ab610f6dae20",
-                "reference": "a4d1531da6c392a76233dc52f6e3ab610f6dae20",
+                "url": "https://api.github.com/repos/symfony/console/zipball/e118ac57813062a47ec6aa20e9a11c08f0aa850c",
+                "reference": "e118ac57813062a47ec6aa20e9a11c08f0aa850c",
                 "shasum": ""
             },
             "require": {
@@ -8134,7 +8124,7 @@
                 "terminal"
             ],
             "support": {
-                "source": "https://github.com/symfony/console/tree/v8.2.2"
+                "source": "https://github.com/symfony/console/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -8154,20 +8144,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T14:03:18+00:00"
+            "time": "2026-12-29T17:44:58+00:00"
         },
         {
             "name": "symfony/css-selector",
-            "version": "v8.2.1",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/css-selector.git",
-                "reference": "8eac8b05530c233c73fd63e939dcab1e60a028fc"
+                "reference": "1e9328bee5948ed2b04ceda6cc405b11a575c8ba"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/css-selector/zipball/8eac8b05530c233c73fd63e939dcab1e60a028fc",
-                "reference": "8eac8b05530c233c73fd63e939dcab1e60a028fc",
+                "url": "https://api.github.com/repos/symfony/css-selector/zipball/1e9328bee5948ed2b04ceda6cc405b11a575c8ba",
+                "reference": "1e9328bee5948ed2b04ceda6cc405b11a575c8ba",
                 "shasum": ""
             },
             "require": {
@@ -8203,7 +8193,7 @@
             "description": "Converts CSS selectors to XPath expressions",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/css-selector/tree/v8.2.1"
+                "source": "https://github.com/symfony/css-selector/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -8223,7 +8213,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T11:03:41+00:00"
+            "time": "2026-12-29T16:15:04+00:00"
         },
         {
             "name": "symfony/deprecation-contracts",
@@ -8298,16 +8288,16 @@
         },
         {
             "name": "symfony/error-handler",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/error-handler.git",
-                "reference": "dd65a93638ad2f6f6fc722e01027eda23d1b94b8"
+                "reference": "4e5cfd4c43ef004b0438c12abeed9899f3df868b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/error-handler/zipball/dd65a93638ad2f6f6fc722e01027eda23d1b94b8",
-                "reference": "dd65a93638ad2f6f6fc722e01027eda23d1b94b8",
+                "url": "https://api.github.com/repos/symfony/error-handler/zipball/4e5cfd4c43ef004b0438c12abeed9899f3df868b",
+                "reference": "4e5cfd4c43ef004b0438c12abeed9899f3df868b",
                 "shasum": ""
             },
             "require": {
@@ -8355,7 +8345,7 @@
             "description": "Provides tools to manage errors and ease debugging PHP code",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/error-handler/tree/v8.2.2"
+                "source": "https://github.com/symfony/error-handler/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -8375,7 +8365,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-14T17:05:42+00:00"
+            "time": "2026-12-30T08:27:25+00:00"
         },
         {
             "name": "symfony/event-dispatcher",
@@ -8547,16 +8537,16 @@
         },
         {
             "name": "symfony/finder",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/finder.git",
-                "reference": "56d63a0e663c8369e06d3a53db022426afc9246a"
+                "reference": "df0eafa2bb500673bbaf31f3ec1bc4a2f7c96752"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/finder/zipball/56d63a0e663c8369e06d3a53db022426afc9246a",
-                "reference": "56d63a0e663c8369e06d3a53db022426afc9246a",
+                "url": "https://api.github.com/repos/symfony/finder/zipball/df0eafa2bb500673bbaf31f3ec1bc4a2f7c96752",
+                "reference": "df0eafa2bb500673bbaf31f3ec1bc4a2f7c96752",
                 "shasum": ""
             },
             "require": {
@@ -8591,7 +8581,7 @@
             "description": "Finds files and directories via an intuitive fluent interface",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/finder/tree/v8.2.2"
+                "source": "https://github.com/symfony/finder/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -8611,7 +8601,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-14T11:32:11+00:00"
+            "time": "2026-12-29T17:44:58+00:00"
         },
         {
             "name": "symfony/html-sanitizer",
@@ -8695,16 +8685,16 @@
         },
         {
             "name": "symfony/http-foundation",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/http-foundation.git",
-                "reference": "1508356a5d5a6c23f99137da09ade1b4221eacc4"
+                "reference": "05abdb74eecea2528f001bcd8fb710f6de8483b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/http-foundation/zipball/1508356a5d5a6c23f99137da09ade1b4221eacc4",
-                "reference": "1508356a5d5a6c23f99137da09ade1b4221eacc4",
+                "url": "https://api.github.com/repos/symfony/http-foundation/zipball/05abdb74eecea2528f001bcd8fb710f6de8483b5",
+                "reference": "05abdb74eecea2528f001bcd8fb710f6de8483b5",
                 "shasum": ""
             },
             "require": {
@@ -8718,7 +8708,7 @@
             },
             "require-dev": {
                 "doctrine/dbal": "^4.3",
-                "predis/predis": "^1.1|^2.0",
+                "predis/predis": "^1.1|^2.0|^3.0",
                 "symfony/cache": "^7.4|^8.0",
                 "symfony/clock": "^7.4|^8.0",
                 "symfony/dependency-injection": "^7.4|^8.0",
@@ -8753,7 +8743,7 @@
             "description": "Defines an object-oriented layer for the HTTP specification",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/http-foundation/tree/v8.2.2"
+                "source": "https://github.com/symfony/http-foundation/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -8773,20 +8763,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-16T07:35:04+00:00"
+            "time": "2026-12-29T20:30:40+00:00"
         },
         {
             "name": "symfony/http-kernel",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/http-kernel.git",
-                "reference": "11ea17d5423d2f6f16d92d2e7d9c6c9003b7f164"
+                "reference": "51bbbde0bc6db7e8546d60fadaf89b58d6cd2142"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/http-kernel/zipball/11ea17d5423d2f6f16d92d2e7d9c6c9003b7f164",
-                "reference": "11ea17d5423d2f6f16d92d2e7d9c6c9003b7f164",
+                "url": "https://api.github.com/repos/symfony/http-kernel/zipball/51bbbde0bc6db7e8546d60fadaf89b58d6cd2142",
+                "reference": "51bbbde0bc6db7e8546d60fadaf89b58d6cd2142",
                 "shasum": ""
             },
             "require": {
@@ -8876,7 +8866,7 @@
             "description": "Provides a structured process for converting a Request into a Response",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/http-kernel/tree/v8.2.2"
+                "source": "https://github.com/symfony/http-kernel/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -8896,20 +8886,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-16T08:36:26+00:00"
+            "time": "2026-12-30T11:09:11+00:00"
         },
         {
             "name": "symfony/lock",
-            "version": "v8.2.1",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/lock.git",
-                "reference": "1304282f60fc3a34f44a30097f2e6c22021983a2"
+                "reference": "b467b2cd94d8697db86deb4c34c501e255d9cb5d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/lock/zipball/1304282f60fc3a34f44a30097f2e6c22021983a2",
-                "reference": "1304282f60fc3a34f44a30097f2e6c22021983a2",
+                "url": "https://api.github.com/repos/symfony/lock/zipball/b467b2cd94d8697db86deb4c34c501e255d9cb5d",
+                "reference": "b467b2cd94d8697db86deb4c34c501e255d9cb5d",
                 "shasum": ""
             },
             "require": {
@@ -8923,7 +8913,7 @@
             },
             "require-dev": {
                 "doctrine/dbal": "^4.3",
-                "predis/predis": "^1.1|^2.0",
+                "predis/predis": "^1.1|^2.0|^3.0",
                 "symfony/config": "^8.2",
                 "symfony/dependency-injection": "^8.2",
                 "symfony/serializer": "^6.4|^7.0"
@@ -8962,7 +8952,7 @@
                 "semaphore"
             ],
             "support": {
-                "source": "https://github.com/symfony/lock/tree/v8.2.1"
+                "source": "https://github.com/symfony/lock/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -8982,20 +8972,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T11:05:09+00:00"
+            "time": "2026-12-29T17:44:58+00:00"
         },
         {
             "name": "symfony/mailer",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/mailer.git",
-                "reference": "68bb6caafe6257b120ac6d725fb05e1d564f6fd5"
+                "reference": "491edfc54ac655c6edb77b2fff9b0314dd5313b8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/mailer/zipball/68bb6caafe6257b120ac6d725fb05e1d564f6fd5",
-                "reference": "68bb6caafe6257b120ac6d725fb05e1d564f6fd5",
+                "url": "https://api.github.com/repos/symfony/mailer/zipball/491edfc54ac655c6edb77b2fff9b0314dd5313b8",
+                "reference": "491edfc54ac655c6edb77b2fff9b0314dd5313b8",
                 "shasum": ""
             },
             "require": {
@@ -9005,7 +8995,7 @@
                 "psr/log": "^1|^2|^3",
                 "symfony/deprecation-contracts": "^2.5|^3",
                 "symfony/event-dispatcher": "^7.4|^8.0",
-                "symfony/mime": "^8.2",
+                "symfony/mime": "^8.2.3",
                 "symfony/service-contracts": "^2.5|^3"
             },
             "conflict": {
@@ -9053,7 +9043,7 @@
             "description": "Helps sending emails",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/mailer/tree/v8.2.2"
+                "source": "https://github.com/symfony/mailer/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -9073,20 +9063,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T18:50:07+00:00"
+            "time": "2026-12-29T16:15:09+00:00"
         },
         {
             "name": "symfony/mime",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/mime.git",
-                "reference": "22111da90250ee557ebd67161ae7e66cb7b95f90"
+                "reference": "f42731916f2706b42e3f8081f30eabb445508380"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/mime/zipball/22111da90250ee557ebd67161ae7e66cb7b95f90",
-                "reference": "22111da90250ee557ebd67161ae7e66cb7b95f90",
+                "url": "https://api.github.com/repos/symfony/mime/zipball/f42731916f2706b42e3f8081f30eabb445508380",
+                "reference": "f42731916f2706b42e3f8081f30eabb445508380",
                 "shasum": ""
             },
             "require": {
@@ -9146,7 +9136,7 @@
                 "mime-type"
             ],
             "support": {
-                "source": "https://github.com/symfony/mime/tree/v8.2.2"
+                "source": "https://github.com/symfony/mime/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -9166,7 +9156,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-16T07:35:04+00:00"
+            "time": "2026-12-28T20:21:39+00:00"
         },
         {
             "name": "symfony/polyfill-ctype",
@@ -9590,8 +9580,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-09-23T22:02:09+00:00",
-            "published-time": "2026-09-30T10:23:47+00:00"
+            "time": "2026-09-23T22:02:09+00:00"
         },
         {
             "name": "symfony/polyfill-mbstring",
@@ -10167,16 +10156,16 @@
         },
         {
             "name": "symfony/process",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/process.git",
-                "reference": "c21d3df8c98c303cfe0dc215979fd79a5ebda99d"
+                "reference": "3c4db0b39b5a401d2093e164e33983e550791201"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/process/zipball/c21d3df8c98c303cfe0dc215979fd79a5ebda99d",
-                "reference": "c21d3df8c98c303cfe0dc215979fd79a5ebda99d",
+                "url": "https://api.github.com/repos/symfony/process/zipball/3c4db0b39b5a401d2093e164e33983e550791201",
+                "reference": "3c4db0b39b5a401d2093e164e33983e550791201",
                 "shasum": ""
             },
             "require": {
@@ -10215,7 +10204,7 @@
             "description": "Executes commands in sub-processes",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/process/tree/v8.2.2"
+                "source": "https://github.com/symfony/process/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -10235,20 +10224,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T16:58:10+00:00"
+            "time": "2026-12-29T16:15:09+00:00"
         },
         {
             "name": "symfony/property-access",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/property-access.git",
-                "reference": "8b2bd9611f11c60cab80607f159e7ca80e4efa54"
+                "reference": "a4e6d1800d5ec59f726698e48e7b1cbfce7a6d7d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/property-access/zipball/8b2bd9611f11c60cab80607f159e7ca80e4efa54",
-                "reference": "8b2bd9611f11c60cab80607f159e7ca80e4efa54",
+                "url": "https://api.github.com/repos/symfony/property-access/zipball/a4e6d1800d5ec59f726698e48e7b1cbfce7a6d7d",
+                "reference": "a4e6d1800d5ec59f726698e48e7b1cbfce7a6d7d",
                 "shasum": ""
             },
             "require": {
@@ -10302,7 +10291,7 @@
                 "reflection"
             ],
             "support": {
-                "source": "https://github.com/symfony/property-access/tree/v8.2.2"
+                "source": "https://github.com/symfony/property-access/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -10322,20 +10311,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-16T07:35:04+00:00"
+            "time": "2026-12-30T08:27:25+00:00"
         },
         {
             "name": "symfony/property-info",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/property-info.git",
-                "reference": "6d9c343088d6f58e9f63c32adc2885165b521990"
+                "reference": "f804e540baf2d86e3b1011d15e929430908983a2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/property-info/zipball/6d9c343088d6f58e9f63c32adc2885165b521990",
-                "reference": "6d9c343088d6f58e9f63c32adc2885165b521990",
+                "url": "https://api.github.com/repos/symfony/property-info/zipball/f804e540baf2d86e3b1011d15e929430908983a2",
+                "reference": "f804e540baf2d86e3b1011d15e929430908983a2",
                 "shasum": ""
             },
             "require": {
@@ -10393,7 +10382,7 @@
                 "validator"
             ],
             "support": {
-                "source": "https://github.com/symfony/property-info/tree/v8.2.2"
+                "source": "https://github.com/symfony/property-info/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -10413,20 +10402,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-16T07:11:23+00:00"
+            "time": "2026-12-29T16:15:09+00:00"
         },
         {
             "name": "symfony/routing",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/routing.git",
-                "reference": "a5496397cbc2be35e9fa19dd5bfccbf35ef73006"
+                "reference": "4d29273abfdd2e10edc187ce27b04791bd5026bd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/routing/zipball/a5496397cbc2be35e9fa19dd5bfccbf35ef73006",
-                "reference": "a5496397cbc2be35e9fa19dd5bfccbf35ef73006",
+                "url": "https://api.github.com/repos/symfony/routing/zipball/4d29273abfdd2e10edc187ce27b04791bd5026bd",
+                "reference": "4d29273abfdd2e10edc187ce27b04791bd5026bd",
                 "shasum": ""
             },
             "require": {
@@ -10483,7 +10472,7 @@
                 "url"
             ],
             "support": {
-                "source": "https://github.com/symfony/routing/tree/v8.2.2"
+                "source": "https://github.com/symfony/routing/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -10503,20 +10492,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-16T07:35:04+00:00"
+            "time": "2026-12-29T16:15:09+00:00"
         },
         {
             "name": "symfony/serializer",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/serializer.git",
-                "reference": "286dc817cb5224f8788d64649bebd22e63d4d650"
+                "reference": "5e0d623dda57b23991523a3bb72925022ea4f3f7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/serializer/zipball/286dc817cb5224f8788d64649bebd22e63d4d650",
-                "reference": "286dc817cb5224f8788d64649bebd22e63d4d650",
+                "url": "https://api.github.com/repos/symfony/serializer/zipball/5e0d623dda57b23991523a3bb72925022ea4f3f7",
+                "reference": "5e0d623dda57b23991523a3bb72925022ea4f3f7",
                 "shasum": ""
             },
             "require": {
@@ -10588,7 +10577,7 @@
             "description": "Handles serializing and deserializing data structures, including object graphs, into array structures or other formats like XML and JSON.",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/serializer/tree/v8.2.2"
+                "source": "https://github.com/symfony/serializer/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -10608,7 +10597,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T18:50:07+00:00"
+            "time": "2026-12-30T09:01:24+00:00"
         },
         {
             "name": "symfony/service-contracts",
@@ -10699,16 +10688,16 @@
         },
         {
             "name": "symfony/string",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/string.git",
-                "reference": "ec5772c79eb8ed2d3467b88ba407f25bec5e1c43"
+                "reference": "693fc199ccb4549df25d488665e397a68913b5ce"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/string/zipball/ec5772c79eb8ed2d3467b88ba407f25bec5e1c43",
-                "reference": "ec5772c79eb8ed2d3467b88ba407f25bec5e1c43",
+                "url": "https://api.github.com/repos/symfony/string/zipball/693fc199ccb4549df25d488665e397a68913b5ce",
+                "reference": "693fc199ccb4549df25d488665e397a68913b5ce",
                 "shasum": ""
             },
             "require": {
@@ -10765,7 +10754,7 @@
                 "utf8"
             ],
             "support": {
-                "source": "https://github.com/symfony/string/tree/v8.2.2"
+                "source": "https://github.com/symfony/string/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -10785,20 +10774,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T16:58:10+00:00"
+            "time": "2026-12-30T10:03:12+00:00"
         },
         {
             "name": "symfony/translation",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/translation.git",
-                "reference": "54f1854785d1530bc925058d8e34f424bc53fded"
+                "reference": "4d9794b72c7e1c069e44af642083b8b3ada141ea"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/translation/zipball/54f1854785d1530bc925058d8e34f424bc53fded",
-                "reference": "54f1854785d1530bc925058d8e34f424bc53fded",
+                "url": "https://api.github.com/repos/symfony/translation/zipball/4d9794b72c7e1c069e44af642083b8b3ada141ea",
+                "reference": "4d9794b72c7e1c069e44af642083b8b3ada141ea",
                 "shasum": ""
             },
             "require": {
@@ -10864,7 +10853,7 @@
             "description": "Provides tools to internationalize your application",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/translation/tree/v8.2.2"
+                "source": "https://github.com/symfony/translation/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -10884,7 +10873,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T16:58:10+00:00"
+            "time": "2026-12-30T09:06:56+00:00"
         },
         {
             "name": "symfony/translation-contracts",
@@ -10970,16 +10959,16 @@
         },
         {
             "name": "symfony/type-info",
-            "version": "v8.2.1",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/type-info.git",
-                "reference": "4fa285725e6920c2e86600018b34f78770759839"
+                "reference": "3452f44fd719e6157add9530114f2c8123e4fef6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/type-info/zipball/4fa285725e6920c2e86600018b34f78770759839",
-                "reference": "4fa285725e6920c2e86600018b34f78770759839",
+                "url": "https://api.github.com/repos/symfony/type-info/zipball/3452f44fd719e6157add9530114f2c8123e4fef6",
+                "reference": "3452f44fd719e6157add9530114f2c8123e4fef6",
                 "shasum": ""
             },
             "require": {
@@ -11031,7 +11020,7 @@
                 "type"
             ],
             "support": {
-                "source": "https://github.com/symfony/type-info/tree/v8.2.1"
+                "source": "https://github.com/symfony/type-info/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -11051,20 +11040,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-08T15:34:46+00:00"
+            "time": "2026-12-29T16:15:09+00:00"
         },
         {
             "name": "symfony/uid",
-            "version": "v8.2.1",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/uid.git",
-                "reference": "980a866e9a9c5259235525251f1a427d102e4359"
+                "reference": "038d04a73270d2c6bffcb2e0c976ca47c3c68358"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/uid/zipball/980a866e9a9c5259235525251f1a427d102e4359",
-                "reference": "980a866e9a9c5259235525251f1a427d102e4359",
+                "url": "https://api.github.com/repos/symfony/uid/zipball/038d04a73270d2c6bffcb2e0c976ca47c3c68358",
+                "reference": "038d04a73270d2c6bffcb2e0c976ca47c3c68358",
                 "shasum": ""
             },
             "require": {
@@ -11115,7 +11104,7 @@
                 "uuid"
             ],
             "support": {
-                "source": "https://github.com/symfony/uid/tree/v8.2.1"
+                "source": "https://github.com/symfony/uid/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -11135,20 +11124,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-05T09:25:43+00:00"
+            "time": "2026-12-26T18:02:27+00:00"
         },
         {
             "name": "symfony/var-dumper",
-            "version": "v8.2.1",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/var-dumper.git",
-                "reference": "83dab7c8b27fd78a4394c5ae91411003bf9a5252"
+                "reference": "ed72342217888314fc29dd200b119a49cc9be73e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/var-dumper/zipball/83dab7c8b27fd78a4394c5ae91411003bf9a5252",
-                "reference": "83dab7c8b27fd78a4394c5ae91411003bf9a5252",
+                "url": "https://api.github.com/repos/symfony/var-dumper/zipball/ed72342217888314fc29dd200b119a49cc9be73e",
+                "reference": "ed72342217888314fc29dd200b119a49cc9be73e",
                 "shasum": ""
             },
             "require": {
@@ -11203,7 +11192,7 @@
                 "dump"
             ],
             "support": {
-                "source": "https://github.com/symfony/var-dumper/tree/v8.2.1"
+                "source": "https://github.com/symfony/var-dumper/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -11223,7 +11212,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-28T16:34:09+00:00"
+            "time": "2026-12-29T16:15:09+00:00"
         },
         {
             "name": "symfony/var-exporter",
@@ -11310,16 +11299,16 @@
         },
         {
             "name": "symfony/yaml",
-            "version": "v8.2.2",
+            "version": "v8.2.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/yaml.git",
-                "reference": "0125834befd5ec35e087c7b4df9d4181a4837149"
+                "reference": "3ea6ccdf20fb24765487c6e2dfc80c4b29121466"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/yaml/zipball/0125834befd5ec35e087c7b4df9d4181a4837149",
-                "reference": "0125834befd5ec35e087c7b4df9d4181a4837149",
+                "url": "https://api.github.com/repos/symfony/yaml/zipball/3ea6ccdf20fb24765487c6e2dfc80c4b29121466",
+                "reference": "3ea6ccdf20fb24765487c6e2dfc80c4b29121466",
                 "shasum": ""
             },
             "require": {
@@ -11363,7 +11352,7 @@
             "description": "Loads and dumps YAML files",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/yaml/tree/v8.2.2"
+                "source": "https://github.com/symfony/yaml/tree/v8.2.3"
             },
             "funding": [
                 {
@@ -11383,7 +11372,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-16T07:52:44+00:00"
+            "time": "2026-12-29T09:13:00+00:00"
         },
         {
             "name": "thecodingmachine/safe",
@@ -11836,16 +11825,16 @@
         },
         {
             "name": "uams-web/aether-calculators",
-            "version": "v0.1.4",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-calculators.git",
-                "reference": "58656e295446e4a6e8ce4d278c8657e9268c01d6"
+                "reference": "e75b5d545767b46952cc088ed8958b8d48fcbe95"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-calculators/zipball/58656e295446e4a6e8ce4d278c8657e9268c01d6",
-                "reference": "58656e295446e4a6e8ce4d278c8657e9268c01d6",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-calculators/zipball/e75b5d545767b46952cc088ed8958b8d48fcbe95",
+                "reference": "e75b5d545767b46952cc088ed8958b8d48fcbe95",
                 "shasum": ""
             },
             "require": {
@@ -11908,7 +11897,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-calculators/issues",
                 "source": "https://github.com/UAMS-Web/aether-calculators"
             },
-            "time": "2026-12-15T17:02:56+00:00"
+            "time": "2026-12-24T23:00:24+00:00"
         },
         {
             "name": "uams-web/aether-campus",
@@ -11987,8 +11976,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-campus/issues",
                 "source": "https://github.com/UAMS-Web/aether-campus"
             },
-            "time": "2026-12-30T11:09:08+00:00",
-            "published-time": "2026-12-30T11:11:48+00:00"
+            "time": "2026-12-30T11:09:08+00:00"
         },
         {
             "name": "uams-web/aether-campus-wayfinding",
@@ -12071,21 +12059,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-campus-wayfinding/issues",
                 "source": "https://github.com/UAMS-Web/aether-campus-wayfinding"
             },
-            "time": "2026-12-29T17:29:37+00:00",
-            "published-time": "2026-12-29T17:33:16+00:00"
+            "time": "2026-12-29T17:29:37+00:00"
         },
         {
             "name": "uams-web/aether-classifieds",
-            "version": "v0.3.0",
+            "version": "v0.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-classifieds.git",
-                "reference": "8cff4dc66ece1b8e762db6a67bb5deb512596063"
+                "reference": "b00981f3753198e4d1183b355771a34838c2ff2f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-classifieds/zipball/8cff4dc66ece1b8e762db6a67bb5deb512596063",
-                "reference": "8cff4dc66ece1b8e762db6a67bb5deb512596063",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-classifieds/zipball/b00981f3753198e4d1183b355771a34838c2ff2f",
+                "reference": "b00981f3753198e4d1183b355771a34838c2ff2f",
                 "shasum": ""
             },
             "require": {
@@ -12148,7 +12135,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-classifieds/issues",
                 "source": "https://github.com/UAMS-Web/aether-classifieds"
             },
-            "time": "2026-12-15T00:48:37+00:00"
+            "time": "2026-12-25T00:43:30+00:00"
         },
         {
             "name": "uams-web/aether-clinical",
@@ -12233,8 +12220,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-clinical/issues",
                 "source": "https://github.com/UAMS-Web/aether-clinical"
             },
-            "time": "2026-12-30T03:35:18+00:00",
-            "published-time": "2026-12-30T05:02:03+00:00"
+            "time": "2026-12-30T03:35:18+00:00"
         },
         {
             "name": "uams-web/aether-clinical-apis",
@@ -12310,21 +12296,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-clinical-apis/issues",
                 "source": "https://github.com/UAMS-Web/aether-clinical-apis"
             },
-            "time": "2026-12-25T21:10:48+00:00",
-            "published-time": "2026-12-25T21:19:09+00:00"
+            "time": "2026-12-25T21:10:48+00:00"
         },
         {
             "name": "uams-web/aether-digital-governance",
-            "version": "v0.1.1",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-digital-governance.git",
-                "reference": "7b4041885ec569c33156eae398d10a6417dee9a8"
+                "reference": "1ee252eaee435cc06d28d1c18c3fdb456274382a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-digital-governance/zipball/7b4041885ec569c33156eae398d10a6417dee9a8",
-                "reference": "7b4041885ec569c33156eae398d10a6417dee9a8",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-digital-governance/zipball/1ee252eaee435cc06d28d1c18c3fdb456274382a",
+                "reference": "1ee252eaee435cc06d28d1c18c3fdb456274382a",
                 "shasum": ""
             },
             "require": {
@@ -12384,7 +12369,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-digital-governance/issues",
                 "source": "https://github.com/UAMS-Web/aether-digital-governance"
             },
-            "time": "2026-12-15T17:02:34+00:00"
+            "time": "2026-12-25T05:47:35+00:00"
         },
         {
             "name": "uams-web/aether-email-builder",
@@ -12463,21 +12448,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-email-builder/issues",
                 "source": "https://github.com/UAMS-Web/aether-email-builder"
             },
-            "time": "2026-12-27T02:51:49+00:00",
-            "published-time": "2026-12-27T02:58:01+00:00"
+            "time": "2026-12-27T02:51:49+00:00"
         },
         {
             "name": "uams-web/aether-enums",
-            "version": "v0.3.1",
+            "version": "v0.3.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-enums.git",
-                "reference": "287386f0f34d9653605dd41689073505986b57e8"
+                "reference": "5ba1e826075d089750f195e38450584db15b6566"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-enums/zipball/287386f0f34d9653605dd41689073505986b57e8",
-                "reference": "287386f0f34d9653605dd41689073505986b57e8",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-enums/zipball/5ba1e826075d089750f195e38450584db15b6566",
+                "reference": "5ba1e826075d089750f195e38450584db15b6566",
                 "shasum": ""
             },
             "require": {
@@ -12539,7 +12523,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-enums/issues",
                 "source": "https://github.com/UAMS-Web/aether-enums"
             },
-            "time": "2026-12-15T12:26:01+00:00"
+            "time": "2026-12-25T00:47:51+00:00"
         },
         {
             "name": "uams-web/aether-fieldtypes",
@@ -12622,21 +12606,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-fieldtypes/issues",
                 "source": "https://github.com/UAMS-Web/aether-fieldtypes"
             },
-            "time": "2026-12-28T14:35:34+00:00",
-            "published-time": "2026-12-28T14:41:53+00:00"
+            "time": "2026-12-28T14:35:34+00:00"
         },
         {
             "name": "uams-web/aether-form-settings",
-            "version": "v0.7.1",
+            "version": "v0.7.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-form-settings.git",
-                "reference": "2d992c77aa1fecbf30724469b839dabcea869cfe"
+                "reference": "cc5f2fb4bc04eab5af5be35dd072303853b5af42"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-form-settings/zipball/2d992c77aa1fecbf30724469b839dabcea869cfe",
-                "reference": "2d992c77aa1fecbf30724469b839dabcea869cfe",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-form-settings/zipball/cc5f2fb4bc04eab5af5be35dd072303853b5af42",
+                "reference": "cc5f2fb4bc04eab5af5be35dd072303853b5af42",
                 "shasum": ""
             },
             "require": {
@@ -12698,7 +12681,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-form-settings/issues",
                 "source": "https://github.com/UAMS-Web/aether-form-settings"
             },
-            "time": "2026-12-17T21:27:18+00:00"
+            "time": "2026-12-25T05:36:44+00:00"
         },
         {
             "name": "uams-web/aether-frontend-users",
@@ -12774,21 +12757,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-frontend-users/issues",
                 "source": "https://github.com/UAMS-Web/aether-frontend-users"
             },
-            "time": "2026-12-25T00:06:50+00:00",
-            "published-time": "2026-12-25T00:10:19+00:00"
+            "time": "2026-12-25T00:06:50+00:00"
         },
         {
             "name": "uams-web/aether-geography",
-            "version": "v0.3.0",
+            "version": "v0.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-geography.git",
-                "reference": "99b043dece4a479979a73a145f4a37f2157c51b4"
+                "reference": "38548d65994c86bef145310a9dba32e9e8b20ff0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-geography/zipball/99b043dece4a479979a73a145f4a37f2157c51b4",
-                "reference": "99b043dece4a479979a73a145f4a37f2157c51b4",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-geography/zipball/38548d65994c86bef145310a9dba32e9e8b20ff0",
+                "reference": "38548d65994c86bef145310a9dba32e9e8b20ff0",
                 "shasum": ""
             },
             "require": {
@@ -12851,7 +12833,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-geography/issues",
                 "source": "https://github.com/UAMS-Web/aether-geography"
             },
-            "time": "2026-12-15T14:18:26+00:00"
+            "time": "2026-12-25T00:34:14+00:00"
         },
         {
             "name": "uams-web/aether-incomplete-entries",
@@ -12931,16 +12913,16 @@
         },
         {
             "name": "uams-web/aether-knowledge-base",
-            "version": "v0.4.2",
+            "version": "v0.5.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-knowledge-base.git",
-                "reference": "38e27bc98918963682980490d64f21a865804bea"
+                "reference": "b777be52ed4e72e42523d8acbf750fe5f1be8b00"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-knowledge-base/zipball/38e27bc98918963682980490d64f21a865804bea",
-                "reference": "38e27bc98918963682980490d64f21a865804bea",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-knowledge-base/zipball/b777be52ed4e72e42523d8acbf750fe5f1be8b00",
+                "reference": "b777be52ed4e72e42523d8acbf750fe5f1be8b00",
                 "shasum": ""
             },
             "require": {
@@ -12948,6 +12930,7 @@
                 "statamic/cms": "^6.43.2",
                 "uams-web/aether-page-builder": ">=0.1 <1.0",
                 "uams-web/aether-publishing": ">=0.5.1 <1.0",
+                "uams-web/aether-seo": ">=0.4.1 <1.0",
                 "uams-web/aether-shared": ">=0.8 <1.0"
             },
             "require-dev": {
@@ -13006,20 +12989,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-knowledge-base/issues",
                 "source": "https://github.com/UAMS-Web/aether-knowledge-base"
             },
-            "time": "2026-12-17T18:23:24+00:00"
+            "time": "2026-12-27T09:12:19+00:00"
         },
         {
             "name": "uams-web/aether-listings-management",
-            "version": "v0.18.0",
+            "version": "v0.19.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-listings-management.git",
-                "reference": "14d7fc2f8f6d3b25e555f95cc3753947251eb954"
+                "reference": "4d323fcd45692f5430beff52044d19efbf3bfd67"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-listings-management/zipball/14d7fc2f8f6d3b25e555f95cc3753947251eb954",
-                "reference": "14d7fc2f8f6d3b25e555f95cc3753947251eb954",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-listings-management/zipball/4d323fcd45692f5430beff52044d19efbf3bfd67",
+                "reference": "4d323fcd45692f5430beff52044d19efbf3bfd67",
                 "shasum": ""
             },
             "require": {
@@ -13085,20 +13068,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-listings-management/issues",
                 "source": "https://github.com/UAMS-Web/aether-listings-management"
             },
-            "time": "2026-12-15T22:35:40+00:00"
+            "time": "2026-12-25T00:35:49+00:00"
         },
         {
             "name": "uams-web/aether-lms",
-            "version": "v0.2.0",
+            "version": "v0.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-lms.git",
-                "reference": "a903a1fa88042de84e928a614bb4f6da1bf392a5"
+                "reference": "3b6fd0d06fd18b965a9a65a7fee9992add66d8b2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-lms/zipball/a903a1fa88042de84e928a614bb4f6da1bf392a5",
-                "reference": "a903a1fa88042de84e928a614bb4f6da1bf392a5",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-lms/zipball/3b6fd0d06fd18b965a9a65a7fee9992add66d8b2",
+                "reference": "3b6fd0d06fd18b965a9a65a7fee9992add66d8b2",
                 "shasum": ""
             },
             "require": {
@@ -13165,21 +13148,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-lms/issues",
                 "source": "https://github.com/UAMS-Web/aether-lms"
             },
-            "time": "2026-12-24T20:05:01+00:00",
-            "published-time": "2026-12-24T20:08:52+00:00"
+            "time": "2026-12-27T08:57:04+00:00"
         },
         {
             "name": "uams-web/aether-logo-list",
-            "version": "v0.4.0",
+            "version": "v0.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-logo-list.git",
-                "reference": "dbf8e0cb4dc6760baba87084666f99cf5abc7303"
+                "reference": "b6da443b19e5519f973744a0f2e8b717d3e177c7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-logo-list/zipball/dbf8e0cb4dc6760baba87084666f99cf5abc7303",
-                "reference": "dbf8e0cb4dc6760baba87084666f99cf5abc7303",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-logo-list/zipball/b6da443b19e5519f973744a0f2e8b717d3e177c7",
+                "reference": "b6da443b19e5519f973744a0f2e8b717d3e177c7",
                 "shasum": ""
             },
             "require": {
@@ -13245,7 +13227,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-logo-list/issues",
                 "source": "https://github.com/UAMS-Web/aether-logo-list"
             },
-            "time": "2026-12-15T01:25:40+00:00"
+            "time": "2026-12-27T09:26:33+00:00"
         },
         {
             "name": "uams-web/aether-map-embeds",
@@ -13323,21 +13305,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-map-embeds/issues",
                 "source": "https://github.com/UAMS-Web/aether-map-embeds"
             },
-            "time": "2026-12-25T18:06:10+00:00",
-            "published-time": "2026-12-25T18:09:27+00:00"
+            "time": "2026-12-25T18:06:10+00:00"
         },
         {
             "name": "uams-web/aether-media-embeds",
-            "version": "v0.4.0",
+            "version": "v0.4.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-media-embeds.git",
-                "reference": "b9ac2246162381eadbd6d0d06e9ca0f00d922da5"
+                "reference": "39615c14ad8ce0ab86f5706292671ab94aa8017b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-media-embeds/zipball/b9ac2246162381eadbd6d0d06e9ca0f00d922da5",
-                "reference": "b9ac2246162381eadbd6d0d06e9ca0f00d922da5",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-media-embeds/zipball/39615c14ad8ce0ab86f5706292671ab94aa8017b",
+                "reference": "39615c14ad8ce0ab86f5706292671ab94aa8017b",
                 "shasum": ""
             },
             "require": {
@@ -13402,21 +13383,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-media-embeds/issues",
                 "source": "https://github.com/UAMS-Web/aether-media-embeds"
             },
-            "time": "2026-12-26T11:22:39+00:00",
-            "published-time": "2026-12-26T14:06:35+00:00"
+            "time": "2026-12-27T09:12:18+00:00"
         },
         {
             "name": "uams-web/aether-multisite-forms",
-            "version": "v0.10.1",
+            "version": "v0.10.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-multisite-forms.git",
-                "reference": "46533138f22863e6a21b3c489f3e63db65ae2003"
+                "reference": "e988e409e18feba377a2bb4da124dc9291df8ed9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-multisite-forms/zipball/46533138f22863e6a21b3c489f3e63db65ae2003",
-                "reference": "46533138f22863e6a21b3c489f3e63db65ae2003",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-multisite-forms/zipball/e988e409e18feba377a2bb4da124dc9291df8ed9",
+                "reference": "e988e409e18feba377a2bb4da124dc9291df8ed9",
                 "shasum": ""
             },
             "require": {
@@ -13479,20 +13459,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-multisite-forms/issues",
                 "source": "https://github.com/UAMS-Web/aether-multisite-forms"
             },
-            "time": "2026-12-15T18:27:16+00:00"
+            "time": "2026-12-25T21:36:44+00:00"
         },
         {
             "name": "uams-web/aether-multisite-identities",
-            "version": "v0.1.0",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-multisite-identities.git",
-                "reference": "0797d34adac632db46a2a23d2f402280dc01b869"
+                "reference": "272d7bd530dbf65fafb55914470e27341007c664"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-multisite-identities/zipball/0797d34adac632db46a2a23d2f402280dc01b869",
-                "reference": "0797d34adac632db46a2a23d2f402280dc01b869",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-multisite-identities/zipball/272d7bd530dbf65fafb55914470e27341007c664",
+                "reference": "272d7bd530dbf65fafb55914470e27341007c664",
                 "shasum": ""
             },
             "require": {
@@ -13560,21 +13540,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-multisite-identities/issues",
                 "source": "https://github.com/UAMS-Web/aether-multisite-identities"
             },
-            "time": "2026-12-25T17:22:02+00:00",
-            "published-time": "2026-12-25T17:26:49+00:00"
+            "time": "2026-12-27T09:39:41+00:00"
         },
         {
             "name": "uams-web/aether-page-builder",
-            "version": "v0.11.1",
+            "version": "v0.11.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-page-builder.git",
-                "reference": "ba150cc0d515f78aa320265b68b9386c5ed6aa35"
+                "reference": "b5f1d2c14ed5ba47d82d1e23269f0d4ff0849b3c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/ba150cc0d515f78aa320265b68b9386c5ed6aa35",
-                "reference": "ba150cc0d515f78aa320265b68b9386c5ed6aa35",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/b5f1d2c14ed5ba47d82d1e23269f0d4ff0849b3c",
+                "reference": "b5f1d2c14ed5ba47d82d1e23269f0d4ff0849b3c",
                 "shasum": ""
             },
             "require": {
@@ -13637,21 +13616,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-page-builder/issues",
                 "source": "https://github.com/UAMS-Web/aether-page-builder"
             },
-            "time": "2026-12-25T18:49:31+00:00",
-            "published-time": "2026-12-25T18:52:50+00:00"
+            "time": "2026-12-27T09:12:18+00:00"
         },
         {
             "name": "uams-web/aether-pages",
-            "version": "v0.3.1",
+            "version": "v0.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-pages.git",
-                "reference": "69c89ed046ff5f49bec9dc0f5171138386b0c243"
+                "reference": "ccb029e126e32f5dd40195e73905b4ccb24d614e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-pages/zipball/69c89ed046ff5f49bec9dc0f5171138386b0c243",
-                "reference": "69c89ed046ff5f49bec9dc0f5171138386b0c243",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-pages/zipball/ccb029e126e32f5dd40195e73905b4ccb24d614e",
+                "reference": "ccb029e126e32f5dd40195e73905b4ccb24d614e",
                 "shasum": ""
             },
             "require": {
@@ -13659,6 +13637,7 @@
                 "statamic/cms": "^6.43.2",
                 "uams-web/aether-page-builder": ">=0.1 <1.0",
                 "uams-web/aether-publishing": ">=0.5.1 <1.0",
+                "uams-web/aether-seo": ">=0.4.1 <1.0",
                 "uams-web/aether-shared": ">=0.15.0 <1.0"
             },
             "require-dev": {
@@ -13683,7 +13662,7 @@
                 },
                 "statamic": {
                     "name": "Aether Pages",
-                    "description": "Statamic add-on for UAMS sites: serves the pages collection's seven blueprints and ten views, with every handle unchanged."
+                    "description": "Statamic add-on for UAMS sites: serves the pages collection's seven blueprints and six views, with every handle unchanged."
                 },
                 "composer-exit-on-patch-failure": true
             },
@@ -13705,7 +13684,7 @@
                     "role": "Web Developer"
                 }
             ],
-            "description": "Statamic add-on for UAMS sites: serves the pages collection's seven blueprints and ten views, with every handle unchanged.",
+            "description": "Statamic add-on for UAMS sites: serves the pages collection's seven blueprints and six views, with every handle unchanged.",
             "homepage": "https://github.com/UAMS-Web/aether-pages",
             "keywords": [
                 "statamic",
@@ -13715,7 +13694,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-pages/issues",
                 "source": "https://github.com/UAMS-Web/aether-pages"
             },
-            "time": "2026-12-17T14:02:17+00:00"
+            "time": "2026-12-26T05:11:48+00:00"
         },
         {
             "name": "uams-web/aether-passcal",
@@ -13797,16 +13776,16 @@
         },
         {
             "name": "uams-web/aether-people",
-            "version": "v0.24.0",
+            "version": "v0.29.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-people.git",
-                "reference": "3ff212ccf9f56442d059b1d8b5af3dfa114466cd"
+                "reference": "3c4b1da07d9fd63f61696c4711987ab037483519"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/3ff212ccf9f56442d059b1d8b5af3dfa114466cd",
-                "reference": "3ff212ccf9f56442d059b1d8b5af3dfa114466cd",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-people/zipball/3c4b1da07d9fd63f61696c4711987ab037483519",
+                "reference": "3c4b1da07d9fd63f61696c4711987ab037483519",
                 "shasum": ""
             },
             "require": {
@@ -13816,6 +13795,7 @@
                 "uams-web/aether-fieldtypes": ">=0.1 <1.0",
                 "uams-web/aether-page-builder": ">=0.1 <1.0",
                 "uams-web/aether-publishing": ">=0.1 <1.0",
+                "uams-web/aether-seo": ">=0.4.1 <1.0",
                 "uams-web/aether-shared": ">=0.14 <1.0"
             },
             "require-dev": {
@@ -13875,21 +13855,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-people/issues",
                 "source": "https://github.com/UAMS-Web/aether-people"
             },
-            "time": "2026-12-23T01:48:35+00:00",
-            "published-time": "2026-12-23T01:54:35+00:00"
+            "time": "2026-12-27T09:12:19+00:00"
         },
         {
             "name": "uams-web/aether-posts",
-            "version": "v0.4.1",
+            "version": "v0.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-posts.git",
-                "reference": "6b4501f197b3ba84e19bfbcf4f4e48b638291e50"
+                "reference": "4f678383cdd9be7c401593cd24c152a8b13e387a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-posts/zipball/6b4501f197b3ba84e19bfbcf4f4e48b638291e50",
-                "reference": "6b4501f197b3ba84e19bfbcf4f4e48b638291e50",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-posts/zipball/4f678383cdd9be7c401593cd24c152a8b13e387a",
+                "reference": "4f678383cdd9be7c401593cd24c152a8b13e387a",
                 "shasum": ""
             },
             "require": {
@@ -13898,6 +13877,7 @@
                 "spatie/laravel-pdf": "^2.14",
                 "statamic/cms": "^6.43.2",
                 "uams-web/aether-page-builder": ">=0.2 <1.0",
+                "uams-web/aether-seo": ">=0.4.1 <1.0",
                 "uams-web/aether-shared": ">=0.14 <1.0"
             },
             "require-dev": {
@@ -13912,7 +13892,7 @@
                 "phpstan/phpstan-mockery": "^2.0",
                 "rector/rector": "^2.7",
                 "uams-web/patches-orchestra-testbench-core": "^1.3.0",
-                "uams-web/patches-pest-plugin-mutate": "^1.4.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.7.0",
                 "uams-web/patches-statamic-cms": "^1.4"
             },
             "type": "statamic-addon",
@@ -13956,7 +13936,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-posts/issues",
                 "source": "https://github.com/UAMS-Web/aether-posts"
             },
-            "time": "2026-12-15T01:22:14+00:00"
+            "time": "2026-12-28T19:32:42+00:00"
         },
         {
             "name": "uams-web/aether-proofreading",
@@ -14184,8 +14164,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-redirects/issues",
                 "source": "https://github.com/UAMS-Web/aether-redirects"
             },
-            "time": "2026-12-25T18:03:27+00:00",
-            "published-time": "2026-12-25T18:07:54+00:00"
+            "time": "2026-12-25T18:03:27+00:00"
         },
         {
             "name": "uams-web/aether-reusable-content",
@@ -14270,16 +14249,16 @@
         },
         {
             "name": "uams-web/aether-schema",
-            "version": "v0.4.1",
+            "version": "v0.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-schema.git",
-                "reference": "14a22cbae568ad1b97ffcf62eac3aa5a54609dab"
+                "reference": "6ed2444af02ff56e5336b1398040b545555ab145"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/14a22cbae568ad1b97ffcf62eac3aa5a54609dab",
-                "reference": "14a22cbae568ad1b97ffcf62eac3aa5a54609dab",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/6ed2444af02ff56e5336b1398040b545555ab145",
+                "reference": "6ed2444af02ff56e5336b1398040b545555ab145",
                 "shasum": ""
             },
             "require": {
@@ -14345,21 +14324,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-schema/issues",
                 "source": "https://github.com/UAMS-Web/aether-schema"
             },
-            "time": "2026-12-24T21:24:52+00:00",
-            "published-time": "2026-12-24T21:39:30+00:00"
+            "time": "2026-12-25T18:52:56+00:00"
         },
         {
             "name": "uams-web/aether-scss-importer",
-            "version": "v0.1.1",
+            "version": "v0.1.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-scss-importer.git",
-                "reference": "2b08d2728c99e722b3d780101e5f9450619b2bb4"
+                "reference": "792a13d9b0c40fff102ff0c73c18040aec543900"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-scss-importer/zipball/2b08d2728c99e722b3d780101e5f9450619b2bb4",
-                "reference": "2b08d2728c99e722b3d780101e5f9450619b2bb4",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-scss-importer/zipball/792a13d9b0c40fff102ff0c73c18040aec543900",
+                "reference": "792a13d9b0c40fff102ff0c73c18040aec543900",
                 "shasum": ""
             },
             "require": {
@@ -14368,10 +14346,10 @@
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
-                "larastan/larastan": "^3.13",
                 "laravel/pint": "^1.32",
                 "pestphp/pest": "^5.3",
                 "pestphp/pest-plugin-phpstan": "^5.2",
+                "phpstan/phpstan": "^2.4",
                 "rector/rector": "^2.7",
                 "uams-web/patches-pest-plugin-mutate": "^1.4.0"
             },
@@ -14409,21 +14387,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-scss-importer/issues",
                 "source": "https://github.com/UAMS-Web/aether-scss-importer"
             },
-            "time": "2026-12-26T01:45:32+00:00",
-            "published-time": "2026-12-26T03:51:54+00:00"
+            "time": "2026-12-26T14:25:52+00:00"
         },
         {
             "name": "uams-web/aether-search",
-            "version": "v0.5.0",
+            "version": "v0.5.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-search.git",
-                "reference": "bcdeb8565e76ce512754363d252ccb74db59c583"
+                "reference": "b5d2bb3f461b97a3f82d7d8eaffc7cbce121d52f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-search/zipball/bcdeb8565e76ce512754363d252ccb74db59c583",
-                "reference": "bcdeb8565e76ce512754363d252ccb74db59c583",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-search/zipball/b5d2bb3f461b97a3f82d7d8eaffc7cbce121d52f",
+                "reference": "b5d2bb3f461b97a3f82d7d8eaffc7cbce121d52f",
                 "shasum": ""
             },
             "require": {
@@ -14485,7 +14462,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-search/issues",
                 "source": "https://github.com/UAMS-Web/aether-search"
             },
-            "time": "2026-12-15T12:28:54+00:00"
+            "time": "2026-12-25T01:47:26+00:00"
         },
         {
             "name": "uams-web/aether-seo",
@@ -14563,28 +14540,27 @@
                 "issues": "https://github.com/UAMS-Web/aether-seo/issues",
                 "source": "https://github.com/UAMS-Web/aether-seo"
             },
-            "time": "2026-12-26T01:24:28+00:00",
-            "published-time": "2026-12-26T01:29:28+00:00"
+            "time": "2026-12-26T01:24:28+00:00"
         },
         {
             "name": "uams-web/aether-shared",
-            "version": "v0.16.0",
+            "version": "v0.17.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-shared.git",
-                "reference": "c1d5079a26d63f5c4529ceebdb5f944e368ab066"
+                "reference": "ff96d200312b7f55b0e0e20c9cedae5d773c8b8e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/c1d5079a26d63f5c4529ceebdb5f944e368ab066",
-                "reference": "c1d5079a26d63f5c4529ceebdb5f944e368ab066",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/ff96d200312b7f55b0e0e20c9cedae5d773c8b8e",
+                "reference": "ff96d200312b7f55b0e0e20c9cedae5d773c8b8e",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.4",
                 "statamic/cms": "^6.43.2",
                 "uams-web/aether-enums": ">=0.1 <1.0",
-                "uams-web/aether-fieldtypes": ">=0.3 <1.0",
+                "uams-web/aether-fieldtypes": ">=0.9.1 <1.0",
                 "uams-web/aether-geography": ">=0.1 <1.0",
                 "uams-web/aether-scss-importer": ">=0.1.1 <1.0"
             },
@@ -14642,8 +14618,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-shared/issues",
                 "source": "https://github.com/UAMS-Web/aether-shared"
             },
-            "time": "2026-12-26T04:08:50+00:00",
-            "published-time": "2026-12-26T05:06:17+00:00"
+            "time": "2026-12-28T21:42:54+00:00"
         },
         {
             "name": "uams-web/aether-sso",
@@ -14719,21 +14694,20 @@
                 "issues": "https://github.com/UAMS-Web/aether-sso/issues",
                 "source": "https://github.com/UAMS-Web/aether-sso"
             },
-            "time": "2026-12-26T01:00:36+00:00",
-            "published-time": "2026-12-26T01:05:19+00:00"
+            "time": "2026-12-26T01:00:36+00:00"
         },
         {
             "name": "uams-web/aether-tables",
-            "version": "v0.4.3",
+            "version": "v0.4.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-tables.git",
-                "reference": "832048fbc29469d0ef24b1fa27655a5d761cfe10"
+                "reference": "239035483da4059aac4512327192f5447292c99a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-tables/zipball/832048fbc29469d0ef24b1fa27655a5d761cfe10",
-                "reference": "832048fbc29469d0ef24b1fa27655a5d761cfe10",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-tables/zipball/239035483da4059aac4512327192f5447292c99a",
+                "reference": "239035483da4059aac4512327192f5447292c99a",
                 "shasum": ""
             },
             "require": {
@@ -14799,7 +14773,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-tables/issues",
                 "source": "https://github.com/UAMS-Web/aether-tables"
             },
-            "time": "2026-12-15T01:22:43+00:00"
+            "time": "2026-12-25T02:48:00+00:00"
         },
         {
             "name": "uams-web/aether-wordpress-importer",
@@ -15030,23 +15004,23 @@
         },
         {
             "name": "uams-web/aether-wordpress-migration-redirects",
-            "version": "v0.1.0",
+            "version": "v0.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-wordpress-migration-redirects.git",
-                "reference": "0db12eb49670e9682ce44bffbe8566e5bd8e7649"
+                "reference": "13e70575a80b4a0a8067692bd25b8cc8be2a11ce"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-migration-redirects/zipball/0db12eb49670e9682ce44bffbe8566e5bd8e7649",
-                "reference": "0db12eb49670e9682ce44bffbe8566e5bd8e7649",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-migration-redirects/zipball/13e70575a80b4a0a8067692bd25b8cc8be2a11ce",
+                "reference": "13e70575a80b4a0a8067692bd25b8cc8be2a11ce",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.4",
                 "statamic/cms": "^6.43.2",
                 "uams-web/aether-posts": ">=0.4.1 <1.0",
-                "uams-web/aether-redirects": ">=0.12.0 <1.0"
+                "uams-web/aether-redirects": ">=0.13.0 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -15059,7 +15033,7 @@
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "rector/rector": "^2.7",
                 "uams-web/patches-orchestra-testbench-core": "^1.3.0",
-                "uams-web/patches-pest-plugin-mutate": "^1.4.0"
+                "uams-web/patches-pest-plugin-mutate": "^1.6.5"
             },
             "type": "statamic-addon",
             "extra": {
@@ -15105,7 +15079,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-wordpress-migration-redirects/issues",
                 "source": "https://github.com/UAMS-Web/aether-wordpress-migration-redirects"
             },
-            "time": "2026-12-20T02:02:10+00:00"
+            "time": "2026-12-25T00:43:45+00:00"
         },
         {
             "name": "uams-web/patches-statamic-cms",
@@ -15306,16 +15280,16 @@
         },
         {
             "name": "voku/portable-ascii",
-            "version": "2.1.1",
+            "version": "2.1.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/voku/portable-ascii.git",
-                "reference": "8e1051fe39379367aecf014f41744ce7539a856f"
+                "reference": "50c513ec5ab7a47b81b6fce04a61eba791f37f55"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/voku/portable-ascii/zipball/8e1051fe39379367aecf014f41744ce7539a856f",
-                "reference": "8e1051fe39379367aecf014f41744ce7539a856f",
+                "url": "https://api.github.com/repos/voku/portable-ascii/zipball/50c513ec5ab7a47b81b6fce04a61eba791f37f55",
+                "reference": "50c513ec5ab7a47b81b6fce04a61eba791f37f55",
                 "shasum": ""
             },
             "require": {
@@ -15352,7 +15326,7 @@
             ],
             "support": {
                 "issues": "https://github.com/voku/portable-ascii/issues",
-                "source": "https://github.com/voku/portable-ascii/tree/2.1.1"
+                "source": "https://github.com/voku/portable-ascii/tree/2.1.2"
             },
             "funding": [
                 {
@@ -15376,7 +15350,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-04-26T05:33:54+00:00"
+            "time": "2026-12-27T14:30:30+00:00"
         },
         {
             "name": "wamania/php-stemmer",
@@ -15429,16 +15403,16 @@
         },
         {
             "name": "web-auth/cose-lib",
-            "version": "4.9.0",
+            "version": "4.9.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/web-auth/cose-lib.git",
-                "reference": "76d4ab4aa298ce6257a270c004cf4052813e4977"
+                "reference": "ad5cc5b125038cc7a55ae253157dc5e7f5d0c40c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/web-auth/cose-lib/zipball/76d4ab4aa298ce6257a270c004cf4052813e4977",
-                "reference": "76d4ab4aa298ce6257a270c004cf4052813e4977",
+                "url": "https://api.github.com/repos/web-auth/cose-lib/zipball/ad5cc5b125038cc7a55ae253157dc5e7f5d0c40c",
+                "reference": "ad5cc5b125038cc7a55ae253157dc5e7f5d0c40c",
                 "shasum": ""
             },
             "require": {
@@ -15505,7 +15479,7 @@
             ],
             "support": {
                 "issues": "https://github.com/web-auth/cose-lib/issues",
-                "source": "https://github.com/web-auth/cose-lib/tree/4.9.0"
+                "source": "https://github.com/web-auth/cose-lib/tree/4.9.1"
             },
             "funding": [
                 {
@@ -15517,24 +15491,23 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-05T22:50:59+00:00"
+            "time": "2026-12-07T11:03:09+00:00"
         },
         {
             "name": "web-auth/webauthn-lib",
-            "version": "5.3.19",
+            "version": "5.4.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/web-auth/webauthn-lib.git",
-                "reference": "5fb645912480c0bb4d33b4c3fe5895dc97f83237"
+                "reference": "c85706ebd331589775c167c138cf559f36e66804"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/web-auth/webauthn-lib/zipball/5fb645912480c0bb4d33b4c3fe5895dc97f83237",
-                "reference": "5fb645912480c0bb4d33b4c3fe5895dc97f83237",
+                "url": "https://api.github.com/repos/web-auth/webauthn-lib/zipball/c85706ebd331589775c167c138cf559f36e66804",
+                "reference": "c85706ebd331589775c167c138cf559f36e66804",
                 "shasum": ""
             },
             "require": {
-                "ext-json": "*",
                 "ext-openssl": "*",
                 "paragonie/constant_time_encoding": "^2.6|^3.0",
                 "php": ">=8.2",
@@ -15550,7 +15523,7 @@
                 "symfony/property-info": "^6.4|^7.0|^8.0",
                 "symfony/serializer": "^6.4|^7.0|^8.0",
                 "symfony/uid": "^6.4|^7.0|^8.0",
-                "web-auth/cose-lib": "^4.8"
+                "web-auth/cose-lib": "^4.9"
             },
             "suggest": {
                 "psr/log-implementation": "Recommended to receive logs from the library",
@@ -15591,7 +15564,7 @@
                 "webauthn"
             ],
             "support": {
-                "source": "https://github.com/web-auth/webauthn-lib/tree/5.3.19"
+                "source": "https://github.com/web-auth/webauthn-lib/tree/5.4.4"
             },
             "funding": [
                 {
@@ -15603,7 +15576,7 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-04T09:04:46+00:00"
+            "time": "2026-12-25T14:25:48+00:00"
         },
         {
             "name": "webmozart/assert",
@@ -17531,8 +17504,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-27T16:21:27+00:00",
-            "published-time": "2026-12-27T16:22:50+00:00"
+            "time": "2026-12-27T16:21:27+00:00"
         },
         {
             "name": "hamcrest/hamcrest-php",
@@ -17835,8 +17807,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-04T11:33:53+00:00",
-            "published-time": "2026-12-04T15:03:20+00:00"
+            "time": "2026-12-04T11:33:53+00:00"
         },
         {
             "name": "laravel/boost",
@@ -19644,8 +19615,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-21T22:18:31+00:00",
-            "published-time": "2026-12-21T22:18:53+00:00"
+            "time": "2026-12-21T22:18:31+00:00"
         },
         {
             "name": "phpstan/phpstan-mockery",
@@ -20226,8 +20196,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-07T22:25:11+00:00",
-            "published-time": "2026-12-07T22:25:17+00:00"
+            "time": "2026-12-07T22:25:11+00:00"
         },
         {
             "name": "revolt/event-loop",
@@ -22067,8 +22036,7 @@
                 "issues": "https://github.com/UAMS-Web/patches-pest-plugin-mutate/issues",
                 "source": "https://github.com/UAMS-Web/patches-pest-plugin-mutate"
             },
-            "time": "2026-12-27T03:47:37+00:00",
-            "published-time": "2026-12-27T03:53:03+00:00"
+            "time": "2026-12-27T03:47:37+00:00"
         }
     ],
     "aliases": [],
@@ -22084,5 +22052,5 @@
     "platform-overrides": {
         "php": "8.4.27"
     },
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }
