@@ -3,7 +3,13 @@
 declare(strict_types=1);
 
 use App\Console\Commands\BackfillBardRelNoopener;
+use App\Console\Commands\Concerns\SavesRepairedEntries;
+use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Statamic\Entries\Entry as EntryInstance;
+use Statamic\Events\EntrySaved;
+use Statamic\Events\EntrySaving;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Tests\Support\StacheIsolatedTestCase;
@@ -17,7 +23,7 @@ use Tests\Support\StacheIsolatedTestCase;
  */
 uses(StacheIsolatedTestCase::class);
 
-covers(BackfillBardRelNoopener::class);
+covers(BackfillBardRelNoopener::class, SavesRepairedEntries::class);
 
 beforeEach(function (): void {
     $pages = CollectionFacade::make('pages');
@@ -145,4 +151,85 @@ it('keeps walking past an entry with nothing to fix', function (): void {
         ->assertExitCode(0);
 
     expect(backfillBardRelStoredValues($id))->toBe(['noopener noreferrer']);
+});
+
+it('names an entry whose save is refused, repairs the others and fails', function (?string $message, string $named, string $closing): void {
+    $refused = backfillBardRelPage('kirk', backfillBardRelContent([null]));
+    $saved = backfillBardRelPage('spock', backfillBardRelContent([null]));
+
+    // A listener that answers null lets the save go on
+    Event::listen(EntrySaving::class, static function (EntrySaving $event) use ($refused, $message): ?bool {
+        if ($event->entry->id() !== $refused) {
+            return null;
+        }
+
+        throw_if($message !== null, RuntimeException::class, (string) $message);
+
+        return false;
+    });
+
+    pendingArtisan('content:backfill-bard-rel')
+        ->expectsOutput(sprintf($named, $refused))
+        ->expectsOutput('Fixed '.$saved.' (1 link)')
+        ->expectsOutput('Fixed 1 link(s) across 1 entry.')
+        ->expectsOutput($closing)
+        ->assertExitCode(1);
+
+    expect(backfillBardRelStoredValues($saved))->toBe(['noopener noreferrer']);
+})->with([
+    'a listener that throws' => [
+        'The parent is not allowed.',
+        'Save failed: %s (The parent is not allowed.). It may be partly saved.',
+        '1 entry failed while saving and may be partly saved. Check what is named above.',
+    ],
+    'a listener that answers false' => [
+        null,
+        'Not saved: %s (the save was refused)',
+        '1 entry was not saved. Correct what is named above, then run this command again.',
+    ],
+]);
+
+it('says an entry may be partly saved when the work after the write throws', function (): void {
+    Exceptions::fake();
+
+    $refused = backfillBardRelPage('kirk', backfillBardRelContent([null]));
+
+    Event::listen(EntrySaved::class, static function (): void {
+        throw new RuntimeException('The address could not be updated.');
+    });
+
+    pendingArtisan('content:backfill-bard-rel')
+        ->expectsOutput('Save failed: '.$refused.' (The address could not be updated.). It may be partly saved.')
+        ->assertExitCode(1);
+
+    Exceptions::assertReported(RuntimeException::class);
+
+    // The file holds the repair
+    expect(backfillBardRelStoredValues($refused))->toBe(['noopener noreferrer']);
+});
+
+it('counts the refused entries in the plural', function (): void {
+    backfillBardRelPage('kirk', backfillBardRelContent([null]));
+    backfillBardRelPage('spock', backfillBardRelContent([null]));
+
+    Event::listen(EntrySaving::class, static fn (): bool => false);
+
+    pendingArtisan('content:backfill-bard-rel')
+        ->expectsOutput('Fixed 0 link(s) across 0 entries.')
+        ->expectsOutput('2 entries were not saved. Correct what is named above, then run this command again.')
+        ->assertExitCode(1);
+});
+
+it('marks each save as a bulk write, and drops the mark afterward', function (): void {
+    backfillBardRelPage('kirk', backfillBardRelContent([null]));
+    $marks = [];
+
+    Event::listen(EntrySaving::class, static function () use (&$marks): void {
+        $marks[] = Context::getHidden('bulk_write');
+    });
+
+    pendingArtisan('content:backfill-bard-rel')->assertExitCode(0);
+
+    expect($marks)->toBe([true])
+        ->and(Context::getHidden('bulk_write'))->toBeNull();
 });
