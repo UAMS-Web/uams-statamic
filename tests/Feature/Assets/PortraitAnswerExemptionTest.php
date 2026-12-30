@@ -22,6 +22,7 @@ use Statamic\Fields\Validator as FieldsValidator;
 use Tests\TestCase;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\getJson;
 use function Pest\Laravel\patchJson;
 
 uses(TestCase::class);
@@ -44,13 +45,13 @@ beforeEach(function (): void {
 });
 
 /**
- * The four questions, in the order the form asks them.
+ * The four questions and the place, in the order the form asks them.
  *
  * @return list<string>
  */
 function portraitQuestions(): array
 {
-    return ['date_taken', 'studio_query', 'background_query', 'direction_query'];
+    return ['date_taken', 'studio_query', 'background_query', 'direction_query', 'geographic_location'];
 }
 
 /**
@@ -104,7 +105,7 @@ function refusedOfNoValues(): array
 /**
  * Save a portrait through the Control Panel's own request, and return the questions it refused.
  *
- * Other required fields of the blueprint are not this rule's business, so only the four are read.
+ * Other required fields of the blueprint are not this rule's business, so only these five are read.
  *
  * @param  array<string, mixed>  $values
  * @return list<string>
@@ -129,6 +130,17 @@ it('asks nothing of an imported portrait', function (string $handle): void {
         ->and(refusedQuestions($asset, ['studio_query' => true, 'background_query' => null]))->toBe([]);
 })->with(['portraits', 'portraits_wide']);
 
+it('saves an imported portrait with the values the edit form holds', function (string $handle): void {
+    $asset = uploadedPortrait($handle, ['original_wordpress_url' => 'https://example.test/person.jpg', 'alt' => 'A person']);
+    $encoded = base64_encode(mustBeString($asset->id(), 'the asset ID'));
+    $values = getJson(mustBeString(cp_route('assets.show', $encoded), 'the show route'))->assertOk()->json('data.values');
+
+    patchJson(
+        mustBeString(cp_route('assets.update', $encoded), 'the update route'),
+        [...(\is_array($values) ? $values : []), 'alt' => 'Another description'],
+    )->assertOk();
+})->with(['portraits', 'portraits_wide']);
+
 it('asks nothing of a portrait stored before uploads were marked', function (string $handle): void {
     expect(refusedQuestions(earlierPortrait($handle)))->toBe([]);
 })->with(['portraits', 'portraits_wide']);
@@ -137,25 +149,26 @@ it('asks a new upload every question that applies', function (string $handle): v
     $asset = uploadedPortrait($handle);
 
     expect($asset->get(PortraitAnswer::NEW_UPLOAD))->toBeTrue()
-        ->and(refusedQuestions($asset))->toBe(['date_taken', 'studio_query', 'direction_query'])
+        ->and(refusedQuestions($asset))->toBe(['date_taken', 'studio_query', 'direction_query', 'geographic_location'])
         ->and(refusedQuestions($asset, ['studio_query' => true, 'background_query' => null]))
-        ->toBe(['date_taken', 'background_query', 'direction_query']);
+        ->toBe(['date_taken', 'background_query', 'direction_query', 'geographic_location']);
 })->with(['portraits', 'portraits_wide']);
 
 it('takes "no" for an answer on a new upload', function (): void {
     expect(refusedQuestions(uploadedPortrait('portraits'), [
         'studio_query' => false,
         'direction_query' => false,
-    ]))->toBe(['date_taken']);
+    ]))->toBe(['date_taken', 'geographic_location']);
 });
 
 it('does not let an answer be cleared, however the portrait came', function (): void {
     $asset = uploadedPortrait('portraits', [
         'original_wordpress_url' => 'https://example.test/person.jpg',
         'direction_query' => false,
+        'geographic_location' => 'a-place',
     ]);
 
-    expect(refusedQuestions($asset))->toBe(['direction_query']);
+    expect(refusedQuestions($asset))->toBe(['direction_query', 'geographic_location']);
 });
 
 it('applies the same rule where a selected portrait is checked', function (): void {
@@ -163,11 +176,11 @@ it('applies the same rule where a selected portrait is checked', function (): vo
 
     expect(PortraitAnswer::validating($imported, refusedOfNoValues(...)))->toBe([])
         ->and(PortraitAnswer::validating(uploadedPortrait('portraits'), refusedOfNoValues(...)))
-        ->toBe(['date_taken', 'studio_query', 'direction_query']);
+        ->toBe(['date_taken', 'studio_query', 'direction_query', 'geographic_location']);
 });
 
 it('asks every question where it cannot tell which portrait it is', function (): void {
-    expect(refusedOfNoValues())->toBe(['date_taken', 'studio_query', 'direction_query']);
+    expect(refusedOfNoValues())->toBe(['date_taken', 'studio_query', 'direction_query', 'geographic_location']);
 });
 
 it('marks no upload outside the portrait containers', function (): void {

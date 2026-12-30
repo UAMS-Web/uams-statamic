@@ -59,7 +59,7 @@ class PortraitAnswer implements ValidationRule
      * Fail an empty answer where one is required.
      *
      * @param  string  $attribute  The question's field handle.
-     * @param  mixed  $value  The submitted answer. A "no" is an answer.
+     * @param  mixed  $value  The submitted answer. A "no" is an answer; an empty list is not.
      * @param  Closure(string): PotentiallyTranslatedString  $fail  Reports the failure.
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
