@@ -273,6 +273,17 @@ it('titles and describes an image from what it has', function (string $propertie
     'nothing' => ['', 'rose garden', null],
 ]);
 
+it('uses the title as alt text and marks no image exempt, in every image container', function (string $container): void {
+    $asset = detailsUpload(
+        Files::jpeg(Files::xmp(Files::xmpText('dc:title', 'Rose garden'))),
+        container: $container
+    );
+
+    // The Alt Text field shows only while this is false, and an exempt image prints no alt text
+    expect($asset->get('alt'))->toBe('Rose garden')
+        ->and($asset->get('exempt_from_alt'))->toBeFalse();
+})->with(AugmentedAsset::CONTAINERS);
+
 it('adds no alt text to an image marked as needing none', function (): void {
     $asset = detailsUpload(
         Files::jpeg(Files::xmp(Files::xmpText('dc:title', 'Rose garden'))),
