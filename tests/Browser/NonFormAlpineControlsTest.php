@@ -660,13 +660,14 @@ it('filters and pages the provider directory, with the shipped listing and filte
     expect(substr_count($directory, '{{ partial:people/provider/directory_filters }}'))->toBe(1)
         ->and(preg_match_all('/\{\{ providers \}\}.*?\{\{ \/providers \}\}/s', $directory))->toBe(1);
 
-    // Placeholders keep the rendered partials out of the second parse
+    // Placeholders keep the rendered partials out of the second parse, which is trusted, as a
+    // view is: an untrusted one prints nothing for the tag that names the providers
     $directory = str_replace('{{ partial:people/provider/directory_filters }}', '@@FILTERS@@', $directory);
     $directory = (string) preg_replace('/\{\{ providers \}\}.*?\{\{ \/providers \}\}/s', '@@CARDS@@', $directory);
     $directory = str_replace(
         ['@@FILTERS@@', '@@CARDS@@'],
         [$filters, $cards],
-        (string) Antlers::parse($directory, ['total_results' => count($crew)])
+        (string) Antlers::parse($directory, ['total_results' => count($crew)], true)
     );
 
     expect($directory)->toContain('data-fad-page-size="12"')

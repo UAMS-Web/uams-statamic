@@ -304,8 +304,9 @@ it('points "contacting the clinic directly" at the locations anchor for a multi-
         'direct_is_anchor' => true,
     ]));
 
-    expect($html)->toContain('href="#locations"')
-        ->and($html)->toContain('aria-label="Jump to list of locations for this provider"');
+    // The link is announced by its visible words, so it carries no label of its own (WCAG 2.5.3)
+    expect($html)->toMatch('/<a [^>]*href="#locations"[^>]*>[^<]*contacting the clinic/')
+        ->and($html)->not->toMatch('/<a [^>]*href="#locations"[^>]*aria-label/');
 });
 
 it('emits the portal text with no anchor when the portal has no URL', function (): void {
