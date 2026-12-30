@@ -10,6 +10,7 @@ use App\Listeners\CaptureRedirectOnEntryDelete;
 use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\HashVisibilityPassword;
+use App\Listeners\MarkNewPortrait;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
@@ -108,6 +109,7 @@ class EventServiceProvider extends BaseServiceProvider
             // process the image, since that removes most of the metadata from the file
             AssetUploaded::class => [
                 SetAssetMetadataFromUpload::class,
+                MarkNewPortrait::class,
                 ProcessImageOnUpload::class,
             ],
             AssetReuploaded::class => [

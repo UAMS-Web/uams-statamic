@@ -4641,3 +4641,13 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *The default settings of `spatie/image-optimizer`*: they remove the copyright notice and color profile and reduce every PNG to 256 colors. *Reducing a PNG to 256 colors where a quality score allows it*: the project owner declined it after a side-by-side comparison, for charts and gradients as well as photographs. *`exiftool` or a list of details to remove*: a new private detail would get through, so the file keeps only a known list. *Comparing profiles by name or bytes to recognize sRGB*: many versions exist, so 27 colors are converted and compared instead. *The color profiles of the operating system*: they differ between servers, so two public domain ones are kept in `resources/color-profiles`.
 
 **Companion.** #2678 (the size limit), #2679 (copying the details) and [`assets-metadata.md`](assets-metadata.md). **Residual.** A PNG or AVIF that states its colors by number is not converted or reduced, an animated AVIF is not cleaned, and the steps run during the upload request.
+
+## 2026-12-30: An imported portrait saves with its unanswered portrait questions left open (#2745)
+
+**Decision.** `date_taken`, `studio_query`, `background_query` and `direction_query` are required of a portrait uploaded from now on, and of any portrait that already holds the answer, so an answer cannot be cleared. An imported portrait, and a portrait stored before uploads were marked, saves without them. An upload into `portraits` or `portraits_wide` is marked in its data, and `original_wordpress_url` exempts an imported one, which is uploaded too.
+
+**Why.** An import does not answer the questions, so editing anything else on an imported portrait, such as its alt text, could not be saved until all four were answered.
+
+**Rejected.** *Blocking every save until all are answered*: it invites a guessed date, which is worse than none. *Answering every imported portrait first*: many dates may not be known, and it can still be done later. *Changing the blueprint for each portrait*: a container's assets share one blueprint object, so a change for one reaches the next.
+
+**Companion.** #2557 (the questions stay required) and #2672 (the report of portraits without answers). **Residual.** The form no longer marks the four questions as required; their instructions say when an answer is needed. `geographic_location` and `digital_source_type` are not part of this decision.
