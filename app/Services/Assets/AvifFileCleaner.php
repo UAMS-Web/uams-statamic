@@ -557,7 +557,13 @@ class AvifFileCleaner
             throw new RuntimeException('The AVIF breaks off.');
         }
 
-        // A number too large for PHP becomes a negative one, which no caller accepts
-        return (int) hexdec(bin2hex($bytes));
+        $number = hexdec(bin2hex($bytes));
+
+        // Report a number too large for PHP, which no file is big enough to need
+        if (! \is_int($number)) {
+            throw new RuntimeException('The AVIF is damaged.');
+        }
+
+        return $number;
     }
 }

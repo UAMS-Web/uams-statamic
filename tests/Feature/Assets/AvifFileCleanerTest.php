@@ -310,6 +310,15 @@ it('ignores the size of a number that the first version of the list does not hav
         ->and(avifResult($bytes))->toBe(avifClean(avifSimpleList(7), 'picture'));
 });
 
+it('reads places whose numbers have an odd length', function (): void {
+    // A place in four bytes, a length in one, a base in three and a number to skip in one
+    $with = fn (int $at): string => avifSimple([
+        'iloc' => "\1\0\0\0\x41\x31\0\1".pack('nnn', 1, 0, 0)."\0\0\1".pack('nCNC', 1, 9, $at - 1, 7),
+    ]);
+
+    expect(avifResult($with(strlen($with(1)) - 7)))->toBe(avifClean(avifSimpleList(7), 'picture'));
+});
+
 it('reads a box whose length is stored another way', function (): void {
     $bytes = avifSimple();
     $start = strlen(avifStart());
@@ -361,6 +370,10 @@ it('refuses a file it cannot clean', function (Closure $bytes, string $message):
     ],
     'data kept in the list that runs past the end of the file' => [
         fn (): string => avifSimple(['idat' => 'data', 'iloc' => "\1\0\0\0\x44\0\0\1".pack('nnnnNN', 1, 1, 0, 1, 100, 7)]),
+        'The AVIF is damaged.',
+    ],
+    'data at a place no file reaches' => [
+        fn (): string => avifSimple(['iloc' => "\0\0\0\0\x84\0\0\1".pack('nnn', 1, 0, 1).str_repeat("\xFF", 8).pack('N', 7)]),
         'The AVIF is damaged.',
     ],
     'data in another file' => [
