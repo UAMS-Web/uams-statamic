@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
-// cspell:ignore acsp ALPHACHANNEL cprt curv IHDR LEFTBOTTOM LEFTTOP mntr RIGHTBOTTOM RIGHTTOP wtpt xmpmeta
+// cspell:ignore ALPHACHANNEL IHDR LEFTBOTTOM LEFTTOP RIGHTBOTTOM RIGHTTOP
 
-use App\Listeners\ReduceOversizedImageOnUpload;
+use App\Listeners\ProcessImageOnUpload;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Models\Asset as AssetMetadataModel;
 use App\Providers\EventServiceProvider;
-use App\Services\Assets\OversizedImageReducer;
+use App\Services\Assets\EmbeddedImageDetailsCopier;
+use App\Services\Assets\ImageNormalizer;
+use App\Services\Assets\StoredImageProcessor;
 use Facades\Statamic\Assets\ExtractInfo;
 use GuzzleHttp\Psr7\Utils;
 use Illuminate\Filesystem\Filesystem;
@@ -31,7 +33,7 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
-covers(ReduceOversizedImageOnUpload::class, OversizedImageReducer::class);
+covers(ProcessImageOnUpload::class, ImageNormalizer::class, StoredImageProcessor::class);
 
 /**
  * Each test goes through Statamic's real upload path and the registered listeners. All but the
@@ -87,41 +89,11 @@ function reductionImage(string $path, int $width, int $height, ?Closure $change 
 }
 
 /**
- * A minimal, valid RGB color profile with the Adobe RGB primaries and gamma.
+ * Match a warning about the image itself. A machine without the optimizing programs logs those too.
  */
-function reductionWideGamutProfile(): string
+function reductionWarning(): Closure
 {
-    // Encode three numbers the way an XYZ tag holds them
-    $xyz = fn (float ...$values): string => "XYZ \0\0\0\0"
-        .implode('', array_map(fn (float $value): string => pack('N', (int) round($value * 65536)), $values));
-    $curve = "curv\0\0\0\0".pack('Nn', 1, 0x0233)."\0\0";
-    $tags = [
-        'desc' => "desc\0\0\0\0".pack('N', 5)."Wide\0".str_repeat("\0", 78)."\0",
-        'cprt' => "text\0\0\0\0None".str_repeat("\0", 4),
-        'wtpt' => $xyz(0.9505, 1.0, 1.0891),
-        'rXYZ' => $xyz(0.6097, 0.3111, 0.0195),
-        'gXYZ' => $xyz(0.2053, 0.6257, 0.0609),
-        'bXYZ' => $xyz(0.1492, 0.0632, 0.7446),
-        'rTRC' => $curve,
-        'gTRC' => $curve,
-        'bTRC' => $curve,
-    ];
-
-    // List each tag with its position, after the 128-byte header and the list itself
-    $list = pack('N', count($tags));
-    $body = '';
-    $start = 128 + 4 + 12 * count($tags);
-
-    foreach ($tags as $name => $data) {
-        $data .= str_repeat("\0", (4 - strlen($data) % 4) % 4);
-        $list .= $name.pack('NN', $start + strlen($body), strlen($data));
-        $body .= $data;
-    }
-
-    $header = "\0\0\0\0".pack('N', 0x02100000).'mntrRGB XYZ '.pack('n6', 2026, 1, 1, 0, 0, 0)
-        .'acsp'.str_repeat("\0", 28).pack('N3', 0xF6D6, 0x10000, 0xD32D).str_repeat("\0", 48);
-
-    return pack('N', $start + strlen($body)).$header.$list.$body;
+    return fn (string $message): bool => str_contains($message, 'An image could not be');
 }
 
 /**
@@ -210,15 +182,15 @@ it('records the new size and dimensions, on the asset and in storage', function 
     }
 });
 
-it('stores an image unchanged when it is not over the limit in both dimensions', function (int $width, int $height): void {
+it('keeps the size of an image when it is not over the limit in both dimensions', function (int $width, int $height): void {
     reductionCoversSmallSize();
     $log = mustBe(LegacyMockInterface::class, Log::spy(), 'the log spy');
     $source = reductionImage($this->directory.'/small.jpg', $width, $height);
 
     $asset = reductionUpload($source);
 
-    expect(file_get_contents(reductionStoredPath($asset)))->toBe(file_get_contents($source));
-    $log->shouldNotHaveReceived('warning');
+    expect(reductionStoredSize($asset))->toBe([$width, $height]);
+    $log->shouldNotHaveReceived('warning', reductionWarning());
 })->with([
     'exactly the limit' => [512, 384],
     'at the height limit' => [2000, 384],
@@ -269,7 +241,7 @@ it('saves a JPEG at the configured quality', function (): void {
     expect((new Imagick(reductionStoredPath($asset)))->getImageCompressionQuality())->toBe(60);
 });
 
-it('covers the size as a rotated photo is shown, and keeps its orientation', function (int $orientation): void {
+it('covers the size as a rotated photo is shown, and stores it upright', function (int $orientation): void {
     reductionCoversSmallSize();
 
     // These orientations show the 1000 x 800 stored pixels as 800 x 1000
@@ -285,9 +257,9 @@ it('covers the size as a rotated photo is shown, and keeps its orientation', fun
 
     $asset = reductionUpload($source);
 
-    // Shown 512 wide and 640 tall, so stored 640 wide and 512 tall
-    expect(reductionStoredSize($asset))->toBe([640, 512])
-        ->and(exif_read_data(reductionStoredPath($asset))['Orientation'] ?? null)->toBe($orientation)
+    // Shown 512 wide and 640 tall, and now stored that way
+    expect(reductionStoredSize($asset))->toBe([512, 640])
+        ->and((@exif_read_data(reductionStoredPath($asset)) ?: [])['Orientation'] ?? null)->toBeNull()
         ->and($asset->meta('width'))->toBe(512)
         ->and($asset->meta('height'))->toBe(640);
 })->with([
@@ -319,30 +291,9 @@ it('keeps transparency', function (string $extension): void {
         ->and($stored->getImagePixelColor(450, 200)->getColorValue(Imagick::COLOR_ALPHA))->toBe(1.0);
 })->with(['png', 'webp']);
 
-it('keeps the color profile and the embedded metadata', function (string $extension): void {
-    reductionCoversSmallSize();
-    $profile = reductionWideGamutProfile();
-    $xmp = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/></x:xmpmeta>';
-
-    $asset = reductionUpload(reductionImage(
-        $this->directory.'/profile.'.$extension,
-        1000,
-        800,
-        function (Imagick $image) use ($profile, $xmp): void {
-            $image->setImageProfile('icc', $profile);
-            $image->setImageProfile('xmp', $xmp);
-        }
-    ));
-    $stored = new Imagick(reductionStoredPath($asset));
-
-    expect(reductionStoredSize($asset))->toBe([512, 410])
-        ->and($stored->getImageProfile('icc'))->toBe($profile)
-        ->and($stored->getImageProfile('xmp'))->toContain('adobe:ns:meta/');
-})->with(['jpg', 'png', 'webp']);
-
 it('is registered after the step that reads the metadata, for an upload and a replacement', function (): void {
     $listens = (new EventServiceProvider($this->app))->listens();
-    $expected = [SetAssetMetadataFromUpload::class, ReduceOversizedImageOnUpload::class];
+    $expected = [SetAssetMetadataFromUpload::class, ProcessImageOnUpload::class];
 
     expect($listens[AssetUploaded::class])->toBe($expected)
         ->and($listens[AssetReuploaded::class])->toBe($expected);
@@ -368,7 +319,7 @@ it('keeps the fields read from the embedded metadata, which is read at full size
         ->and($found->get('caption'))->toBe('Embedded caption');
 });
 
-it('leaves an animation unchanged', function (string $extension): void {
+it('keeps the size of an animation', function (string $extension): void {
     reductionCoversSmallSize();
     $log = mustBe(LegacyMockInterface::class, Log::spy(), 'the log spy');
     $source = $this->directory.'/moving.'.$extension;
@@ -393,19 +344,20 @@ it('leaves an animation unchanged', function (string $extension): void {
 
     $asset = reductionUpload($source);
 
-    expect(file_get_contents(reductionStoredPath($asset)))->toBe(file_get_contents($source));
-    $log->shouldNotHaveReceived('warning');
+    expect(reductionStoredSize($asset))->toBe([1000, 800]);
+    $log->shouldNotHaveReceived('warning', reductionWarning());
 })->with(['gif', 'png', 'webp']);
 
-it('leaves another format unchanged, whatever the file is named', function (): void {
+it('keeps the size of another format, whatever the file is named', function (): void {
     reductionCoversSmallSize();
     $log = mustBe(LegacyMockInterface::class, Log::spy(), 'the log spy');
     $source = reductionImage($this->directory.'/really.gif', 1000, 800);
 
     $asset = reductionUpload($source, name: 'named.jpg');
 
-    expect(file_get_contents(reductionStoredPath($asset)))->toBe(file_get_contents($source));
-    $log->shouldNotHaveReceived('warning');
+    expect(reductionStoredSize($asset))->toBe([1000, 800])
+        ->and(getimagesize(reductionStoredPath($asset))[2] ?? null)->toBe(IMAGETYPE_GIF);
+    $log->shouldNotHaveReceived('warning', reductionWarning());
 });
 
 it('rounds the other dimension to the nearest pixel', function (int $width, int $height, int $newWidth, int $newHeight): void {
@@ -421,7 +373,7 @@ it('rounds the other dimension to the nearest pixel', function (int $width, int 
     'height 410.1' => [1000, 801, 512, 410],
 ]);
 
-it('keeps the original when the reduced copy is not smaller', function (): void {
+it('keeps the size when the reduced copy is not smaller', function (): void {
     reductionCoversSmallSize();
 
     // An image saved at the lowest quality is smaller than any copy at the configured one
@@ -433,29 +385,34 @@ it('keeps the original when the reduced copy is not smaller', function (): void 
 
     $asset = reductionUpload($source);
 
-    expect(file_get_contents(reductionStoredPath($asset)))->toBe(file_get_contents($source))
-        ->and($asset->meta('width'))->toBe(520);
+    expect(reductionStoredSize($asset))->toBe([520, 390])
+        ->and($asset->meta('width'))->toBe(520)
+        ->and(filesize(reductionStoredPath($asset)))->toBeLessThanOrEqual((int) filesize($source));
 });
 
-it('keeps the original when the reduced copy is the same size', function (): void {
-    reductionCoversSmallSize();
+it('uses a reduced copy only when it is smaller than the original', function (): void {
     $source = $this->directory.'/equal.jpg';
     $target = $this->directory.'/copy.jpg';
     $image = new Imagick;
     $image->newPseudoImage(520, 390, 'plasma:red-blue');
     $image->setImageCompressionQuality(1);
     $image->writeImage($source);
+    $normalizer = app(ImageNormalizer::class);
 
     // Pad the source after its image data, which decoders skip, to the size of its reduced copy
-    app(OversizedImageReducer::class)->reduce($source, $target, 512, 384, Config::integer('image_reduction.quality'));
+    $normalizer->normalize($source, $target, 85, [512, 384]);
     $size = (int) filesize($target);
     file_put_contents($source, str_pad((string) file_get_contents($source), $size, "\0"));
     clearstatcache();
-    expect(filesize($source))->toBe($size);
 
-    $asset = reductionUpload($source);
+    expect(filesize($source))->toBe($size)
+        ->and($normalizer->normalize($source, $target, 85, [512, 384]))->toBe([]);
 
-    expect(file_get_contents(reductionStoredPath($asset)))->toBe(file_get_contents($source));
+    // One byte more, and the copy saves space
+    file_put_contents($source, "\0", FILE_APPEND);
+    clearstatcache();
+
+    expect($normalizer->normalize($source, $target, 85, [512, 384]))->toBe(['reduced']);
 });
 
 it('stores a file it cannot decode as uploaded, with a warning that names it', function (string $name, string $contents): void {
@@ -469,7 +426,7 @@ it('stores a file it cannot decode as uploaded, with a warning that names it', f
     expect(file_get_contents(reductionStoredPath($asset)))->toBe($contents);
 
     $log->shouldHaveReceived('warning')->withArgs(
-        fn (string $message, array $context = []): bool => str_contains($message, 'could not be reduced')
+        fn (string $message, array $context = []): bool => str_contains($message, 'could not be converted, turned or reduced')
             && $context['asset'] === 'images::reduction/'.$name
             && $context['error'] !== ''
     )->once();
@@ -504,7 +461,10 @@ it('puts the original back when recording the reduced copy fails', function (): 
         ->and($asset->meta('width'))->toBe(1000)
         ->and($asset->meta('size'))->toBe(filesize($source));
 
-    $log->shouldHaveReceived('warning')->once();
+    // A machine without the optimizing programs logs those too
+    $log->shouldHaveReceived('warning')->withArgs(
+        fn (string $message): bool => str_contains($message, 'could not be processed')
+    )->once();
 });
 
 it('keeps the original and removes its working copies when a step on the disk fails', function (string $step, string $error): void {
@@ -566,6 +526,9 @@ it('keeps the original and removes its working copies when a step on the disk fa
 
     Storage::set('images', $broken);
 
+    // Leave the details out, since copying them reads the file too
+    $this->mock(EmbeddedImageDetailsCopier::class)->shouldReceive(['covers' => false, 'updatesFor' => []]);
+
     $asset = reductionUpload($source);
 
     // Statamic and the metadata step read the file first, and leave closing it to PHP
@@ -580,7 +543,7 @@ it('keeps the original and removes its working copies when a step on the disk fa
 
     // Copying the embedded details can fail on the same read, and logs a warning of its own
     $log->shouldHaveReceived('warning')->withArgs(
-        fn (string $message, array $context = []): bool => $message === 'An uploaded image could not be reduced, so it was kept as uploaded.'
+        fn (string $message, array $context = []): bool => str_contains($message, 'could not be processed')
             && $context === ['asset' => 'images::reduction/safe.jpg', 'error' => $error]
     )->once();
 })->with([
@@ -609,20 +572,20 @@ it('removes its working copies, whether or not the image is reduced', function (
     $permissions = null;
 
     // Note where the copies were, and leave one there
-    $this->mock(OversizedImageReducer::class)->shouldReceive('reduce')->once()->andReturnUsing(
-        function (string $source, string $target) use (&$directory, &$permissions, $reduces): bool {
+    $this->mock(ImageNormalizer::class)->shouldReceive('normalize')->once()->andReturnUsing(
+        function (string $source, string $target) use (&$directory, &$permissions, $reduces): array {
             $directory = dirname($target);
             $permissions = fileperms($directory) & 0777;
             File::copy($source, $target);
 
-            return $reduces;
+            return $reduces ? ['reduced'] : [];
         }
     );
 
     reductionUpload(reductionImage($this->directory.'/tidy.jpg', 600, 400));
 
     expect(dirname((string) $directory))->toBe(dirname(sys_get_temp_dir().'/copies'))
-        ->and(basename((string) $directory))->toMatch('/^image-reduction-[0-9a-f]{16}$/')
+        ->and(basename((string) $directory))->toMatch('/^image-processing-[0-9a-f]{16}$/')
         ->and(is_dir((string) $directory))->toBeFalse();
 
     // Only the owner may open the copies. Windows does not keep these permissions
