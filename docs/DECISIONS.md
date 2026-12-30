@@ -4526,16 +4526,6 @@ Access is by site, not by collection. A user who may open a site sees the addres
 
 **Companion.** #159; the entry of 2026-07-11. **Residual.** A rule is not rewritten when an entry's areas change later. Delete the rule and run the command again.
 
-## 2026-12-27: Search synonyms and stop words are applied to the query, from a global set (#414)
-
-**Decision.** The `search_vocabulary` global set holds the synonym groups and the stop words. `App\Search\SearchVocabulary` applies both to what the reader types, for the results page and the type-ahead alike. A phrase that holds a term of a group is looked up twice: as typed, and with the group's other terms in place of the one typed. The two results are merged by entry, and a synonym's score is held below the score of the typed word in the same place. Stop words are left out, unless the search has no other word.
-
-**Why.** Loupe has no synonym setting. Its stop words are part of the index configuration, so changing them means building the index again, while a list applied to the query takes effect at once and an editor can change it. One lookup with every term added would let an entry that lists many synonyms outrank the entry named for the word typed.
-
-**Rejected.** *Loupe's own `stop_words` setting*: it needs a reindex for each change, and a config file an editor cannot reach. *Adding the synonyms to the indexed text*: it needs a reindex too, and a match on a synonym cannot then be told from a match on the entry's own words. *Adding the synonyms to one lookup*: Loupe scores by the share of the phrase's words found, so each added term lowers the score of the exact match.
-
-**Companion.** #414; the starting lists ship in the `content` submodule. **Residual.** "At least as high" holds for a match in the same place: an entry with a synonym in its title can rank above one with the typed word in its text only. A search that holds a term of a group costs two lookups, and that has not been timed at the launch size of the index. Loupe reads 10 words of a phrase, so the last terms of a long group can be left out. Only super users can edit the set, because no role grants it.
-
 ## 2026-12-27: Posted QR codes open `campus/at/{code}`, and that address never changes (#2467)
 
 **Decision.** Josh Daugherty chose `campus/at`, the default of `aether-campus-wayfinding`, as the path of the page a posted QR code opens. It is set in `config/aether-campus-wayfinding.php` and is not read from the environment. The page names the place and shows no walking route. No code is printed for posting until the domain in front of the path is settled too.
@@ -4545,6 +4535,7 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *A path that names the app or a building*: either can be renamed while the signs stay up. *An environment variable for the path*: one server's setting could break the posted codes. *The add-on's page as it ships*: it promises the route the site cannot give yet.
 
 **Companion.** #2467; #2441 (the add-on, with its pages off). **Residual.** The domain is open. The route can join the page once `content/wayfinding/walkways.geojson` exists. The `campus_anchors` collection is defined in the content submodule; until it is there, every code reads as not in use.
+
 ## 2026-12-29: An oversized image is reduced on upload until it only just covers 5120 x 3840 (#2678)
 
 **Decision.** An image uploaded, replaced or imported into the `images` container is scaled by `max(5120 / width, 3840 / height)`, and only when that is below 1. JPEG and WebP are saved at quality 85. The original is kept when the copy is not smaller or the image cannot be read.

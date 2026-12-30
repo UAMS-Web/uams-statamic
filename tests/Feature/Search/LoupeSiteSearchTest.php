@@ -25,8 +25,6 @@ use UAMSWeb\Aether\Search\Http\Controllers\SuggestionsController;
 
 uses(StacheIsolatedTestCase::class);
 
-covers(SiteFilteredLoupeIndex::class, SiteFilteredLoupeQuery::class);
-
 /**
  * The site search on the `loupe` driver, end to end over real Loupe indexes (#646).
  *

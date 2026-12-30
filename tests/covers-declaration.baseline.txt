@@ -445,6 +445,7 @@ tests/Feature/Scopes/PostsInPostCategoryBySlugScopeTest.php
 tests/Feature/Scopes/PostsInPostTagBySlugQueryTest.php
 tests/Feature/Scopes/PostsInPostTagScopesTest.php
 tests/Feature/Search/HidePrivateSearchResultsTest.php
+tests/Feature/Search/LoupeSiteSearchTest.php
 tests/Feature/Search/PeopleSearchComputedFieldsTest.php
 tests/Feature/Search/SearchIndexIsolationTest.php
 tests/Feature/Search/SearchIndexPerTestResetTest.php

@@ -28,15 +28,6 @@ The fields of both collections and of the global come from the `uams-web/aether-
 
 A request for a tagged URL with no vanity URL is saved as an entry of the Tagged URL Requests collection (`tagged_url_requests`), and the Request a redirect form offers the tagged URL choice only when that collection exists. Its blueprint is this site's copy of the add-on's reference blueprint, because the add-on serves none for it, and its entries stay out of site search. See [the collection](https://github.com/UAMS-Web/uams-statamic/pull/2126).
 
-## Search synonyms and stop words
-
-The **Search Synonyms and Stop Words** global (`search_vocabulary`) holds two lists that the site search and its type-ahead apply to what a reader types. A change applies to the next search, with no reindex. Only super users can edit it, because no role grants it.
-
-- **Synonym groups:** each group lists terms that mean the same. A search for one term also finds pages that use the others. A page that uses the term as typed ranks above a page that uses another term in the same place, such as the title. The search reads 10 words of a phrase, so put the most useful terms of a group first.
-- **Stop words:** these words are left out of a search, unless it has no other word.
-
-A phrase in quotation marks, or a word excluded with a leading `-`, is searched for as typed. The starting lists ship in the `content` submodule. See [the ticket](https://github.com/UAMS-Web/uams-statamic/issues/414) for where the terms came from.
-
 ## Google Business Profile listings
 
 Once a brand is switched on, saving a published `people` or `clinical_locations` entry, or a scheduled publication of one, queues one listing sync 20 seconds later. Repeated saves share the job. The sync needs a queue connection that stores jobs for a worker: with the `sync` or `null` connection, nothing is queued and a warning is logged.
