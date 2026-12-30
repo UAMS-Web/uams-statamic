@@ -88,6 +88,17 @@ it('renders an empty live region for slide changes only when there are slides to
     expect(renderHero([heroSlide(1)]))->not->toContain('data-carousel-status');
 });
 
+it('requests the first slide image first and lets the later ones wait', function (): void {
+    preg_match_all('/<img\b[^>]*>/', renderHero([heroSlide(1), heroSlide(2), heroSlide(3)]), $images);
+
+    expect($images[0])->toHaveCount(3);
+    expect($images[0][0])->toContain('fetchpriority="high"')->not->toContain('loading=');
+
+    foreach ([$images[0][1], $images[0][2]] as $later) {
+        expect($later)->toContain('loading="lazy"')->not->toContain('fetchpriority');
+    }
+});
+
 it('describes each slide image by its own alt text, then by the asset\'s', function (): void {
     // The first slide sets the text and the later ones do not, so a value kept
     // from one slide to the next would show here.

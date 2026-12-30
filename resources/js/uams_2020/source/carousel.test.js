@@ -39,6 +39,24 @@ describe('createCarousel', () => {
         expect(createCarousel(mountCarousel(1))).toBeNull();
     });
 
+    it.each([
+        ['the pointer reaches the next control', '[data-slide="next"]', 'pointerenter'],
+        ['the pointer reaches an indicator', '[data-slide-to="1"]', 'pointerenter'],
+        ['the focus enters the carousel', '[data-slide="prev"]', 'focusin'],
+    ])('requests the waiting images when %s, and not before (#2575)', (_, selector, type) => {
+        const root = mountCarousel();
+        root.querySelectorAll('.carousel-item:not(.active)').forEach((item) => {
+            item.insertAdjacentHTML('beforeend', '<img alt="" loading="lazy">');
+        });
+        createCarousel(root);
+        expect(root.querySelectorAll('img[loading="lazy"]')).toHaveLength(2);
+
+        root.querySelector(selector).dispatchEvent(new Event(type, { bubbles: type === 'focusin' }));
+
+        expect(root.querySelectorAll('img[loading="lazy"]')).toHaveLength(0);
+        expect(root.querySelectorAll('img[loading="eager"]')).toHaveLength(2);
+    });
+
     it('advances to the next slide and syncs the indicator', () => {
         const root = mountCarousel();
         const carousel = createCarousel(root);

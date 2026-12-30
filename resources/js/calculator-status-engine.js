@@ -13,7 +13,7 @@
  * - It empties the region as soon as the answer it holds may be out of date.
  */
 
-import { registerAlpineEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/alpine.js';
+import { registerAlpineEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/alpine-engine.js';
 
 /** How long typing has to stop before the answer is announced, in milliseconds. */
 export const ANSWER_PAUSE = 1000;
@@ -101,7 +101,7 @@ export function initCalculatorStatus(status) {
 	});
 }
 
-/** Public entry. Lifecycle is shared with sibling engines via the fieldtype add-on's `alpine.js`. */
+/** Public entry. Lifecycle is shared with sibling engines via the fieldtype add-on's `registerAlpineEngine`. */
 export function registerCalculatorStatusEngine() {
 	registerAlpineEngine({
 		selector: '[data-calculator-status]',
