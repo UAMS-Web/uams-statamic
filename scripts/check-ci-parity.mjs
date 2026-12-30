@@ -382,7 +382,8 @@ export function main() {
             return execFileSync('git', ['show', `HEAD:${f}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
         } catch { return ''; }
     };
-    const diffOf = (f) => git(['diff', '--cached', '--unified=0', '--', f]);
+    // The hunk headers are matched from the start of a line, which color or an external tool breaks.
+    const diffOf = (f) => git(['diff', '--cached', '--unified=0', '--no-color', '--no-ext-diff', '--', f]);
     // A step file staged for deletion has no index entry to read.
     const atOrEmpty = (f) => {
         try {

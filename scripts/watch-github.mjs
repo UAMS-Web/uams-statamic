@@ -55,6 +55,7 @@
 import { execFile } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
+import { isMainModule } from './gate-process.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -341,7 +342,7 @@ async function resolveClosedState(gh, repo, number) {
 
         return stdout.trim() || 'closed';
     } catch {
-        return 'closed';
+        return 'unknown';
     }
 }
 
@@ -436,6 +437,10 @@ let issueFailureStreaks;
  * @var Map<string, Set<string>>
  */
 let issueAnnounced;
+let issueStarts;
+
+/** How far each issue poll looks back past the previous one. */
+const ISSUE_SINCE_OVERLAP_MS = 5 * 60 * 1000;
 
 let stopping = false;
 
@@ -541,7 +546,8 @@ async function pollRepo(repo) {
          * request never changed state, and re-announcing it as newly opened when the listing
          * recovers would enqueue it a second time.
          */
-        if (disposition === 'still open') {
+        // A failed lookup says nothing about the pull request, so keep it and ask again.
+        if (disposition === 'still open' || disposition === 'unknown') {
             current.set(number, pull);
             continue;
         }
@@ -570,14 +576,22 @@ async function pollIssues(repo) {
 
     if (previousWatermark === null) {
         issueWatermarks.set(repo, nextWatermark);
+        issueStarts.set(repo, nextWatermark);
 
         return;
     }
 
+    // Look back past the mark, because this clock may run ahead of GitHub's; `announced` drops the
+    // repeats. Never back past the start, so a restart replays nothing.
+    const since = new Date(Math.max(
+        Date.parse(previousWatermark) - ISSUE_SINCE_OVERLAP_MS,
+        Date.parse(issueStarts.get(repo)),
+    )).toISOString();
+
     let issues;
 
     try {
-        issues = await fetchRecentIssues(options.gh, repo, previousWatermark);
+        issues = await fetchRecentIssues(options.gh, repo, since);
     } catch (error) {
         const streak = issueFailureStreaks.get(repo) + 1;
         issueFailureStreaks.set(repo, streak);
@@ -596,7 +610,7 @@ async function pollIssues(repo) {
     const announced = issueAnnounced.get(repo);
 
     for (const issue of issues) {
-        const event = classifyIssue(issue, previousWatermark);
+        const event = classifyIssue(issue, since);
 
         if (event === null) {
             continue;
@@ -704,6 +718,7 @@ export async function main(argv, dependencies = {}) {
     issueWatermarks = new Map(issueRepos.map((repo) => [repo, null]));
     issueFailureStreaks = new Map(issueRepos.map((repo) => [repo, 0]));
     issueAnnounced = new Map(issueRepos.map((repo) => [repo, new Set()]));
+    issueStarts = new Map();
 
     await pollAll();
 
@@ -723,10 +738,8 @@ export async function main(argv, dependencies = {}) {
 }
 
 // Run only as the entry script, so importing this file for the helpers exported above does not
-// parse argv or start polling. process.argv[1] is the entry script; comparing its file URL to
-// import.meta.url distinguishes the two cross-platform. argv[1] is absent under `node -e`
-// and the REPL, where pathToFileURL would throw on undefined — so presence is checked first.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// parse argv or start polling.
+if (isMainModule(import.meta.url)) {
     // Registered here rather than inside main(), which the test calls repeatedly: process-wide
     // handlers belong to the process that owns the CLI, and one pair per main() call would
     // accumulate until Node warns about a listener leak.

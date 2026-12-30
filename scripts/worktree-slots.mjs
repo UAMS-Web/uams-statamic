@@ -57,12 +57,12 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 // Imported, not re-derived: UAMS-Web/uams-statamic-archive#1743 solved this exact problem for the local-CI worktree, and two
 // copies of the rule are two things to keep in step. See `patchStaleReason` at its use below.
 import { GATE_SUBMODULES, patchedPackages, patchStaleReason, readPatchLockHash } from './gate-slot.mjs';
 import { primaryCheckout } from './repo-root.mjs';
 import { needsShell, which, winQuote } from './spawn-helpers.mjs';
+import { isMainModule } from './gate-process.mjs';
 
 /**
  * Where the `npm ci` stamp lives.
@@ -874,6 +874,10 @@ export function checkVerdictLine(driftedNames) {
 }
 
 export function releaseRefusalReason(porcelainStatus) {
+    if (porcelainStatus === null) {
+        return '`git status` failed, so whether the tree is clean is not known';
+    }
+
     const entries = String(porcelainStatus).split('\n').map((line) => line.trim()).filter(Boolean);
 
     if (entries.length === 0) {
@@ -1026,6 +1030,10 @@ export function heldSlotRefusalReason(branch, requestedBranch) {
  * shortens is the kind of claim the next reader stops checking.
  */
 export function releaseRaceAbortReason(before, after) {
+    if (after === null) {
+        return '`git status` failed just before the detach';
+    }
+
     return String(before).trim() === String(after).trim()
         ? null
         : 'the tree changed while it was being released';
@@ -2019,7 +2027,7 @@ function commandRelease(repoRoot, name, requestedBranch) {
     // cannot disagree about what the tree is even supposed to carry.
     const expected = expectationsFor(treeKind(path, repoRoot));
     const submodules = submoduleStateOf(path).filter((submodule) => expected.submodules.includes(submodule.path));
-    const porcelain = capture('git', ['-C', path, 'status', '--porcelain', '--ignore-submodules=all']) || '';
+    const porcelain = capture('git', ['-C', path, 'status', '--porcelain', '--ignore-submodules=all']);
     const refusal = releaseRefusal(porcelain, submodules);
 
     if (refusal) {
@@ -2035,7 +2043,7 @@ function commandRelease(repoRoot, name, requestedBranch) {
     // below prints over it.
     const raceAbort = releaseRaceAbortReason(
         porcelain,
-        capture('git', ['-C', path, 'status', '--porcelain', '--ignore-submodules=all']) || '',
+        capture('git', ['-C', path, 'status', '--porcelain', '--ignore-submodules=all']),
     );
 
     if (raceAbort) {
@@ -2186,6 +2194,6 @@ function main() {
     }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
     main();
 }
