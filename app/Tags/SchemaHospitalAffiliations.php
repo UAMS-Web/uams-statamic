@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use Statamic\Contracts\Query\Builder;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Facades\Entry;
 use Statamic\Fields\Value;
+use Statamic\Query\Builder;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
 use Statamic\Taxonomies\LocalizedTerm;

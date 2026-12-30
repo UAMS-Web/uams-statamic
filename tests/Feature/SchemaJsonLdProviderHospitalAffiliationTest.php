@@ -45,7 +45,8 @@ beforeEach(function (): void {
 
     /** @var Statamic\Taxonomies\Taxonomy $hospitals */
     $hospitals = Taxonomy::make('affiliations_hospital');
-    $hospitals->sites(['default'])->save();
+    $hospitals->sites(['default']);
+    $hospitals->save();
 
     /** @var Statamic\Entries\Collection $locations */
     $locations = Collection::make('clinical_locations');
@@ -143,7 +144,7 @@ it('names a hospital from its location profile, with the address of that profile
     $id = hospitalLdLocation('sickbay', ['title' => 'Sickbay']);
     hospitalLdTerm('sickbay-hospital', ['associated_location_profile' => $id]);
 
-    $value = hospitalLdProviderNode(['sickbay-hospital'])['hospitalAffiliation'];
+    $value = mustBeArray(hospitalLdProviderNode(['sickbay-hospital'])['hospitalAffiliation'], 'the hospital');
 
     expect($value)->toMatchArray(['@type' => 'https://schema.org/Hospital', 'name' => 'Sickbay']);
     expect($value['url'])->toStartWith('http')->toEndWith('/locations/sickbay');
@@ -166,14 +167,16 @@ it('takes the location profile before a schema object or a name left on the term
         'name' => 'An older name',
     ]);
 
-    expect(json_decode(hospitalLdTag($term), true))->toHaveCount(1)
-        ->sequence(fn ($value) => $value->toMatchArray(['name' => 'Sickbay']));
+    $values = mustBeArray(json_decode(hospitalLdTag($term), true), 'the hospitals');
+
+    expect($values)->toHaveCount(1)
+        ->and($values[0])->toMatchArray(['name' => 'Sickbay']);
 });
 
 it('emits a hospital with a schema object as that object', function (): void {
     hospitalLdTerm('childrens', ['schema_object' => HOSPITAL_LD_SCHEMA_OBJECT, 'name' => 'An older name']);
 
-    $value = hospitalLdProviderNode(['childrens'])['hospitalAffiliation'];
+    $value = mustBeArray(hospitalLdProviderNode(['childrens'])['hospitalAffiliation'], 'the hospital');
 
     expect($value['@id'])->toContain(HOSPITAL_LD_SCHEMA_OBJECT);
     expect($value['name'])->toBe("Arkansas Children's");
@@ -186,6 +189,7 @@ it('emits nothing for a hospital with only a Control Panel title', function (): 
 });
 
 it('passes over a location visitors cannot open, or one with no title', function (array $data, bool $published): void {
+    /** @var array<string, mixed> $data */
     $id = hospitalLdLocation('sickbay', $data, $published);
     hospitalLdTerm('sickbay-hospital', ['associated_location_profile' => $id]);
     $named = hospitalLdTerm('named-hospital', ['associated_location_profile' => $id, 'name' => 'Starfleet Medical']);
@@ -210,6 +214,7 @@ it('passes over a location or schema object that no longer exists', function ():
 });
 
 it('carries no hospitalAffiliation for a provider without one', function (?array $slugs): void {
+    /** @var list<string>|null $slugs */
     expect(hospitalLdProviderNode($slugs))->not->toHaveKey('hospitalAffiliation');
 })->with(['never set' => [null], 'emptied' => [[]]]);
 
