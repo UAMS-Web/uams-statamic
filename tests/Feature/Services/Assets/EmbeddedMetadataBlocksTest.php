@@ -10,6 +10,11 @@ use Tests\Support\EmbeddedMetadataFiles as Files;
 
 covers(EmbeddedMetadataBlocks::class);
 
+// A damaged file must never be read without end, so stop a test that takes this many seconds
+beforeEach(fn () => set_time_limit(20));
+
+afterEach(fn () => set_time_limit(0));
+
 /**
  * Read the blocks from a file with the given contents.
  */
