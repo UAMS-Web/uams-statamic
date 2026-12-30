@@ -15,6 +15,9 @@
 	@param section_id     Optional `id` for the `<section>`.
 	@param heading_class  The `<h2>` class list.
 	@param list_class     The `<ul>` class list.
+	@param fad_intro      Optional introduction under the heading, already escaped by the caller
+	                      (UAMS-Web/aether-clinical#410).
+	@param fad_image      Optional asset shown under the heading (UAMS-Web/aether-clinical#410).
 #}}
 
 {{# Count what the loop below emits, not a bare `entries`: callers pass either a raw
@@ -27,6 +30,10 @@
 {{ if related_list_visible > 0 }}
 	<section class="{{ section_class }}"{{ if section_id }} id="{{ section_id }}"{{ /if }}>
 		<h2 class="{{ heading_class }}"{{ if jump_link }} data-jump-link="{{ jump_link | sanitize }}"{{ /if }}>{{ heading }}</h2>
+		{{ if fad_intro }}<p class="fad-section-intro">{{ fad_intro }}</p>{{ /if }}
+		{{ fad_image }}
+			<img class="fad-featured-image img-fluid" src="{{ url | sanitize }}" alt="{{ alt | sanitize }}"{{ if width && height }} width="{{ width }}" height="{{ height }}"{{ /if }}>
+		{{ /fad_image }}
 		<ul class="{{ list_class }}">
 			{{ entries }}
 				{{ unless editors_only }}<li>{{ if url }}<a href="{{ url }}">{{ title | sanitize }}</a>{{ else }}{{ title | sanitize }}{{ /if }}</li>{{ /unless }}
