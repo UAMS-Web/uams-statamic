@@ -12147,30 +12147,31 @@
         },
         {
             "name": "uams-web/aether-clinical",
-            "version": "v0.20.1",
+            "version": "v0.21.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-clinical.git",
-                "reference": "97e38e7ab78a5a98195ce2355cf6f23f5ab999b5"
+                "reference": "5d396c8e41b5ed8a8979c7d0e65fe024c114a5ed"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/97e38e7ab78a5a98195ce2355cf6f23f5ab999b5",
-                "reference": "97e38e7ab78a5a98195ce2355cf6f23f5ab999b5",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/5d396c8e41b5ed8a8979c7d0e65fe024c114a5ed",
+                "reference": "5d396c8e41b5ed8a8979c7d0e65fe024c114a5ed",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.4",
                 "statamic/cms": "^6.43.2",
                 "uams-web/aether-campus": ">=0.3 <1.0",
-                "uams-web/aether-fieldtypes": ">=0.1 <1.0",
+                "uams-web/aether-fieldtypes": ">=0.9.1 <1.0",
                 "uams-web/aether-geography": ">=0.1 <1.0",
+                "uams-web/aether-map-embeds": ">=0.1 <1.0",
                 "uams-web/aether-page-builder": ">=0.1 <1.0",
                 "uams-web/aether-people": ">=0.18 <1.0",
                 "uams-web/aether-schema": ">=0.1 <1.0",
                 "uams-web/aether-search": ">=0.1 <1.0",
                 "uams-web/aether-seo": ">=0.3 <1.0",
-                "uams-web/aether-shared": ">=0.14 <1.0"
+                "uams-web/aether-shared": ">=0.17 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -12228,8 +12229,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-clinical/issues",
                 "source": "https://github.com/UAMS-Web/aether-clinical"
             },
-            "time": "2026-12-30T03:35:18+00:00",
-            "published-time": "2026-12-30T05:02:03+00:00"
+            "time": "2026-12-30T23:16:05+00:00",
+            "published-time": "2026-12-30T23:23:04+00:00"
         },
         {
             "name": "uams-web/aether-clinical-apis",
@@ -14571,23 +14572,23 @@
         },
         {
             "name": "uams-web/aether-shared",
-            "version": "v0.16.0",
+            "version": "v0.17.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-shared.git",
-                "reference": "c1d5079a26d63f5c4529ceebdb5f944e368ab066"
+                "reference": "ff96d200312b7f55b0e0e20c9cedae5d773c8b8e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/c1d5079a26d63f5c4529ceebdb5f944e368ab066",
-                "reference": "c1d5079a26d63f5c4529ceebdb5f944e368ab066",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/ff96d200312b7f55b0e0e20c9cedae5d773c8b8e",
+                "reference": "ff96d200312b7f55b0e0e20c9cedae5d773c8b8e",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.4",
                 "statamic/cms": "^6.43.2",
                 "uams-web/aether-enums": ">=0.1 <1.0",
-                "uams-web/aether-fieldtypes": ">=0.3 <1.0",
+                "uams-web/aether-fieldtypes": ">=0.9.1 <1.0",
                 "uams-web/aether-geography": ">=0.1 <1.0",
                 "uams-web/aether-scss-importer": ">=0.1.1 <1.0"
             },
@@ -14645,8 +14646,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-shared/issues",
                 "source": "https://github.com/UAMS-Web/aether-shared"
             },
-            "time": "2026-12-26T04:08:50+00:00",
-            "published-time": "2026-12-26T05:06:17+00:00"
+            "time": "2026-12-28T21:42:54+00:00",
+            "published-time": "2026-12-28T22:03:28+00:00"
         },
         {
             "name": "uams-web/aether-sso",
