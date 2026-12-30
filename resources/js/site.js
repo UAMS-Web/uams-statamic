@@ -127,10 +127,6 @@ import { registerCompositeSplitEngine } from './composite-split-engine.js';
 import { registerCalculator } from './calculator.js';
 import { registerCalculatorResetEngine } from './calculator-reset-engine.js';
 
-// Calculator status engine. Tells a screen reader the answer once typing has
-// paused (#2562).
-import { registerCalculatorStatusEngine } from './calculator-status-engine.js';
-
 // Cross-calculator value sync. Mirrors variables that share a handle and
 // have opted in via `sync_across_calculators` across every calculator on
 // the page (e.g. entering `weight_kg` in one calculator populates it in
@@ -200,7 +196,6 @@ registerCalculationEngine();
 registerPersonNameEngine();
 registerCompositeSplitEngine();
 registerCalculatorResetEngine();
-registerCalculatorStatusEngine();
 registerCalculatorSyncEngine();
 registerOptionPricingEngine();
 registerProductPricingEngine();

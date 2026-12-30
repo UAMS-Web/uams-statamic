@@ -372,7 +372,7 @@ return [
     ],
     'asset_validation_satisfied' => [
         'default' => 'The selected asset is invalid.',
-        'unsatisfied' => 'The details of the selected file are not complete. Open the file, fill in its required fields and save it, then select it here.',
+        'unsatisfied' => 'The selected asset does not satisfy validation requirements.',
     ],
     'board_certification_term' => [
         'not_found' => 'The selected certification term (:id) could not be found.',

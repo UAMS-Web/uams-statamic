@@ -39,11 +39,6 @@ var strSiteStatus = resolveSiteStatus(document.body);
 // module-scoped — expose it on `window` so the feed's callback can reach it.
 window.displayAlert = displayAlert;
 
-// How long an FYI banner's status region stands empty on the page before its text is put in,
-// in milliseconds. A screen reader reads a status region out when its text changes, so one
-// that arrives with its text can stay silent (#2563).
-var intStatusPause = 100;
-
 var strScript = document.createElement('script');
 strScript.setAttribute('src', strBaseUrl + strDataFeed);
 document.getElementsByTagName('head')[0].appendChild(strScript);
@@ -109,7 +104,7 @@ function displayAlert(objAlertData)
                 var strHeight = document.getElementById('uamsalert-alert-message').offsetHeight;
                 var bodyTag = document.getElementsByTagName('body')[0];
                 bodyTag.style.backgroundPosition='0px '+strHeight+'px';
-            },intStatusPause + 10); // After an FYI banner has its text, and so its height
+            },10);
             break;
         }
     }
@@ -135,8 +130,7 @@ function addElement(strAlertTitle,strAlertLink,strAlertColor,strAlertContent) //
     wrapperContainer.setAttribute('class', 'container-fluid');
     // The banner arrives after the page has loaded, so its role is what makes a screen
     // reader read it out: at once for a warning, at the next pause for an FYI (WCAG 4.1.3)
-    var isStatus = strAlertColor === 'uamsalert-fyi';
-    wrapperContainer.setAttribute('role', isStatus ? 'status' : 'alert');
+    wrapperContainer.setAttribute('role', strAlertColor === 'uamsalert-fyi' ? 'status' : 'alert');
 
     var wrapperRow = document.createElement('div');
     wrapperRow.setAttribute('class', 'row');
@@ -227,13 +221,7 @@ function addElement(strAlertTitle,strAlertLink,strAlertColor,strAlertContent) //
 
     wrapperRow.appendChild(wrapperCol);
 
-    if (isStatus) {
-        setTimeout(function() {
-            wrapperContainer.appendChild(wrapperRow);
-        }, intStatusPause);
-    } else {
-        wrapperContainer.appendChild(wrapperRow);
-    }
+    wrapperContainer.appendChild(wrapperRow);
 
     wrapperSection.appendChild(wrapperContainer);
     wrapperSection.appendChild(alertBoxTextDiv);

@@ -80,7 +80,6 @@
 							class="form-control"
 							type="text"
 							x-model="{{ handle }}"
-							{{ if unit }}aria-describedby="calculator-{{ calculator_id }}-{{ handle }}-unit"{{ /if }}
 							data-split-of="{{ composite_handle }}"
 							data-split-strategy="{{ strategy }}"
 							data-split-decimals="{{ decimals }}"
@@ -89,7 +88,7 @@
 						>
 						{{ if unit }}
 							<div class="input-group-append">
-								<span id="calculator-{{ calculator_id }}-{{ handle }}-unit" class="input-group-text">{{ unit }}</span>
+								<span class="input-group-text">{{ unit }}</span>
 							</div>
 						{{ /if }}
 					{{ if unit }}</div>{{ /if }}
@@ -138,7 +137,6 @@
 				class="form-control"
 				type="text"
 				x-model="{{ handle }}"
-				{{ if unit }}aria-describedby="calculator-{{ calculator_id }}-{{ handle }}-unit"{{ /if }}
 				{{ if kind == 'output' }}readonly aria-readonly="true"{{ /if }}
 				{{ if kind == 'output' || kind == 'bidirectional' }}
 					data-calculation-type="math"
@@ -154,7 +152,7 @@
 			>
 			{{ if unit }}
 				<div class="input-group-append">
-					<span id="calculator-{{ calculator_id }}-{{ handle }}-unit" class="input-group-text">{{ unit }}</span>
+					<span class="input-group-text">{{ unit }}</span>
 				</div>
 			{{ /if }}
 		{{ if unit }}</div>{{ /if }}

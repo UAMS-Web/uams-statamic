@@ -19,19 +19,11 @@ use Throwable;
  * Sets asset `title` and container-specific meta after upload from embedded metadata
  * or deslugified filename.
  *
- * In the image containers, and when the file of an existing asset is replaced, only empty
- * fields are filled, so what an editor or an import has set stays.
+ * In the image containers only empty fields are filled, so replacing a file keeps what an
+ * editor or an import has set.
  */
 class SetAssetMetadataFromUpload
 {
-    /**
-     * Container whose files are generated, so its details always follow the file.
-     *
-     * `aether-posts` replaces a news release's PDF each time the release changes, and
-     * the asset's title and excerpt reach it through that PDF.
-     */
-    private const string GENERATED_FILES_CONTAINER = 'news_releases';
-
     /**
      * Create the listener with upload metadata services.
      *
@@ -71,16 +63,10 @@ class SetAssetMetadataFromUpload
         $isImage = $this->detailsCopier->covers($asset);
         $updates = $isImage ? $this->embeddedDetails($asset) : [];
 
-        // Keep what is set in an image, and in any asset whose file is replaced
-        $fillsOnlyBlanks = $isImage || (
-            $event instanceof AssetReuploaded
-            && $asset->container()->handle() !== self::GENERATED_FILES_CONTAINER
-        );
-
-        // Resolve the title from other sources, unless there is one to keep
+        // Resolve the title from other sources, unless the image has one
         if (
             ! isset($updates['title'])
-            && (! $fillsOnlyBlanks || EmbeddedImageDetailsCopier::isBlank($asset->get('title')))
+            && (! $isImage || EmbeddedImageDetailsCopier::isBlank($asset->get('title')))
         ) {
             // Prefer an embedded title from getID3-backed metadata or preloaded PDF details
             $title = $this->titleResolver->resolveEmbeddedTitle(
@@ -108,10 +94,10 @@ class SetAssetMetadataFromUpload
             $preloadedPdfDetails
         );
 
-        // Add each mapped field, but where values are kept only if nothing is set
+        // Add each mapped field, but in an image only where nothing is set
         foreach ($metaUpdates as $fieldHandle => $value) {
             if (
-                ! $fillsOnlyBlanks
+                ! $isImage
                 || (! isset($updates[$fieldHandle]) && EmbeddedImageDetailsCopier::isBlank($asset->get($fieldHandle)))
             ) {
                 $updates[$fieldHandle] = $value;

@@ -116,9 +116,7 @@
 					{{ $image_desktop = image_desktop ?? null }}
 					{{ $image_tablet = image_tablet ?? $image_desktop }}
 					{{ $image_mobile = image_mobile ?? $image_desktop }}
-					{{# The slide's own alt text wins over the asset's, unless it is empty or only spaces #}}
-					{{ $image_alt = $image_desktop:alt ?? '' }}
-					{{ if image_alt_text && ( image_alt_text | trim ) }}{{ $image_alt = image_alt_text }}{{ /if }}
+					{{ $image_alt = image_alt ?? $image_desktop:alt ?? null }}
 					{{ $background_color = background_color ?? 'bg-auto' }}
 
 				{{# Load values for if background is set to auto #}}
@@ -162,7 +160,7 @@
 						<source srcset="{{ glide :src="$image_mobile:id" w="768" h="432" fit="crop_focal" }} 1x, {{ glide :src="$image_mobile:id" w="1536" h="864" fit="crop_focal" }} 2x" media="(min-width: 576px)">
 						<source srcset="{{ glide :src="$image_mobile:id" w="576" h="324" fit="crop_focal" }} 1x, {{ glide :src="$image_mobile:id" w="1152" h="648" fit="crop_focal" }} 2x" media="(min-width: 1px)">
 						{{# Fallback #}}
-						<img src="{{ glide :src="$image_tablet:id" w="455" h="256" fit="crop_focal" }}" alt="{{ $image_alt | sanitize }}" />
+						<img src="{{ glide :src="$image_tablet:id" w="455" h="256" fit="crop_focal" }}" alt="{{ $image_alt }}" />
 					</picture>
 					{{# Opt-in per-slide media credit over the hero image. Anchored to the slide's
 					    `.image-container` (made `position: relative` in the hero SCSS); the scrim

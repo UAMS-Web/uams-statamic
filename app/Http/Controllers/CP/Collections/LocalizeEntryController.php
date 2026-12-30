@@ -147,16 +147,10 @@ class LocalizeEntryController extends BaseLocalizeEntryController
             // Display a toast notification to inform the user of the error
             Toast::error($exception->getMessage());
 
-            // ---
-            // Return a 200 JSON response, since the Control Panel shows toasts only from a
-            // successful one. Its form then loads the site and URL in the answer, so name the
-            // entry the request came from, which leaves the editor there
-            // ---
+            // Return a 200 JSON response with failure details and toast data for the frontend
             return response()->json(
                 [
                     'success' => false,
-                    'handle' => $entry->locale(),
-                    'url' => $entry->editUrl(),
                     'message' => $exception->getMessage(),
                     'toast' => [
                         'message' => $exception->getMessage(),

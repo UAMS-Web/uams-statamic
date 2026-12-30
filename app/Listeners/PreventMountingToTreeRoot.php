@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
-use Illuminate\Validation\ValidationException;
+use Exception;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Events\CollectionSaving;
@@ -30,9 +30,7 @@ use Statamic\Structures\Tree;
  * OWN site tree, so it is correct across sites.
  *
  * `CollectionSaving` halts on the first throwing listener, so throwing here blocks
- * the save. A validation exception carries the message to the "Mount" field in the
- * Control Panel; any other exception reads "Server Error" there when debug output is
- * off (UAMS-Web/uams-statamic#2552).
+ * the save and surfaces the message in the Control Panel.
  */
 class PreventMountingToTreeRoot
 {
@@ -41,7 +39,7 @@ class PreventMountingToTreeRoot
      *
      * @param  CollectionSaving  $event  The event carrying the collection being saved
      *
-     * @throws ValidationException If the collection's mount resolves to its site tree's root
+     * @throws Exception If the collection's mount resolves to its site tree's root
      */
     public function handle(
         CollectionSaving $event
@@ -80,11 +78,11 @@ class PreventMountingToTreeRoot
         // The mount collapses the site-root namespace only when it points AT the
         // root entry itself. Any non-root page (top-level or deeper) is allowed.
         if (($rootNode['entry'] ?? null) === $mountEntry->id()) {
-            throw ValidationException::withMessages(['mount' => sprintf(
+            throw new Exception(sprintf(
                 "The '%s' collection cannot be mounted to a site's home page (the root of the '%s' structure). Choose a non-root page as the mount target.",
                 $this->stringify($collection->title()),
                 $this->stringify($mountCollection->handle()),
-            )]);
+            ));
         }
     }
 
