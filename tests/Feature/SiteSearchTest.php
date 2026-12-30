@@ -99,6 +99,8 @@ it('lists exactly the non-reader-facing collections it excludes from the default
     // flagged AoE is present — is covered by ExcludeUnsearchableEntriesScopeTest.
     $expected = [
         'calculators',
+        // `campus_anchors` holds the posted QR codes (#2467), named for editors by where each hangs.
+        'campus_anchors',
         'clinical_conditions',
         // `clinical_specializations` became a structured collection in UAMS-Web/uams-statamic-archive#2596: NUCC
         // classification names are not reader-facing search hits.
