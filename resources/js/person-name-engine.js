@@ -5,7 +5,7 @@
  * reactivity live in `uams-web/aether-people` (#696). The add-on's own Vite
  * build loads only in the Control Panel, so this module registers the add-on's
  * public-form handler with the site bundle's engine lifecycle
- * (the fieldtype add-on's `alpine.js`) and hands it this bundle's Alpine instance, so the
+ * (the fieldtype add-on's `alpine-engine.js`) and hands it this bundle's Alpine instance, so the
  * add-on never brings a second copy of Alpine into the site bundle.
  *
  * The handler recomputes the display-format <select> options as the name parts
@@ -49,7 +49,7 @@ function initPersonName(select) {
 }
 
 /**
- * Public entry. Lifecycle handled by the fieldtype add-on's `alpine.js`.
+ * Public entry. Lifecycle handled by the fieldtype add-on's `alpine-engine.js`.
  */
 export function registerPersonNameEngine() {
 	registerAlpineEngine({

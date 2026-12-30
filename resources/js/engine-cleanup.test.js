@@ -10,7 +10,7 @@ import { registerPersonNameEngine } from './person-name-engine.js';
 /** The options each engine registers with, so that a test can call `init` and its cleanup. */
 const engines = vi.hoisted(() => []);
 
-vi.mock('../../vendor/uams-web/aether-fieldtypes/resources/js/alpine.js', () => ({
+vi.mock('../../vendor/uams-web/aether-fieldtypes/resources/js/lib/alpine-engine.js', () => ({
 	registerAlpineEngine: (options) => engines.push(options),
 }));
 
