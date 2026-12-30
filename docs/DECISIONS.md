@@ -4602,6 +4602,16 @@ Access is by site, not by collection. A user who may open a site sees the addres
 
 **Companion.** #2666; #30. **Residual.** When Bootstrap 4 leaves is a separate decision.
 
+## 2026-12-28: Find-a-Doc locations sort by distance, worked out in the browser (UAMS-Web/aether-clinical#361)
+
+**Decision.** A visitor can sort locations by distance. The position comes from the browser's location prompt and the distance is worked out in the browser, so it never reaches the server. Without a position the list keeps its current order and the Region filter still applies; a location without coordinates is listed after the others. Locations only. This replaces the deferral in the 2026-07-06 entry (#87).
+
+**Why.** 166 of 168 published locations on uamshealth.com had coordinates when measured on 2026-12-27, so the coverage reason for deferring no longer holds, and the Region filter does not say which location is closest.
+
+**Rejected.** No distance sorting. The browser prompt plus a typed ZIP code, which needs a table of ZIP code centers the site does not have.
+
+**Companion.** [UAMS-Web/aether-clinical#361](https://github.com/UAMS-Web/aether-clinical/issues/361); built in UAMS-Web/aether-clinical#409.
+
 ## 2026-12-29: An oversized image is reduced on upload until it only just covers 5120 x 3840 (#2678)
 
 **Decision.** An image uploaded, replaced or imported into the `images` container is scaled by `max(5120 / width, 3840 / height)`, and only when that is below 1. JPEG and WebP are saved at quality 85. The original is kept when the copy is not smaller or the image cannot be read.
