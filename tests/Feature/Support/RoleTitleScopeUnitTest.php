@@ -253,8 +253,8 @@ it('clears the typed name and article on save when a unit is linked, and keeps t
         ->and(data_get($linked, 'scope.scope_article'))->toBeNull();
 
     $typed = $fieldtype->process([
-        'configuration' => RoleTitleValue::CONFIGURATION_FACULTY,
-        'role' => 'professor',
+        'configuration' => RoleTitleValue::CONFIGURATION_ACADEMIC_LEADERSHIP,
+        'role' => 'chair',
         'scope' => ['scope_joiner' => 'for', 'scope_article' => 'the', 'scope_unit' => null, 'scope_name' => 'Northwest Arkansas region'],
     ]);
 

@@ -111,3 +111,18 @@ it('augments an asset link reference to the asset URL', function (): void {
         ->and($augmented->url())->toBe($asset->url())
         ->and($augmented->url())->not->toBe('asset::'.LINK_FILES_CONTAINER.'::brochure.pdf');
 });
+
+it('leaves a typed address as it was stored', function (string $address): void {
+    $field = new Field('link_url', ['type' => 'link', 'container' => LINK_FILES_CONTAINER]);
+
+    /** @var Fieldtype $fieldtype */
+    $fieldtype = $field->fieldtype();
+    /** @var ArrayableLink $augmented */
+    $augmented = $fieldtype->augment($address);
+
+    expect($augmented->url())->toBe($address);
+})->with([
+    'another site' => ['https://example.com/visit?from=map&lang=en#parking'],
+    'a page of this site' => ['/locations?type=clinic#hours'],
+    'a phone number' => ['tel:+15015550100'],
+]);

@@ -203,7 +203,7 @@ it('identifies itself in the Control Panel', function (): void {
 
     expect(Isco_08::title())->toBe('ISCO-08 Occupation Classification Code')
         ->and($fieldtype->component())->toBe('isco_08')
-        ->and($fieldtype->icon())->toBe('array')
+        ->and($fieldtype->icon())->toBe('fieldtype-array')
         ->and($fieldtype->selectable())->toBeTrue()
         ->and($fieldtype->localizable())->toBeFalse()
         ->and($fieldtype->rules())->toBe(['array'])

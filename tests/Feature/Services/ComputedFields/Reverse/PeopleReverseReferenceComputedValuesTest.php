@@ -61,6 +61,8 @@ function peopleReverseContentEntry(string $id, array $data): Entry
     $entry->shouldReceive('id')->andReturn($id);
     $entry->shouldReceive('get')->andReturnUsing(static fn (string $field): mixed => $data[$field] ?? null);
     $entry->shouldReceive('value')->with('editors_only')->andReturn(null);
+    // The resolver checks the visibility level of `people` entries only
+    $entry->shouldReceive('collectionHandle')->andReturn('posts');
 
     return $entry;
 }

@@ -16,6 +16,7 @@ use UAMSWeb\Aether\People\Contracts\PublicationCitations;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
 use UAMSWeb\Aether\People\Merge\RedirectsGlobalWriter;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
+use UAMSWeb\Aether\People\Support\PersonVisibility;
 use UAMSWeb\Aether\Publishing\ScheduledPublishingCollections;
 use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusion;
 use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
@@ -91,10 +92,10 @@ final class PeopleCollectionServiceProvider extends ServiceProvider
         // Exclude a person with no profile page from the sitemap
         $this->app->make(SitemapInclusionRules::class)->register(
             $people,
-            // Read the routability toggle with get() (raw own-data), matching
-            // PersonEntry::route() exactly so the sitemap mirrors actual URI
-            // resolution rather than diverging via origin inheritance.
-            static fn (Entry $entry, mixed $_stored): bool => $entry->get(PersonEntry::PROFILE_PAGE_FIELD) !== false
+            // The level is read from the entry's own data, as PersonEntry::route()
+            // reads it, so the sitemap mirrors actual URI resolution rather than
+            // diverging via origin inheritance.
+            static fn (Entry $entry, mixed $_stored): bool => PersonVisibility::for($entry)->isMachineReadable()
                 && SitemapInclusion::statusGate($entry),
         );
 
