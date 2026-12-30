@@ -3285,7 +3285,6 @@ Clyo
 cmdf
 cmdline
 CMR
-CMYK
 cntrl
 CNY
 Coachella
@@ -4966,7 +4965,6 @@ Exeland
 exfiltrating
 exfiltration
 exif
-exiftool
 Exira
 Exline
 Exmore
@@ -5733,7 +5731,6 @@ Gichuka
 Gidar
 Giddings
 Gifford
-gifsicle
 Giiwo
 Gikuyu
 Gikyode
@@ -7632,7 +7629,6 @@ Jowulu
 Joya
 Jpan
 jpe
-jpegoptim
 jpgm
 jpgv
 JPY
@@ -12551,7 +12547,6 @@ openxmlformats
 Opheim
 Ophiem
 Opolis
-optipng
 optout
 Opuuo
 Oquawka

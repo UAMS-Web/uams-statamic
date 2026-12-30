@@ -4545,13 +4545,3 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Overwriting on replacement*: it undoes an editor's work. *Falling back to the state when the city is not on the list*: it states a place the file did not. *Choosing the nearest digital source type*: the field is a disclosure, so an unclear term is left for the editor. *`visibility` settings on the fields*: Statamic uses them only in the Control Panel.
 
 **Companion.** #2679, #2678 and [`assets-metadata.md`](assets-metadata.md). **Residual.** Images already stored are not read again, and the file itself keeps its details.
-
-## 2026-12-29: An uploaded image is stored as sRGB, optimized, and without private embedded details (#2680)
-
-**Decision.** Images in `images`, `portraits` and `portraits_wide` are converted to sRGB, turned upright, optimized and cleaned after their details are copied to the asset. JPEG goes to quality 85 at most, PNG and GIF are only stored in less room without changing a pixel, and WebP and AVIF are cleaned without being compressed again. The file keeps who made the picture, who owns it, the terms of use, the AI and data mining statements and the color profile. `assets:process-images` does the same for stored images.
-
-**Why.** A browser or resized copy that ignores a wide or CMYK profile shows the wrong colors. Camera serial numbers, locations and contact details do not belong in a public file.
-
-**Rejected.** *The default settings of `spatie/image-optimizer`*: they remove the copyright notice and color profile and reduce every PNG to 256 colors. *Reducing a PNG to 256 colors where a quality score allows it*: the project owner declined it after a side-by-side comparison, for charts and gradients as well as photographs. *`exiftool` or a list of details to remove*: a new private detail would get through, so the file keeps only a known list. *Comparing profiles by name or bytes to recognize sRGB*: many versions exist, so 27 colors are converted and compared instead. *The color profiles of the operating system*: they differ between servers, so two public domain ones are kept in `resources/color-profiles`.
-
-**Companion.** #2678 (the size limit), #2679 (copying the details) and [`assets-metadata.md`](assets-metadata.md). **Residual.** A PNG or AVIF that states its colors by number is not converted or reduced, an animated AVIF is not cleaned, and the steps run during the upload request.
