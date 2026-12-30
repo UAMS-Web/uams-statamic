@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Statamic\Eloquent\Assets;
 
+use App\Support\Statamic\Assets\Images\AugmentedAsset as ImagesAugmentedAsset;
 use DateTimeZone;
 use Facades\Statamic\Assets\ExtractInfo;
 use Illuminate\Database\Eloquent\Model;
@@ -211,5 +212,26 @@ class Asset extends EloquentDriverAsset
         $timezone = config('app.timezone');
 
         return Carbon::now($timezone);
+    }
+
+    /**
+     * Get the value a search index stores for a field, or none for a field only editors may see.
+     *
+     * A search index reads the stored value, which the augmented asset cannot guard.
+     *
+     * @param  string  $field  The field's handle.
+     */
+    #[\Override]
+    public function getSearchValue(string $field): mixed
+    {
+        // Every handle compared here is a string, so a loose comparison gives the same answer
+        // owner: @joshdaugherty, review: 2027-01-28
+        // @pest-mutate-ignore: TrueToFalse
+        $isPrivate = \in_array($field, ImagesAugmentedAsset::PRIVATE_FIELDS, true);
+        // owner: @joshdaugherty, review: 2027-01-28
+        // @pest-mutate-ignore: TrueToFalse
+        $isImage = \in_array($this->container()->handle(), ImagesAugmentedAsset::CONTAINERS, true);
+
+        return $isPrivate && $isImage ? null : parent::getSearchValue($field);
     }
 }

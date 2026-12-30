@@ -1,0 +1,44 @@
+title: 'UAMSWeb Image Details, What the Image Shows'
+fields:
+  -
+    handle: extended_description
+    field:
+      type: textarea
+      display: 'Extended Description'
+      instructions: 'A longer description for people who cannot see the image, when the alt text is not enough.'
+      localizable: false
+  -
+    handle: keywords
+    field:
+      type: taggable
+      display: 'Keywords'
+      instructions: 'Subjects, and the names of any event, organization or product shown.'
+      localizable: false
+  -
+    handle: artwork
+    field:
+      type: grid
+      display: 'Artwork Shown'
+      instructions: 'Works of art that the image shows.'
+      mode: table
+      add_row: 'Add a Work'
+      localizable: false
+      fields:
+        -
+          handle: title
+          field:
+            type: text
+            display: Title
+            localizable: false
+        -
+          handle: artist
+          field:
+            type: text
+            display: Artist
+            localizable: false
+        -
+          handle: copyright
+          field:
+            type: text
+            display: Copyright
+            localizable: false

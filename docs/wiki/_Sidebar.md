@@ -8,6 +8,7 @@
 **Guides**
 
 - [Deploying](Deploying.md)
+- [Image uploads](Image-uploads.md)
 - [Working copies of people entries](Working-copies-of-people-entries.md)
 
 **Troubleshooting**

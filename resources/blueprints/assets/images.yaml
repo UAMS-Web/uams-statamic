@@ -28,6 +28,14 @@ tabs:
             handle: caption
             field: aether-shared::uamsweb_common_images.caption
       -
+        fields:
+          -
+            handle: date_taken
+            field: uamsweb_common_portraits.date_taken
+            config:
+              display: 'When was this image originally taken?'
+              validate: []
+      -
         display: Creator
         fields:
           -
@@ -72,3 +80,27 @@ tabs:
               border: false
               validate:
                 - required
+          -
+            import: uamsweb_image_ai
+      -
+        display: 'What the Image Shows'
+        collapsible: true
+        collapsed: true
+        fields:
+          -
+            import: uamsweb_image_subject
+      -
+        display: 'Rights and Licensing'
+        collapsible: true
+        collapsed: true
+        fields:
+          -
+            import: uamsweb_image_rights
+      -
+        display: 'Editors Only'
+        instructions: 'Only people who sign in to the Control Panel see these details. They never appear on the website.'
+        collapsible: true
+        collapsed: true
+        fields:
+          -
+            import: uamsweb_image_editors_only

@@ -10,6 +10,8 @@ use Tests\TestCase;
  */
 uses(TestCase::class);
 
+covers(Asset::class);
+
 it('returns normalized integer when meta contains bitrate', function (): void {
     // Build an asset test double with controllable meta values.
     $asset = new class extends Asset
