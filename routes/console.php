@@ -14,6 +14,7 @@ Artisan::command('inspire', function () {
 
 // Warm the PubMed E-summary cache out of band so the request-time
 // research_publication_select computed field reads cache-only (UAMS-Web/uams-statamic-archive#865).
+Schedule::command('pubmed:warm')->daily();
 
 // Compare the Google Business Profile category taxonomy with the Business Information API
 // (UAMS-Web/uams-statamic-archive#2617), so nobody has to remember the check (UAMS-Web/uams-statamic-archive#2091). Twice a month rather than once:

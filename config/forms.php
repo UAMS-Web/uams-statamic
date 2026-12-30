@@ -35,7 +35,7 @@ return [
         'mail_processing_center' => env(
             'FORM_RECIPIENT_MAIL_PROCESSING_CENTER'
         ),
-        'spread_kindness_broken' => env(
+        'spread_kindness' => env(
             'FORM_RECIPIENT_SPREAD_KINDNESS'
         ),
     ],
