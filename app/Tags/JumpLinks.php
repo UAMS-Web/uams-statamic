@@ -8,7 +8,7 @@ use Statamic\Facades\Antlers;
 use Statamic\Tags\Tags;
 
 /**
- * The "On this page" jump-links nav on the Find-a-Doc profile pages (UAMS-Web/uams-statamic#1575).
+ * The jump-links nav on the Find-a-Doc profile pages (UAMS-Web/uams-statamic#1575).
  *
  * A pair tag around a page's sections. It renders them, collects each `<h2>` that carries a
  * `data-jump-link` attribute, in page order, and shows a nav linking to them when there are
@@ -57,10 +57,14 @@ class JumpLinks extends Tags
 
         $content = $linked;
 
-        // Render the nav through the shared partial. The cast only names the type: the
-        // concatenations below turn the parser's Stringable result into a string anyway.
+        // Render the nav through the shared partial, with the settings that hold its heading. The
+        // cast only names the type: the concatenations below turn the parser's Stringable result
+        // into a string anyway.
         // @pest-mutate-ignore: RemoveStringCast
-        $nav = (string) Antlers::parse('{{ partial:jump_links :links="links" }}', ['links' => $links]);
+        $nav = (string) Antlers::parse('{{ partial:jump_links :links="links" }}', [
+            'links' => $links,
+            'uams_fad_settings' => $this->context->get('uams_fad_settings'),
+        ]);
 
         // Put the nav at the first marker, or before the content when there is none
         $at = strpos($content, self::MARKER);
