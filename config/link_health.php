@@ -48,7 +48,8 @@ return [
     | The narrow scan of one entry's links when it is published. `debounce` is
     | the window within which repeated saves of the SAME entry coalesce into one
     | scan: the normal editing rhythm is save-read-save, and a scan per save
-    | would issue outbound requests at the speed someone presses a button.
+    | would issue outbound requests at the speed someone presses a button. The
+    | scan starts when the window ends, so it reads the last save in it.
     |
     | A process that writes many entries with no editor in front of them can mark
     | itself as a bulk write, and no save it makes starts this scan (#2216):
