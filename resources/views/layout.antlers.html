@@ -24,6 +24,11 @@
 		{{ partial:aether-seo::seo_meta }}
 		{{ partial:aether-seo::canonical }}
 		{{ /if }}
+		{{# Feed discovery for a site with posts (UAMS-Web/uams-statamic#2592) #}}
+		{{ $posts_feed = {posts_feed_url} }}
+		{{ if $posts_feed }}
+			<link rel="alternate" type="application/rss+xml" title="{{ site:name | entities }}" href="{{ $posts_feed | entities }}">
+		{{ /if }}
 		{{# Preload critical font weights so they fetch in parallel with the CSS bundle, eliminating the font-swap flash on first paint #}}
 		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Light-latin.woff2" }}" as="font" type="font/woff2" crossorigin>
 		<link rel="preload" href="{{ vite_asset src="resources/fonts/firago/FiraGO-Medium-latin.woff2" }}" as="font" type="font/woff2" crossorigin>
