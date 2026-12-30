@@ -17,6 +17,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(PreventMountingToTreeRoot::class);
+
 /*
 |--------------------------------------------------------------------------
 | PreventMountingToTreeRoot (UAMS-Web/uams-statamic-archive#1324)

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\LinkRoleTitleScopeUnits;
 use App\Services\People\RoleTitleScopeUnitLinker;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Validator;
@@ -25,6 +26,8 @@ use UAMSWeb\Aether\People\Support\RoleTitleScopeUnit;
 use UAMSWeb\Aether\People\Support\RoleTitleValue;
 
 uses(TestCase::class);
+
+covers(LinkRoleTitleScopeUnits::class, RoleTitleScopeUnitLinker::class);
 
 /**
  * A role_title scope links its organizational unit instead of typing it (UAMS-Web/uams-statamic-archive#2146).

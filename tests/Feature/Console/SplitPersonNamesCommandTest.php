@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\SplitPersonNames;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
@@ -16,6 +17,8 @@ use Tests\Support\StacheIsolatedTestCase;
  * @command  php artisan test --compact tests/Feature/Console/SplitPersonNamesCommandTest.php
  */
 uses(StacheIsolatedTestCase::class);
+
+covers(SplitPersonNames::class);
 
 beforeEach(function (): void {
     $people = CollectionFacade::make('people');

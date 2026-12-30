@@ -15,6 +15,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(CertificationHeading::class, CertificationRowKind::class);
+
 /**
  * Locks how a `certifications` row is classified, ordered and labeled by kind
  * (UAMS-Web/uams-statamic-archive#2973), against one real `certifications` term of each kind in content.

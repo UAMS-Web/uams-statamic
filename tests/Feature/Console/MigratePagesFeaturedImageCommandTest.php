@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\MigratePagesFeaturedImage;
 use Illuminate\Support\Facades\File;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Entry;
@@ -29,6 +30,8 @@ use Tests\TestCase;
  * @command  php artisan test --compact tests/Feature/Console/MigratePagesFeaturedImageCommandTest.php
  */
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
+
+covers(MigratePagesFeaturedImage::class);
 
 /**
  * The fixture directory for this worker.

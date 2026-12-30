@@ -49,6 +49,19 @@ it('finds the asset container for a bare path from the site index', function ():
         ->and($index->containerForPath('schema-probe/missing.jpg'))->toBeNull();
 });
 
+it('finds no container for a path the site index stores without one', function (): void {
+    Asset::query()->insert([
+        'container' => '',
+        'folder' => 'schema-probe',
+        'basename' => 'unfiled.jpg',
+        'filename' => 'unfiled',
+        'extension' => 'jpg',
+        'path' => 'schema-probe/unfiled.jpg',
+    ]);
+
+    expect(app(AssetPathIndex::class)->containerForPath('schema-probe/unfiled.jpg'))->toBeNull();
+});
+
 it('resolves the add-on blueprint for an entry with the existing short blueprint handle', function (): void {
     $collection = Collection::make('schema_objects');
     $entry = mustBe(Entry::class, (new Entry)->collection($collection), 'a schema object entry');

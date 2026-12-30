@@ -24,6 +24,8 @@ use Tests\TestCase;
  */
 uses(TestCase::class, RefreshDatabase::class);
 
+covers(RunStore::class);
+
 /**
  * Mark a stored run finished, as the scan does once it has compared it.
  */

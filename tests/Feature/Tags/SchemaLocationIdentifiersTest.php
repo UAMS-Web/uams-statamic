@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaLocationIdentifiers::class);
+
 /**
  * Unit tests for the `schema_location_identifiers` Antlers tag.
  *

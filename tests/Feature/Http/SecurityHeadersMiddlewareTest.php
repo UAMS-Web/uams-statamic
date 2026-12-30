@@ -22,6 +22,8 @@ use function Pest\Laravel\get;
  */
 uses(TestCase::class);
 
+covers(SecurityHeaders::class);
+
 beforeEach(function (): void {
     // Register a GET route wrapped in SecurityHeaders for assertions
     Route::middleware(SecurityHeaders::class)

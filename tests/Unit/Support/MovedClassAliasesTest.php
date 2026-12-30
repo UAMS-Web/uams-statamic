@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Support\MovedClassAliases;
 use UAMSWeb\Aether\Enums\Country;
 
+covers(MovedClassAliases::class);
+
 /**
  * Pins the `class_alias` shims for the classes that moved into `uams-web/aether-enums`,
  * `uams-web/aether-fieldtypes` (UAMS-Web/uams-statamic#995) and `uams-web/aether-people`

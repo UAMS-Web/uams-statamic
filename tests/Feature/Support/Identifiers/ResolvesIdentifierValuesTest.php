@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(ResolvesIdentifierValues::class);
+
 /**
  * Tests for the reading and comparison helpers the identifier-uniqueness rules share.
  *

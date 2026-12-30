@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modifiers\FormatDuration;
 
+covers(FormatDuration::class);
+
 /**
  * Behavior of the `format_duration` Antlers modifier (app/Modifiers/FormatDuration.php):
  * a seconds value rendered as ISO 8601, hms/minutes:seconds clocks, or short/long

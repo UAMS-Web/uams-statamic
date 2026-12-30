@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(FormatCivilDate::class);
+
 /**
  * Covers `FormatCivilDate` / `civil_date` (App\Modifiers\FormatCivilDate) for
  * date-only values: raw `Y-m-d` strings parse as start-of-day in the display

@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(LogosAugmentedAsset::class);
+
 /**
  * The `logos` container's augmented asset hands every blueprint field the title and alt
  * resolver reads to `TitleAltResolver` (#255 coverage batch 12).

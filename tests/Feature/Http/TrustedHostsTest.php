@@ -22,6 +22,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(TrustHosts::class);
+
 /**
  * Coverage for UAMS-Web/uams-statamic-archive#3014: a request for an address the site does not serve is
  * refused with a 400 before any route runs, and one for an allowed address is

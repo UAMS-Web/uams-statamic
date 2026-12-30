@@ -15,6 +15,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(PreventDeletingMounts::class);
+
 /**
  * @covers \App\Listeners\PreventDeletingMounts
  *

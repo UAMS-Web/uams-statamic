@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Listeners\CaptureRedirectOnEntryDelete;
 use App\Support\Redirects\DeletedEntryRedirectCapture;
 use Statamic\Entries\Entry as ConcreteEntry;
 use Statamic\Facades\Collection;
@@ -29,6 +30,8 @@ use UAMSWeb\Aether\Redirects\Support\RedirectRuleMatcher;
  * @command  php artisan test --compact tests/Feature/Redirects/DeletedEntryRedirectCaptureTest.php
  */
 uses(StacheIsolatedTestCase::class);
+
+covers(CaptureRedirectOnEntryDelete::class);
 
 beforeEach(function (): void {
     $set = GlobalSet::make('redirects');

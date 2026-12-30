@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\AssetsSyncFromYaml;
 use App\Models\Asset;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
@@ -17,6 +18,8 @@ use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertDatabaseMissing;
 
 uses(TestCase::class);
+
+covers(AssetsSyncFromYaml::class);
 
 /**
  * Feature tests for the asset metadata YAML sync Artisan command.

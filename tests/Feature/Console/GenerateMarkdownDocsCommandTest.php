@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\GenerateMarkdownDocs;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -20,6 +21,8 @@ use Tests\TestCase;
  * @command  php artisan test --compact tests/Feature/Console/GenerateMarkdownDocsCommandTest.php
  */
 uses(TestCase::class);
+
+covers(GenerateMarkdownDocs::class);
 
 beforeEach(function (): void {
     $this->docsRelative = 'storage/framework/testing/markdown-docs-'.bin2hex(random_bytes(6));

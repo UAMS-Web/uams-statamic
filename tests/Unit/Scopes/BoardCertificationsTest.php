@@ -9,6 +9,8 @@ use Statamic\Stache\Query\TermQueryBuilder;
 
 uses(MockeryPHPUnitIntegration::class);
 
+covers(BoardCertifications::class);
+
 /**
  * Unit tests for `BoardCertifications` query scope aliases, `apply` behavior,
  * and the shared `isBoardCertification()` definition (UAMS-Web/uams-statamic-archive#2972).

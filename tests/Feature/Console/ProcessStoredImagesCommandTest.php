@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// cspell:ignore IMGTYPE
+
 use App\Console\Commands\ProcessStoredImages;
 use App\Services\Assets\EmbeddedImageDetailsCopier;
 use App\Services\Assets\StoredImageProcessor;
@@ -36,14 +38,23 @@ beforeEach(function (): void {
 
 /**
  * Store a JPEG that carries a private comment.
+ *
+ * @param  string  $path  Where to store it.
+ * @param  Closure(Imagick): void|null  $change  Changes the image before it is stored.
+ * @param  array{int, int}  $size  Its width and height.
  */
-function storedImage(string $path): void
+function storedImage(string $path, ?Closure $change = null, array $size = [80, 60]): void
 {
     $image = new Imagick;
-    $image->newPseudoImage(80, 60, 'plasma:red-blue');
+    $image->newPseudoImage($size[0], $size[1], 'plasma:red-blue');
     $image->setImageFormat('jpeg');
     $image->setImageCompressionQuality(80);
     $image->setImageProperty('comment', 'SECRET-COMMENT');
+
+    if ($change instanceof Closure) {
+        $change($image);
+    }
+
     Storage::disk('images')->put($path, $image->getImageBlob());
 
     $container = mustBe(StatamicAssetContainer::class, AssetContainer::find('images'), 'the images container');
@@ -142,6 +153,24 @@ it('goes on past an image that fails, and reports the failure', function (): voi
 
     expect(Storage::disk('images')->get('stored/a-first.jpg'))->toContain('SECRET')
         ->and(Storage::disk('images')->get('stored/b-second.jpg'))->not->toContain('SECRET');
+});
+
+it('reduces a large picture without color or a color profile that was stored at its full size', function (): void {
+    Config::set('image_reduction.width', 200);
+    Config::set('image_reduction.height', 150);
+    Glide::spy();
+    storedImage('stored/one.jpg', function (Imagick $image): void {
+        $image->setImageType(Imagick::IMGTYPE_GRAYSCALE);
+    }, [400, 300]);
+    storedImageDetails([]);
+
+    pendingArtisan('assets:process-images', ['--write' => true])
+        ->expectsOutputToContain('images::stored/one.jpg: reduced')
+        ->assertSuccessful();
+
+    $stored = getimagesizefromstring((string) Storage::disk('images')->get('stored/one.jpg'));
+
+    expect(array_slice((array) $stored, 0, 2))->toBe([200, 150]);
 });
 
 it('finds an image that has no record, and passes over other files', function (): void {

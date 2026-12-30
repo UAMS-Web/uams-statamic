@@ -13,6 +13,8 @@ use function Pest\Laravel\artisan;
 
 uses(StacheIsolatedTestCase::class);
 
+covers(App\Console\Commands\WarmPubMedSummaries::class);
+
 /**
  * UAMS-Web/uams-statamic-archive#865: the `pubmed:warm` command gathers PMIDs from the `people`
  * collection and dispatches the warming job out of band.

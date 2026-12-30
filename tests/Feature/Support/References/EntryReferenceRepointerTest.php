@@ -36,6 +36,8 @@ use Tests\Support\StacheIsolatedTestCase;
  */
 uses(StacheIsolatedTestCase::class);
 
+covers(EntryReferenceRepointer::class);
+
 const REPOINT_PEOPLE = 'repoint_people';
 const REPOINT_REFERRERS = 'repoint_referrers';
 

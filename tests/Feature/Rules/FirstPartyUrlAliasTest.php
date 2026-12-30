@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(FirstPartyUrl::class);
+
 /**
  * The `first_party_url` and `non_first_party_url` aliases registered in
  * {@see ValidationServiceProvider} both back the single
