@@ -203,7 +203,7 @@ it('resolves the slug on the current site only, ignoring a same-slug tag on anot
     $tagCollection = Collection::findByHandle('post_tags');
 
     if (! in_array('news', mustBe(Illuminate\Support\Collection::class, $tagCollection->sites(), 'post_tags sites')->all(), true)) {
-        $this->markTestSkipped('Requires a second post_tags site to prove site-scoping.');
+        ContentSubmodule::reportMissing('the `news` site on post_tags');
     }
 
     // The only tag with this slug lives on `news`; the post referencing it lives on

@@ -73,24 +73,11 @@ function postCardParentScope(): array
 }
 
 it('omits the primary-category label when the augmented relation resolves to nothing', function (string $blueprint): void {
-    // Resolved inline rather than in a helper: `markTestSkipped()` is a method on the
-    // test case, so it must be reached through `$this` from inside the closure.
-    // `test()->markTestSkipped()` from a plain function works at runtime (Pest's
-    // `__call` proxies it) but statically resolves to TestCall|HigherOrderTapProxy,
-    // which declares no such method — green suite, red larastan.
-    $field = Blueprint::find("collections.posts::{$blueprint}")?->field('post_categories');
-
-    if (! $field instanceof Field) {
-        $this->markTestSkipped("Requires the {$blueprint} post blueprint with a `post_categories` field.");
-    }
+    $field = mustBe(Field::class, Blueprint::find("collections.posts::{$blueprint}")?->field('post_categories'), "the {$blueprint} `post_categories` field");
 
     // An empty relation gives the empty-builder production shape.
     $field->setValue([]);
-    $augmented = $field->augment();
-
-    if (! $augmented instanceof Field) {
-        $this->markTestSkipped("The {$blueprint} `post_categories` field did not augment.");
-    }
+    $augmented = mustBe(Field::class, $field->augment(), "the augmented {$blueprint} `post_categories` field");
 
     $html = renderPostCardWithPrimaryCategory(postCardParentScope() + [
         'post_categories' => $augmented->value(),
