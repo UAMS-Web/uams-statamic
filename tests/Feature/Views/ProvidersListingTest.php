@@ -364,3 +364,25 @@ it('adds a provider to the eligible listing when their only location is publishe
 
     expect((string) Antlers::parse($template, [], true))->toContain('[Leonard McCoy]');
 });
+
+it('adds the first alternate name to an area of expertise in the directory filter (#72)', function (array $names, string $label): void {
+    makeS1070Person('leonard-mccoy', 'Leonard McCoy');
+
+    /** @var EntryInstance $expertise */
+    $expertise = Entry::make();
+    $expertise->collection('clinical_expertise');
+    $expertise->slug('digestive-health');
+    $expertise->published(true);
+    $expertise->data([
+        'title' => 'Digestive Health',
+        'alternate_name' => array_map(fn (string $name): array => ['type' => 'new_set', 'enabled' => true, 'text' => $name], $names),
+    ]);
+    $expertise->saveQuietly();
+
+    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+
+    expect($out)->toContain('<option value="digestive-health">'.$label.'</option>');
+})->with([
+    'two alternate names' => [['Gastroenterology', 'GI'], 'Digestive Health (Gastroenterology)'],
+    'no alternate name' => [[], 'Digestive Health'],
+]);
