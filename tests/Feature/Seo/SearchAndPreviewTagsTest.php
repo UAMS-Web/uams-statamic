@@ -5,10 +5,14 @@ declare(strict_types=1);
 use App\Services\Seo\PaginatedCanonical;
 use App\Tags\PostsFeedUrl;
 use Illuminate\Http\Request;
+use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
+use Statamic\Facades\Site;
+use Statamic\Structures\CollectionStructure;
+use Statamic\Structures\Tree;
 use Tests\Support\ContentSubmodule;
 use Tests\Support\EntriesTermsAndTreesIsolatedTestCase;
 use UAMSWeb\Aether\Shared\Contracts\DepartmentHubOrganizationLookup;
@@ -28,6 +32,21 @@ covers(PaginatedCanonical::class, PostsFeedUrl::class);
  */
 
 /**
+ * Publish a post on a site.
+ */
+function postForFeed(string $site): void
+{
+    $post = Entry::make();
+    $post->collection('posts');
+    $post->locale($site);
+    $post->published(true);
+    $post->date('2026-02-01');
+    $post->slug('zz-feed-discovery-post-'.$site);
+    $post->data(['title' => 'ZZ Feed Discovery Post']);
+    $post->saveQuietly();
+}
+
+/**
  * Render the canonical partial for a request carrying the given query string.
  *
  * @param  array<string, mixed>  $context
@@ -45,9 +64,48 @@ function canonicalForQuery(string $query, array $context): string
 
 it('keeps the search results page out of search engines', function (string $url): void {
     withoutVite();
+    stubEmptySearchIndex();
 
     get($url)->assertOk()->assertSee('<meta name="robots" content="noindex">', false);
-})->with(['/search', '/search?q=kirk']);
+})->with(['/search', '/search?q=kirk', '/health/search', '/health/search?q=kirk']);
+
+it('leaves an ordinary page to search engines, and links the feed there once the site has a post', function (): void {
+    if (! Collection::findByHandle('posts') || ! Collection::findByHandle('post_categories')) {
+        ContentSubmodule::reportMissing('posts and post_categories collection config');
+    }
+
+    withoutVite();
+    Entry::query()->where('collection', 'posts')->get()->each->deleteQuietly();
+
+    // A structured collection takes its addresses from its tree
+    $page = Entry::make();
+    $page->collection('post_categories');
+    $page->locale('default');
+    $page->slug('zz-head-tags');
+    $page->data(['title' => 'ZZ Head Tags']);
+    $page->saveQuietly();
+
+    /** @var StatamicCollection $collection */
+    $collection = Collection::findByHandle('post_categories');
+    /** @var CollectionStructure $structure */
+    $structure = $collection->structure();
+    /** @var Tree $tree */
+    $tree = $structure->in('default');
+    $tree->tree([['entry' => $page->id()]]);
+    $tree->save();
+
+    $url = mustBeString($page->url(), 'the page address');
+
+    expect((string) get($url)->assertOk()->getContent())
+        ->toContain('ZZ Head Tags')
+        ->not->toContain('name="robots"')
+        ->not->toContain('application/rss+xml');
+
+    postForFeed('default');
+
+    expect((string) get($url)->assertOk()->getContent())
+        ->toMatch('#<link rel="alternate" type="application/rss\+xml" title="[^"]+" href="https?://[^/"]+/feed\.xml">#');
+});
 
 it('gives a later page of a listing its own canonical URL', function (string $template): void {
     expect(canonicalForQuery('?page=2', ['current_template' => $template]))
@@ -156,18 +214,16 @@ it('names the feed of a site with a published post, and none without one', funct
 
     expect($render())->toBe('');
 
-    $post = Entry::make();
-    $post->collection('posts');
-    $post->locale('default');
-    $post->published(true);
-    $post->date('2026-02-01');
-    $post->slug('zz-feed-discovery-post');
-    $post->data(['title' => 'ZZ Feed Discovery Post']);
-    $post->saveQuietly();
+    postForFeed('default');
 
-    try {
-        expect($render())->toEndWith('/feed.xml');
-    } finally {
-        $post->deleteQuietly();
-    }
+    expect($render())->toEndWith('/feed.xml');
+
+    // Another site counts only its own posts, and names its own feed
+    Site::setCurrent('health');
+
+    expect($render())->toBe('');
+
+    postForFeed('health');
+
+    expect($render())->toEndWith('/health/feed.xml');
 });
