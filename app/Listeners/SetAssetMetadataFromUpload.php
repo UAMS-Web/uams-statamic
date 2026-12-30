@@ -6,15 +6,21 @@ namespace App\Listeners;
 
 use App\Services\Assets\AssetUploadMetadataMapper;
 use App\Services\Assets\AssetUploadTitleResolver;
+use App\Services\Assets\EmbeddedImageDetailsCopier;
 use App\Services\Assets\PdfDocumentMetadataReader;
+use Illuminate\Support\Facades\Log;
 use Statamic\Assets\Asset;
 use Statamic\Contracts\Assets\Asset as AssetContract;
 use Statamic\Events\AssetReuploaded;
 use Statamic\Events\AssetUploaded;
+use Throwable;
 
 /**
  * Sets asset `title` and container-specific meta after upload from embedded metadata
  * or deslugified filename.
+ *
+ * In the image containers only empty fields are filled, so replacing a file keeps what an
+ * editor or an import has set.
  */
 class SetAssetMetadataFromUpload
 {
@@ -24,11 +30,13 @@ class SetAssetMetadataFromUpload
      * @param  AssetUploadTitleResolver  $titleResolver  Resolves embedded or filename-derived asset titles.
      * @param  PdfDocumentMetadataReader  $pdfDocumentMetadataReader  Loads merged PDF details once per upload.
      * @param  AssetUploadMetadataMapper  $metadataMapper  Maps embedded fields to blueprint handles by container.
+     * @param  EmbeddedImageDetailsCopier  $detailsCopier  Fills an image's empty fields from its embedded details.
      */
     public function __construct(
         private readonly AssetUploadTitleResolver $titleResolver,
         private readonly PdfDocumentMetadataReader $pdfDocumentMetadataReader,
-        private readonly AssetUploadMetadataMapper $metadataMapper
+        private readonly AssetUploadMetadataMapper $metadataMapper,
+        private readonly EmbeddedImageDetailsCopier $detailsCopier
     ) {}
 
     /**
@@ -43,9 +51,6 @@ class SetAssetMetadataFromUpload
         /** @var Asset $asset */
         $asset = $event->asset;
 
-        // Track whether any blueprint fields were modified
-        $changed = false;
-
         // Parse PDF details once when the upload is a PDF (title + excerpt mapping)
         $extension = strtolower((string) $asset->extension());
 
@@ -54,70 +59,94 @@ class SetAssetMetadataFromUpload
             ? $this->pdfDocumentMetadataReader->loadDetails($asset)
             : null;
 
-        // Prefer embedded title from getID3-backed metadata or preloaded PDF details
-        $embeddedTitle = $this->titleResolver->resolveEmbeddedTitle(
-            $asset,
-            $preloadedPdfDetails
-        );
+        // Fill an image's empty fields from its embedded details
+        $isImage = $this->detailsCopier->covers($asset);
+        $updates = $isImage ? $this->embeddedDetails($asset) : [];
 
-        // Check if embedded title was found
+        // Resolve the title from other sources, unless the image has one
         if (
-            $embeddedTitle !== null
-            && $embeddedTitle !== ''
+            ! isset($updates['title'])
+            && (! $isImage || EmbeddedImageDetailsCopier::isBlank($asset->get('title')))
         ) {
-            // Store the embedded title on the asset blueprint `title` field
-            $asset->set(
-                'title',
-                $embeddedTitle
-            );
+            // Prefer an embedded title from getID3-backed metadata or preloaded PDF details
+            $title = $this->titleResolver->resolveEmbeddedTitle(
+                $asset,
+                $preloadedPdfDetails
+            ) ?? '';
 
-            // Mark the asset dirty for persistence
-            $changed = true;
-        } else {
-            // Build fallback title from the original filename when possible
-            $fallbackTitle = $this->resolveFilenameTitle(
-                $event,
-                $asset
-            );
-
-            // Apply filename-derived title when available
-            if ($fallbackTitle !== '') {
-                // Store the deslugified filename stem as the asset title
-                $asset->set(
-                    'title',
-                    $fallbackTitle
+            // Fall back to the original filename
+            if ($title === '') {
+                $title = $this->resolveFilenameTitle(
+                    $event,
+                    $asset
                 );
+            }
 
-                // Mark the asset dirty for persistence
-                $changed = true;
+            // Leave the title alone when neither gives one
+            if ($title !== '') {
+                $updates['title'] = $title;
             }
         }
 
-        // Resolve supplemental meta (excerpt, alt, caption, exempt_from_alt) by container
+        // Resolve supplemental meta (excerpt, caption) by container
         $metaUpdates = $this->metadataMapper->resolveMetaUpdates(
             $asset,
             $preloadedPdfDetails
         );
 
-        // Apply each mapped field to the asset
+        // Add each mapped field, but in an image only where nothing is set
         foreach ($metaUpdates as $fieldHandle => $value) {
-            // Write the mapped value onto the asset data
+            if (
+                ! $isImage
+                || (! isset($updates[$fieldHandle]) && EmbeddedImageDetailsCopier::isBlank($asset->get($fieldHandle)))
+            ) {
+                $updates[$fieldHandle] = $value;
+            }
+        }
+
+        // Make text that came from the file safe to print
+        if ($isImage) {
+            $updates = array_map(EmbeddedImageDetailsCopier::safeText(...), $updates);
+        }
+
+        // Skip persisting when nothing changed
+        if ($updates === []) {
+            return;
+        }
+
+        // Apply each value to the asset data
+        foreach ($updates as $fieldHandle => $value) {
             $asset->set(
                 $fieldHandle,
                 $value
             );
-
-            // Mark the asset dirty for persistence
-            $changed = true;
-        }
-
-        // Skip persisting when nothing changed
-        if (! $changed) {
-            return;
         }
 
         // Persist meta so the control panel and indexes see updates
         $asset->save();
+    }
+
+    /**
+     * Get the values an image's embedded details give its empty fields.
+     *
+     * The upload goes on without them when they cannot be read.
+     *
+     * @param  Asset  $asset  The uploaded image.
+     * @return array<string, mixed>
+     */
+    private function embeddedDetails(Asset $asset): array
+    {
+        try {
+            return $this->detailsCopier->updatesFor($asset);
+        } catch (Throwable $throwable) {
+            // Name the asset, so its details can be filled in by hand
+            Log::warning('The details embedded in an image could not be copied.', [
+                'asset' => $asset->id(),
+                'error' => $throwable->getMessage(),
+            ]);
+
+            return [];
+        }
     }
 
     /**

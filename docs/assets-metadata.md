@@ -65,6 +65,30 @@ During sync, `Asset::$skipYamlSync` is set so loading/saving rows does not rewri
 - **Save in CP (or API)**: Eloquent `saved` on `App\Models\Asset` writes/overwrites `content/models/assets/{id}.yml` unless `$skipYamlSync` is true.
 - **Delete in CP**: Eloquent `deleted` removes the YAML file (when not skipping); `DeleteYamlAssetMetadata` also deletes YAML keyed off the Statamic asset’s path/model lookup on `AssetDeleting`.
 
+## Details embedded in an image are copied on upload
+
+An image uploaded, replaced or imported into `images`, `portraits` or `portraits_wide` has its embedded details (IPTC, XMP and EXIF) copied into the asset's empty fields (#2679). `App\Listeners\SetAssetMetadataFromUpload` saves what `App\Services\Assets\EmbeddedImageDetailsCopier::updatesFor()` returns. The [wiki page on image uploads](wiki/Image-uploads.md) lists the fields for editors.
+
+- **Empty fields only**: a value that is already set is kept, `title` included, so replacing a file does not undo an editor's work.
+- **Alt text**: the embedded alt text, else the embedded title, never the headline. `exempt_from_alt` is set to false with it. An image already marked as exempt gets no alt text.
+- **Location**: `App\Services\Assets\GeographicLocationMatcher` accepts only the place named. A city must come with its state, and a wider place is never used instead.
+- **Digital source type**: `App\Services\Assets\DigitalSourceTypeAnswers` picks a preset when exactly one opens with the embedded term, or answers the questions when the term has one clear answer. Otherwise the field stays empty.
+- **Safe text**: tags are removed and straight double quotes become curly, because some templates print these fields without escaping them.
+- **Editors-only fields**: `App\Support\Statamic\Assets\Images\AugmentedAsset::PRIVATE_FIELDS` names the fields the public never sees. Pages, structured data, the REST API and GraphQL read the augmented asset, which gives them no value, and `App\Statamic\Eloquent\Assets\Asset::getSearchValue()` does the same for search. Code that reads `$asset->data()` or `$asset->get()` gets the stored value, so never print from those. A field added to the `uamsweb_image_editors_only` fieldset must be added to the list, and a test compares the two.
+- **Failures**: the image uploads without the details, and a warning naming the asset is logged. `updatesFor()` itself throws, so a caller that goes on to change the file can stop.
+
+## Oversized images are reduced on upload
+
+An image uploaded, replaced or imported into the `images` container is stored no larger than the site needs. `App\Listeners\ReduceOversizedImageOnUpload` reduces a JPEG, PNG or WebP image until it only just covers 5120 x 3840 pixels, so a 10000 x 4000 image is stored at 9600 x 3840. An image at or below either dimension is stored as it arrives.
+
+- **Settings**: `config/image_reduction.php` holds the containers, the width and height to cover, and the quality a JPEG or WebP image is saved at.
+- **Order**: it runs after `App\Listeners\SetAssetMetadataFromUpload`, which reads the embedded metadata from the file as uploaded.
+- **Kept**: the file name, format, orientation, transparency, color profile and embedded metadata. The stored width, height and size are those of the new file.
+- **Left alone**: GIF, SVG and animated images, and any image whose reduced copy would not be a smaller file.
+- **Failures**: the original is kept, and a warning naming the asset is logged. The upload does not fail because of this step.
+
+It uses Imagick whatever `IMAGE_MANIPULATION_DRIVER` says, because GD drops the color profile and the embedded metadata when it saves. Images stored before this step existed are not changed.
+
 ## Deploy / local workflow
 
 After updating the `content/` tree (including `content/models/assets/*.yml`), run:

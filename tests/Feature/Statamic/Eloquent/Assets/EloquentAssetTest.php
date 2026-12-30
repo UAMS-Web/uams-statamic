@@ -13,6 +13,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(Asset::class);
+
 /**
  * The app's Eloquent asset adds a bitrate to the metadata it generates for audio and video,
  * and reads it back (#255 coverage batch 12).

@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Services\Assets\AssetUploadMetadataMapper;
 use App\Services\Assets\AssetUploadTitleResolver;
+use App\Services\Assets\EmbeddedImageDetailsCopier;
 use App\Services\Assets\PdfDocumentMetadataReader;
+use Illuminate\Support\Facades\Log;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Statamic\Assets\Asset as StatamicAsset;
@@ -14,6 +16,8 @@ use Statamic\Events\AssetUploaded;
 use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
+
+covers(SetAssetMetadataFromUpload::class, AssetUploadMetadataMapper::class);
 
 /**
  * @covers \App\Listeners\SetAssetMetadataFromUpload
@@ -47,32 +51,41 @@ it('sets the title from embedded metadata and saves', function () {
         ->with('title', 'Embedded Title');
     $asset->shouldReceive('save')->once();
 
-    $listener = new SetAssetMetadataFromUpload($titleResolver, $pdfReader, $mapper);
+    $copier = Mockery::mock(EmbeddedImageDetailsCopier::class);
+    $copier->shouldReceive('covers')->andReturn(false);
+
+    $listener = new SetAssetMetadataFromUpload($titleResolver, $pdfReader, $mapper, $copier);
     $listener->handle(new AssetUploaded($asset, null));
 });
 
 /**
- * The three collaborators the listener is built from, as mocks keyed by role.
+ * The collaborators the listener is built from, as mocks keyed by role, for a file outside the
+ * image containers. `EmbeddedImageDetailsOnUploadTest` covers images, with real files.
  *
- * @return array{titles: AssetUploadTitleResolver&MockInterface, pdf: PdfDocumentMetadataReader&MockInterface, mapper: AssetUploadMetadataMapper&MockInterface}
+ * @return array{titles: AssetUploadTitleResolver&MockInterface, pdf: PdfDocumentMetadataReader&MockInterface, mapper: AssetUploadMetadataMapper&MockInterface, copier: EmbeddedImageDetailsCopier&MockInterface}
  */
 function uploadMetadataCollaborators(): array
 {
+    $copier = Mockery::mock(EmbeddedImageDetailsCopier::class);
+    $copier->shouldReceive('covers')->andReturn(false);
+    $copier->shouldReceive('updatesFor')->never();
+
     return [
         'titles' => Mockery::mock(AssetUploadTitleResolver::class),
         'pdf' => Mockery::mock(PdfDocumentMetadataReader::class),
         'mapper' => Mockery::mock(AssetUploadMetadataMapper::class),
+        'copier' => $copier,
     ];
 }
 
 /**
  * Build the listener from the collaborators.
  *
- * @param  array{titles: AssetUploadTitleResolver, pdf: PdfDocumentMetadataReader, mapper: AssetUploadMetadataMapper}  $collaborators
+ * @param  array{titles: AssetUploadTitleResolver, pdf: PdfDocumentMetadataReader, mapper: AssetUploadMetadataMapper, copier: EmbeddedImageDetailsCopier}  $collaborators
  */
 function uploadMetadataListener(array $collaborators): SetAssetMetadataFromUpload
 {
-    return new SetAssetMetadataFromUpload($collaborators['titles'], $collaborators['pdf'], $collaborators['mapper']);
+    return new SetAssetMetadataFromUpload($collaborators['titles'], $collaborators['pdf'], $collaborators['mapper'], $collaborators['copier']);
 }
 
 /**
@@ -197,4 +210,68 @@ it('reads an asset with no extension as not a PDF', function (): void {
     $asset->shouldReceive('save')->once();
 
     uploadMetadataListener($c)->handle(new AssetUploaded($asset, 'README'));
+});
+
+it('still titles an image whose embedded details cannot be read, and logs which one', function (): void {
+    $log = Log::spy();
+    $asset = uploadMetadataAsset('jpg');
+    $asset->shouldReceive('id')->andReturn('images::campus-map.jpg');
+    $asset->shouldReceive('get')->with('title')->andReturn(null);
+
+    $c = uploadMetadataCollaborators();
+    $c['copier'] = Mockery::mock(EmbeddedImageDetailsCopier::class);
+    $c['copier']->shouldReceive('covers')->andReturn(true);
+    $c['copier']->shouldReceive('updatesFor')->once()->andThrow(new RuntimeException('unreadable'));
+    $c['titles']->shouldReceive('resolveEmbeddedTitle')->once()->andReturn(null);
+    $c['titles']->shouldReceive('titleFromOriginalFilename')->once()->andReturn('Campus Map');
+    $c['mapper']->shouldReceive('resolveMetaUpdates')->once()->andReturn([]);
+
+    $asset->shouldReceive('set')->once()->with('title', 'Campus Map');
+    $asset->shouldReceive('save')->once();
+
+    uploadMetadataListener($c)->handle(new AssetUploaded($asset, 'Campus Map.jpg'));
+
+    $log->shouldHaveReceived('warning')->once()->with(Mockery::type('string'), [
+        'asset' => 'images::campus-map.jpg',
+        'error' => 'unreadable',
+    ]);
+});
+
+it('adds a mapped field to an image only where nothing is set, and makes its text safe to print', function (): void {
+    $asset = uploadMetadataAsset('jpg');
+    $asset->shouldReceive('get')->andReturnUsing(
+        static fn (string $handle): ?string => $handle === 'alt' ? 'Alt text an editor wrote' : null
+    );
+
+    $c = uploadMetadataCollaborators();
+    $c['copier'] = Mockery::mock(EmbeddedImageDetailsCopier::class);
+    $c['copier']->shouldReceive('covers')->andReturn(true);
+    $c['copier']->shouldReceive('updatesFor')->once()->andReturn(['title' => 'Rose garden', 'caption' => 'From the file']);
+    $c['mapper']->shouldReceive('resolveMetaUpdates')->once()->andReturn([
+        'alt' => 'Mapped alt text',
+        'caption' => 'Mapped caption',
+        'excerpt' => 'Red <b>roses</b>',
+    ]);
+
+    $asset->shouldReceive('set')->once()->with('title', 'Rose garden');
+    $asset->shouldReceive('set')->once()->with('caption', 'From the file');
+    $asset->shouldReceive('set')->once()->with('excerpt', 'Red roses');
+    $asset->shouldReceive('save')->once();
+
+    uploadMetadataListener($c)->handle(new AssetUploaded($asset, 'rose-garden.jpg'));
+});
+
+it('leaves mapped text as it is for a file outside the image containers', function (): void {
+    $asset = uploadMetadataAsset('pdf');
+
+    $c = uploadMetadataCollaborators();
+    $c['pdf']->shouldReceive('loadDetails')->once()->andReturn([]);
+    $c['titles']->shouldReceive('resolveEmbeddedTitle')->once()->andReturn('Report');
+    $c['mapper']->shouldReceive('resolveMetaUpdates')->once()->andReturn(['excerpt' => 'Pressure <b>below</b> 40']);
+
+    $asset->shouldReceive('set')->once()->with('title', 'Report');
+    $asset->shouldReceive('set')->once()->with('excerpt', 'Pressure <b>below</b> 40');
+    $asset->shouldReceive('save')->once();
+
+    uploadMetadataListener($c)->handle(new AssetUploaded($asset, 'report.pdf'));
 });

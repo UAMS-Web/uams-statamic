@@ -4545,3 +4545,22 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *A path that names the app or a building*: either can be renamed while the signs stay up. *An environment variable for the path*: one server's setting could break the posted codes. *The add-on's page as it ships*: it promises the route the site cannot give yet.
 
 **Companion.** #2467; #2441 (the add-on, with its pages off). **Residual.** The domain is open. The route can join the page once `content/wayfinding/walkways.geojson` exists. The `campus_anchors` collection is defined in the content submodule; until it is there, every code reads as not in use.
+## 2026-12-29: An oversized image is reduced on upload until it only just covers 5120 x 3840 (#2678)
+
+**Decision.** An image uploaded, replaced or imported into the `images` container is scaled by `max(5120 / width, 3840 / height)`, and only when that is below 1. JPEG and WebP are saved at quality 85. The original is kept when the copy is not smaller or the image cannot be read.
+
+**Why.** In a sample of one site's content, 117 photos over 5 MB held almost half of all media, and several templates print the stored file. 5120 wide and 3840 tall are the largest sizes any view asks Glide for, so a file that covers both still fills every view.
+
+**Rejected.** *Statamic's `source_preset` with `fit: max`*: it fits the image inside the limit, so a 10000 x 4000 image becomes 5120 x 2048, too short for the overlay block, and it saves every smaller image again. *A 3840 px limit on the longest side*, *conversion to WebP* and *no limit*. *The configured image driver*: GD drops the color profile, so the step uses Imagick directly.
+
+**Companion.** #2678 and [`assets-metadata.md`](assets-metadata.md). **Residual.** Images already stored are not changed.
+
+## 2026-12-29: Details embedded in an image fill its empty fields, and the personal ones stay with editors (#2679)
+
+**Decision.** An image uploaded, replaced or imported into `images`, `portraits` or `portraits_wide` has its embedded IPTC, XMP and EXIF details copied into the fields that are empty. A headline is no longer used as alt text. GPS coordinates, the people shown, their ages and ethnicity, the minor notice and the releases are stored for editors, and the augmented asset and search give them no value.
+
+**Why.** The files carry captions, credits and license terms that editors otherwise type again or lose. The private fields stay in the augmented asset's keys with a null value instead of being left out, because the structured data starts from the stored values and lays the augmented ones over them: a key left out would keep its stored value there.
+
+**Rejected.** *Overwriting on replacement*: it undoes an editor's work. *Falling back to the state when the city is not on the list*: it states a place the file did not. *Choosing the nearest digital source type*: the field is a disclosure, so an unclear term is left for the editor. *`visibility` settings on the fields*: Statamic uses them only in the Control Panel.
+
+**Companion.** #2679, #2678 and [`assets-metadata.md`](assets-metadata.md). **Residual.** Images already stored are not read again, and the file itself keeps its details.
