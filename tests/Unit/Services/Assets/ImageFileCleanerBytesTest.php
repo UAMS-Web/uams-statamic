@@ -155,6 +155,7 @@ it('refuses a damaged JPEG', function (string $bytes): void {
         ->toThrow(RuntimeException::class, 'The JPEG is damaged.');
 })->with([
     'no more parts' => [cleanerBytesSegment(0xDB, 'table')],
+    'a length as its last two bytes' => [cleanerBytesSegment(0xDB, '')],
     'a length too short to be one' => ["\xFF\xDB\0\1".cleanerBytesSegment(0xDA, 'scan')."picture\xFF\xD9"],
     'a scan that breaks off inside its header' => ["\xFF\xDA\0\x06sca"],
 ]);
