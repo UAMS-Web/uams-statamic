@@ -47,6 +47,20 @@ it('proves the axe gate catches serious and critical violations', function () {
     expect(collect(runAxe($page))->whereIn('impact', ['critical', 'serious']))->toBeEmpty();
 });
 
+it('finds no serious violation on the page a posted QR code opens', function () {
+    // The site's own version of the add-on's view (UAMS-Web/uams-statamic#2467), for a code in use
+    $fragment = (string) Antlers::parse('{{ partial:aether-campus-wayfinding::anchor-page }}', [
+        'title' => 'You are at Sickbay',
+        'from' => 'sickbay',
+    ], true);
+    expect($fragment)->toContain('<h1>You are at Sickbay</h1>');
+
+    $page = visit('/cp/auth/login');
+    loadAccessibilityFixture($page, '<main>'.$fragment.'</main>');
+
+    assertNoSeriousAccessibilityViolations($page, 'the page a posted QR code opens');
+});
+
 it('holds a clean accessibility baseline on real front-end template output', function () {
     // Render a real front-end template (the Bard video set) against seeded data,
     // then scan its output. Rendering server-side and loading the markup keeps the
