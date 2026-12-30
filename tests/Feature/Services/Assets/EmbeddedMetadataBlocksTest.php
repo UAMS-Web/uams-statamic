@@ -200,6 +200,12 @@ it('reads a PNG chunk by chunk', function (string $contents, EmbeddedMetadataBlo
         'not the text once there is a packet' => [[$packet, $raw('xmp', 'text')], ['xmp' => 'packet']],
         'a packet with a null byte in it' => [[['iTXt', "XML:com.adobe.xmp\0\0\0\0\0pack\0et"]], ['xmp' => "pack\0et"]],
         'no packet that is cut short' => [[['iTXt', "XML:com.adobe.xmp\0\0\0short"]], []],
+        'the rest after a text that is no profile' => [
+            [['tEXt', "Raw profile type xmp\0\nxmp\n4\nnot hex"], ['eXIf', 'exif']], ['exif' => 'exif'],
+        ],
+        'the rest after a text with half a byte' => [
+            [['tEXt', "Raw profile type xmp\0\nxmp\n2\n616"], ['eXIf', 'exif']], ['exif' => 'exif'],
+        ],
         'no text with half a byte' => [[['tEXt', "Raw profile type xmp\0\nxmp\n2\n616"]], []],
         'compressed text' => [
             [['zTXt', "Raw profile type xmp\0\0".gzcompress(Files::rawProfile('xmp', 'packet'))]], ['xmp' => 'packet'],
@@ -339,6 +345,9 @@ it('reads the lists of an AVIF in each version', function (string $contents, Emb
         ],
         'no offset but the shared starting point' => [
             $packet, "\0\0\0\0\x04\x40".pack('n', 1).pack('nnNnN', 7, 0, 26, 1, 6), ['xmp' => 'packet'],
+        ],
+        'an offset too large for PHP' => [
+            $packet, "\1\0\0\0\x84\0".pack('n', 1).pack('nnnnJN', 7, 1, 0, 1, -1, 6), [], 'packet',
         ],
         'no lengths' => [$packet, "\0\0\0\0\x40\0".pack('n', 1).pack('nnnN', 7, 0, 1, 26), []],
         'a list of locations that is cut short' => [$packet, "\0\0\0\0{$sizes}".pack('n', 2).pack('nnnNN', 7, 0, 1, 26, 6), []],

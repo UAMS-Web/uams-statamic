@@ -630,10 +630,19 @@ final readonly class EmbeddedMetadataBlocks
      * Read a whole number stored with its largest byte first.
      *
      * @param  string  $bytes  Up to eight bytes. None at all is zero.
+     *
+     * @throws RuntimeException When PHP has no whole number that large.
      */
     private static function integer(string $bytes): int
     {
-        return (int) hexdec(bin2hex($bytes));
+        $number = hexdec(bin2hex($bytes));
+
+        // Refuse a number that PHP can only round, since only a damaged file has one
+        if (! \is_int($number)) {
+            throw new RuntimeException('The number is too large.');
+        }
+
+        return $number;
     }
 
     /**
