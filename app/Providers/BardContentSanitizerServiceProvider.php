@@ -12,6 +12,7 @@ use Statamic\Entries\Entry;
 use Statamic\Events\EntrySaved;
 
 // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).
+// owner: @joshdaugherty, review: 2027-01-28
 // @pest-mutate-ignore: BooleanAndToBooleanOr, IfNegated, RemoveMethodCall
 /**
  * Service provider for Bard content sanitization.
