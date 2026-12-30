@@ -101,8 +101,10 @@ function searchVocabularyTitles(string $query): array
 
 /**
  * A `loupe` index over the entries' title and content, rebuilt from this test's entries.
+ *
+ * @param  array<string, mixed>  $settings  Settings to add to the index.
  */
-function searchVocabularyIndex(): SiteFilteredLoupeIndex
+function searchVocabularyIndex(array $settings = []): SiteFilteredLoupeIndex
 {
     config()->set('statamic.search.indexes.vocabulary', [
         'driver' => 'loupe',
@@ -110,6 +112,7 @@ function searchVocabularyIndex(): SiteFilteredLoupeIndex
         'fields' => ['title', 'content'],
         'highlight_attributes' => ['title'],
         'highlight_tags' => ['<b>', '</b>'],
+        ...$settings,
     ]);
 
     $index = mustBe(SiteFilteredLoupeIndex::class, Search::index('vocabulary'), 'the vocabulary search index');
@@ -133,36 +136,37 @@ beforeEach(function (): void {
     $portraits->save();
 });
 
-it('prepares a query from the stored lists', function (string $typed, string $query, ?string $synonyms, bool $isOneTerm): void {
+it('prepares a query from the stored lists', function (string $typed, string $query, array $synonyms): void {
+    /** @var list<string> $synonyms */
     saveUsualSearchVocabulary();
 
-    expect(resolve(SearchVocabulary::class)->prepare($typed, 10))->toEqual(new PreparedQuery($query, $synonyms, $isOneTerm));
+    expect(resolve(SearchVocabulary::class)->prepare($typed, 10))->toEqual(new PreparedQuery($query, $synonyms));
 })->with([
-    'no listed word' => ['sickbay hours', 'sickbay hours', null, false],
-    'a stop word' => ['the sickbay', 'sickbay', null, false],
-    'only stop words' => ['The Who', 'The Who', null, false],
-    'only stop words and an excluded word' => ['the who -band', 'the who -band', null, false],
-    'a stop word beside a quoted phrase' => ['the "captain\'s log"', '"captain\'s log"', null, false],
-    'one term' => ['kidney', 'kidney', '"nephrology" "renal"', true],
-    'a term with a final s, capitals and punctuation' => ['Kidneys?', 'Kidneys?', '"nephrology" "renal"', true],
-    'a term of two words' => ['heart doctor', 'heart doctor', '"Cardiology" "heart care"', true],
-    'a term of two words among stop words' => ['a heart doctor near me', 'heart doctor', '"Cardiology" "heart care"', true],
-    'part of a term of two words' => ['heart rate', 'heart rate', null, false],
-    'a term that holds a stop word' => ['ear nose throat', 'ear nose throat', '"otolaryngology" "ENT"', true],
-    'a term with a stop word typed in it' => ['ear, nose, and throat', 'ear, nose, throat', '"otolaryngology" "ENT"', true],
-    'a term of two words before another word' => ['heart doctor hours', 'heart doctor hours', 'hours "Cardiology" "heart care"', false],
-    'a term of two words after another word' => ['pediatric heart doctor', 'pediatric heart doctor', 'pediatric "Cardiology" "heart care"', false],
-    'a term and another word' => ['pediatric kidney', 'pediatric kidney', 'pediatric "nephrology" "renal"', false],
-    'two terms of one group' => ['renal kidney', 'renal kidney', '"nephrology"', false],
-    'terms of two groups' => ['kidney cardiology', 'kidney cardiology', '"nephrology" "renal" "heart doctor" "heart care"', false],
-    'a term and an excluded word' => ['kidney -beans', 'kidney -beans', '-beans "nephrology" "renal"', false],
-    'a dash after a term' => ['kidney - ', 'kidney - ', '"nephrology" "renal"', true],
-    'a dash between words' => ['kidney - beans', 'kidney - beans', 'beans "nephrology" "renal"', false],
-    'a quoted term' => ['"kidney"', '"kidney"', null, false],
-    'an excluded term' => ['sickbay -kidney', 'sickbay -kidney', null, false],
-    'an unclosed quotation mark' => ['sickbay "kidney', 'sickbay "kidney', null, false],
-    'nothing' => ['', '', null, false],
-    'text that is not valid UTF-8' => ["kidney \xB1", "kidney \xB1", null, false],
+    'no listed word' => ['sickbay hours', 'sickbay hours', []],
+    'a stop word' => ['the sickbay', 'sickbay', []],
+    'only stop words' => ['The Who', 'The Who', []],
+    'only stop words and an excluded word' => ['the who -band', 'the who -band', []],
+    'a stop word beside a quoted phrase' => ['the "captain\'s log"', '"captain\'s log"', []],
+    'one term' => ['kidney', 'kidney', ['"nephrology"', '"renal"']],
+    'a term with a final s, capitals and punctuation' => ['Kidneys?', 'Kidneys?', ['"nephrology"', '"renal"']],
+    'a term of two words' => ['heart doctor', 'heart doctor', ['"Cardiology"', '"heart care"']],
+    'a term of two words among stop words' => ['a heart doctor near me', 'heart doctor', ['"Cardiology"', '"heart care"']],
+    'part of a term of two words' => ['heart rate', 'heart rate', []],
+    'a term that holds a stop word' => ['ear nose throat', 'ear nose throat', ['"otolaryngology"', '"ENT"']],
+    'a term with a stop word typed in it' => ['ear, nose, and throat', 'ear, nose, throat', ['"otolaryngology"', '"ENT"']],
+    'a term of two words before another word' => ['heart doctor hours', 'heart doctor hours', ['hours "Cardiology" "heart care"']],
+    'a term of two words after another word' => ['pediatric heart doctor', 'pediatric heart doctor', ['pediatric "Cardiology" "heart care"']],
+    'a term and another word' => ['pediatric kidney', 'pediatric kidney', ['pediatric "nephrology" "renal"']],
+    'two terms of one group' => ['renal kidney', 'renal kidney', ['"nephrology"']],
+    'terms of two groups' => ['kidney cardiology', 'kidney cardiology', ['"nephrology" "renal" "heart doctor" "heart care"']],
+    'a term and an excluded word' => ['kidney -beans', 'kidney -beans', ['-beans "nephrology" "renal"']],
+    'a dash after a term' => ['kidney - ', 'kidney - ', ['"nephrology"', '"renal"']],
+    'a dash between words' => ['kidney - beans', 'kidney - beans', ['beans "nephrology" "renal"']],
+    'a quoted term' => ['"kidney"', '"kidney"', []],
+    'an excluded term' => ['sickbay -kidney', 'sickbay -kidney', []],
+    'an unclosed quotation mark' => ['sickbay "kidney', 'sickbay "kidney', []],
+    'nothing' => ['', '', []],
+    'text that is not valid UTF-8' => ["kidney \xB1", "kidney \xB1", []],
 ]);
 
 it('leaves out a stop word only as it is listed, not a word it is the plural of', function (string $typed, string $query): void {
@@ -176,40 +180,40 @@ it('leaves out a stop word only as it is listed, not a word it is the plural of'
     'a stop word without its apostrophe' => ['whats sickbay', 'sickbay'],
 ]);
 
-it('leaves out a synonym that would pass the number of words the engine reads', function (int $maxWords, ?string $synonyms): void {
+it('leaves out a synonym that would pass the number of words the engine reads', function (int $maxWords, array $synonyms): void {
     saveUsualSearchVocabulary();
 
     // "ENT" counts as one word and "ear, nose and throat" as four
     expect(resolve(SearchVocabulary::class)->prepare('pediatric otolaryngology', $maxWords)->synonyms)->toBe($synonyms);
 })->with([
-    'room for both' => [6, 'pediatric "ENT" "ear, nose and throat"'],
-    'room for the short one' => [5, 'pediatric "ENT"'],
-    'room for none' => [1, null],
+    'room for both' => [6, ['pediatric "ENT" "ear, nose and throat"']],
+    'room for the short one' => [5, ['pediatric "ENT"']],
+    'room for none' => [1, []],
 ]);
 
 it('uses a synonym that fits after one that does not', function (): void {
     saveSearchVocabulary([['terms' => ['ENT', 'ear, nose and throat', 'otolaryngology']]], []);
 
-    expect(resolve(SearchVocabulary::class)->prepare('pediatric ENT', 2)->synonyms)->toBe('pediatric "otolaryngology"');
+    expect(resolve(SearchVocabulary::class)->prepare('pediatric ENT', 2)->synonyms)->toBe(['pediatric "otolaryngology"']);
 });
 
-it('compares the words of a stored term', function (string $term, string $typed, ?string $synonyms): void {
+it('compares the words of a stored term', function (string $term, string $typed, array $synonyms): void {
     saveSearchVocabulary([['terms' => ['sickbay', $term]]], ['for']);
 
     expect(resolve(SearchVocabulary::class)->prepare($typed, 10)->synonyms)->toBe($synonyms);
 })->with([
-    'a stop word in capitals' => ['care FOR hearts', 'care for hearts', '"sickbay"'],
-    'a part with no letters' => ['ears & nose', 'ears nose', '"sickbay"'],
-    'a word of four letters without its final s' => ['ear', 'ears', '"sickbay"'],
-    'a word of three letters with its final s' => ['gas', 'ga', null],
-    'quotation marks and spaces around it' => [' heart "care" ', 'sickbay', '"heart care"'],
-    'no letters at all' => ['++', 'sickbay', null],
+    'a stop word in capitals' => ['care FOR hearts', 'care for hearts', ['"sickbay"']],
+    'a part with no letters' => ['ears & nose', 'ears nose', ['"sickbay"']],
+    'a word of four letters without its final s' => ['ear', 'ears', ['"sickbay"']],
+    'a word of three letters with its final s' => ['gas', 'ga', []],
+    'quotation marks and spaces around it' => [' heart "care" ', 'sickbay', ['"heart care"']],
+    'no letters at all' => ['++', 'sickbay', []],
 ]);
 
 it('leaves a word in the search when its group has no other term', function (): void {
     saveSearchVocabulary([['terms' => ['kidney', ' ']], ['terms' => ['cardiology', 'heart care']]], []);
 
-    expect(resolve(SearchVocabulary::class)->prepare('kidney cardiology', 10)->synonyms)->toBe('kidney "heart care"');
+    expect(resolve(SearchVocabulary::class)->prepare('kidney cardiology', 10)->synonyms)->toBe(['kidney "heart care"']);
 });
 
 it('looks for terms only in the words the engine reads', function (): void {
@@ -217,7 +221,7 @@ it('looks for terms only in the words the engine reads', function (): void {
 
     // "kidney" is the third word, so its synonyms are left out and the phrase is not one term
     expect(resolve(SearchVocabulary::class)->prepare('heart doctor kidney', 2))
-        ->toEqual(new PreparedQuery('heart doctor kidney', '"Cardiology"'));
+        ->toEqual(new PreparedQuery('heart doctor kidney', ['"Cardiology"']));
 });
 
 it('changes nothing when the lists are absent, empty or malformed', function (mixed $synonyms, mixed $stopWords): void {
@@ -237,20 +241,20 @@ it('changes nothing when the lists are absent, empty or malformed', function (mi
     'a group of the same term twice' => [[['terms' => ['kidney', 'Kidneys']]], []],
 ]);
 
-it('searches for both forms of a term, except the one typed', function (string $typed, string $synonyms): void {
+it('searches for both forms of a term, except the one typed', function (string $typed, array $synonyms): void {
     saveSearchVocabulary([['terms' => ['pediatric', 'Pediatrics', 'children', 'Children']]], []);
 
     expect(resolve(SearchVocabulary::class)->prepare($typed, 10)->synonyms)->toBe($synonyms);
 })->with([
-    'another term' => ['children', '"pediatric" "Pediatrics"'],
-    'one of the forms' => ['pediatrics', '"children"'],
+    'another term' => ['children', ['"pediatric"', '"Pediatrics"']],
+    'one of the forms' => ['pediatrics', ['"children"']],
 ]);
 
 it('reads a term stored as a number', function (): void {
     saveSearchVocabulary([['terms' => [911, 'emergency']]], []);
 
-    expect(resolve(SearchVocabulary::class)->prepare('emergency', 10)->synonyms)->toBe('"911"')
-        ->and(resolve(SearchVocabulary::class)->prepare('911', 10)->synonyms)->toBe('"emergency"');
+    expect(resolve(SearchVocabulary::class)->prepare('emergency', 10)->synonyms)->toBe(['"911"'])
+        ->and(resolve(SearchVocabulary::class)->prepare('911', 10)->synonyms)->toBe(['"emergency"']);
 });
 
 it('finds entries by any other term of the group', function (string $query): void {
@@ -298,6 +302,27 @@ it('ranks an entry named for a synonym above entries that hold one word of the p
     searchVocabularyEntry('heart-doctor', 'Heart Doctor');
 
     expect(searchVocabularyTitles('heart doctor near me'))->toBe(['Heart Doctor', 'Cardiology', 'Doctor Leonard McCoy']);
+});
+
+it('ranks an entry named for one synonym level with an entry that holds two', function (): void {
+    saveUsualSearchVocabulary();
+    searchVocabularyEntry('both', 'Renal and Nephrology Unit');
+    searchVocabularyEntry('renal', 'Renal Unit');
+    searchVocabularyEntry('nephrology', 'Nephrology Unit');
+
+    // An entry is no better an answer for naming its subject twice
+    expect(searchVocabularyIndex()->lookupInSites('kidney', null)->pluck('_rankingScore')->all())
+        ->toBe([SiteFilteredLoupeIndex::SYNONYM_WEIGHT, SiteFilteredLoupeIndex::SYNONYM_WEIGHT, SiteFilteredLoupeIndex::SYNONYM_WEIGHT]);
+});
+
+it('shares the hits of one lookup between the synonyms of a term', function (): void {
+    saveSearchVocabulary([['terms' => ['kidney', 'nephrology', 'renal', 'dialysis', 'transplant']]], []);
+    searchVocabularyEntry('unit', 'Nephrology Unit');
+    searchVocabularyEntry('clinic', 'Nephrology Clinic');
+    searchVocabularyEntry('ward', 'Nephrology Ward');
+
+    // Five hits between four synonyms is two each, rounded up
+    expect(searchVocabularyIndex(['hits_per_page' => 5])->lookupInSites('kidney', null))->toHaveCount(2);
 });
 
 it('returns an entry that holds both terms once, highlighting the word typed', function (): void {

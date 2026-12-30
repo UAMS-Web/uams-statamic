@@ -59,7 +59,7 @@ final class SearchVocabulary
         // The reader's own words come first, so a long list of synonyms never pushes one of them out
         $parts = [...$rest, ...$syntax];
         $room = $maxWords - self::countWords(implode(' ', $parts));
-        $added = false;
+        $quoted = [];
 
         foreach ($synonyms as $synonym) {
             $size = self::countWords($synonym);
@@ -69,14 +69,17 @@ final class SearchVocabulary
             }
 
             // Quoted, so the engine finds the term itself and not each of its words, nor a near spelling
-            $parts[] = '"'.$synonym.'"';
+            $quoted[] = '"'.$synonym.'"';
             $room -= $size;
-            $added = true;
         }
 
-        return $added
-            ? new PreparedQuery($prepared, implode(' ', $parts), $matches === 1 && $rest === [] && $syntax === [] && $read === $kept)
-            : new PreparedQuery($prepared);
+        // When the reader typed one term and nothing else, each synonym answers the whole search. The
+        // engine scores a hit by the share of the phrase it holds, so each is a phrase of its own.
+        if ($quoted === [] || ($matches === 1 && $parts === [] && $read === $kept)) {
+            return new PreparedQuery($prepared, $quoted);
+        }
+
+        return new PreparedQuery($prepared, [implode(' ', [...$parts, ...$quoted])]);
     }
 
     /**

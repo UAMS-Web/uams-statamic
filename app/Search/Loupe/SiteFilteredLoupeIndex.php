@@ -104,9 +104,10 @@ class SiteFilteredLoupeIndex extends Index
      * Look up a query, limited to the documents of the given sites, with the site's stop words
      * left out and its synonyms added (#414).
      *
-     * A query that holds a term of a synonym group is looked up twice: as typed, and with the
-     * group's other terms in place of the one typed. A document both lookups find keeps its better
-     * score and the highlights of the words typed.
+     * A query that holds a term of a synonym group is looked up as typed, and again with the group's
+     * other terms in place of the one typed. A query that is one term and nothing else is looked up
+     * once for each of the other terms. A document more than one lookup finds keeps its best score,
+     * and the highlights of the first lookup that found it, which starts with the words typed.
      *
      * @param  string  $query  The search phrase.
      * @param  list<string>|null  $sites  The site handles to keep, or null for every site.
@@ -120,44 +121,30 @@ class SiteFilteredLoupeIndex extends Index
         }
 
         $prepared = resolve(SearchVocabulary::class)->prepare($query, $this->configuration()->getMaxQueryTokens());
-        $hits = $this->lookupPhrase($prepared->query, $sites);
+        $hits = $this->lookupPhrase($prepared->query, $sites, $this->hitsPerPage());
 
-        if ($prepared->synonyms === null) {
+        if ($prepared->synonyms === []) {
             return $hits->values();
         }
 
         $merged = $hits->all();
 
-        foreach (self::weighSynonymHits($this->lookupPhrase($prepared->synonyms, $sites), $prepared->isOneTerm) as $reference => $hit) {
-            $typed = $merged[$reference] ?? null;
+        // A lookup's time grows with the hits it returns, so the synonyms share the hits of one lookup
+        $share = (int) ceil($this->hitsPerPage() / \count($prepared->synonyms));
 
-            $merged[$reference] = $typed === null
-                ? $hit
-                : self::withRankingScore($typed, max(self::rankingScore($typed), self::rankingScore($hit)));
+        foreach ($prepared->synonyms as $synonyms) {
+            foreach ($this->lookupPhrase($synonyms, $sites, $share) as $reference => $hit) {
+                $score = self::rankingScore($hit) * self::SYNONYM_WEIGHT;
+                $found = $merged[$reference] ?? null;
+
+                $merged[$reference] = $found === null
+                    ? self::withRankingScore($hit, $score)
+                    : self::withRankingScore($found, max(self::rankingScore($found), $score));
+            }
         }
 
         // Statamic reads the hits by position when it returns them without their entries
         return collect($merged)->sortByDesc(self::rankingScore(...))->values();
-    }
-
-    /**
-     * Lower the scores of the hits a synonym lookup found.
-     *
-     * Loupe scores a hit by the share of the phrase's words it holds, so an entry named for one
-     * term of a long group scores low although it answers the whole search. When the reader typed
-     * one term and nothing else, the scores are therefore measured from the best hit. A synonym
-     * always holds a word, and Loupe scores a hit that matches one above zero.
-     *
-     * @param  Collection<string, array<string, mixed>>  $hits  The hits of the synonym lookup.
-     * @param  bool  $isOneTerm  Whether the reader typed one term of a group and nothing else.
-     * @return Collection<string, array<string, mixed>>
-     */
-    private static function weighSynonymHits(Collection $hits, bool $isOneTerm): Collection
-    {
-        $best = $isOneTerm ? $hits->map(self::rankingScore(...))->max() : null;
-        $weight = \is_float($best) ? self::SYNONYM_WEIGHT / $best : self::SYNONYM_WEIGHT;
-
-        return $hits->map(fn (array $hit): array => self::withRankingScore($hit, self::rankingScore($hit) * $weight));
     }
 
     /**
@@ -195,9 +182,10 @@ class SiteFilteredLoupeIndex extends Index
      *
      * @param  string  $query  The search phrase.
      * @param  non-empty-list<string>|null  $sites  The site handles to keep, or null for every site.
+     * @param  int  $maxHits  The most hits to return.
      * @return Collection<string, array<string, mixed>> The hits by reference, best first.
      */
-    private function lookupPhrase(string $query, ?array $sites): Collection
+    private function lookupPhrase(string $query, ?array $sites, int $maxHits): Collection
     {
         $highlightTags = $this->configStrings('highlight_tags');
 
@@ -208,7 +196,7 @@ class SiteFilteredLoupeIndex extends Index
         $parameters = SearchParameters::create()
             ->withQuery($query)
             ->withMatchingStrategy($this->matchingStrategy())
-            ->withHitsPerPage($this->hitsPerPage())
+            ->withHitsPerPage($maxHits)
             ->withShowRankingScore(true)
             ->withRankingScoreThreshold($this->configNumber('ranking_score_threshold'))
             ->withAttributesToHighlight(
