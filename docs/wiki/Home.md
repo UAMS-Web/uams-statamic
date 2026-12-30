@@ -10,6 +10,7 @@ The pages are written in [`docs/wiki/`](https://github.com/UAMS-Web/uams-statami
 ## Guides
 
 - [Deploying](Deploying.md): the deploy scripts for Ploi and Forge, step by step, and the workflow that deploys a release to the test server.
+- [Image uploads](Image-uploads.md): which details the site copies from an image file into its fields, and which of them the public never sees.
 - [Working copies of people entries](Working-copies-of-people-entries.md): turning on the review step for `people` entries, and keeping pending changes across deploys.
 
 ## Troubleshooting

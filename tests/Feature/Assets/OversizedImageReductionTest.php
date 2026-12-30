@@ -356,7 +356,7 @@ it('keeps the fields read from the embedded metadata, which is read at full size
     ExtractInfo::shouldReceive('fromAsset')->andReturnUsing(function (Asset $asset) use (&$widths): array {
         $widths[] = reductionStoredSize($asset)[0];
 
-        return ['xmp' => ['dc' => ['title' => ['Embedded title'], 'description' => ['Embedded caption']]]];
+        return ['xmp' => ['dc' => ['description' => ['Embedded caption']]]];
     });
 
     $asset = reductionUpload(reductionImage($this->directory.'/fields.jpg', 1000, 800));
@@ -364,7 +364,6 @@ it('keeps the fields read from the embedded metadata, which is read at full size
 
     expect(reductionStoredSize($asset))->toBe([512, 410])
         ->and(array_values(array_unique($widths)))->toBe([1000])
-        ->and($asset->get('alt'))->toBe('Embedded title')
         ->and($asset->get('caption'))->toBe('Embedded caption')
         ->and($found->get('caption'))->toBe('Embedded caption');
 });
@@ -579,8 +578,10 @@ it('keeps the original and removes its working copies when a step on the disk fa
         ->and(array_filter($removed, is_dir(...)))->toBe([])
         ->and(array_filter($ours, is_resource(...)))->toBe([]);
 
+    // Copying the embedded details can fail on the same read, and logs a warning of its own
     $log->shouldHaveReceived('warning')->withArgs(
-        fn (string $message, array $context = []): bool => $context === ['asset' => 'images::reduction/safe.jpg', 'error' => $error]
+        fn (string $message, array $context = []): bool => $message === 'An uploaded image could not be reduced, so it was kept as uploaded.'
+            && $context === ['asset' => 'images::reduction/safe.jpg', 'error' => $error]
     )->once();
 })->with([
     'reading the upload' => ['read', 'The stored file could not be read.'],

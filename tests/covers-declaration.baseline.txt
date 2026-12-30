@@ -292,7 +292,6 @@ tests/Feature/Listeners/PreventMountingToTreeRootTest.php
 tests/Feature/Listeners/RedirectOrphanedDescendantsTest.php
 tests/Feature/Listeners/RedirectSuppressedDependentsTest.php
 tests/Feature/Listeners/RefreshKnowledgeBaseMountUrisTest.php
-tests/Feature/Listeners/SetAssetMetadataFromUploadTest.php
 tests/Feature/Listeners/StructuredEntryParentResolutionTest.php
 tests/Feature/Listeners/ValidateClinicalExpertiseEntryTest.php
 tests/Feature/Listeners/ValidateKnowledgeBaseEntryTest.php
@@ -467,7 +466,6 @@ tests/Feature/Seo/SitemapCollectionInclusionTest.php
 tests/Feature/Seo/SitemapStructureOrphansTest.php
 tests/Feature/Seo/SitemapTaxonomyTermsTest.php
 tests/Feature/Services/Api/FindADoc/ProviderPayloadTransformerTest.php
-tests/Feature/Services/Assets/AssetUploadMetadataMapperTest.php
 tests/Feature/Services/Assets/AssetUploadTitleResolverTest.php
 tests/Feature/Services/Assets/PdfDocumentMetadataReaderTest.php
 tests/Feature/Services/Classifieds/ClassifiedListingWriterTest.php
@@ -549,9 +547,6 @@ tests/Feature/StacheIsolationTraitPairingTest.php
 tests/Feature/StacheLockDisabledInTestsTest.php
 tests/Feature/StacheSnapshotCopyVerificationTest.php
 tests/Feature/StacheSnapshotRootStampTest.php
-tests/Feature/Statamic/Eloquent/Assets/EloquentAssetBitrateTest.php
-tests/Feature/Statamic/Eloquent/Assets/EloquentAssetLastModifiedTest.php
-tests/Feature/Statamic/Eloquent/Assets/EloquentAssetTest.php
 tests/Feature/StatamicTimezoneConfigTest.php
 tests/Feature/SubjectMatterCodeSetBoundaryTest.php
 tests/Feature/SubjectMatterCollectionTest.php

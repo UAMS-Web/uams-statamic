@@ -12,6 +12,8 @@ use Tests\TestCase;
  */
 uses(TestCase::class);
 
+covers(Asset::class);
+
 it('falls back to model updated_at when meta omits last_modified', function (): void {
     /** @var string $timezone */
     $timezone = config('app.timezone');

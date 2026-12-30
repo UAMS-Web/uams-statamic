@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\ComputedFields\Registration;
 
 use App\Statamic\Eloquent\Assets\Asset as AppEloquentStatamicAsset;
+use App\Support\Statamic\Assets\Images\AugmentedAsset as ImagesAugmentedAsset;
 use App\Support\Statamic\Assets\Logos\AugmentedAsset as LogosAugmentedAsset;
 use App\Support\Statamic\Assets\LogosUnrestricted\AugmentedAsset as LogosUnrestrictedAugmentedAsset;
 use UAMSWeb\Aether\Shared\Assets\AugmentedAssetHook;
@@ -13,7 +14,7 @@ use UAMSWebAetherPosts\Support\Statamic\Assets\NewsReleases\AugmentedAsset as Ne
 
 /**
  * Registers Statamic asset augmented pipeline hooks for logos containers, the
- * news_releases usage indicator, and the computed `credit_text` fallback pipeline.
+ * image containers' editors-only fields, the news_releases usage indicator, and the computed `credit_text` fallback pipeline.
  */
 final class AugmentedAssetComputedPipelinesRegistrar
 {
@@ -54,6 +55,17 @@ final class AugmentedAssetComputedPipelinesRegistrar
             ),
             $assetClasses
         );
+
+        // Register the image containers' pipelines, which hide the fields only editors may see
+        foreach (ImagesAugmentedAsset::CONTAINERS as $container) {
+            AugmentedAssetHook::registerPipelineHook(
+                AugmentedAssetHook::pipelineHook(
+                    $container,
+                    ImagesAugmentedAsset::class
+                ),
+                $assetClasses
+            );
+        }
 
         // Register the generic credit-text fallback pipeline for other containers
         AugmentedAssetHook::registerPipelineHook(
