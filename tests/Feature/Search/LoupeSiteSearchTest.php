@@ -162,6 +162,50 @@ it('keeps the entries of a list out of the site search, so the type-ahead still 
         ->and(loupeSuggestedTitles('cardiology'))->toBe(['Beverly Crusher, Chief of Cardiology']);
 })->with(['lookup_lists', 'lookup_options', 'recognition_lists']);
 
+/**
+ * Save an Area of Expertise on `second` with one provider, which gives it a providers section page.
+ */
+function loupeSearchAreaOfExpertise(): void
+{
+    $collection = Collection::make('clinical_expertise');
+    $collection->routes('/expertise/{slug}');
+    $collection->sites(['default', 'second']);
+    $collection->save();
+
+    /** @var StatamicEntry $entry */
+    $entry = Entry::make();
+    $entry->collection('clinical_expertise');
+    $entry->locale('second');
+    $entry->slug('cardiology');
+    $entry->published(true);
+    $entry->data(['title' => 'Cardiology', 'clinical_providers' => ['beverly-crusher']]);
+    $entry->saveQuietly();
+}
+
+it('renders every page of the results when one lists a section page of an Area of Expertise (#2698)', function (): void {
+    loupeSearchAreaOfExpertise();
+
+    foreach (range(1, 12) as $number) {
+        loupeSearchPerson('second', 'medic-'.$number, 'Medic, Cardiology');
+    }
+
+    builtLoupeSearchIndex('default');
+    Site::setCurrent('second');
+
+    $pages = array_map(function (int $page): string {
+        app()->instance('request', Request::create('/second/search', 'GET', ['q' => 'cardiology', 'page' => $page]));
+
+        return (string) Antlers::parse(
+            '{{ partial:aether-search::listing/results index="default" search_site="second" all_results_url="" wider_scope_url="" wider_scope_label="" }}'
+        );
+    }, [1, 2]);
+
+    // Twelve people, the Area of Expertise and its section page, each listed once
+    expect(preg_match_all('#href="/second/people/medic-\d+"#', implode('', $pages)))->toBe(12)
+        ->and(substr_count(implode('', $pages), 'href="/second/expertise/cardiology"'))->toBe(1)
+        ->and(substr_count(implode('', $pages), 'href="/second/expertise/cardiology/providers"'))->toBe(1);
+});
+
 it('keeps up to 1000 hits per search on the default index (#511)', function (): void {
     expect(config('statamic.search.indexes.default.max_total_hits'))->toBe(1000)
         ->and(mustBe(SiteFilteredLoupeIndex::class, Search::index('default'), 'the default search index')->configuration()->getMaxTotalHits())->toBe(1000);
