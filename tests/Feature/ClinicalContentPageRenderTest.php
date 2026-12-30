@@ -255,3 +255,37 @@ it('keeps the alternate name out of the title and heading of an area of expertis
         ->and(preg_match('/<h1[^>]*>(.*?)<\/h1>/s', $html, $heading))->toBe(1)
         ->and($heading[1] ?? '')->toContain('Digestive')->not->toContain('ZZGastroenterology');
 });
+
+it('announces on a location page that the location opens later, and only then (#73)', function (array $opening, ?string $appointments): void {
+    if (! CollectionFacade::find('clinical_locations')) {
+        ContentSubmodule::reportMissing('clinical_locations collection config');
+    }
+
+    $opens = now()->addYear();
+    /** @var array<string, mixed> $opening */
+    $entry = placeClinicalContentPageEntry('clinical_locations', makeClinicalContentPageEntry('clinical_locations', 'location', [
+        'title' => 'ZZ Clinical Location',
+        'opening_date' => $opens->format('Y-m-d'),
+        ...$opening,
+    ]));
+
+    /** @var TestCase $test */
+    $test = $this;
+    $html = (string) $test->get(clinicalContentPageUrl($entry))->assertOk()->assertSee('ZZ Clinical Location')->getContent();
+
+    if ($appointments === null) {
+        expect($html)->not->toContain('location-opening')->not->toContain('not open yet');
+
+        return;
+    }
+
+    expect((string) preg_replace('/\s+/', ' ', $html))
+        ->toContain('location-opening-banner')
+        ->toContain('It is scheduled to open on '.$opens->format('F j, Y').'.')
+        ->toContain($appointments);
+})->with([
+    'opens later, no appointments yet' => [['opening_query' => true, 'opening_appointments' => 'not_accepting'], 'It is not accepting appointments yet.'],
+    'opens later, appointments now' => [['opening_query' => true, 'opening_appointments' => 'accepting'], 'Appointments can be made now for visits on or after that date.'],
+    'already open' => [['opening_query' => true, 'opening_date' => '2020-01-06'], null],
+    'no opening date' => [['opening_query' => true, 'opening_date' => null], null],
+]);
