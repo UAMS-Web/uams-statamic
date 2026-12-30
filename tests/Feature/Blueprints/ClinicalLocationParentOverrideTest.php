@@ -89,7 +89,8 @@ it('routes every address field through the override condition rather than hiding
 
         expect($conditions['parent_address_override_query'] ?? null)
             ->toBe("custom parentOverride:{$group}", "{$handle} must gate on the {$group} group")
-            ->and($conditions)->not->toHaveKey('parent', "{$handle} must not still hard-suppress on parent");
+            // `toHaveKey()` takes a value second, not a message, so the key is looked up directly.
+            ->and(array_key_exists('parent', $conditions))->toBeFalse("{$handle} must not still hard-suppress on parent");
     }
 });
 
@@ -97,7 +98,8 @@ it('leaves containment to the group roles except on the facility relationship (#
     // A flat `facility_query` key would AND the parent's unanswered question back in, and a
     // child inheriting its facility could never show its own floor, suite, street or pin.
     foreach (['facility_level', 'suite', 'address', 'regions', 'map'] as $handle) {
-        expect(locationFieldConditions(locationBlueprintField($handle)))->not->toHaveKey('facility_query', $handle);
+        expect(array_key_exists('facility_query', locationFieldConditions(locationBlueprintField($handle))))
+            ->toBeFalse("{$handle} must not depend on facility_query");
     }
 
     // The facility itself is still asked only once the location answers that it is contained.

@@ -298,7 +298,9 @@ it('escapes editor-controlled phone and parent name on the card (no raw HTML sin
     ]);
 
     expect($html)->not->toContain('<script>alert(1)</script>')
-        ->and($html)->not->toContain('<script>alert("p")</script>');
+        ->and($html)->not->toContain('<script>alert("p")</script>')
+        ->and($html)->toContain('href="tel:&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"')
+        ->and($html)->toContain('&lt;script&gt;alert(&quot;p&quot;)&lt;/script&gt;');
 });
 
 it('wires the locations listing query, empty state, and pagination', function (): void {

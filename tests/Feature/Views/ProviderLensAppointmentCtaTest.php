@@ -135,8 +135,9 @@ it('puts no space before the terminal period in any branch', function (): void {
     foreach ($cases as $label => $context) {
         $sentences = appointmentCtaSentences(renderAppointmentCta($context));
 
-        expect($sentences)->not->toContain(' .', "branch: {$label}")
-            ->and($sentences)->not->toContain(' ,', "branch: {$label}");
+        // `toContain()` takes no message: a second argument is a second value to look for.
+        expect(str_contains($sentences, ' .'))->toBeFalse("branch: {$label}")
+            ->and(str_contains($sentences, ' ,'))->toBeFalse("branch: {$label}");
     }
 });
 

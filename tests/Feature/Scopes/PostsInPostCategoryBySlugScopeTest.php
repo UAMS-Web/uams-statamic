@@ -230,9 +230,15 @@ it('resolves the slug on the current site only, ignoring a same-slug category on
 
     Site::setCurrent('default');
 
-    $ids = postIdsForCategorySlug(['category_slug' => POSTS_CAT_SLUG_TEST_PREFIX.'shared']);
+    $onDefault = postIdsForCategorySlug(['category_slug' => POSTS_CAT_SLUG_TEST_PREFIX.'shared']);
 
-    expect($ids)->not->toContain($post->id());
+    // Control: on the category's own site the same slug does resolve, so the exclusion
+    // above is the site filter at work rather than a lookup that never matches.
+    Site::setCurrent('science_reports');
+    $onScienceReports = postIdsForCategorySlug(['category_slug' => POSTS_CAT_SLUG_TEST_PREFIX.'shared']);
+
+    expect($onDefault)->not->toContain($post->id());
+    expect($onScienceReports)->toContain($post->id());
 });
 
 /**

@@ -86,7 +86,8 @@ it('escapes a heading carrying markup', function (): void {
     // emit live HTML on a public page. Same sink, same reasoning as components/block_header.
     $html = tocBlockRender(['block_heading' => 'Safe <img src=x onerror=alert(1)>']);
 
-    expect($html)->not->toContain('<img src=x');
+    expect($html)->toContain('Safe')
+        ->and($html)->not->toContain('<img src=x');
 });
 
 it('renders nothing at all without a heading', function (): void {

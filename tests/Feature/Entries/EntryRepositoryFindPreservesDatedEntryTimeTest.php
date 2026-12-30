@@ -15,6 +15,7 @@ use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Fields\Blueprint;
 use Statamic\Stache\Query\EntryQueryBuilder;
+use Statamic\Stache\Repositories\EntryRepository as BaseEntryRepository;
 use Statamic\Stache\Stache;
 use Tests\Support\ContentSubmodule;
 use Tests\Support\Doubles\EntryRepoPreserveDatedTimeHarness;
@@ -274,9 +275,9 @@ it('applySubstitutions filters null items before delegating to parent', function
 });
 
 it('bindings returns the parent binding map', function (): void {
-    // Resolve the repository binding map
-    $bindings = EntryRepository::bindings();
+    // The map core binds from, whole: a missing or changed entry would bind another class
+    $parent = BaseEntryRepository::bindings();
 
-    // Assert the parent map is a non-empty array
-    expect($bindings)->not->toBe([]);
+    expect($parent)->not->toBeEmpty()
+        ->and(EntryRepository::bindings())->toBe($parent);
 });
