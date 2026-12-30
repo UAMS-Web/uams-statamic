@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-use Statamic\Contracts\Entries\Collection as CollectionContract;
+use Illuminate\Support\Collection as SupportCollection;
+use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Facades\Collection;
 use Statamic\Fields\Blueprint;
 use Tests\Support\ContentSubmodule;
@@ -24,12 +25,12 @@ it('defines the start point collection on the default site, with the add-on\'s f
     }
 
     $collection = mustBe(
-        CollectionContract::class,
+        StatamicCollection::class,
         Collection::find(AnchorDirectory::COLLECTION),
         'the start point collection'
     );
 
-    expect($collection->sites()->all())->toBe(['default']);
+    expect(mustBe(SupportCollection::class, $collection->sites(), 'the sites')->all())->toBe(['default']);
 
     $blueprint = mustBe(Blueprint::class, $collection->entryBlueprint(), 'the start point blueprint');
 
