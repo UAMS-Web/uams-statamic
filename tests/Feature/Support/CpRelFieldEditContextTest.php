@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(CpRelFieldEditContext::class);
+
 /**
  * Unit tests for `CpRelFieldEditContext` CP URL parsing and validation.
  *

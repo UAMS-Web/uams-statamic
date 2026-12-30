@@ -16,6 +16,8 @@ use UAMSWeb\Aether\Schema\Support\AudioSeries;
 
 uses(EntriesAndTermsIsolatedTestCase::class);
 
+covers(AudioSeriesBySubtype::class);
+
 beforeEach(function (): void {
     Blink::flush();
 

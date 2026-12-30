@@ -7,6 +7,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(GetConfig::class);
+
 /**
  * Unit tests for the `get_config` Antlers tag.
  *

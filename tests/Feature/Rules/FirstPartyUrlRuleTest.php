@@ -7,6 +7,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(FirstPartyUrl::class);
+
 /**
  * Behavior of the {@see FirstPartyUrl} validation rule, which classifies a URL as UAMS
  * vs non-UAMS from a single class usable in both directions: `non_first_party_url`

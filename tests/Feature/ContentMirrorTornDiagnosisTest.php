@@ -13,6 +13,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(ContentMirror::class);
+
 /**
  * UAMS-Web/uams-statamic-archive#2762: a YAML parse failure in the test content mirror names the mirror as the cause.
  *

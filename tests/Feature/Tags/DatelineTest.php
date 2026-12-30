@@ -17,6 +17,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(Dateline::class);
+
 /**
  * Dateline tag: unit cases (mocked / hand-built context) and augmentation via
  * `Entry::make()` with the real `geographic_locations` entries (no committed posts fixture).

@@ -23,6 +23,8 @@ use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
  */
 uses(TestCase::class);
 
+covers(ExternalProber::class);
+
 /** A public address, so the guard permits the host. */
 const XP_PUBLIC = '93.184.216.34';
 

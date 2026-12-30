@@ -8,6 +8,8 @@ use Illuminate\Database\Query\Builder as DatabaseQueryBuilder;
 use Illuminate\Support\Collection;
 use Statamic\Contracts\Query\Builder as StatamicQueryBuilder;
 
+covers(NormalizeList::class);
+
 /**
  * Behavior of the `normalize_list` Antlers modifier
  * (app/Modifiers/NormalizeList.php): coerce a single list-like value into a flat,

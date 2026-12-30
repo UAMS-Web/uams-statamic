@@ -13,6 +13,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaAdministrativeAreas::class);
+
 /**
  * Unit tests for the `schema_administrative_areas` Antlers tag.
  *

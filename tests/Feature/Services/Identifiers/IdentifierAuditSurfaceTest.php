@@ -18,6 +18,8 @@ use UAMSWeb\Aether\People\Support\PeopleCollection;
  */
 uses(TestCase::class);
 
+covers(IdentifierAuditSurface::class);
+
 beforeEach(function (): void {
     $this->auditSurfaceRoot = storage_path('framework/testing/identifier-audit-'.uniqid('', true));
     File::ensureDirectoryExists($this->auditSurfaceRoot);

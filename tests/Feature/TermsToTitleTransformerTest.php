@@ -21,6 +21,8 @@ use Tests\TestCase;
  */
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(TermsToTitleTransformer::class);
+
 /**
  * Build a searchable Term whose blueprint reports the given field type +
  * taxonomies, for exercising the slug -> title resolution path.

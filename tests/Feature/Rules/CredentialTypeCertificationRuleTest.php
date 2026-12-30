@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(CredentialTypeCertificationRule::class);
+
 /**
  * Behavior of the App\Rules\CredentialTypeCertification validation rule: each
  * selected term id must resolve to a term in the credentials taxonomy whose CTDL

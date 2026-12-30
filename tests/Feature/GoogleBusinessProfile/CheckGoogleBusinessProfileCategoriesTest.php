@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\CheckGoogleBusinessProfileCategories;
 use App\Services\GoogleBusinessProfile\Categories\CategoryCheckLog;
 use App\Services\GoogleBusinessProfile\Categories\CategoryDiff;
+use App\Services\GoogleBusinessProfile\Categories\CategoryDiffReport;
 use App\Services\GoogleBusinessProfile\Categories\CategoryList;
 use App\Services\GoogleBusinessProfile\Categories\CategorySourceUnavailable;
 use App\Services\GoogleBusinessProfile\Categories\FileCategorySource;
@@ -34,6 +36,8 @@ use function Pest\Laravel\actingAs;
  * @command  php artisan test --compact tests/Feature/GoogleBusinessProfile/CheckGoogleBusinessProfileCategoriesTest.php
  */
 uses(StacheIsolatedTestCase::class);
+
+covers(CheckGoogleBusinessProfileCategories::class, CategoryDiffReport::class, FileCategorySource::class);
 
 const GBP_CHECK_FIXTURE = 'tests/Fixtures/GoogleBusinessProfile/categories.tsv';
 

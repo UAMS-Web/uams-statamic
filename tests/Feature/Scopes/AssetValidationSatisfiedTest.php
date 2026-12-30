@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(AssetValidationSatisfied::class);
+
 /**
  * Unit tests for AssetValidationSatisfied query scope aliases and apply logic.
  *

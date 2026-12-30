@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(RelNoopener::class);
+
 /**
  * Coverage for UAMS-Web/uams-statamic-archive#724: the render-time `rel_noopener` modifier and the one-shot
  * Bard backfill both inject rel="noopener noreferrer" into new-window links that

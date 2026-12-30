@@ -10,6 +10,8 @@ use Statamic\Stache\Query\TermQueryBuilder;
 
 uses(MockeryPHPUnitIntegration::class);
 
+covers(ActivitiesScope::class);
+
 /**
  * Unit tests for `ProfessionalAndLeadershipDevelopmentActivitiesTermType` query
  * scope aliases and `apply` behavior.

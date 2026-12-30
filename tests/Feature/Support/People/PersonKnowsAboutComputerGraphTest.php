@@ -17,6 +17,8 @@ use Tests\Support\StacheIsolatedTestCase;
 
 uses(StacheIsolatedTestCase::class);
 
+covers(PersonKnowsAboutComputer::class);
+
 /**
  * The knows-about graph PersonKnowsAboutComputer walks from a person: credentials,
  * education, certifications, leadership activities and research interests seed term

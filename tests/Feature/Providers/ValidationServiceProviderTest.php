@@ -74,6 +74,8 @@ use UAMSWeb\Aether\People\Rules\OnetSocOccupationCode;
 
 uses(TestCase::class);
 
+covers(UniqueIdentifierList::class);
+
 /**
  * Coverage for {@see ValidationServiceProvider}: what `boot()` registers, and how
  * `registerCustomRule()` turns a rule class into a string rule with its message.

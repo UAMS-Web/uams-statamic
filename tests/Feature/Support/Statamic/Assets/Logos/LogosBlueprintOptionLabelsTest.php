@@ -14,6 +14,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(LogosBlueprintOptionLabels::class);
+
 /**
  * Unit tests for option labels for the `logos` asset blueprint.
  *

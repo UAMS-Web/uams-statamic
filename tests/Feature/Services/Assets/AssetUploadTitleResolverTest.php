@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(AssetUploadTitleResolver::class);
+
 /**
  * Unit tests for upload title resolution (deslugify + getID3 title paths).
  *

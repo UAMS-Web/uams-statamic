@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaPaymentMethods::class);
+
 /**
  * Unit tests for the `schema_payment_methods` Antlers tag.
  *

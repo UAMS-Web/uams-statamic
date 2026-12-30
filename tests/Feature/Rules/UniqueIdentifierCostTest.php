@@ -32,6 +32,8 @@ use Tests\Support\StacheIsolatedTestCase;
  */
 uses(StacheIsolatedTestCase::class);
 
+covers(UniqueIdentifier::class);
+
 it('scans a people-sized collection well inside a loose per-save bound', function (): void {
     $collection = Collection::make('people');
     $collection->title('People');

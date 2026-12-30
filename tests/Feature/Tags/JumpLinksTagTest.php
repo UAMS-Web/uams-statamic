@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(JumpLinks::class);
+
 /**
  * Coverage for the "On this page" jump-links nav (UAMS-Web/uams-statamic#1575): the
  * `jump_links` tag ({@see JumpLinks}), its `partials/jump_links` markup, and the
