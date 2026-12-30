@@ -6,6 +6,8 @@ namespace App\Jobs;
 
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\FailOnTimeout;
+use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -15,7 +17,11 @@ use Throwable;
  *
  * Apart from {@see ScanLinkHealth} because it reads whole pages, so it has its own schedule and its
  * own switch in `link_health.anchors`.
+ *
+ * A scan stopped at its time limit has failed. It is not tried again, whatever the worker allows.
  */
+#[FailOnTimeout]
+#[Timeout(self::LIMIT_SECONDS)]
 final class ScanLinkAnchors implements ShouldQueue
 {
     use Queueable;
@@ -25,12 +31,7 @@ final class ScanLinkAnchors implements ShouldQueue
      * after its own limit, which is 60 seconds by default. The weekly
      * scan reads whole pages, so it takes longer than the nightly one.
      */
-    public int $timeout = 18000;
-
-    /**
-     * A scan stopped at its limit has failed. It is not tried again, whatever the worker allows.
-     */
-    public bool $failOnTimeout = true;
+    public const int LIMIT_SECONDS = 18000;
 
     /**
      * Send the job to the connection the scans are set to use, or to the default one.
@@ -62,7 +63,7 @@ final class ScanLinkAnchors implements ShouldQueue
     public function failed(?Throwable $exception): void
     {
         Log::error('The link anchor scan was stopped before it finished, so its report is not updated.', [
-            'limit_seconds' => $this->timeout,
+            'limit_seconds' => self::LIMIT_SECONDS,
             'exception' => $exception?->getMessage(),
         ]);
     }

@@ -7,6 +7,8 @@ namespace App\Jobs;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\FailOnTimeout;
+use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -35,7 +37,11 @@ use Throwable;
  * unnoticed. A scan that ends or fails releases it itself. It has to outlast the longest scan, or a
  * second one could be queued beside it. So does the queue connection's `retry_after`: past it,
  * another worker takes the same job up while the first still runs.
+ *
+ * A scan stopped at its time limit has failed. It is not tried again, whatever the worker allows.
  */
+#[FailOnTimeout]
+#[Timeout(self::LIMIT_SECONDS)]
 final class ScanLinkHealth implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
@@ -45,12 +51,7 @@ final class ScanLinkHealth implements ShouldBeUnique, ShouldQueue
      * after its own limit, which is 60 seconds by default. Shorter than {@see uniqueFor()}, so
      * a second scan is never queued beside a running one.
      */
-    public int $timeout = 18000;
-
-    /**
-     * A scan stopped at its limit has failed. It is not tried again, whatever the worker allows.
-     */
-    public bool $failOnTimeout = true;
+    public const int LIMIT_SECONDS = 18000;
 
     /**
      * Send the job to the connection the scans are set to use, or to the default one.
@@ -90,7 +91,7 @@ final class ScanLinkHealth implements ShouldBeUnique, ShouldQueue
     public function failed(?Throwable $exception): void
     {
         Log::error('The full link-health scan was stopped before it finished, so its report is not updated.', [
-            'limit_seconds' => $this->timeout,
+            'limit_seconds' => self::LIMIT_SECONDS,
             'exception' => $exception?->getMessage(),
         ]);
     }
