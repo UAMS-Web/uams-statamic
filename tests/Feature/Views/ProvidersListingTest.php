@@ -366,6 +366,7 @@ it('adds a provider to the eligible listing when their only location is publishe
 });
 
 it('adds the first alternate name to an area of expertise in the directory filter (#72)', function (array $names, string $label): void {
+    /** @var list<string> $names */
     makeS1070Person('leonard-mccoy', 'Leonard McCoy');
 
     /** @var EntryInstance $expertise */
@@ -391,7 +392,7 @@ it('offers the new patients filter and marks only the providers who accept them 
     makeS1070Person('leonard-mccoy', 'Leonard McCoy', ['accepting_patients_query' => true]);
     makeS1070Person('christine-chapel', 'Christine Chapel', ['accepting_patients_query' => false]);
     // No answer stored at all
-    makeS1070Person('joseph-mbenga', 'Joseph MBenga');
+    makeS1070Person('nyota-uhura', 'Nyota Uhura');
 
     $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
 
