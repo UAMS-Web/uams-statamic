@@ -2,18 +2,31 @@
 
 ## Installation instructions
 
-1. Install [Laravel Herd](https://herd.laravel.com/)
+1. Install [Laravel Herd](https://herd.laravel.com/) with PHP 8.4, which `composer.json` requires.
 2. Configure "Herd paths" in Laravel Herd's general settings
-3. [Install Imagick](README_Imagick.md) (if on Windows)
-4. Clone this repository into the Herd path.
-    1. If you clone without `--recurse-submodules`, run `git submodule update --init --recursive` to fetch the `content`, `users`, `resources/forms` and assets submodules.
-5. Create a copy of the `.env.example` file as `.env`.
-6. Add any sensitive data to the relevant variables in `.env` (e.g., `US_HUD_API_TOKEN`).
-7. Run `composer install`
-8. Run `php please make:user`
-9. Run `npm i` && `npm run dev:with-cp`
-10. Run `npx --no-install puppeteer browsers install chrome-headless-shell`. News release PDFs need this browser, and `npm` does not download it because `.npmrc` sets `ignore-scripts=true`. Without it a published `news_release` saves with no PDF and the reason is only in `storage/logs/laravel.log`. `node scripts/worktree-slots.mjs status` names the browser when it is missing.
-11. Go to http://uams-statamic.test/ and click "Generate App Key"
+3. Install the Imagick PHP extension. `composer install` stops without it. [README_Imagick.md](README_Imagick.md) has the steps for Windows.
+4. Install Node.js 22, the version CI uses, then `npm install -g npm@^11.10.0`. Node 22 comes with an older npm, and `npm ci` refuses to run on one below 11.10.0.
+5. Clone this repository into the Herd path. Herd serves it at `http://<folder name>.test`, so a folder named `uams-statamic` matches the `APP_URL` in `.env.example`.
+    1. If you clone without `--recurse-submodules`, run `git submodule update --init --recursive` to fetch the `content`, `users`, `resources/forms` and assets submodules. They are private repositories; [Git submodules](https://github.com/UAMS-Web/uams-statamic/wiki/Git-submodules) says what a clone without them can do.
+6. Create a copy of the `.env.example` file as `.env`. Change `APP_URL` if the folder has another name.
+7. Add any sensitive data to the relevant variables in `.env` (e.g., `US_HUD_API_TOKEN`).
+8. Run `composer install`
+9. Run `php artisan key:generate`
+10. Run `php artisan migrate`, and answer yes when it offers to create the SQLite database. It creates the asset metadata database too.
+11. Run `php artisan assets:sync-from-yaml` to copy the asset details from the `content` submodule into that database.
+12. Run `php please make:user`. The account is a file in the `users` submodule, so leave it out of any commit there.
+13. Run `npm ci`
+14. Run `npx --no-install puppeteer browsers install chrome-headless-shell`. News release PDFs need this browser, and `npm` does not download it because `.npmrc` sets `ignore-scripts=true`. Without it a published `news_release` saves with no PDF and the reason is only in `storage/logs/laravel.log`. `node scripts/worktree-slots.mjs status` names the browser when it is missing.
+15. Run `npm run dev:with-cp`, and leave it running while you work. It serves the front end and the site's own Control Panel fields.
+16. Go to http://uams-statamic.test/, and sign in at http://uams-statamic.test/cp.
+
+### After pulling a new `main`
+
+1. `git submodule update --init --recursive`. Commit or save any edit of your own in a submodule first.
+2. `composer install`
+3. `npm ci`, when `package-lock.json` changed. Then run step 14 above again, because a new Puppeteer can ask for a newer browser.
+4. `php artisan migrate`
+5. `php artisan assets:sync-from-yaml` and `php artisan statamic:stache:clear`, when the `content` submodule moved.
 
 ## Vendor patches
 
@@ -25,7 +38,7 @@ Asset rows live in SQLite and are mirrored to YAML under `content/models/assets/
 
 ## Documentation
 
-The [wiki](https://github.com/UAMS-Web/uams-statamic/wiki) holds the longer documentation: the [git submodules](https://github.com/UAMS-Web/uams-statamic/wiki/Git-submodules), [deploying](https://github.com/UAMS-Web/uams-statamic/wiki/Deploying), the [web server configuration](https://github.com/UAMS-Web/uams-statamic/wiki/Web-server-configuration), [working copies of `people` entries](https://github.com/UAMS-Web/uams-statamic/wiki/Working-copies-of-people-entries) and [troubleshooting](https://github.com/UAMS-Web/uams-statamic/wiki/Troubleshooting). Its pages are written in [`docs/wiki/`](docs/wiki) and change through pull requests.
+The [wiki](https://github.com/UAMS-Web/uams-statamic/wiki) holds the longer documentation: the [git submodules](https://github.com/UAMS-Web/uams-statamic/wiki/Git-submodules), [deploying](https://github.com/UAMS-Web/uams-statamic/wiki/Deploying), the [web server configuration](https://github.com/UAMS-Web/uams-statamic/wiki/Web-server-configuration), [working copies of `people` entries](https://github.com/UAMS-Web/uams-statamic/wiki/Working-copies-of-people-entries), [scheduled tasks](https://github.com/UAMS-Web/uams-statamic/wiki/Scheduled-tasks) and [troubleshooting](https://github.com/UAMS-Web/uams-statamic/wiki/Troubleshooting). Its pages are written in [`docs/wiki/`](docs/wiki) and change through pull requests.
 
 ## Git Submodules
 
@@ -45,7 +58,7 @@ See below for information about what was and wasn't added to the repository from
 
 ## Continuous integration
 
-Remote CI runs on every pull request and on every push to `main`. Two organization rulesets on `main` together require three checks: `CI`, which fails unless every other job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) succeeded (the manual-only `submodule-access` aside), plus `Attribution footer` and `Closing keywords`. `CI` runs its jobs on Linux, Windows and macOS; the other two read text and run on Linux. [`docs/runbooks/branch-protection.md`](docs/runbooks/branch-protection.md) records what `main` enforces.
+Remote CI runs on every pull request and on every push to `main`. A ruleset on `main` requires three checks: `CI`, which fails unless every other job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) succeeded (the manual-only `submodule-access` aside), plus `Attribution footer` and `Closing keywords`. `CI` runs its jobs on Linux, Windows and macOS; the other two read text and run on Linux. [`docs/runbooks/branch-protection.md`](docs/runbooks/branch-protection.md) records what `main` enforces.
 
 ## License
 
@@ -62,16 +75,15 @@ The license does not cover the following paths, which hold third-party material 
 
 # General Statamic Information
 
+This part comes from Statamic and is about Statamic itself. To change this site, follow [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 <p align="center"><img src="https://statamic.com/assets/branding/Statamic-Logo+Wordmark-Rad.svg" width="400" alt="Statamic Logo" /></p>
 
 ## About Statamic
 
 Statamic is the flat-first, Laravel + Git powered CMS designed for building beautiful, easy to manage websites.
 
-> [!NOTE]
-> This repository contains the code for a fresh Statamic project that is installed via the Statamic CLI tool.
->
-> The code for the Statamic Composer package itself can be found at the [Statamic core package repository][cms-repo].
+The code for the Statamic Composer package itself can be found at the [Statamic core package repository][cms-repo].
 
 
 ## Learning Statamic

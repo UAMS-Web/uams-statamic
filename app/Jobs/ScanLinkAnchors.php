@@ -8,6 +8,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Runs the recurring scan of the sections that links name (UAMS-Web/uams-statamic#176).
@@ -20,6 +21,28 @@ final class ScanLinkAnchors implements ShouldQueue
     use Queueable;
 
     /**
+     * The longest one scan may run, in seconds: five hours. Without it a worker stops the scan
+     * after its own limit, which is 60 seconds by default. The weekly
+     * scan reads whole pages, so it takes longer than the nightly one.
+     */
+    public int $timeout = 18000;
+
+    /**
+     * A scan stopped at its limit has failed. It is not tried again, whatever the worker allows.
+     */
+    public bool $failOnTimeout = true;
+
+    /**
+     * Send the job to the connection the scans are set to use, or to the default one.
+     */
+    public function __construct()
+    {
+        $connection = config('link_health.queue_connection');
+
+        $this->onConnection(is_string($connection) && $connection !== '' ? $connection : null);
+    }
+
+    /**
      * Run the scan, and log a failed one rather than fail the job, as the status scan does.
      */
     public function handle(): void
@@ -29,5 +52,18 @@ final class ScanLinkAnchors implements ShouldQueue
         if ($exitCode !== 0) {
             Log::warning('Scheduled link anchor scan exited non-zero.', ['exit_code' => $exitCode]);
         }
+    }
+
+    /**
+     * Log a scan that was stopped. It stored no results, so the last report stays as it was.
+     *
+     * @param  Throwable|null  $exception  What stopped it.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        Log::error('The link anchor scan was stopped before it finished, so its report is not updated.', [
+            'limit_seconds' => $this->timeout,
+            'exception' => $exception?->getMessage(),
+        ]);
     }
 }
