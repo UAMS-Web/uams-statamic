@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Listeners\PreventMountingToTreeRoot;
+use Illuminate\Validation\ValidationException;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry;
@@ -132,6 +133,22 @@ it('rejects a collection whose mount resolves to the site tree root', function (
 
     expect(fn () => (new PreventMountingToTreeRoot)->handle($event))
         ->toThrow(Exception::class, 'home page');
+});
+
+it('reports the reason at the mount field, where the Control Panel shows it', function () {
+    $event = mountRootEvent(mountId: 'home-id', rootReference: 'home-id');
+
+    // Any other exception answers "Server Error" when debug output is off (#2552)
+    $thrown = mustBe(
+        ValidationException::class,
+        throwableFrom(fn () => (new PreventMountingToTreeRoot)->handle($event)),
+        'the refusal of the mount',
+    );
+
+    expect($thrown->status)->toBe(422)
+        ->and($thrown->errors())->toBe(['mount' => [
+            "The 'Clinical Areas of Expertise' collection cannot be mounted to a site's home page (the root of the 'pages' structure). Choose a non-root page as the mount target.",
+        ]]);
 });
 
 it('names the offending collection and its mount structure in the error', function () {

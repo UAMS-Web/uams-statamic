@@ -14,9 +14,9 @@
         },
         {
             "path": "app/Providers/BardContentSanitizerServiceProvider.php",
-            "marker": "// @pest-mutate-ignore: BooleanAndToBooleanOr, BooleanOrToBooleanAnd, IfNegated, RemoveMethodCall",
+            "marker": "// @pest-mutate-ignore: BooleanAndToBooleanOr, IfNegated, RemoveMethodCall",
             "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "BooleanAndToBooleanOr=1, BooleanOrToBooleanAnd=1, IfNegated=2, RemoveMethodCall=3"
+            "detail": "BooleanAndToBooleanOr=1, IfNegated=2, RemoveMethodCall=3"
         },
         {
             "path": "app/Providers/BardMutatorServiceProvider.php",

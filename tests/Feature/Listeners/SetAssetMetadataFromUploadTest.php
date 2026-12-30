@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
 use Statamic\Assets\Asset as StatamicAsset;
+use Statamic\Assets\AssetContainer;
 use Statamic\Events\AssetReuploaded;
 use Statamic\Events\AssetUploaded;
 use Tests\TestCase;
@@ -99,6 +100,23 @@ function uploadMetadataAsset(string $extension): StatamicAsset&MockInterface
     return $asset;
 }
 
+/**
+ * A mock PDF asset in the given container that already holds the given details.
+ *
+ * @param  array<string, mixed>  $details  Stored values by field handle
+ */
+function uploadMetadataReplacedAsset(string $containerHandle, array $details): StatamicAsset&MockInterface
+{
+    $container = Mockery::mock(AssetContainer::class);
+    $container->shouldReceive('handle')->andReturn($containerHandle);
+
+    $asset = uploadMetadataAsset('pdf');
+    $asset->shouldReceive('container')->andReturn($container);
+    $asset->shouldReceive('get')->andReturnUsing(fn (string $handle): mixed => $details[$handle] ?? null);
+
+    return $asset;
+}
+
 it('reads PDF details once, whatever the extension case, and hands them to both resolvers', function (string $extension): void {
     $details = ['Title' => 'Annual Report', 'Subject' => 'Finances'];
     $asset = uploadMetadataAsset($extension);
@@ -144,10 +162,11 @@ it('titles the asset from the original filename when nothing is embedded', funct
 })->with(['no embedded title' => [null], 'an empty embedded title' => ['']]);
 
 it('titles a re-upload from the stored filename stem when the event has no original name', function (mixed $original): void {
-    $asset = uploadMetadataAsset('jpg');
+    $asset = uploadMetadataReplacedAsset('files', []);
     $asset->shouldReceive('filename')->once()->andReturn('campus-map');
 
     $c = uploadMetadataCollaborators();
+    $c['pdf']->shouldReceive('loadDetails')->once()->andReturn(null);
     $c['titles']->shouldReceive('resolveEmbeddedTitle')->once()->andReturn(null);
     $c['titles']->shouldReceive('titleFromOriginalFilename')->never();
     $c['titles']->shouldReceive('titleFromAssetFilenameStem')->once()->with('campus-map')->andReturn('Campus Map');
@@ -274,4 +293,48 @@ it('leaves mapped text as it is for a file outside the image containers', functi
     $asset->shouldReceive('save')->once();
 
     uploadMetadataListener($c)->handle(new AssetUploaded($asset, 'report.pdf'));
+});
+
+it('keeps the details an editor wrote when a document is replaced, and fills the blank ones', function (): void {
+    $asset = uploadMetadataReplacedAsset('files', ['title' => 'Duty roster', 'excerpt' => '']);
+
+    $c = uploadMetadataCollaborators();
+    $c['pdf']->shouldReceive('loadDetails')->once()->andReturn(['Title' => 'Scan 1701']);
+    $c['titles']->shouldReceive('resolveEmbeddedTitle')->never();
+    $c['mapper']->shouldReceive('resolveMetaUpdates')->once()->andReturn(['excerpt' => 'Shifts for the bridge crew']);
+
+    // Only the blank excerpt is filled; Mockery refuses any other `set()`
+    $asset->shouldReceive('set')->once()->with('excerpt', 'Shifts for the bridge crew');
+    $asset->shouldReceive('save')->once();
+
+    uploadMetadataListener($c)->handle(new AssetReuploaded($asset, 'scan-1701.pdf'));
+});
+
+it('does not save a replaced document whose details are all set', function (): void {
+    $asset = uploadMetadataReplacedAsset('files', ['title' => 'Duty roster', 'excerpt' => 'Shifts for the bridge crew']);
+
+    $c = uploadMetadataCollaborators();
+    $c['pdf']->shouldReceive('loadDetails')->once()->andReturn(['Title' => 'Scan 1701']);
+    $c['titles']->shouldReceive('resolveEmbeddedTitle')->never();
+    $c['mapper']->shouldReceive('resolveMetaUpdates')->once()->andReturn(['excerpt' => 'Scanned page']);
+
+    $asset->shouldReceive('set')->never();
+    $asset->shouldReceive('save')->never();
+
+    uploadMetadataListener($c)->handle(new AssetReuploaded($asset, 'scan-1701.pdf'));
+});
+
+it('takes the details of a regenerated news release from its file', function (): void {
+    $asset = uploadMetadataReplacedAsset('news_releases', ['title' => 'Old headline', 'excerpt' => 'Old summary']);
+
+    $c = uploadMetadataCollaborators();
+    $c['pdf']->shouldReceive('loadDetails')->once()->andReturn(['Title' => 'New headline']);
+    $c['titles']->shouldReceive('resolveEmbeddedTitle')->once()->andReturn('New headline');
+    $c['mapper']->shouldReceive('resolveMetaUpdates')->once()->andReturn(['excerpt' => 'New summary']);
+
+    $asset->shouldReceive('set')->once()->with('title', 'New headline');
+    $asset->shouldReceive('set')->once()->with('excerpt', 'New summary');
+    $asset->shouldReceive('save')->once();
+
+    uploadMetadataListener($c)->handle(new AssetReuploaded($asset, '2026-12-27_new-headline.pdf'));
 });
