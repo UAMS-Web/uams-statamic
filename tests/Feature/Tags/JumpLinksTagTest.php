@@ -242,3 +242,25 @@ it('links a location profile to the sections it renders, and to no others', func
     $alone = renderJumpLinks('{{ partial:clinical_locations/profile_details }}', '', ['title' => 'Enterprise Clinic', 'telemed_query' => true]);
     expect($alone)->not->toContain('<nav');
 });
+
+it('lists a marked subheading under the item it names, and leaves out one naming no item', function (): void {
+    $html = renderJumpLinks(
+        '<h2 id="description" data-jump-link="About">About the Clinic</h2>'
+        .'<h3 id="affiliation" data-jump-link-under="About">Affiliation</h3>'
+        .'<h3 data-jump-link-under="About">Prescription <em>Information</em></h3>'
+        .'<h3 id="lost" data-jump-link-under="Parking">Lost</h3>'
+        .'<h2 id="hours" data-jump-link="">Hours</h2>'
+    );
+
+    expect(preg_replace('~>\s+<~', '><', $html))
+        ->toContain('<li class="nav-item dropdown"><a class="nav-link" href="#description">About</a><ul class="dropdown-menu"><li class="nav-item"><a class="nav-link" href="#affiliation">Affiliation</a></li><li class="nav-item"><a class="nav-link" href="#jump-prescription-information">Prescription Information</a></li></ul></li>')
+        ->toContain('<li class="nav-item"><a class="nav-link" href="#hours">Hours</a></li>')
+        ->toContain('<h3 data-jump-link-under="About" id="jump-prescription-information">Prescription <em>Information</em></h3>')
+        ->and(jumpLinkTargets($html))->not->toHaveKey('lost');
+});
+
+it('does not count a subheading toward the threshold', function (): void {
+    $html = renderJumpLinks('<h2 id="a" data-jump-link="About">About</h2><h3 id="b" data-jump-link-under="About">B</h3>');
+
+    expect($html)->not->toContain('<nav');
+});
