@@ -219,6 +219,18 @@ it('counts a dropped key apart from a moved one, in the singular', function (): 
     expect(migratePagesFiRead('uhura.md'))->toBe(migratePagesFiFixture('featured_image_16_9: default/new-uhura.jpg'));
 });
 
+it('says to clear the Stache when it moved as many keys as it dropped', function (): void {
+    migratePagesFiFakeQuery([
+        migratePagesFiEntry('kirk.md', migratePagesFiFixture('featured_image: default/kirk.jpg')),
+        migratePagesFiEntry('uhura.md', migratePagesFiFixture("featured_image: default/old-uhura.jpg\nfeatured_image_16_9: default/new-uhura.jpg")),
+    ]);
+
+    pendingArtisan('content:migrate-pages-featured-image')
+        ->expectsOutput('Moved 1 entry; dropped 1 empty or already-replaced key.')
+        ->expectsOutputToContain('Run `php artisan statamic:stache:clear` now.')
+        ->assertSuccessful();
+});
+
 it('names each entry a dry run would change, and counts dropped keys in the plural', function (): void {
     $sulu = migratePagesFiFixture("featured_image: null\ntitle_alias: Sulu");
     $scott = migratePagesFiFixture('featured_image: ~');

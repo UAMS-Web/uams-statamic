@@ -18,11 +18,11 @@ use Throwable;
  */
 trait SavesRepairedEntries
 {
-    /** How many entries a listener refused before they were written. */
-    private int $entriesRefused = 0;
+    /** @var list<string> The entries a listener refused before they were written, by label */
+    private array $refusedEntries = [];
 
-    /** How many entries threw while saving, which may be after they were written. */
-    private int $entriesFailed = 0;
+    /** @var list<string> The entries that threw while saving, which may be after they were written, by label */
+    private array $failedEntries = [];
 
     /**
      * Save one repaired entry, and say so when it could not be saved.
@@ -41,14 +41,14 @@ trait SavesRepairedEntries
         } catch (Throwable $throwable) {
             // Statamic writes the entry before the work that follows a save
             report($throwable);
-            $this->entriesFailed++;
+            $this->failedEntries[] = $label;
             $this->error(\sprintf('Save failed: %s (%s). It may be partly saved.', $label, $throwable->getMessage()));
 
             return false;
         }
 
         if (! $saved) {
-            $this->entriesRefused++;
+            $this->refusedEntries[] = $label;
             $this->error(\sprintf('Not saved: %s (the save was refused)', $label));
         }
 
@@ -60,22 +60,25 @@ trait SavesRepairedEntries
      */
     private function finishRepair(): int
     {
-        if ($this->entriesRefused > 0) {
+        $refused = \count($this->refusedEntries);
+        $failed = \count($this->failedEntries);
+
+        if ($refused !== 0) {
             $this->error(\sprintf(
                 '%d %s not saved. Correct what is named above, then run this command again.',
-                $this->entriesRefused,
-                $this->entriesRefused === 1 ? 'entry was' : 'entries were'
+                $refused,
+                $refused === 1 ? 'entry was' : 'entries were'
             ));
         }
 
-        if ($this->entriesFailed > 0) {
+        if ($failed !== 0) {
             $this->error(\sprintf(
                 '%d %s while saving and may be partly saved. Check what is named above.',
-                $this->entriesFailed,
-                $this->entriesFailed === 1 ? 'entry failed' : 'entries failed'
+                $failed,
+                $failed === 1 ? 'entry failed' : 'entries failed'
             ));
         }
 
-        return $this->entriesRefused + $this->entriesFailed === 0 ? self::SUCCESS : self::FAILURE;
+        return $refused === 0 && $failed === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

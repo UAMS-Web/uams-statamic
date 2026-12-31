@@ -95,6 +95,8 @@ it('fixes each new-window link with no rel, and reports the entry and the totals
     pendingArtisan('content:backfill-bard-rel')
         ->expectsOutput('Fixed '.$id.' (2 links)')
         ->expectsOutput('Fixed 2 link(s) across 1 entry.')
+        ->doesntExpectOutputToContain('Check what is named above')
+        ->doesntExpectOutputToContain('Correct what is named above')
         ->assertExitCode(0);
 
     expect(backfillBardRelStoredValues($id))->toBe(['noopener noreferrer', 'noopener noreferrer']);
@@ -153,7 +155,7 @@ it('keeps walking past an entry with nothing to fix', function (): void {
     expect(backfillBardRelStoredValues($id))->toBe(['noopener noreferrer']);
 });
 
-it('names an entry whose save is refused, repairs the others and fails', function (?string $message, string $named, string $closing): void {
+it('names an entry whose save is refused, repairs the others and fails', function (?string $message, string $named, string $closing, string $absent): void {
     $refused = backfillBardRelPage('kirk', backfillBardRelContent([null]));
     $saved = backfillBardRelPage('spock', backfillBardRelContent([null]));
 
@@ -173,6 +175,7 @@ it('names an entry whose save is refused, repairs the others and fails', functio
         ->expectsOutput('Fixed '.$saved.' (1 link)')
         ->expectsOutput('Fixed 1 link(s) across 1 entry.')
         ->expectsOutput($closing)
+        ->doesntExpectOutputToContain($absent)
         ->assertExitCode(1);
 
     expect(backfillBardRelStoredValues($saved))->toBe(['noopener noreferrer']);
@@ -181,11 +184,13 @@ it('names an entry whose save is refused, repairs the others and fails', functio
         'The parent is not allowed.',
         'Save failed: %s (The parent is not allowed.). It may be partly saved.',
         '1 entry failed while saving and may be partly saved. Check what is named above.',
+        'not saved. Correct',
     ],
     'a listener that answers false' => [
         null,
         'Not saved: %s (the save was refused)',
         '1 entry was not saved. Correct what is named above, then run this command again.',
+        'while saving',
     ],
 ]);
 
@@ -217,6 +222,35 @@ it('counts the refused entries in the plural', function (): void {
     pendingArtisan('content:backfill-bard-rel')
         ->expectsOutput('Fixed 0 link(s) across 0 entries.')
         ->expectsOutput('2 entries were not saved. Correct what is named above, then run this command again.')
+        ->assertExitCode(1);
+});
+
+it('counts a refused entry and a failed one apart, and fails', function (): void {
+    $refused = backfillBardRelPage('kirk', backfillBardRelContent([null]));
+    backfillBardRelPage('spock', backfillBardRelContent([null]));
+
+    Event::listen(EntrySaving::class, static function (EntrySaving $event) use ($refused): bool {
+        throw_if(mustBe(EntryInstance::class, $event->entry, 'the entry being saved')->id() !== $refused, RuntimeException::class, 'The parent is not allowed.');
+
+        return false;
+    });
+
+    pendingArtisan('content:backfill-bard-rel')
+        ->expectsOutput('1 entry was not saved. Correct what is named above, then run this command again.')
+        ->expectsOutput('1 entry failed while saving and may be partly saved. Check what is named above.')
+        ->assertExitCode(1);
+});
+
+it('counts the failed entries in the plural', function (): void {
+    backfillBardRelPage('kirk', backfillBardRelContent([null]));
+    backfillBardRelPage('spock', backfillBardRelContent([null]));
+
+    Event::listen(EntrySaving::class, static function (): void {
+        throw new RuntimeException('The parent is not allowed.');
+    });
+
+    pendingArtisan('content:backfill-bard-rel')
+        ->expectsOutput('2 entries failed while saving and may be partly saved. Check what is named above.')
         ->assertExitCode(1);
 });
 
