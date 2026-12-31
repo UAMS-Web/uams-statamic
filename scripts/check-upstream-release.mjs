@@ -27,7 +27,7 @@
  *         read as "not released yet", so it is an exit code rather than a `false`.
  */
 import { execFileSync } from 'node:child_process'
-import { pathToFileURL } from 'node:url'
+import { isMainModule } from './gate-process.mjs'
 
 const STABLE_TAG = /^v?(\d+)\.(\d+)\.(\d+)$/
 
@@ -135,7 +135,7 @@ export function checkRelease(repo, baseRef, sha, run) {
 }
 
 // Run only when invoked as a script, so the tests can import the helpers above.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
     const [repo, baseRef, sha] = process.argv.slice(2)
 
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? '') || !baseRef || !/^[0-9a-f]{7,40}$/.test(sha ?? '')) {

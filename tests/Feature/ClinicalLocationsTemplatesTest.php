@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\File;
 use Statamic\Facades\Antlers;
 use Tests\Concerns\RequiresContentSubmodule;
+use Tests\Support\AntlersSource;
 use Tests\TestCase;
 
 uses(TestCase::class, RequiresContentSubmodule::class);
@@ -305,7 +306,7 @@ it('escapes editor-controlled phone and parent name on the card (no raw HTML sin
 
 it('wires the locations listing query, empty state, and pagination', function (): void {
     $listing = File::get(servedResourcePath('views/clinical_locations/_listing.antlers.html'));
-    $body = File::get(servedResourcePath('views/clinical_locations/_list_body.antlers.html'));
+    $body = AntlersSource::withoutComments(servedResourcePath('views/clinical_locations/_list_body.antlers.html'));
 
     // The listing owns the query and delegates the card grid to the shared body
     // (which the Find-a-Doc locations block reuses too — UAMS-Web/uams-statamic-archive#63).
