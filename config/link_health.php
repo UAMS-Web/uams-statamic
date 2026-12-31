@@ -27,13 +27,29 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Queue connection
+    |--------------------------------------------------------------------------
+    |
+    | The connection from `config/queue.php` that the nightly scan and the scan
+    | for page sections run on. Unset, they use the default one. A scan may run
+    | for five hours, and the connection's `retry_after` has to be longer than
+    | that, or a second worker takes the same scan up. A connection of its own
+    | keeps every other job from waiting that long after a crash (#2532).
+    |
+    */
+
+    'queue_connection' => env('LINK_HEALTH_QUEUE_CONNECTION'),
+
+    /*
+    |--------------------------------------------------------------------------
     | On-publish scan
     |--------------------------------------------------------------------------
     |
     | The narrow scan of one entry's links when it is published. `debounce` is
     | the window within which repeated saves of the SAME entry coalesce into one
     | scan: the normal editing rhythm is save-read-save, and a scan per save
-    | would issue outbound requests at the speed someone presses a button.
+    | would issue outbound requests at the speed someone presses a button. The
+    | scan starts when the window ends, so it reads the last save in it.
     |
     | A process that writes many entries with no editor in front of them can mark
     | itself as a bulk write, and no save it makes starts this scan (#2216):
