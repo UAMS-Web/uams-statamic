@@ -21,6 +21,7 @@ The scripts expect a server that already has these:
 - Read access to this repository and its five submodules, which are private.
 - An `.env` file made from `.env.example`, with a key from `php artisan key:generate`.
 - The headless Chrome that makes news release PDFs, installed for the account PHP runs as: `npx --no-install puppeteer browsers install chrome-headless-shell`, after `npm ci`. Neither script installs it. Run it again when an update moves Puppeteer.
+- The programs that make uploaded images smaller: `jpegoptim`, `optipng` and `gifsicle`. See [Programs the server needs](Image-uploads.md#programs-the-server-needs).
 - A queue worker, and the scheduler every minute: see the [production queue runbook](https://github.com/UAMS-Web/uams-statamic/blob/main/docs/runbooks/production-queue.md) and [Scheduled tasks](Scheduled-tasks.md).
 - The [web server settings](Web-server-configuration.md).
 
@@ -141,7 +142,25 @@ The log is public, so it names only the steps, commits, tags and the files a che
 
 Before approving a database change, pause writes and test a backup in isolation. The test server runs migrations after both builds.
 
-The upgrade from v0.56.0 to v0.57.0 adds seven migrations for course records and one that adds `scope_entry` to link checks. Compare `php artisan migrate:status` before and after the upgrade. See [Site add-ons](Site-add-ons.md#before-updating-a-site) for the separate course collections and the renamed points of interest collection.
+Compare `php artisan migrate:status` before and after the upgrade.
+
+**From v0.57.0 to v0.58.0** there are five migrations. They add columns and one table, and remove nothing.
+
+| Migration | What it adds |
+| --- | --- |
+| `add_redirect_columns_to_link_health_occurrences_table` | Where a link ended when its address redirects |
+| `add_scope_anchors_to_link_health_runs_table` | Which scans looked for page sections |
+| `create_link_health_dismissals_table` | Who accepted a broken link, when and why |
+| `add_report_columns_to_link_health_tables` | What the [Link Health report](Site-add-ons.md#link-checks) filters by |
+| `add_review_to_lms_quiz_attempts_table` | Who reviewed a quiz attempt, and when |
+
+Three more things to do once, for this upgrade:
+
+- **Let the Stache warm finish before visitors arrive.** The new clinical lists need indexes that the old release never built. See step 7 of [Steps](#steps).
+- **Run `php artisan pubmed:warm`.** This deploy still empties the old copy of the PubMed citations. Later deploys keep them ([#2585](https://github.com/UAMS-Web/uams-statamic/issues/2585)).
+- **Set up the queue for the link scans.** A full scan can now run for five hours. See [Scheduled tasks](Scheduled-tasks.md#the-link-scans-need-a-longer-limit).
+
+**From v0.56.0 to v0.57.0** there are eight: seven for course records and one that adds `scope_entry` to link checks. See [Site add-ons](Site-add-ons.md#before-updating-a-site) for the separate course collections and the renamed points of interest collection.
 
 The workflow checks that the main homepage and the Control Panel sign-in page respond. Verify the [homepage warmup](Page-request-cost.md#which-pages-are-ready-before-a-visit) separately before allowing writes again.
 
