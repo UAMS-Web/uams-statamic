@@ -491,3 +491,19 @@ it('leaves a same-named location with a different city unchanged', function (): 
     expect($entry)->toBeInstanceOf(Statamic\Entries\Entry::class)
         ->and(documentTitle()->forClinicalLocation(mustBe(Statamic\Entries\Entry::class, $entry, 'location')))->toBe('Family Clinic | Little Rock, AR | UAMS Health');
 });
+
+it('leaves the title plain when the same-named provider is not published (#2806)', function (): void {
+    $data = ['title' => 'Leonard McCoy, MD'];
+    $first = documentTitleMakePerson('leonard-mccoy', $data);
+    $second = documentTitleMakePerson('leonard-mccoy-2', $data);
+
+    // Unpublish the one with the lowest id, which holds the plain title while both are published
+    $byId = [$first, $second];
+    usort($byId, static fn (Statamic\Entries\Entry $left, Statamic\Entries\Entry $right): int => strcmp(mustBeString($left->id(), 'left id'), mustBeString($right->id(), 'right id')));
+    expect(documentTitle()->forPeople($byId[1]))->toBe('Leonard McCoy, MD | UAMS Health (2)');
+
+    $byId[0]->published(false);
+    $byId[0]->saveQuietly();
+
+    expect(documentTitle()->forPeople($byId[1]))->toBe('Leonard McCoy, MD | UAMS Health');
+});
