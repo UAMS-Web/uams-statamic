@@ -4651,4 +4651,3 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Keeping `/health/providers`, `/health/locations` and `/health/resources`*: the directory and the profiles then sit under two different paths, and every WordPress link needs a rename as well as the prefix.
 
 **Companion.** #2768, #2769 and the content repository's landing pages. **Residual.** The redirects from `/provider/{slug}` and from the three WordPress list addresses are #2774.
-**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** Changing the purpose, provenance or authorization basis after approval voids it, and the rules run again when a scheduled send is due, both since #2446. The add-on's test email to typed addresses runs no preflight.
