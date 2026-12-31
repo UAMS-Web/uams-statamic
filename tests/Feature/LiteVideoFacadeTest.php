@@ -55,7 +55,7 @@ it('joins autoplay with an ampersand when the embed url already has a query', fu
         ['video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30'],
     );
 
-    expect($html)->toContain('start=30&autoplay=1')
+    expect($html)->toContain('start=30&amp;autoplay=1')
         ->not->toContain('start=30?autoplay=1');
 });
 

@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(CtdlClass::class);
+
 /**
  * Feature tests for the CtdlClass fieldtype: process() normalization of the
  * stored CTDL class chain (single-root coercion, invalid-root clearing, and

@@ -42,12 +42,11 @@ class SchemaMedicalCodes extends Tags
     protected static $handle = 'schema_medical_codes';
 
     /**
-     * Stored `codingsystem` option key => the coding system's name.
+     * Stored `codingsystem` option key => the coding system's name, where the two differ.
      *
      * @var array<string, string>
      */
     private const array CODING_SYSTEM_NAMES = [
-        'DiseasesDB' => 'DiseasesDB',
         'ICD-10-CM-code' => 'ICD-10-CM',
         'ICD-10-PCS-code' => 'ICD-10-PCS',
         'ICD-11-code' => 'ICD-11',
@@ -110,17 +109,11 @@ class SchemaMedicalCodes extends Tags
     /**
      * Normalize the bound replicator value into its enabled rows.
      *
-     * @param  mixed  $raw  A `Value` over the rows, or the rows themselves
-     * @return array<int, mixed>
+     * @param  mixed  $raw  The rows; the tag's parameters have already unwrapped a `Value`
+     * @return array<mixed>
      */
     private function rows(mixed $raw): array
     {
-        // Unwrap a Statamic field value
-        if ($raw instanceof Value) {
-            // Read the augmented rows
-            $raw = $raw->value();
-        }
-
         // The replicator augments to a list of rows
         if (! \is_array($raw)) {
             // Return no rows when the shape is unexpected
@@ -129,10 +122,10 @@ class SchemaMedicalCodes extends Tags
 
         // Drop rows switched off in the editor; augmentation already drops them, a raw
         // array does not
-        return array_values(array_filter(
+        return array_filter(
             $raw,
             static fn (mixed $row): bool => ! \is_array($row) || ($row['enabled'] ?? true) !== false
-        ));
+        );
     }
 
     /**

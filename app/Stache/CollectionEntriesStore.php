@@ -50,7 +50,7 @@ class CollectionEntriesStore extends BaseStore
         // A collection that registers its own entry class on aether-shared's
         // EntryClassRegistry (#1653): re-wrap the row as that class. For `people`
         // that is PersonEntry, so profile-page suppression (`route()` → null when
-        // `profile_page_query` is false) reaches the `uri` index, the query builder, and
+        // `visibility_level` is below Full) reaches the `uri` index, the query builder, and
         // routing, not just `Entry::find()`. For `knowledge_bases` it is the knowledge base
         // add-on's KnowledgeBaseEntry (#1619), whose `mount_prefix` route token does the same.
         // The EntryContract binding only covers `find()`; the index path builds straight

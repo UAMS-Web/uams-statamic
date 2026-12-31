@@ -57,15 +57,15 @@ function peopleProviderDocumentTitle(): DocumentTitle
 
 /**
  * A `people` entry whose computed values come from `$values` and whose own
- * `profile_page_query` is `$profilePage`.
+ * `visibility_level` is `$level`.
  *
  * @param  array<array-key, mixed>  $values
  */
-function peopleProviderEntry(array $values, mixed $profilePage): Entry
+function peopleProviderEntry(array $values, mixed $level): Entry
 {
     $entry = Mockery::mock(Entry::class);
     $entry->shouldReceive('value')->andReturnUsing(static fn (string $key): mixed => $values[$key] ?? null);
-    $entry->shouldReceive('get')->with('profile_page_query')->andReturn($profilePage);
+    $entry->shouldReceive('get')->with('visibility_level')->andReturn($level);
 
     return $entry;
 }
@@ -93,16 +93,19 @@ it('binds each contract to its implementation, unshared', function (string $cont
     'the organization display name' => [OrganizationDisplayName::class, OrganizationPublicLabelService::class],
 ]);
 
-it('keeps a person in the sitemap only when the shared gate and the profile page allow it', function (array $values, mixed $profilePage, bool $expected): void {
-    expect(peopleProviderRule('sitemap')(peopleProviderEntry($values, $profilePage), null))->toBe($expected);
+it('keeps a person in the sitemap only when the shared gate and the profile page allow it', function (array $values, mixed $level, bool $expected): void {
+    expect(peopleProviderRule('sitemap')(peopleProviderEntry($values, $level), null))->toBe($expected);
 })->with([
-    'a public person with a profile page' => [[], null, true],
-    'a person opted out of a profile page' => [[], false, false],
+    'a person with no stored level' => [[], null, true],
+    'a person at Full' => [[], 'full', true],
+    'a person at Listed' => [[], 'listed', false],
+    'a person at References only' => [[], 'references', false],
+    'a person at Withheld' => [[], 'withheld', false],
     'a private person' => [['editors_only' => true], null, false],
     'a password-protected person' => [['password_protected' => true], null, false],
     'a person the editor left out' => [['include_in_xml_sitemap' => false], null, false],
-    // The profile-page toggle is read from the entry's own data, as PersonEntry::route() reads it
-    'an opt-out only in the computed value' => [['profile_page_query' => false], null, true],
+    // The level is read from the entry's own data, as PersonEntry::route() reads it
+    'a level only in the computed value' => [['visibility_level' => 'listed'], null, true],
 ]);
 
 it('titles a person through the document title service, built once on first use', function (): void {

@@ -19,6 +19,8 @@ use Tests\Support\StacheIsolatedTestCase;
  */
 uses(StacheIsolatedTestCase::class);
 
+covers(ContentDescendantIds::class);
+
 /**
  * Create a probe taxonomy.
  */

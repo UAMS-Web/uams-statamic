@@ -23,6 +23,8 @@ use Tests\TestCase;
  */
 uses(TestCase::class);
 
+covers(MultisiteSubmissionSite::class);
+
 beforeEach(function (): void {
     // A request with no Referer, so the multisite add-on names the default site
     $request = Request::create('https://uams.test/!/forms/probe', 'POST');

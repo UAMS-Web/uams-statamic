@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(OnetOccupationOverviewService::class);
+
 /**
  * Feature tests for OnetOccupationOverviewService (O*NET OnLine occupation
  * overview fetch, caching, and shared rate-limit behavior).

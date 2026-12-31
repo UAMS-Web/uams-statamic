@@ -7,6 +7,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(TrainingAccreditorRegistry::class);
+
 /**
  * Tests for `TrainingAccreditorRegistry` config-driven, taxonomy-derived accreditor blocks.
  *

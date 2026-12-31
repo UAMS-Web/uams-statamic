@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaPronounceableText::class);
+
 /**
  * Unit tests for the `schema_pronounceable_text` Antlers tag.
  *

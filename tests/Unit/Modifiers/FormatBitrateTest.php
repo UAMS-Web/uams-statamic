@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modifiers\FormatBitrate;
 
+covers(FormatBitrate::class);
+
 /**
  * Behavior of the `format_bitrate` Antlers modifier
  * (app/Modifiers/FormatBitrate.php): render a bits-per-second value across the

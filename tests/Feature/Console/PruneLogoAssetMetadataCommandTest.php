@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\PruneLogoAssetMetadata;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
@@ -12,6 +13,8 @@ use Tests\TestCase;
 use function Pest\Laravel\artisan;
 
 uses(TestCase::class);
+
+covers(PruneLogoAssetMetadata::class);
 
 /**
  * Feature tests for the orphaned-logo-metadata sweep Artisan command (UAMS-Web/uams-statamic-archive#1084).

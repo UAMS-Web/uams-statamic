@@ -20,6 +20,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(ValidateClinicalExpertiseEntry::class);
+
 /*
 |--------------------------------------------------------------------------
 | ValidateClinicalExpertiseEntry (UAMS-Web/uams-statamic-archive#1056, D4)

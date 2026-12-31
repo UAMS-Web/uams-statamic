@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\SanitizeBardContent;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -24,6 +25,8 @@ use Tests\TestCase;
  * @command  php artisan test --compact tests/Feature/Console/SanitizeBardContentCommandTest.php
  */
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
+
+covers(SanitizeBardContent::class);
 
 beforeEach(function (): void {
     $this->bardDir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'sanitize-bard-'.bin2hex(random_bytes(6));

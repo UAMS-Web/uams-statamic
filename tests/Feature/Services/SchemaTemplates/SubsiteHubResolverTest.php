@@ -17,6 +17,8 @@ use Tests\TestCase;
  */
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(SubsiteHubResolver::class);
+
 /**
  * A resolver whose ancestor chain is fixed, mirroring the seam the shipped computed services expose.
  *

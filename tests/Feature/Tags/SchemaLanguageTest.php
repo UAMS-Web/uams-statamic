@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaLanguage::class);
+
 /**
  * Unit tests for the `schema_language` Antlers tag (`SchemaLanguage`).
  *

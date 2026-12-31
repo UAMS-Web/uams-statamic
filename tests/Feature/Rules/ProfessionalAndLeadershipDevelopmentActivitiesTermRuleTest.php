@@ -13,6 +13,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(ActivitiesRule::class);
+
 /**
  * Behavior of the professional / leadership development activity term rules
  * (App\Rules\ProfessionalDevelopmentActivitiesTerm,

@@ -24,6 +24,8 @@ use Tests\Support\StacheIsolatedTestCase;
  */
 uses(StacheIsolatedTestCase::class);
 
+covers(DocumentTitle::class);
+
 beforeEach(function (): void {
     $people = CollectionFacade::make('people');
     $people->title('People');

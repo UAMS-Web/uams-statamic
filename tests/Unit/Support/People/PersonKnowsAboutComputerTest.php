@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Support\People\PersonKnowsAboutComputer;
 use Statamic\Fields\Value;
 
+covers(PersonKnowsAboutComputer::class);
+
 /**
  * Run the callback with PHP warnings thrown, so a warning from a normalizer fails the test.
  *

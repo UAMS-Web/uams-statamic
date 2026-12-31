@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(ApStyleDate::class);
+
 /**
  * Covers partial-date storage strings and AP calendar output for
  * App\Modifiers\ApStyleDate: partial-storage slot grammar, compact digit tokens,

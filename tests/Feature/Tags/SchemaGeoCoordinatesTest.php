@@ -9,6 +9,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(SchemaGeoCoordinates::class);
+
 /**
  * Unit tests for the `schema_geo_coordinates` Antlers tag.
  *

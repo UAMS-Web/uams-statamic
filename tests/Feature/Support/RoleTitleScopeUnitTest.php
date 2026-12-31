@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\LinkRoleTitleScopeUnits;
 use App\Services\People\RoleTitleScopeUnitLinker;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Validator;
@@ -25,6 +26,8 @@ use UAMSWeb\Aether\People\Support\RoleTitleScopeUnit;
 use UAMSWeb\Aether\People\Support\RoleTitleValue;
 
 uses(TestCase::class);
+
+covers(LinkRoleTitleScopeUnits::class, RoleTitleScopeUnitLinker::class);
 
 /**
  * A role_title scope links its organizational unit instead of typing it (UAMS-Web/uams-statamic-archive#2146).
@@ -250,8 +253,8 @@ it('clears the typed name and article on save when a unit is linked, and keeps t
         ->and(data_get($linked, 'scope.scope_article'))->toBeNull();
 
     $typed = $fieldtype->process([
-        'configuration' => RoleTitleValue::CONFIGURATION_FACULTY,
-        'role' => 'professor',
+        'configuration' => RoleTitleValue::CONFIGURATION_ACADEMIC_LEADERSHIP,
+        'role' => 'chair',
         'scope' => ['scope_joiner' => 'for', 'scope_article' => 'the', 'scope_unit' => null, 'scope_name' => 'Northwest Arkansas region'],
     ]);
 

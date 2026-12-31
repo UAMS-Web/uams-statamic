@@ -14,6 +14,8 @@ use Tests\TestCase;
 
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
 
+covers(AppendOrphanBanner::class);
+
 /**
  * @covers \App\Listeners\AppendOrphanBanner
  *

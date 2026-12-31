@@ -4602,6 +4602,16 @@ Access is by site, not by collection. A user who may open a site sees the addres
 
 **Companion.** #2666; #30. **Residual.** When Bootstrap 4 leaves is a separate decision.
 
+## 2026-12-28: Find-a-Doc locations sort by distance, worked out in the browser (UAMS-Web/aether-clinical#361)
+
+**Decision.** A visitor can sort locations by distance. The position comes from the browser's location prompt and the distance is worked out in the browser, so it never reaches the server. Without a position the list keeps its current order and the Region filter still applies; a location without coordinates is listed after the others. Locations only. This replaces the deferral in the 2026-07-06 entry (#87).
+
+**Why.** 166 of 168 published locations on uamshealth.com had coordinates when measured on 2026-12-27, so the coverage reason for deferring no longer holds, and the Region filter does not say which location is closest.
+
+**Rejected.** No distance sorting. The browser prompt plus a typed ZIP code, which needs a table of ZIP code centers the site does not have.
+
+**Companion.** [UAMS-Web/aether-clinical#361](https://github.com/UAMS-Web/aether-clinical/issues/361); built in UAMS-Web/aether-clinical#409.
+
 ## 2026-12-29: An oversized image is reduced on upload until it only just covers 5120 x 3840 (#2678)
 
 **Decision.** An image uploaded, replaced or imported into the `images` container is scaled by `max(5120 / width, 3840 / height)`, and only when that is below 1. JPEG and WebP are saved at quality 85. The original is kept when the copy is not smaller or the image cannot be read.
@@ -4631,3 +4641,13 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *The default settings of `spatie/image-optimizer`*: they remove the copyright notice and color profile and reduce every PNG to 256 colors. *Reducing a PNG to 256 colors where a quality score allows it*: the project owner declined it after a side-by-side comparison, for charts and gradients as well as photographs. *`exiftool` or a list of details to remove*: a new private detail would get through, so the file keeps only a known list. *Comparing profiles by name or bytes to recognize sRGB*: many versions exist, so 27 colors are converted and compared instead. *The color profiles of the operating system*: they differ between servers, so two public domain ones are kept in `resources/color-profiles`.
 
 **Companion.** #2678 (the size limit), #2679 (copying the details) and [`assets-metadata.md`](assets-metadata.md). **Residual.** A PNG or AVIF that states its colors by number is not converted or reduced, an animated AVIF is not cleaned, and the steps run during the upload request.
+
+## 2026-12-30: The provider, location and clinical resource pages use their WordPress addresses (#2768)
+
+**Decision.** On the health site the provider directory is `/health/provider`, the location list is `/health/location` and the clinical resource list is `/health/clinical-resource`. Each entry answers below its list, as it does on uamshealth.com, and areas of expertise stay at `/health/expertise`. Only the slugs of the four landing pages set these addresses. This replaces the plural addresses named in earlier entries.
+
+**Why.** WordPress uses the singular forms, so an address there differs only by the `/health` prefix. A typed link and a redirect then need no table of names, and a directory and its profiles share one path.
+
+**Rejected.** *Keeping `/health/providers`, `/health/locations` and `/health/resources`*: the directory and the profiles then sit under two different paths, and every WordPress link needs a rename as well as the prefix.
+
+**Companion.** #2768, #2769 and the content repository's landing pages. **Residual.** The redirects from `/provider/{slug}` and from the three WordPress list addresses are #2774.

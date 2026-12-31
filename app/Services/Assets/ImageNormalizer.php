@@ -281,6 +281,11 @@ class ImageNormalizer
 
         $image->writeImage("{$format}:{$target}");
 
+        // An image without a profile is done, and Imagick throws when asked to remove one from it
+        if ($image->getImageProfiles('icc') === []) {
+            return;
+        }
+
         // ImageMagick stores a picture with no color as shades of gray in a JPEG or PNG. That cannot
         // carry a profile for color, so write it again without one, which means sRGB
         $stored = new Imagick;

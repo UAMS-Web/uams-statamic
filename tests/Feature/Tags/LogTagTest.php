@@ -10,6 +10,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(Log::class);
+
 /**
  * Unit tests for the `log` Antlers tag.
  *

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Support\Statamic\Modifiers\WhitespaceDelimitedWordMetrics;
 
+covers(WhitespaceDelimitedWordMetrics::class);
+
 /**
  * Behavior of WhitespaceDelimitedWordMetrics
  * (app/Support/Statamic/Modifiers/WhitespaceDelimitedWordMetrics.php): word counts

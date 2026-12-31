@@ -12,6 +12,8 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+covers(RemoteFileMeta::class);
+
 /**
  * @covers \App\Modifiers\RemoteFileMeta
  *

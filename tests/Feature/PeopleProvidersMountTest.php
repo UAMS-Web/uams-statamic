@@ -9,11 +9,11 @@ use Tests\TestCase;
 
 /**
  * Coverage for the UAMS-Web/uams-statamic-archive#1070 `people` mount: the collection mounts to the dedicated
- * `/providers` landing entry so the clinical-provider directory surfaces there,
+ * `/provider` landing entry so the clinical-provider directory surfaces there,
  * WITHOUT disturbing the existing per-entry `people/{slug}` route or the flat,
  * structure-less shape of the collection.
  *
- * The mount lives in the `content/` submodule (people.yaml + the `/providers`
+ * The mount lives in the `content/` submodule (people.yaml + the `/provider`
  * landing entry), so these assertions skip when that companion is absent.
  *
  * @command php artisan test --compact tests/Feature/PeopleProvidersMountTest.php
@@ -24,21 +24,21 @@ beforeEach(function (): void {
     $people = Collection::findByHandle('people');
 
     if ($people === null || $people->mount() === null) {
-        ContentSubmodule::reportMissing('/providers mount');
+        ContentSubmodule::reportMissing('/provider mount');
     }
 });
 
-it('mounts people to the dedicated /providers landing entry', function (): void {
+it('mounts people to the dedicated /provider landing entry', function (): void {
     $people = mustBe(Statamic\Entries\Collection::class, Collection::findByHandle('people'), 'people');
     $mount = mustBe(Entry::class, $people->mount(), 'mount');
 
     expect($mount)->not->toBeNull()
-        ->and($mount->slug())->toBe('providers')
+        ->and($mount->slug())->toBe('provider')
         ->and($mount->collectionHandle())->toBe('pages');
 });
 
 it('leaves the per-entry people route unchanged', function (): void {
-    // The mount must not repoint individual people to `/providers/{slug}`. A person has an
+    // The mount must not repoint individual people to `/provider/{slug}`. A person has an
     // address of their own on `default` only, the one site the collection lists (#2211).
     $people = mustBe(Statamic\Entries\Collection::class, Collection::findByHandle('people'), 'people');
     expect($people->route('default'))->toBe('people/{slug}')
@@ -52,12 +52,12 @@ it('keeps the people collection flat (no structure)', function (): void {
     expect($people->hasStructure())->toBeFalse();
 });
 
-it('drives the /providers directory through the people/provider/index template', function (): void {
+it('drives the /provider directory through the people/provider/index template', function (): void {
     // The landing entry renders the directory via `people/provider/index` → `people/provider/_listing`
     // (the eligible-provider card grid). The mount does not auto-serve a collection
     // index view — DataResponse renders the landing entry's own template — so the
     // landing must name it explicitly. Asserted at the config level so it does not
-    // depend on built front-end (Vite) assets. Verified end-to-end: GET /health/providers
+    // depend on built front-end (Vite) assets. Verified end-to-end: GET /health/provider
     // renders the directory (its empty state when no provider is eligible).
     $people = mustBe(Statamic\Entries\Collection::class, Collection::findByHandle('people'), 'people');
     $mount = mustBe(Entry::class, $people->mount(), 'mount');

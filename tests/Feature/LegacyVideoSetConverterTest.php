@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Support\LegacyVideoSetConverter;
 
+covers(LegacyVideoSetConverter::class);
+
 /**
  * Coverage for UAMS-Web/uams-statamic-archive#834: the legacy `video` set converter routes stored blocks to
  * the platform sets by URL host, renames `video_url` → `url`, defaults

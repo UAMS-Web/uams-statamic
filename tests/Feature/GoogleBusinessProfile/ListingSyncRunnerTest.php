@@ -43,12 +43,17 @@ beforeEach(function (): void {
         $collection->save();
     }
 
+    // A live write needs a marker file outside the site's folder that names the folder
+    $this->productionMarker = (string) tempnam(sys_get_temp_dir(), 'listing-marker-');
+    file_put_contents($this->productionMarker, base_path());
+
     config()->set([
         'app.url' => 'https://sync.example.test',
         'cache.default' => 'array',
         'queue.default' => 'database',
         'aether-listings-management.state_path' => $this->fakeStacheDirectory.'/listing-state',
         'aether-listings-management.production_host' => 'sync.example.test',
+        'aether-listings-management.production_marker' => $this->productionMarker,
         'aether-listings-management.credentials' => ['client_id' => 'id', 'client_secret' => 'secret', 'refresh_token' => 'refresh'],
         'aether-listings-management.modes' => ['uams' => 'live'],
         'aether-listings-management.silos' => ['uams' => ['brand' => null, 'accounts' => ['location' => 'accounts/101', 'provider' => 'accounts/102']]],
@@ -63,6 +68,10 @@ beforeEach(function (): void {
         'health' => ['name' => 'UAMS Health', 'url' => 'https://uamshealth.com/', 'locale' => 'en_US'],
     ]);
     Http::preventStrayRequests();
+});
+
+afterEach(function (): void {
+    @unlink($this->productionMarker);
 });
 
 /** @param array<string, mixed> $fields */

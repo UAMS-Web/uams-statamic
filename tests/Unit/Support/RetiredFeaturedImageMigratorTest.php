@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Support\RetiredFeaturedImageMigrator as Migrator;
 
+covers(Migrator::class);
+
 /**
  * The pure transform behind `content:migrate-pages-featured-image` (UAMS-Web/uams-statamic-archive#2005).
  *
