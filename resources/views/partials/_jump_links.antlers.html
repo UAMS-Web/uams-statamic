@@ -5,13 +5,20 @@
 	      there are at least two. The outline follows the decision on UAMS-Web/uams-statamic#97:
 	      a `<nav>` landmark named by its visible `<h2>`, "On this page", at the level of the
 	      section headings it links to. Find-a-Doc labels the block "Contents".
+	      The elements and classes are Find-a-Doc's, which `jump-links.scss` styles; the toggle
+	      is wired by `resources/js/uams_2020/source/jump-links.js` (#2827).
 	@param links  A list of `{id, label}`: the heading id each link reaches and its text.
 #}}
-<nav class="jump-links" id="jump-links" aria-labelledby="jump-links-title">
+<nav class="uams-module less-padding navbar navbar-dark navbar-expand-xs jump-links" id="jump-links" aria-labelledby="jump-links-title">
 	<h2 id="jump-links-title">On this page</h2>
-	<ul class="jump-links-list">
-		{{ links }}
-			<li class="jump-links-item"><a href="#{{ id | sanitize }}">{{ label | sanitize }}</a></li>
-		{{ /links }}
-	</ul>
+	<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#jump-link-nav" aria-controls="jump-link-nav" aria-expanded="false" aria-label="Toggle navigation">
+		<span class="navbar-toggler-icon"></span>
+	</button>
+	<div class="collapse navbar-collapse inner-container" id="jump-link-nav">
+		<ul class="nav navbar-nav">
+			{{ links }}
+				<li class="nav-item"><a class="nav-link" href="#{{ id | sanitize }}">{{ label | sanitize }}</a></li>
+			{{ /links }}
+		</ul>
+	</div>
 </nav>
