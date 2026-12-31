@@ -200,6 +200,14 @@ section.archive-description .entry-content {
     }
 }
 
+// The locations list sits beside its filters, so its cards shrink to fit two to a row
+// (UAMS-Web/uams-statamic#2820).
+.card-list.card-list-locations .card {
+    @include media-breakpoint-up(lg) {
+        width: min(434px, calc(50% - #{$card-list-gap * 2}));
+    }
+}
+
 .module-body {
     @include line-length-em(max);
 
