@@ -2,22 +2,23 @@
 
 declare(strict_types=1);
 
-use App\Rules\BaseRules\BaseSubfieldsRule;
 use App\Rules\SubfieldsAll;
-use App\Rules\SubfieldsAny;
 use App\Rules\SubfieldsList;
 use Tests\TestCase;
+use UAMSWeb\Aether\Forms\Settings\Rules\BaseSubfieldsRule;
+use UAMSWeb\Aether\Forms\Settings\Rules\SubfieldsAny;
 
 uses(TestCase::class);
 
-covers(BaseSubfieldsRule::class, SubfieldsAll::class, SubfieldsAny::class, SubfieldsList::class);
+covers(SubfieldsAll::class, SubfieldsList::class);
 
 /**
  * Behavior of the subfield-group rules: `SubfieldsAll` needs every subfield
  * filled and names the empty ones, `SubfieldsAny` needs one, and `SubfieldsList`
  * needs one of the subfields it is given. A subfield holding `'0'`, `0` or `false`
  * counts as filled; `null`, `''` and `[]` do not. A value that is neither an array
- * nor an object has no subfields and is left alone.
+ * nor an object has no subfields and is left alone. `SubfieldsAny` and the base rule
+ * come from `uams-web/aether-form-settings`, whose tests hold their other cases.
  *
  * @command  php artisan test --compact tests/Feature/Rules/SubfieldsRulesTest.php
  */
@@ -85,19 +86,14 @@ it('reads an object value as its subfields', function (): void {
         ->and(subfieldsRuleMessages(new SubfieldsList(['zip']), (object) ['zip' => '72205']))->toBe([]);
 });
 
-it('passes SubfieldsAny when one subfield is filled', function (mixed $filled): void {
-    expect(subfieldsRuleMessages(new SubfieldsAny, ['city' => null, 'state' => '', 'zip' => $filled]))->toBe([]);
-})->with(subfieldsFilledValues());
-
-it('fails SubfieldsAny when every subfield is empty', function (mixed $empty): void {
-    expect(subfieldsRuleMessages(new SubfieldsAny, ['city' => $empty, 'zip' => null]))
-        ->toBe([__('statamic::validation.subfields.any.one_subfield', ['attribute' => 'address'])]);
-})->with(subfieldsEmptyValues());
-
-it('fails SubfieldsAny on a group with no subfields', function (): void {
-    expect(subfieldsRuleMessages(new SubfieldsAny, []))
-        ->toBe([__('statamic::validation.subfields.any.one_subfield', ['attribute' => 'address'])]);
-});
+it('refuses a SubfieldsAny group with nothing in it, with the message the form shows', function (array $value): void {
+    /** @var array<string, mixed> $value */
+    expect(subfieldsRuleMessages(new SubfieldsAny, $value))
+        ->toBe(['At least one subfield of address must have a value.']);
+})->with([
+    'every subfield is empty' => [['city' => 0.0, 'zip' => null]],
+    'no subfields' => [[]],
+]);
 
 it('runs SubfieldsAny on an empty field, and leaves SubfieldsAll and SubfieldsList to required', function (): void {
     expect((new SubfieldsAny)->implicit)->toBeTrue()
@@ -125,7 +121,7 @@ it('leaves a value with no subfields alone', function (BaseSubfieldsRule $rule, 
 ]);
 
 it('keeps the data it is given and returns itself', function (): void {
-    $rule = new SubfieldsAny;
+    $rule = new SubfieldsAll;
 
     expect($rule->setData(['address' => ['zip' => '72205']]))->toBe($rule);
     expect((fn (): array => $this->data)->call($rule))->toBe(['address' => ['zip' => '72205']]);

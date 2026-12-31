@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Rules;
 
-use App\Rules\BaseRules\BaseSubfieldsRule;
 use Closure;
+use UAMSWeb\Aether\Forms\Settings\Rules\BaseSubfieldsRule;
 
 /**
  * Validation rule that requires all subfields of the current field to have values.
