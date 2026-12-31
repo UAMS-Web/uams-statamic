@@ -30,7 +30,9 @@ use Tests\TestCase;
  * listing that enumerates the collection reads it as committed content. This base
  * gives each process a copy of `collections/` and `taxonomies/` and points the
  * `entries` and `terms` stores at the copy, so a save lands where only this process
- * reads.
+ * reads. The `collections` and `taxonomies` stores move with them (#2776): a test that
+ * saved a collection replaced its settings in the shared mirror, and any worker that
+ * read them afterwards found a collection with no sites, no mount and no tree.
  *
  * ## The invariant it keeps
  *
@@ -40,8 +42,8 @@ use Tests\TestCase;
  * differs from the path recomputed from the store directory. Two caches carry those
  * paths where a save reads them: the path and key indexes, and the cached items
  * themselves, which serialize their `initialPath`. So {@see setUp()} rewrites every
- * entry and term path index and key index into the copy, and forgets every cached
- * entry and term, which then load from the copy's files when read. It asserts that
+ * path index and key index of the stores it moves into the copy, and forgets every
+ * item they cached, which then load from the copy's files when read. It asserts that
  * no path index still names the mirror before the test body runs. The duplicates
  * index (`stache::duplicates`) keeps mirror paths too, and is left alone: it only
  * reports duplicates and is never a save path.
@@ -81,7 +83,7 @@ use Tests\TestCase;
  *
  * ## What it does not isolate
  *
- * Only the `entries` and `terms` stores move. An entry saved in a structured
+ * Only the `entries`, `terms`, `collections` and `taxonomies` stores move. An entry saved in a structured
  * collection also saves that collection's tree, into the shared mirror; trees are
  * {@see CollectionTreeIsolatedTestCase}'s, and a test that needs both extends
  * {@see EntriesTermsAndTreesIsolatedTestCase}. Globals, navigation, asset containers and form submissions
@@ -99,6 +101,8 @@ abstract class EntriesAndTermsIsolatedTestCase extends TestCase
      * @var array<string, string>
      */
     private const array ISOLATED_STORES = [
+        'collections' => 'collections',
+        'taxonomies' => 'taxonomies',
         'entries' => 'collections',
         'terms' => 'taxonomies',
     ];
@@ -183,7 +187,7 @@ abstract class EntriesAndTermsIsolatedTestCase extends TestCase
         $sourceRoot = $this->normalize(base_path('content'));
         $copyRoot = $this->normalize($this->isolatedContentRoot);
 
-        foreach (self::ISOLATED_STORES as $subdirectory) {
+        foreach (array_unique(self::ISOLATED_STORES) as $subdirectory) {
             $source = $sourceRoot.'/'.$subdirectory;
             $target = $copyRoot.'/'.$subdirectory;
 
@@ -248,16 +252,16 @@ abstract class EntriesAndTermsIsolatedTestCase extends TestCase
     }
 
     /**
-     * Move one aggregate store into the copy, with every cached path and item that
+     * Move one store into the copy, with every cached path and item that
      * named the shared mirror rewritten or forgotten first.
      *
-     * @param  string  $storeKey  The aggregate store, `entries` or `terms`.
+     * @param  string  $storeKey  A key of {@see ISOLATED_STORES}.
      * @param  string  $sharedDirectory  Where it reads now, normalized.
      * @param  string  $copyDirectory  Where it reads after this, normalized.
      */
     private function isolateStore(string $storeKey, string $sharedDirectory, string $copyDirectory): void
     {
-        $store = $this->aggregateStore($storeKey);
+        $store = $this->isolatedStore($storeKey);
         $directory = rtrim($this->normalize((string) $store->directory()), '/');
 
         // Refuse to move a store that is not where this base thinks it is, which
@@ -270,7 +274,7 @@ abstract class EntriesAndTermsIsolatedTestCase extends TestCase
             $this->rewriteChildStore($child, $sharedDirectory, $copyDirectory);
         }
 
-        // The key index is the aggregate's, one for all its child stores, and records
+        // An aggregate has one key index for all its child stores, and it records
         // each key's path too; a stale one reads a rebuilt path as a duplicate (#329)
         $keys = mustBe(Keys::class, $store->keys(), "the {$storeKey} key index");
         $keys->load();
@@ -301,9 +305,9 @@ abstract class EntriesAndTermsIsolatedTestCase extends TestCase
      * Rewrite one child store's cached path index into the copy, and forget each
      * cached item so it loads from the copy's file when read.
      *
-     * @param  BasicStore  $child  An entries or terms child store.
-     * @param  string  $sharedDirectory  The aggregate's shared directory, normalized.
-     * @param  string  $copyDirectory  The aggregate's copy directory, normalized.
+     * @param  BasicStore  $child  One of {@see childStores()}.
+     * @param  string  $sharedDirectory  The store's shared directory, normalized.
+     * @param  string  $copyDirectory  The store's copy directory, normalized.
      */
     private function rewriteChildStore(BasicStore $child, string $sharedDirectory, string $copyDirectory): void
     {
@@ -347,7 +351,7 @@ abstract class EntriesAndTermsIsolatedTestCase extends TestCase
     /**
      * A child store's cached path index, read straight from the Stache cache.
      *
-     * @param  BasicStore  $child  An entries or terms child store.
+     * @param  BasicStore  $child  One of {@see childStores()}.
      * @return array<string, string>
      */
     private function cachedPaths(BasicStore $child): array
@@ -364,13 +368,18 @@ abstract class EntriesAndTermsIsolatedTestCase extends TestCase
     }
 
     /**
-     * The child stores an aggregate has discovered, typed.
+     * The stores that hold a store's items: the child stores an aggregate has
+     * discovered, or the store itself when it is not an aggregate.
      *
-     * @param  AggregateStore  $store  The entries or terms store.
+     * @param  AggregateStore|BasicStore  $store  One of the stores this base moves.
      * @return list<BasicStore>
      */
-    private function childStores(AggregateStore $store): array
+    private function childStores(AggregateStore|BasicStore $store): array
     {
+        if ($store instanceof BasicStore) {
+            return [$store];
+        }
+
         $children = [];
 
         // Each child is a basic store; anything else is a Statamic change to look at
@@ -399,13 +408,15 @@ abstract class EntriesAndTermsIsolatedTestCase extends TestCase
     }
 
     /**
-     * One of the two aggregate stores this base moves.
+     * One of the stores this base moves.
      *
-     * @param  string  $storeKey  `entries` or `terms`.
+     * @param  string  $storeKey  A key of {@see ISOLATED_STORES}.
      */
-    private function aggregateStore(string $storeKey): AggregateStore
+    private function isolatedStore(string $storeKey): AggregateStore|BasicStore
     {
-        return mustBe(AggregateStore::class, Stache::store($storeKey), "the {$storeKey} store");
+        $store = Stache::store($storeKey);
+
+        return $store instanceof AggregateStore ? $store : mustBe(BasicStore::class, $store, "the {$storeKey} store");
     }
 
     /**

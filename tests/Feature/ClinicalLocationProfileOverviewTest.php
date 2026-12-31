@@ -67,7 +67,7 @@ it('links Get Directions to the same destination the card builds', function (): 
         'resolved_postal_code' => '52327',
     ];
     $profile = renderLocationActionBar($address);
-    $card = (string) Antlers::parse('{{ partial:clinical_locations/card }}', ['title' => 'Enterprise Clinic', 'url' => '/health/locations/enterprise', ...$address]);
+    $card = (string) Antlers::parse('{{ partial:clinical_locations/card }}', ['title' => 'Enterprise Clinic', 'url' => '/health/location/enterprise', ...$address]);
 
     $destination = 'https://www.google.com/maps/dir/?api=1&amp;destination='.rawurlencode('1701 Starfleet Blvd, Riverside, IA 52327');
     expect($profile)->toContain('<a href="'.$destination.'" class="btn btn-outline-primary"')

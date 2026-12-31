@@ -30,7 +30,7 @@ it('renders the generated introduction, the portrait, and the Q&A', function ():
     $html = renderProviderSpotlight([
         'spotlight_auto_introduction' => 'Get to know Dr. Jane Smith, a cardiologist at UAMS Health. Read on.',
         'featured_provider' => [[
-            'url' => '/health/providers/jane-smith',
+            'url' => '/health/provider/jane-smith',
             'portrait' => [['url' => '/img/jane-3x4.jpg']],
         ]],
         'spotlight_provider_name' => 'Dr. Jane Smith',
@@ -53,7 +53,7 @@ it('renders the generated introduction, the portrait, and the Q&A', function ():
 it('renders the bookable CTA with a formatted appointment phone', function (): void {
     $html = renderProviderSpotlight([
         'spotlight_auto_introduction' => 'Intro.',
-        'featured_provider' => [['url' => '/health/providers/jane-smith']],
+        'featured_provider' => [['url' => '/health/provider/jane-smith']],
         'spotlight_provider_name' => 'Dr. Jane Smith',
         'spotlight_bookable' => true,
         'spotlight_phone' => '(501) 686-8998',
@@ -71,7 +71,7 @@ it('renders the bookable CTA with a formatted appointment phone', function (): v
 it('prepends the referral-only note in the bookable CTA', function (): void {
     $html = renderProviderSpotlight([
         'spotlight_auto_introduction' => 'Intro.',
-        'featured_provider' => [['url' => '/health/providers/jane-smith']],
+        'featured_provider' => [['url' => '/health/provider/jane-smith']],
         'spotlight_provider_name' => 'Dr. Jane Smith',
         'spotlight_bookable' => true,
         'spotlight_referral_required' => true,
@@ -85,7 +85,7 @@ it('prepends the referral-only note in the bookable CTA', function (): void {
 it('renders the not-bookable CTA as Learn More with no phone', function (): void {
     $html = renderProviderSpotlight([
         'spotlight_auto_introduction' => 'Intro.',
-        'featured_provider' => [['url' => '/health/providers/jane-smith']],
+        'featured_provider' => [['url' => '/health/provider/jane-smith']],
         'spotlight_provider_name' => 'Dr. Jane Smith',
         'spotlight_provider_title' => 'cardiologist',
         'spotlight_bookable' => false,
