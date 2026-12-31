@@ -11,6 +11,7 @@ use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Scopes\FadBlockChoices;
+use UAMSWeb\Aether\Clinical\Support\Providers\ProviderListFilter;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalResolver;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
 use UAMSWeb\Aether\Shared\Contracts\DepartmentHubOrganizationLookup;
@@ -40,14 +41,16 @@ final class PaginatedCanonical implements CanonicalResolver
     private const array ARCHIVE_FILTERS = [
         'classifieds/index' => [],
         'clinical_expertise/index' => ['q'],
-        'clinical_locations/index' => ['q', 'region', 'type'],
-        'clinical_resources/index' => ['type', 'provider', 'q', 'location', 'expertise'],
+        'clinical_locations/index' => ['q', 'region', 'type', 'expertise'],
+        'clinical_resources/index' => ['type', 'provider', 'q', 'location', 'expertise', 'condition', 'treatment'],
+        'people/provider/index' => ['q', 'alpha', ...ProviderListFilter::KEYS],
     ];
 
     /** The `sort` values that give an archive an order other than its default. */
     private const array REORDERING_SORTS = [
         'clinical_locations/index' => ['title_desc'],
         'clinical_resources/index' => ['oldest', 'title_asc', 'title_desc'],
+        'people/provider/index' => ['name-desc'],
     ];
 
     /** The query parameters that narrow the posts listing to a different set of posts. */
