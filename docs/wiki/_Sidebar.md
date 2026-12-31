@@ -20,6 +20,7 @@
 
 - [Site add-ons](Site-add-ons.md)
 - [Add-on styles](Add-on-styles.md)
+- [Scheduled tasks](Scheduled-tasks.md)
 - [Web server configuration](Web-server-configuration.md)
 - [Page request cost](Page-request-cost.md)
 - [Continuous integration](Continuous-integration.md)
