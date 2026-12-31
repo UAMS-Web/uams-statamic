@@ -4651,6 +4651,7 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Blocking every save until all are answered*: it invites a guessed date, which is worse than none. *Answering every imported portrait first*: many dates may not be known, and it can still be done later. *Keeping the place required* (editors would guess) and *filling in Little Rock for all* (wrong for portraits taken elsewhere). *Changing the blueprint for each portrait*: a container's assets share one blueprint object, so a change for one reaches the next.
 
 **Companion.** #2557 (the questions stay required) and #2672 (the report of portraits without answers). **Residual.** The form no longer marks these fields as required; their instructions say when an answer is needed. `digital_source_type` stays required: it does not stop the save of an imported portrait.
+
 ## 2026-12-30: The provider, location and clinical resource pages use their WordPress addresses (#2768)
 
 **Decision.** On the health site the provider directory is `/health/provider`, the location list is `/health/location` and the clinical resource list is `/health/clinical-resource`. Each entry answers below its list, as it does on uamshealth.com, and areas of expertise stay at `/health/expertise`. Only the slugs of the four landing pages set these addresses. This replaces the plural addresses named in earlier entries.
