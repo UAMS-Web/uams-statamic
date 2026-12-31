@@ -230,10 +230,6 @@ it('gives no numbered address to a page of a collection that has no archive, or 
     'an empty address' => [['current_template' => 'posts/index', 'permalink' => '']],
 ]);
 
-/**
- * @param  array<string, mixed>  $block  The block's own choices.
- * @param  array<string, mixed>  $last  What the 13th location stores.
- */
 it('counts only the locations the directory block lists', function (array $block, array $last, string $site, bool $published): void {
     foreach (['clinical_locations', 'pages'] as $handle) {
         $collection = Collection::make($handle);
@@ -247,7 +243,9 @@ it('counts only the locations the directory block lists', function (array $block
     }
 
     // The 13th location would start a second page, if the block listed it
-    savedEntry('clinical_locations', 'location-13', ['title' => 'Location 13', ...$last], $site, $published);
+    /** @var array<string, mixed> $data */
+    $data = ['title' => 'Location 13', ...$last];
+    savedEntry('clinical_locations', 'location-13', $data, $site, $published);
 
     $page = savedEntry('pages', 'directory', ['page_builder' => [[
         'type' => 'uamsweb_block_fad_locations',
