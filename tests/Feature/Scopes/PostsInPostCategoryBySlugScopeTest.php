@@ -204,7 +204,7 @@ it('resolves the slug on the current site only, ignoring a same-slug category on
     $categorySites = $categoryCollection->sites();
 
     if (! in_array('science_reports', $categorySites->all(), true)) {
-        $this->markTestSkipped('Requires a second post_categories site to prove site-scoping.');
+        ContentSubmodule::reportMissing('the `science_reports` site on post_categories');
     }
 
     // The only "shared" category lives on a non-default site; the post referencing

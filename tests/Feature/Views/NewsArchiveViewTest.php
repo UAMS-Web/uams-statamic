@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\File;
+use Tests\Support\AntlersSource;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -25,7 +25,7 @@ uses(TestCase::class);
 /** Read the archive view template source. */
 function newsArchiveTemplate(): string
 {
-    return File::get(servedResourcePath('views/posts/_news_archive.antlers.html'));
+    return AntlersSource::withoutComments(servedResourcePath('views/posts/_news_archive.antlers.html'));
 }
 
 it('drives the listing through the news_archive tag under the posts alias', function (): void {

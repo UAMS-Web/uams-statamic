@@ -658,3 +658,26 @@ it('passes clean when no fragile pattern is present', function () use ($writeFix
         $cleanup($dir);
     }
 });
+
+it('does not quarantine a file for a serial marker it only quotes', function (string $quoted) use ($fake, $writeFixture, $runGuard, $cleanup) {
+    [$dir] = $writeFixture($quoted."\nit('leaks', function () {\n    {$fake}('public');\n});\n");
+
+    try {
+        expect($runGuard($dir)->getExitCode())->toBe(1);
+    } finally {
+        $cleanup($dir);
+    }
+})->with([
+    'in a string' => ['$fixture = "uses()->group(\'serial\');";'],
+    'in a comment' => ["// uses()->group('serial');"],
+]);
+
+it('flags a fully qualified storage_path with a shared framework/testing path', function () use ($sp, $ft, $writeFixture, $runGuard, $cleanup) {
+    [$dir] = $writeFixture("it('leaks', function () {\n    \$d = \\{$sp}('{$ft}/fixed-name');\n});\n");
+
+    try {
+        expect($runGuard($dir)->getExitCode())->toBe(1);
+    } finally {
+        $cleanup($dir);
+    }
+});

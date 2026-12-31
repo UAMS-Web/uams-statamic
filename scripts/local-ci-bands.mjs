@@ -25,7 +25,7 @@
  * Exit:   0 = found; 1 = the log has no `PHP:` line; 2 = the arguments are wrong.
  */
 import { existsSync, readFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
+import { isMainModule } from './gate-process.mjs'
 
 /**
  * The interpreter a chain's header names, read from the line that starts `PHP:`.
@@ -88,7 +88,7 @@ export function bandLine(name, band, phpVersion) {
 }
 
 /* c8 ignore start -- the command-line wrapper; the functions above are tested directly */
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
     const [file] = process.argv.slice(2)
 
     if (!file || !existsSync(file)) {
