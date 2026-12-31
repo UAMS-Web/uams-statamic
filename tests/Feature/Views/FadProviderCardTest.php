@@ -105,19 +105,16 @@ it('renders the name, clinical title, and View Profile CTA', function (): void {
 });
 
 it('shows the regulatory-designation name, not the full credentials name', function (): void {
-    // UAMS-Web/uams-statamic#344: the card is clinical, so its name, portrait alt,
-    // search key and analytics title all come from the clinical computed.
+    // UAMS-Web/uams-statamic#344: the card is clinical, so its name, portrait alt
+    // and analytics title all come from the clinical computed.
     $out = renderFadProviderCard(fadProviderCardData([
         'display_name_full_with_credentials' => ['text' => 'James Kirk, MD, MBA'],
         'portrait' => ['url' => 'https://img.test/kirk.jpg'],
         'fad_facet' => true,
-        'fad_directory' => true,
-        'person_name' => ['first_name' => ['text' => 'James'], 'last_name' => ['text' => 'Kirk']],
     ]));
 
     expect($out)->toContain('<span class="name">James Kirk, MD</span>')
         ->and($out)->toContain('alt="James Kirk, MD"')
-        ->and($out)->toContain('data-name="james kirk, md"')
         ->and($out)->toContain('data-itemtitle="James Kirk, MD"')
         ->and($out)->not->toContain('MBA')
         ->and($out)->not->toContain('mba');
@@ -196,60 +193,9 @@ it('emits empty facet attributes for a provider missing a facet, keeping the car
         ->and($out)->toContain('data-region=""');
 });
 
-it('emits the wider directory facet contract when fad_directory is also set (#570)', function (): void {
-    // The /provider directory passes fad_facet + fad_directory, so the card carries the
-    // full WP-parity facet set the `fadProviderDirectory` engine reads, plus the A–Z,
-    // sort, and name-search keys.
-    $out = renderFadProviderCard(fadProviderCardData([
-        'fad_facet' => true,
-        'fad_directory' => true,
-        'expertise' => [['slug' => 'cardiology']],
-        'clinical_specializations' => [['slug' => 'general-surgery']],
-        'regions' => [['slug' => 'central-arkansas']],
-        'conditions' => [['slug' => 'asthma'], ['slug' => 'diabetes']],
-        'treatments' => [['slug' => 'bronchoscopy']],
-        'patient_types' => [['slug' => 'adults']],
-        'clinical_locations' => [['slug' => 'main-campus']],
-        'gender' => 'Female',
-        // The `language` select augments to `{value,label}` rows, so the card plucks
-        // the code — feeding that shape here catches a bare `join` (which emits `Array`).
-        'language' => [['value' => 'en', 'label' => 'English'], ['value' => 'es', 'label' => 'Spanish, Castilian']],
-        'primary_care_query' => true,
-        'person_name' => [
-            'last_name' => ['text' => 'McCoy'],
-            'first_name' => ['text' => 'Leonard'],
-        ],
-        'display_name_full_with_clinical_credentials' => ['text' => 'Leonard McCoy, MD'],
-    ]));
-
-    expect($out)->toContain('data-conditions="asthma diabetes"')
-        ->and($out)->toContain('data-treatments="bronchoscopy"')
-        ->and($out)->toContain('data-patient_types="adults"')
-        ->and($out)->toContain('data-location="main-campus"')
-        // gender lower-cased, primary care the boolean "yes" token, languages joined.
-        ->and($out)->toContain('data-gender="female"')
-        ->and($out)->toContain('data-language="en es"')
-        ->and($out)->toContain('data-primary_care="yes"')
-        // A–Z initial (upper), the last-then-first sort key, and the searchable name.
-        ->and($out)->toContain('data-alpha="M"')
-        ->and($out)->toContain('data-sort-name="mccoy leonard"')
-        ->and($out)->toContain('data-name="leonard mccoy, md"');
-});
-
-it('emits an empty primary-care token when the provider is not primary care (#570)', function (): void {
-    $out = renderFadProviderCard(fadProviderCardData([
-        'fad_facet' => true,
-        'fad_directory' => true,
-        'primary_care_query' => false,
-    ]));
-
-    // The engine matches `primary_care="yes"`; a non-primary-care provider carries "".
-    expect($out)->toContain('data-primary_care=""');
-});
-
-it('omits the wider directory facet contract when fad_directory is unset (the block card, #570)', function (): void {
-    // The Providers block passes fad_facet ONLY, so the card must stay the UAMS-Web/uams-statamic-archive#1242
-    // three-facet contract — none of the directory-only attributes may leak in.
+it('carries only the three facets the Providers block filters on (#570)', function (): void {
+    // The provider list filters on the server and draws its own rows
+    // (UAMS-Web/aether-clinical#458), so no other facet belongs on the card.
     $out = renderFadProviderCard(fadProviderCardData([
         'fad_facet' => true,
         'expertise' => [['slug' => 'cardiology']],
@@ -269,26 +215,4 @@ it('omits the wider directory facet contract when fad_directory is unset (the bl
         ->and($out)->not->toContain('data-alpha')
         ->and($out)->not->toContain('data-sort-name')
         ->and($out)->not->toContain('data-name=');
-});
-
-it('escapes malicious name text in the directory name/sort/alpha attributes (no attribute breakout, #570)', function (): void {
-    // data-name / data-sort-name / data-alpha carry editor-entered name text — Antlers
-    // is raw by default, so they must be strip_tags + sanitize'd like the visible name.
-    $out = renderFadProviderCard(fadProviderCardData([
-        'fad_facet' => true,
-        'fad_directory' => true,
-        'person_name' => [
-            'last_name' => ['text' => '"><img src=x onerror=alert(1)>'],
-            'first_name' => ['text' => 'Evil'],
-        ],
-        'display_name_full_with_clinical_credentials' => ['text' => '"><script>alert(2)</script>'],
-    ]));
-
-    expect($out)->not->toContain('<img src=x onerror=alert(1)>')
-        ->and($out)->not->toContain('"><script>alert(2)</script>')
-        ->and($out)->not->toContain('"><img')
-        // The names are still there, as text the attribute can hold
-        ->and($out)->toContain('data-alpha="&quot;"')
-        ->and($out)->toContain('data-sort-name="&quot;&gt;&lt;img src=x onerror=alert(1)&gt; evil"')
-        ->and($out)->toContain('data-name="&quot;&gt;alert(2)"');
 });
