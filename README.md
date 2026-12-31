@@ -17,16 +17,24 @@
 12. Run `php please make:user`. The account is a file in the `users` submodule, so leave it out of any commit there.
 13. Run `npm ci`
 14. Run `npx --no-install puppeteer browsers install chrome-headless-shell`. News release PDFs need this browser, and `npm` does not download it because `.npmrc` sets `ignore-scripts=true`. Without it a published `news_release` saves with no PDF and the reason is only in `storage/logs/laravel.log`. `node scripts/worktree-slots.mjs status` names the browser when it is missing.
-15. Run `npm run dev:with-cp`, and leave it running while you work. It serves the front end and the site's own Control Panel fields.
+15. Run `npm run build` and `npm run cp:build`. They build the front end and the site's own Control Panel fields. Without the second one, every Control Panel page fails with `Vite manifest not found`.
 16. Go to http://uams-statamic.test/, and sign in at http://uams-statamic.test/cp.
+
+### Working on styles or JavaScript
+
+Run `npm run dev:with-cp`, and leave it running while you work. It serves both parts, so that a change shows without a new build.
+
+- **When it stops with an error from `vite:command-lock`**, a front-end dev server already runs for this copy. Herd can start one by itself when you open the site; `herd processes` shows it. Run `npm run cp:dev` alone.
+- **When it stops with `Port 5174 is already in use`**, another copy of the site runs its dev server. The ports are fixed, so only one copy can use them at a time. The built files from step 15 still work.
 
 ### After pulling a new `main`
 
 1. `git submodule update --init --recursive`. Commit or save any edit of your own in a submodule first.
 2. `composer install`
 3. `npm ci`, when `package-lock.json` changed. Then run step 14 above again, because a new Puppeteer can ask for a newer browser.
-4. `php artisan migrate`
-5. `php artisan assets:sync-from-yaml` and `php artisan statamic:stache:clear`, when the `content` submodule moved.
+4. `npm run build` and `npm run cp:build`
+5. `php artisan migrate`
+6. `php artisan assets:sync-from-yaml` and `php artisan statamic:stache:clear`, when the `content` submodule moved.
 
 ## Vendor patches
 
@@ -58,7 +66,7 @@ See below for information about what was and wasn't added to the repository from
 
 ## Continuous integration
 
-Remote CI runs on every pull request and on every push to `main`. A ruleset on `main` requires three checks: `CI`, which fails unless every other job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) succeeded (the manual-only `submodule-access` aside), plus `Attribution footer` and `Closing keywords`. `CI` runs its jobs on Linux, Windows and macOS; the other two read text and run on Linux. [`docs/runbooks/branch-protection.md`](docs/runbooks/branch-protection.md) records what `main` enforces.
+Remote CI runs on every pull request and on every push to `main`. Two organization rulesets on `main` together require three checks: `CI`, which fails unless every other job in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) succeeded (the manual-only `submodule-access` aside), plus `Attribution footer` and `Closing keywords`. `CI` runs its jobs on Linux, Windows and macOS; the other two read text and run on Linux. [`docs/runbooks/branch-protection.md`](docs/runbooks/branch-protection.md) records what `main` enforces.
 
 ## License
 
