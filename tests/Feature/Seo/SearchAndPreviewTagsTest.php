@@ -70,11 +70,13 @@ function withoutPosts(): void
  *
  * @param  array<string, mixed>  $data
  */
-function savedEntry(string $collection, string $slug, array $data): EntryInstance
+function savedEntry(string $collection, string $slug, array $data, string $site = 'default', bool $published = true): EntryInstance
 {
     /** @var EntryInstance $entry */
     $entry = Entry::make();
     $entry->collection($collection);
+    $entry->locale($site);
+    $entry->published($published);
     $entry->slug($slug);
     $entry->data($data);
     $entry->save();
@@ -164,6 +166,7 @@ it('keeps the bare address for page 1, a bad page number and a page that lists n
     'page 1' => ['?page=1', 'posts/index'],
     'not a number' => ['?page=two', 'posts/index'],
     'negative' => ['?page=-2', 'posts/index'],
+    'a number with letters after it' => ['?page=2abc', 'posts/index'],
     'an array' => ['?page[]=2', 'posts/index'],
     'not a listing' => ['?page=2', 'default'],
 ]);
@@ -194,11 +197,75 @@ it('keeps the bare address for a narrowed or reordered add-on archive', function
         ->toBe('<link rel="canonical" href="https://x.test/news">');
 })->with([
     'an expertise search' => ['?q=heart&page=2', 'clinical_expertise/index'],
+    'a location search' => ['?q=heart&page=2', 'clinical_locations/index'],
     'a region' => ['?region=central&page=2', 'clinical_locations/index'],
+    'a location type' => ['?type=clinic&page=2', 'clinical_locations/index'],
     'locations from Z' => ['?sort=title_desc&page=2', 'clinical_locations/index'],
     'a resource type' => ['?type=video&page=2', 'clinical_resources/index'],
     'a provider' => ['?provider=leonard-mccoy&page=2', 'clinical_resources/index'],
+    'a resource search' => ['?q=heart&page=2', 'clinical_resources/index'],
+    'the resources of a location' => ['?location=sickbay&page=2', 'clinical_resources/index'],
+    'the resources of an area of expertise' => ['?expertise=cardiology&page=2', 'clinical_resources/index'],
     'oldest resources first' => ['?sort=oldest&page=2', 'clinical_resources/index'],
+    'resources from A' => ['?sort=title_asc&page=2', 'clinical_resources/index'],
+    'resources from Z' => ['?sort=title_desc&page=2', 'clinical_resources/index'],
+]);
+
+it('writes the page number without leading zeros', function (): void {
+    expect(canonicalForQuery('?page=02', ['current_template' => 'posts/index']))
+        ->toBe('<link rel="canonical" href="https://x.test/news?page=2">');
+});
+
+it('gives no numbered address to a page of a collection that has no archive, or to one with no address', function (array $context): void {
+    app()->instance('request', Request::create('http://x.test/news?page=2'));
+
+    if (($context['collection'] ?? null) === 'bridge') {
+        $context['collection'] = Collection::make('bridge');
+    }
+
+    expect(new PaginatedCanonical()->resolve($context))->toBeNull();
+})->with([
+    'no archive' => [['permalink' => 'https://x.test/news', 'collection' => 'bridge']],
+    'no address' => [['current_template' => 'posts/index']],
+    'an empty address' => [['current_template' => 'posts/index', 'permalink' => '']],
+]);
+
+/**
+ * @param  array<string, mixed>  $block  The block's own choices.
+ * @param  array<string, mixed>  $last  What the 13th location stores.
+ */
+it('counts only the locations the directory block lists', function (array $block, array $last, string $site, bool $published): void {
+    foreach (['clinical_locations', 'pages'] as $handle) {
+        $collection = Collection::make($handle);
+        $collection->title($handle);
+        $collection->sites(['default', 'health']);
+        $collection->save();
+    }
+
+    foreach (range(1, 12) as $number) {
+        savedEntry('clinical_locations', 'location-'.$number, ['title' => 'Location '.$number]);
+    }
+
+    // The 13th location would start a second page, if the block listed it
+    savedEntry('clinical_locations', 'location-13', ['title' => 'Location 13', ...$last], $site, $published);
+
+    $page = savedEntry('pages', 'directory', ['page_builder' => [[
+        'type' => 'uamsweb_block_fad_locations',
+        'block_heading' => 'Locations',
+        'background_color' => 'bg-auto',
+        ...$block,
+    ]]]);
+
+    expect(canonicalForQuery('?page=2', ['id' => $page->id()]))
+        ->toBe('<link rel="canonical" href="https://x.test/news">');
+})->with([
+    'a location of another site' => [[], [], 'health', true],
+    'a location that is not published' => [[], [], 'default', false],
+    'a location for editors only' => [[], ['editors_only' => true], 'default', true],
+    'a block that picks its locations' => [['clinical_locations' => ['sickbay']], [], 'default', true],
+    'a block that picks a location type' => [['location_types' => ['clinic']], [], 'default', true],
+    'a block that picks a region' => [['regions' => ['central']], [], 'default', true],
+    'a block that picks an area of expertise' => [['expertise' => ['cardiology']], [], 'default', true],
 ]);
 
 it('follows the locations directory block onto its later pages', function (int $locations, array $block, string $expected): void {
@@ -226,6 +293,12 @@ it('follows the locations directory block onto its later pages', function (int $
     'twelve locations' => [12, [], 'https://x.test/news'],
     'the table form' => [13, ['layout' => 'table'], 'https://x.test/news'],
     'a disabled block' => [13, ['enabled' => false], 'https://x.test/news'],
+    'a block with no heading' => [13, ['block_heading' => ''], 'https://x.test/news'],
+    'a block with no background' => [13, ['background_color' => ''], 'https://x.test/news'],
+    'a block with a complete link to more' => [13, ['more_query' => true, 'more_heading' => 'More', 'more_button_text' => 'See more', 'more_button_url' => '/more'], 'https://x.test/news?page=2'],
+    'a link to more with no heading' => [13, ['more_query' => true, 'more_button_text' => 'See more', 'more_button_url' => '/more'], 'https://x.test/news'],
+    'a link to more with no text' => [13, ['more_query' => true, 'more_heading' => 'More', 'more_button_url' => '/more'], 'https://x.test/news'],
+    'a link to more with no address' => [13, ['more_query' => true, 'more_heading' => 'More', 'more_button_text' => 'See more'], 'https://x.test/news'],
 ]);
 
 it('keeps the bare address on a department hub, which lists nothing in pages', function (): void {
