@@ -17,13 +17,14 @@ uses(TestCase::class, RequiresContentSubmodule::class);
 covers(DocumentTitle::class);
 
 /**
- * UAMS-Web/uams-statamic-archive#1330 "verified against the current content set": every rendered provider
+ * UAMS-Web/uams-statamic-archive#1330 "verified against the current content set": every published provider
  * `<title>` is unique within its site once App\Services\Seo\DocumentTitle has
  * disambiguated collisions. Skips cleanly without the content/ submodule.
  *
  * Titles need only be unique per site (canonical URLs are per-host, and the
  * disambiguator scopes its collision scan to the entry's site), so uniqueness is
- * asserted within each site rather than globally.
+ * asserted within each site rather than globally. An unpublished provider has no page,
+ * so it may share its title with a published one (#2806).
  *
  * @command  php artisan test --compact tests/Feature/Seo/DocumentTitleUniquenessTest.php
  */
@@ -40,6 +41,9 @@ it('renders a unique provider document_title within each site', function (): voi
 
     /** @var EntryQueryBuilder $query */
     $query = $query->where('collection', 'people');
+
+    /** @var EntryQueryBuilder $query */
+    $query = $query->where('published', true);
 
     /** @var Collection<int, EntryContract> $people */
     $people = $query->get();
