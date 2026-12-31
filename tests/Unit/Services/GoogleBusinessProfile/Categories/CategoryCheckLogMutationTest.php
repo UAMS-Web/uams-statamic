@@ -25,7 +25,7 @@ covers(CategoryCheckLog::class);
 beforeEach(function (): void {
     padMutateChildTimeout();
 
-    Cache::forget(CategoryCheckLog::CACHE_KEY);
+    Cache::store('kept')->forget(CategoryCheckLog::CACHE_KEY);
 });
 
 /**
@@ -89,18 +89,28 @@ it('records a completed check and reads it back via latest', function (): void {
     ]);
 });
 
+it('keeps the last check when a deploy clears the cache', function (): void {
+    $log = new CategoryCheckLog;
+    $log->record(categoryCheckLogSource(), categoryCheckLogReport(), Carbon::parse('2026-09-30 12:00:00', 'UTC'));
+
+    // What `php artisan cache:clear` does to the default store
+    Cache::flush();
+
+    expect($log->latest())->toHaveKey('checked_at', '2026-09-30T12:00:00+00:00');
+});
+
 it('returns null from latest when no check has completed', function (): void {
     expect((new CategoryCheckLog)->latest())->toBeNull();
 });
 
 it('returns null from latest when the cache value is not an array', function (): void {
-    Cache::forever(CategoryCheckLog::CACHE_KEY, 'not-a-record');
+    Cache::store('kept')->forever(CategoryCheckLog::CACHE_KEY, 'not-a-record');
 
     expect((new CategoryCheckLog)->latest())->toBeNull();
 });
 
 it('returns null from latest when the cache record is not usable', function (array $record): void {
-    Cache::forever(CategoryCheckLog::CACHE_KEY, $record);
+    Cache::store('kept')->forever(CategoryCheckLog::CACHE_KEY, $record);
 
     expect((new CategoryCheckLog)->latest())->toBeNull();
 })->with([
