@@ -35,6 +35,12 @@
  * — the providers are already in the DOM, so filtering is pure client-side, no
  * request. Without JavaScript the block/directory degrades to the full static list.
  *
+ * A root marked `data-fad-shared-region` (the two lists of an area of expertise page)
+ * behaves as Find-a-Doc's `uamswp-region-filter.js` does instead: the region chosen in
+ * one list is set in the others, it is kept in the `wp_filter_region` session cookie or
+ * set by `?_filter_region=`, a choice with no match is disabled rather than removed, and
+ * nothing else is written to the URL.
+ *
  * The pure facet-matching / option-pruning helpers are exported for unit testing.
  */
 
@@ -63,6 +69,51 @@ export const DIRECTORY_FACET_KEYS = [
 	'primary_care',
 	'accepting_patients',
 ];
+
+/** WordPress's session cookie for the chosen region, and its query parameter. */
+export const REGION_COOKIE = 'wp_filter_region';
+export const REGION_PARAM = '_filter_region';
+
+/** Tells the other shared-region lists on the page that a filter changed. */
+export const SHARED_REGION_EVENT = 'fad-shared-region';
+
+/**
+ * The region kept in the session cookie.
+ *
+ * @returns {string} The stored slug, '' when there is none ("any" counts as none).
+ */
+export function savedRegion() {
+	const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${REGION_COOKIE}=([^;]*)`));
+	const value = match ? match[1].trim() : '';
+
+	return value.toLowerCase() === 'any' ? '' : value;
+}
+
+/**
+ * Keep a region for the next page, or forget it. The cookie has WordPress's own
+ * attributes, so either site reads the other's.
+ *
+ * @param {string} region  A region slug taken from a filter's options, or '' to forget.
+ */
+export function saveRegion(region) {
+	const scope = `path=/; domain=${window.location.hostname}`;
+
+	if (region) {
+		document.cookie = `${REGION_COOKIE}=${region}; ${scope}`;
+
+		return;
+	}
+
+	document.cookie = `${REGION_COOKIE}=; expires=Thu, 01 Jan 1970 00:00:01 GMT; ${scope}`;
+
+	// Left in the address, the parameter would bring the region back on a reload
+	const url = new URL(window.location.href);
+
+	if (url.searchParams.has(REGION_PARAM)) {
+		url.searchParams.delete(REGION_PARAM);
+		window.history.replaceState(null, '', url);
+	}
+}
 
 /**
  * Namespace a facet key for the URL query string, so two filtering blocks on one
@@ -285,6 +336,13 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 		hasAlpha: false,
 		hasSort: false,
 
+		/** Whether the region is shared and remembered (`data-fad-shared-region`), the region
+		 *  the lists last agreed on, and whether a filter has changed since the page opened. */
+		shared: false,
+		sharedRegion: '',
+		changed: false,
+		onSharedChange: null,
+
 		/** Number of cards matching the active facets/search/alpha — the full result
 		 *  size, independent of the paginated window (drives the count + empty state). */
 		visibleCount: 0,
@@ -312,9 +370,16 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 			// or cross-block deep link). Doing this before pruning means the controls never
 			// read "Any" over a hidden active filter, and pruning never removes a still-
 			// selected option.
-			this.readFromQueryString();
-			this.dropAbsentFilters();
-			this.pruneOptions();
+			this.shared = this.$root.hasAttribute('data-fad-shared-region') && this.facetKeys.includes('region');
+
+			if (this.shared) {
+				this.startSharedRegion();
+			} else {
+				this.readFromQueryString();
+				this.dropAbsentFilters();
+				this.pruneOptions();
+			}
+
 			this.pruneAlpha();
 			this.apply();
 
@@ -323,6 +388,10 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 			// change returns to page 1 so the reader isn't stranded past the new last page.
 			this.facetKeys.forEach((key) => {
 				this.$watch(`filters.${key}`, () => {
+					if (this.shared) {
+						this.changeSharedFilter(key);
+					}
+
 					this.page = 1;
 					this.apply();
 				});
@@ -398,7 +467,130 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 			this.announcement = this.totalPages > 1
 				? `${found}, page ${this.page} of ${this.totalPages}`
 				: `${found} shown`;
-			this.writeToQueryString();
+
+			if (! this.shared) {
+				this.writeToQueryString();
+
+				return;
+			}
+
+			// WordPress narrows the choices after a change, not on the page as it opens
+			if (this.changed) {
+				this.disableUnmatched();
+			}
+
+			this.openFolds();
+		},
+
+		/** Take the region from the link or the cookie, say so, and listen for the other lists. */
+		startSharedRegion() {
+			const root = this.$root;
+			const select = root.querySelector('[data-fad-facet="region"]');
+			const options = Array.from(select?.options ?? []);
+			const fromLink = new URLSearchParams(window.location.search).get(REGION_PARAM);
+			const wanted = fromLink ?? savedRegion();
+
+			// Every region is an option, so anything else is not a region. A region no card
+			// here carries stays chosen, and the list says nothing matches, as on WordPress.
+			const region = options.some((option) => option.value === wanted) ? wanted : '';
+
+			options.forEach((option) => {
+				option.dataset.fadBaseline = option.disabled ? '1' : '';
+			});
+
+			this.filters.region = region;
+			this.sharedRegion = region;
+			this.changed = false;
+
+			if (region) {
+				if (fromLink !== null) {
+					saveRegion(region);
+				}
+
+				this.showRememberedMessage(true);
+			}
+
+			this.onSharedChange = (event) => {
+				if (event.detail.source === root) {
+					return;
+				}
+
+				this.showRememberedMessage(false);
+
+				if (event.detail.region !== this.sharedRegion) {
+					this.sharedRegion = event.detail.region;
+					this.changed = true;
+					this.filters.region = event.detail.region;
+				}
+			};
+
+			window.addEventListener(SHARED_REGION_EVENT, this.onSharedChange);
+		},
+
+		/** Stop listening when Alpine removes the list. */
+		destroy() {
+			if (this.onSharedChange) {
+				window.removeEventListener(SHARED_REGION_EVENT, this.onSharedChange);
+			}
+		},
+
+		/** A select changed. A region that came from another list is already theirs. */
+		changeSharedFilter(key) {
+			this.changed = true;
+
+			if (key === 'region' && this.filters.region === this.sharedRegion) {
+				return;
+			}
+
+			this.shareRegion();
+		},
+
+		/** Keep this list's region and hand it to the other lists. */
+		shareRegion() {
+			this.sharedRegion = this.filters.region;
+			this.showRememberedMessage(false);
+			saveRegion(this.sharedRegion);
+
+			window.dispatchEvent(new CustomEvent(SHARED_REGION_EVENT, {
+				detail: { source: this.$root, region: this.sharedRegion },
+			}));
+		},
+
+		/** The line saying the list was filtered from an earlier choice. */
+		showRememberedMessage(shown) {
+			const message = this.$root.querySelector('[data-fad-remembered-message]');
+
+			if (message) {
+				message.hidden = ! shown;
+			}
+		},
+
+		/** Disable each choice that no card left by the other filters carries. */
+		disableUnmatched() {
+			this.facetKeys.forEach((key) => {
+				const select = this.$root.querySelector(`[data-fad-facet="${key}"]`);
+				const others = this.facetKeys.filter((other) => other !== key);
+				const cards = this.cards.filter((card) => facetsMatch(cardFacets(card, others), this.filters, others));
+				const present = presentSlugs(cards, [key])[key];
+
+				Array.from(select?.options ?? []).forEach((option) => {
+					option.disabled = option.dataset.fadBaseline === '1'
+						|| (option.value !== '' && ! present.has(option.value));
+				});
+			});
+		},
+
+		/** Open the rest of a long list while a filter is set, so no match stays out of sight. */
+		openFolds() {
+			if (! this.facetKeys.some((key) => this.filters[key])) {
+				return;
+			}
+
+			this.$root.querySelectorAll('details').forEach((fold) => {
+				if (fold.querySelector('[data-fad-card]')) {
+					fold.open = true;
+				}
+			});
 		},
 
 		/** Reorder the given cards within their shared parent (append in order). Passed the
@@ -487,6 +679,11 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 			this.search = '';
 			this.alpha = '';
 			this.page = 1;
+
+			if (this.shared) {
+				this.changed = true;
+				this.shareRegion();
+			}
 		},
 
 		/** The "no results" message holds its own Reset button and is hidden once there are

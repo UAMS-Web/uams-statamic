@@ -908,3 +908,207 @@ describe('directory page changes and focus (#2536)', () => {
 		expect(document.activeElement).toBe(root.querySelector('.card-list'));
 	});
 });
+
+describe('shared region of an area of expertise page (#2830)', () => {
+	const REGIONS = ['central', 'north', 'south'];
+
+	const mounted = [];
+
+	/** One list as `aether-clinical` prints it, every region an option and `south` carried by no card. */
+	function list(namespace, facetKeys, cards, { fold = 0 } = {}) {
+		const titles = facetKeys.includes('specialty')
+			? '<select data-fad-facet="specialty"><option value="">Any Clinical Title</option><option value="doctor">doctor</option><option value="nurse">nurse</option></select>'
+			: '';
+		const carried = new Set(cards.flatMap((card) => (card.region || '').split(' ')));
+		const regions = REGIONS
+			.map((slug) => `<option value="${slug}"${carried.has(slug) ? '' : ' disabled'}>${slug}</option>`)
+			.join('');
+		const card = (c) => `<div data-fad-card data-specialty="${c.specialty || ''}" data-region="${c.region || ''}"></div>`;
+		const folded = fold ? `<details><summary>Load all providers</summary>${cards.slice(-fold).map(card).join('')}</details>` : '';
+
+		const root = document.createElement('div');
+		root.dataset.fadNamespace = namespace;
+		root.setAttribute('data-fad-shared-region', '');
+		root.innerHTML = `${titles}<select data-fad-facet="region"><option value="">Any Region</option>${regions}</select>`
+			+ '<p data-fad-remembered-message hidden></p>'
+			+ cards.slice(0, cards.length - fold).map(card).join('') + folded;
+		document.body.appendChild(root);
+
+		return root;
+	}
+
+	function start(root, facetKeys) {
+		const component = makeComponent(facetKeys, 'item', 'items');
+		component.$root = root;
+		component.__watchers = [];
+		component.$watch = (expr, cb) => component.__watchers.push({ expr, cb });
+		component.init();
+		mounted.push(component);
+
+		return component;
+	}
+
+	/** Alpine runs a watcher when its value changes, so run each one a change reaches. */
+	function choose(component, key, value) {
+		component.filters[key] = value;
+		fireWatcher(component, key);
+		mounted.filter((other) => other !== component).forEach((other) => {
+			if (other.__region !== other.filters.region) {
+				fireWatcher(other, 'region');
+			}
+		});
+		mounted.forEach((each) => { each.__region = each.filters.region; });
+	}
+
+	function page(options = {}) {
+		const providers = list('provider', ['specialty', 'region'], [
+			{ specialty: 'doctor', region: 'central' },
+			{ specialty: 'nurse', region: 'north' },
+		], options);
+		const locations = list('location', ['region'], [{ region: 'central' }]);
+		const a = start(providers, ['specialty', 'region']);
+		const b = start(locations, ['region']);
+		mounted.forEach((each) => { each.__region = each.filters.region; });
+
+		return { providers, locations, a, b };
+	}
+
+	const option = (root, key, value) => root.querySelector(`[data-fad-facet="${key}"] option[value="${value}"]`);
+	const message = (root) => root.querySelector('[data-fad-remembered-message]');
+	const clearCookie = () => {
+		document.cookie = `wp_filter_region=; expires=Thu, 01 Jan 1970 00:00:01 GMT; path=/; domain=${window.location.hostname}`;
+		document.cookie = 'wp_filter_region=; expires=Thu, 01 Jan 1970 00:00:01 GMT; path=/';
+	};
+
+	beforeEach(() => {
+		document.body.innerHTML = '';
+		clearCookie();
+	});
+
+	afterEach(() => {
+		mounted.splice(0).forEach((component) => component.destroy());
+		clearCookie();
+	});
+
+	it('opens unfiltered, with no message and the unused region disabled', () => {
+		const { providers, a, b } = page();
+
+		expect([a.visibleCount, b.visibleCount]).toEqual([2, 1]);
+		expect(option(providers, 'region', 'south').disabled).toBe(true);
+		expect(message(providers).hidden).toBe(true);
+		expect(window.location.search).toBe('');
+	});
+
+	it('sets the region of the other list, keeps it in the cookie and writes nothing to the URL', () => {
+		const { a, b } = page();
+
+		choose(a, 'region', 'north');
+
+		expect(b.filters.region).toBe('north');
+		expect([a.visibleCount, b.visibleCount]).toEqual([1, 0]);
+		expect(document.cookie).toContain('wp_filter_region=north');
+		expect(window.location.search).toBe('');
+
+		choose(b, 'region', 'central');
+
+		expect(a.filters.region).toBe('central');
+		expect(document.cookie).toContain('wp_filter_region=central');
+	});
+
+	it('opens with the saved region and says so, then hides the message on any change', () => {
+		document.cookie = 'wp_filter_region=central; path=/';
+
+		const { providers, locations, a, b } = page();
+
+		expect([a.filters.region, b.filters.region]).toEqual(['central', 'central']);
+		expect([message(providers).hidden, message(locations).hidden]).toEqual([false, false]);
+
+		choose(a, 'specialty', 'doctor');
+
+		expect([message(providers).hidden, message(locations).hidden]).toEqual([true, true]);
+	});
+
+	it('leaves a saved region that the page has but no card carries chosen, as WordPress does', () => {
+		document.cookie = 'wp_filter_region=south; path=/';
+
+		const { a, b } = page();
+
+		expect([a.filters.region, a.visibleCount, b.visibleCount]).toEqual(['south', 0, 0]);
+	});
+
+	it('ignores a saved value that is not a region', () => {
+		document.cookie = 'wp_filter_region=atlantis; path=/';
+
+		const { providers, a } = page();
+
+		expect([a.filters.region, a.visibleCount]).toEqual(['', 2]);
+		expect(message(providers).hidden).toBe(true);
+	});
+
+	it('takes the region of the link over the saved one, and keeps it', () => {
+		document.cookie = 'wp_filter_region=central; path=/';
+		window.history.replaceState(null, '', '/?_filter_region=north');
+
+		const { providers, a } = page();
+
+		expect(a.filters.region).toBe('north');
+		expect(message(providers).hidden).toBe(false);
+		expect(document.cookie).toContain('wp_filter_region=north');
+	});
+
+	it('clears both lists, the cookie and the link parameter on Reset, keeping the other title', () => {
+		window.history.replaceState(null, '', '/?_filter_region=central&page=2');
+		const { a, b } = page();
+		choose(a, 'specialty', 'doctor');
+
+		b.reset();
+		fireWatcher(a, 'region');
+
+		expect([a.filters.region, b.filters.region, a.filters.specialty]).toEqual(['', '', 'doctor']);
+		expect(document.cookie).not.toContain('wp_filter_region');
+		expect(window.location.search).toBe('?page=2');
+	});
+
+	it('disables the choices the other filter leaves no card for, and enables them again', () => {
+		const { providers, locations, a } = page();
+
+		choose(a, 'specialty', 'doctor');
+
+		expect(option(providers, 'region', 'north').disabled).toBe(true);
+		expect(option(providers, 'region', 'central').disabled).toBe(false);
+		expect(option(providers, 'region', '').disabled).toBe(false);
+
+		choose(a, 'specialty', '');
+
+		expect(option(providers, 'region', 'north').disabled).toBe(false);
+		expect(option(providers, 'region', 'south').disabled).toBe(true);
+
+		choose(a, 'region', 'north');
+
+		expect(option(providers, 'specialty', 'doctor').disabled).toBe(true);
+		expect(option(providers, 'specialty', 'nurse').disabled).toBe(false);
+		// The location list has only its region filter, so its choices stay as printed
+		expect(option(locations, 'region', 'central').disabled).toBe(false);
+		expect(providers.querySelectorAll('option')).toHaveLength(7);
+	});
+
+	it('opens the rest of a long list while a filter is set', () => {
+		const { providers, a } = page({ fold: 1 });
+		const fold = providers.querySelector('details');
+
+		expect(fold.open).toBe(false);
+
+		choose(a, 'region', 'north');
+
+		expect(fold.open).toBe(true);
+	});
+
+	it('stops listening once the list is removed', () => {
+		const { a, b } = page();
+
+		b.destroy();
+		choose(a, 'region', 'north');
+
+		expect(b.sharedRegion).toBe('');
+	});
+});
