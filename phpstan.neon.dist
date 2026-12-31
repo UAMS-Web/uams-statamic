@@ -61,6 +61,7 @@ parameters:
         - tests
     scanFiles:
         # The proxy generator its test requires (#971): symbol discovery only; the file itself is not analyzed.
+        - scripts/search-update-proxy/ContentDirectory.php
         - scripts/search-update-proxy/SearchUpdateProxyGenerator.php
         - scripts/search-update-proxy/XmlControlCharacterFilter.php
     excludePaths:

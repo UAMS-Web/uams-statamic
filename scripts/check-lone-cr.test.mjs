@@ -112,3 +112,32 @@ describe('check-lone-cr', () => {
         }
     })
 })
+
+describe('a named path that cannot be read (#2608)', () => {
+    it('exits 2 and names it', () => {
+        const result = spawnSync(process.execPath, [CHECKER, 'no-such-file.php'], { encoding: 'utf8' })
+
+        expect(result.status).toBe(2)
+        expect(result.stderr).toContain('no-such-file.php')
+    })
+
+    it('still skips a tracked file that was deleted when no path is named', () => {
+        const scratch = mkdtempSync(join(tmpdir(), 'lone-cr-deleted-'))
+        const git = (...args) => spawnSync('git', args, { cwd: scratch, encoding: 'utf8' })
+
+        try {
+            git('init', '-q')
+            writeFileSync(join(scratch, 'kept.txt'), 'kept\n')
+            writeFileSync(join(scratch, 'gone.txt'), 'gone\n')
+            git('add', 'kept.txt', 'gone.txt')
+            rmSync(join(scratch, 'gone.txt'))
+
+            const result = spawnSync(process.execPath, [CHECKER], { cwd: scratch, encoding: 'utf8' })
+
+            expect(result.status).toBe(0)
+            expect(result.stdout).toContain('scanned 1 text file(s)')
+        } finally {
+            rmSync(scratch, { recursive: true, force: true })
+        }
+    })
+})

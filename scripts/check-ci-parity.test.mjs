@@ -447,3 +447,36 @@ describe('local-only jobs in local-ci.json (#1689)', () => {
         }
     })
 })
+
+describe('the hook under a developer diff configuration (#2607)', () => {
+    const script = join(repoRoot, 'scripts', 'check-ci-parity.mjs')
+    const run = (config, stage) => {
+        const dir = mkdtempSync(join(tmpdir(), 'parity-config-'))
+        const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'pipe' })
+        try {
+            mkdirSync(join(dir, '.github', 'workflows'), { recursive: true })
+            mkdirSync(join(dir, 'scripts'))
+            git('init', '-q')
+            writeFileSync(join(dir, '.github', 'workflows', 'ci.yml'), YML)
+            writeFileSync(join(dir, 'scripts', 'gate-pest.mjs'), MJS)
+            git('add', '.')
+            git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'base', '--no-verify')
+            stage(dir)
+            git('add', '.')
+            git('config', ...config)
+            return spawnSync(process.execPath, [script], { cwd: dir, encoding: 'utf8' }).status
+        } finally {
+            rmSync(dir, { recursive: true, force: true })
+        }
+    }
+    const editCi = (dir) => writeFileSync(join(dir, '.github', 'workflows', 'ci.yml'), YML.replace('vendor/bin/pest', 'vendor/bin/pest --ci'))
+    const editBoth = (dir) => {
+        editCi(dir)
+        writeFileSync(join(dir, 'scripts', 'gate-pest.mjs'), MJS.replace("step('JOB pest')", "step('JOB pest --ci')"))
+    }
+
+    it.each([['color.diff', 'always'], ['diff.external', 'echo']])('still reads the diff with %s set', (...config) => {
+        expect(run(config, editCi)).toBe(2)
+        expect(run(config, editBoth)).toBe(0)
+    })
+})
