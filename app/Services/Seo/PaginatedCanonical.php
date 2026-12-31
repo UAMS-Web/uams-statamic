@@ -40,7 +40,7 @@ final class PaginatedCanonical implements CanonicalResolver
     private const array ARCHIVE_FILTERS = [
         'classifieds/index' => [],
         'clinical_expertise/index' => ['q'],
-        'clinical_locations/index' => ['q', 'region', 'type'],
+        'clinical_locations/index' => ['q', 'region', 'type', 'expertise'],
         'clinical_resources/index' => ['type', 'provider', 'q', 'location', 'expertise'],
     ];
 
