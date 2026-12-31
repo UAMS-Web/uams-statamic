@@ -109,7 +109,7 @@ function relatedResources(int $count): array
 {
     $resources = [];
     for ($i = 1; $i <= $count; $i++) {
-        $resources[] = ['title' => 'Resource '.$i, 'url' => '/resources/r-'.$i, 'blueprint' => 'article'];
+        $resources[] = ['title' => 'Resource '.$i, 'url' => '/clinical-resource/r-'.$i, 'blueprint' => 'article'];
     }
 
     return $resources;
@@ -142,7 +142,7 @@ it('shows the first 12 providers and puts the rest behind a control above the cu
 
 it('renders related locations and areas of expertise as cards', function (): void {
     $html = renderResourceRelated([
-        'clinical_locations' => [['title' => 'UAMS Medical Center', 'url' => '/locations/medical-center']],
+        'clinical_locations' => [['title' => 'UAMS Medical Center', 'url' => '/location/medical-center']],
         'clinical_expertise' => [['title' => 'Cardiology', 'url' => '/expertise/cardiology']],
     ]);
 
@@ -180,7 +180,7 @@ it('renders more than four related resources as a link list', function (): void 
     $html = renderResourceRelated(['clinical_resources' => relatedResources(5)]);
 
     expect($html)->toContain('class="clinical-resource-related-list"')
-        ->and($html)->toContain('<a href="/resources/r-5">Resource 5</a>')
+        ->and($html)->toContain('<a href="/clinical-resource/r-5">Resource 5</a>')
         ->and($html)->not->toContain('<div class="card h-100 card-align-left">');
 });
 
@@ -198,7 +198,7 @@ it('still shows a related resource\'s own introduction on its card', function ()
     $html = renderResourceRelated([
         'intro' => '<p>The page resource introduction.</p>',
         'clinical_resources' => [
-            ['title' => 'Resource 1', 'url' => '/resources/r-1', 'blueprint' => 'article', 'intro' => '<p>Its own introduction.</p>'],
+            ['title' => 'Resource 1', 'url' => '/clinical-resource/r-1', 'blueprint' => 'article', 'intro' => '<p>Its own introduction.</p>'],
         ],
     ]);
 
@@ -209,7 +209,7 @@ it('still shows a related resource\'s own introduction on its card', function ()
 it('does not let a page featured image fall through into a related location card', function (): void {
     $html = renderResourceRelated([
         'featured_image' => ['url' => '/assets/page-image.jpg', 'alt' => 'Page image'],
-        'clinical_locations' => [['title' => 'UAMS Medical Center', 'url' => '/locations/medical-center']],
+        'clinical_locations' => [['title' => 'UAMS Medical Center', 'url' => '/location/medical-center']],
     ]);
 
     expect($html)->toContain('UAMS Medical Center')
@@ -284,7 +284,7 @@ it('renders the document list through the document link partial on the show page
 
 it('titles each related card one level below its section heading', function (): void {
     $html = renderResourceRelated([
-        'clinical_locations' => [['title' => 'UAMS Medical Center', 'url' => '/locations/medical-center']],
+        'clinical_locations' => [['title' => 'UAMS Medical Center', 'url' => '/location/medical-center']],
         'clinical_expertise' => [['title' => 'Cardiology', 'url' => '/expertise/cardiology']],
         'clinical_resources' => relatedResources(1),
     ]);

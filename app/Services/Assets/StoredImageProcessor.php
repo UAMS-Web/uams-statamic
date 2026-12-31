@@ -69,11 +69,12 @@ class StoredImageProcessor
      * it was or stored without that step.
      *
      * The outcome gives the size before and after in bytes, what changed in the file, the fields
-     * details were copied to, and why it failed if it did.
+     * details were copied to, the programs that were stopped because they took too long, and why
+     * it failed if it did.
      *
      * @param  Asset  $asset  The asset.
      * @param  bool  $store  Whether to store the result. False only reports it.
-     * @return array{before: int, after: int, changes: list<string>, copied: list<string>, error: string|null}
+     * @return array{before: int, after: int, changes: list<string>, copied: list<string>, stopped: list<string>, error: string|null}
      */
     public function process(Asset $asset, bool $store = true): array
     {
@@ -88,7 +89,7 @@ class StoredImageProcessor
             $original = "{$directory}/original";
             $this->copyFromDisk($asset, $original);
 
-            [$result, $changes] = $this->prepare($asset, $original, $directory);
+            [$result, $changes, $stopped] = $this->prepare($asset, $original, $directory);
 
             // Store the result, and put the original back if that does not finish
             if ($store && $changes !== []) {
@@ -106,6 +107,7 @@ class StoredImageProcessor
                 'after' => File::size($result),
                 'changes' => $changes,
                 'copied' => $copied,
+                'stopped' => $stopped,
                 'error' => null,
             ];
         } catch (Throwable $throwable) {
@@ -115,7 +117,14 @@ class StoredImageProcessor
                 'error' => $throwable->getMessage(),
             ]);
 
-            return ['before' => 0, 'after' => 0, 'changes' => [], 'copied' => [], 'error' => $throwable->getMessage()];
+            return [
+                'before' => 0,
+                'after' => 0,
+                'changes' => [],
+                'copied' => [],
+                'stopped' => [],
+                'error' => $throwable->getMessage(),
+            ];
         } finally {
             // Remove the copies
             if ($directory !== null) {
@@ -156,7 +165,7 @@ class StoredImageProcessor
      * @param  Asset  $asset  The asset, for its container and its ID.
      * @param  string  $original  Absolute path of the image as it is stored.
      * @param  string  $directory  Absolute path of the directory for further copies.
-     * @return array{string, list<string>} The path of the file to store, and what changed in it.
+     * @return array{string, list<string>, list<string>} The path of the file to store, what changed in it, and the programs that were stopped.
      */
     private function prepare(Asset $asset, string $original, string $directory): array
     {
@@ -206,7 +215,7 @@ class StoredImageProcessor
         // An asset's ID is always a string, so the empty one only narrows the type
         // owner: @joshdaugherty, review: 2027-01-28
         // @pest-mutate-ignore: EmptyStringToNotEmpty
-        $this->optimizer->optimize($working, $quality, \is_string($asset->id()) ? $asset->id() : '');
+        $stopped = $this->optimizer->optimize($working, $quality, \is_string($asset->id()) ? $asset->id() : '');
 
         // Write the kept details back, with the orientation where the picture was not turned
         $clean = "{$directory}/clean";
@@ -223,7 +232,7 @@ class StoredImageProcessor
 
         // Use the result when the picture had to change, whatever its size
         if (array_intersect(['converted', 'turned'], $changes) !== []) {
-            return [$clean, [...$changes, 'cleaned']];
+            return [$clean, [...$changes, 'cleaned'], $stopped];
         }
 
         // Otherwise see what cleaning alone gives, which changes no pixels
@@ -233,17 +242,17 @@ class StoredImageProcessor
             $this->cleaner->clean($original, $cleanOriginal, $xmp, $orientation);
         } catch (RuntimeException) {
             // A program can mend a damaged file, whose original then cannot be cleaned
-            return [$clean, [...$changes, 'optimized', 'cleaned']];
+            return [$clean, [...$changes, 'optimized', 'cleaned'], $stopped];
         }
 
         $isCleaned = md5_file($cleanOriginal) !== md5_file($original);
 
         // Use whichever is smaller
         if (filesize($clean) < filesize($cleanOriginal)) {
-            return [$clean, [...$changes, 'optimized', ...($isCleaned ? ['cleaned'] : [])]];
+            return [$clean, [...$changes, 'optimized', ...($isCleaned ? ['cleaned'] : [])], $stopped];
         }
 
-        return [$cleanOriginal, $isCleaned ? ['cleaned'] : []];
+        return [$cleanOriginal, $isCleaned ? ['cleaned'] : [], $stopped];
     }
 
     /**

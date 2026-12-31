@@ -78,7 +78,7 @@ beforeEach(function (): void {
     /** @var Collection $resources */
     $resources = CollectionFacade::make('clinical_resources');
     $resources->title('Clinical Resources');
-    $resources->routes('/resources/{slug}');
+    $resources->routes('/clinical-resource/{slug}');
     $resources->dated(true);
     $resources->save();
 
