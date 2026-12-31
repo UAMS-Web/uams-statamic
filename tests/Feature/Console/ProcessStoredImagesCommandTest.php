@@ -191,11 +191,11 @@ it('prints each change and the total space saved', function (bool $write, string
     storedImage('stored/c.jpg');
     Glide::spy();
 
-    // Give each image its own outcome. The last one needs nothing
+    // Give each image its own outcome. The last one needs nothing, but its program was stopped
     $outcomes = [
-        'stored/a.jpg' => ['before' => 900, 'after' => 800, 'changes' => ['reduced', 'cleaned'], 'copied' => ['credit', 'caption'], 'error' => null],
-        'stored/b.jpg' => ['before' => 5632, 'after' => 5582, 'changes' => [], 'copied' => ['credit'], 'error' => null],
-        'stored/c.jpg' => ['before' => 700, 'after' => 700, 'changes' => [], 'copied' => [], 'error' => null],
+        'stored/a.jpg' => ['before' => 900, 'after' => 800, 'changes' => ['reduced', 'cleaned'], 'copied' => ['credit', 'caption'], 'stopped' => [], 'error' => null],
+        'stored/b.jpg' => ['before' => 5632, 'after' => 5582, 'changes' => [], 'copied' => ['credit'], 'stopped' => [], 'error' => null],
+        'stored/c.jpg' => ['before' => 700, 'after' => 700, 'changes' => [], 'copied' => [], 'stopped' => ['optipng'], 'error' => null],
     ];
     $processor = $this->mock(StoredImageProcessor::class);
     $processor->shouldReceive('handles')->andReturnTrue();
@@ -212,6 +212,7 @@ it('prints each change and the total space saved', function (bool $write, string
         ->and(explode("\n", str_replace("\r", '', trim(Artisan::output(), "\r\n"))))->toBe([
             '  images::stored/a.jpg: reduced, cleaned, 900.0 B to 800.0 B, copies credit, caption',
             '  images::stored/b.jpg: file unchanged, 5.5 KB to 5.5 KB, copies credit',
+            '  images::stored/c.jpg: optipng took too long and was stopped, so the file can be larger than it needs to be',
             $total,
         ]);
 })->with([

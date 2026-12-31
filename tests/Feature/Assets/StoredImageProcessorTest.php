@@ -78,7 +78,7 @@ function processorAsset(string $contents, string $path = 'processor/one.jpg'): A
 function processorSteps(array $changes, string $clean, ?string $cleanOriginal, array $details = []): MockInterface
 {
     test()->mock(EmbeddedImageDetailsCopier::class)->shouldReceive('updatesFor')->andReturn($details);
-    test()->mock(ImageOptimizer::class)->shouldReceive('optimize');
+    test()->mock(ImageOptimizer::class)->shouldReceive('optimize')->andReturn(['optipng']);
     test()->mock(ImageFileCleaner::class)->shouldReceive('clean')->andReturnUsing(
         function (string $source, string $target) use ($clean, $cleanOriginal): bool {
             $result = basename($source) === 'working' ? $clean : $cleanOriginal;
@@ -110,6 +110,7 @@ it('chooses the file to store, and says what changed in it', function (array $ch
         'after' => strlen($stored),
         'changes' => $expected,
         'copied' => [],
+        'stopped' => ['optipng'],
         'error' => null,
     ])->and(Storage::disk('images')->get('processor/one.jpg'))->toBe($stored);
 })->with([
@@ -162,6 +163,7 @@ it('keeps the file, and reports why, when the details cannot be saved', function
         'after' => 0,
         'changes' => [],
         'copied' => [],
+        'stopped' => [],
         'error' => 'The embedded details could not be saved on the asset.',
     ])->and(Storage::disk('images')->get('processor/one.jpg'))->toBe($original);
     $log->shouldHaveReceived('warning')->withArgs(fn (string $message, array $context): bool => $context === [

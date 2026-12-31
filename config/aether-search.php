@@ -32,6 +32,8 @@ return [
         // Render the standard page-header `h1`, so /search has a page title like any
         // ordinary entry.
         'title_options' => 'normal',
+        // Search results are not a page to index; the layout's robots partial reads this (#2590).
+        'robots_index_meta' => true,
     ],
 
     'tabs' => [

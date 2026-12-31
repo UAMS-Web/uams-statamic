@@ -47,7 +47,7 @@ function renderLocationCardClass(string $template, array $context): string
  */
 function locationCardClassEntry(): array
 {
-    return ['title' => 'UAMS Medical Center', 'url' => '/locations/medical-center'];
+    return ['title' => 'UAMS Medical Center', 'url' => '/location/medical-center'];
 }
 
 it('renders the card class alone when no card_class is passed', function (): void {

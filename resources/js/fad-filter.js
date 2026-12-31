@@ -4,7 +4,7 @@
  * Progressive enhancement for the Find-a-Doc Providers page-builder block
  * (`page_builder/_uamsweb_block_fad_providers.antlers.html`, served by `uams-web/aether-people`), the
  * sibling ontology blocks (#140/UAMS-Web/uams-statamic-archive#61/UAMS-Web/uams-statamic-archive#62/UAMS-Web/uams-statamic-archive#63), and — via the same contract, with the
- * extra directory chrome below — the shipped `/providers` provider directory (UAMS-Web/uams-statamic-archive#570,
+ * extra directory chrome below — the shipped `/provider` provider directory (UAMS-Web/uams-statamic-archive#570,
  * `people/provider/_listing.antlers.html` in the same add-on).
  *
  * The block renders a bounded, editor-curated set of cards, each carrying its facet
