@@ -484,7 +484,7 @@ it('pages the find-a-doc provider table, with every row in the HTML first', func
     $crew = ['James Kirk', 'Spock', 'Leonard McCoy', 'Montgomery Scott', 'Nyota Uhura', 'Hikaru Sulu', 'Pavel Chekov'];
 
     $items = array_map(static fn (string $name): array => [
-        'url' => '/providers/'.str_replace(' ', '-', strtolower($name)),
+        'url' => '/provider/'.str_replace(' ', '-', strtolower($name)),
         'display_name_full_with_clinical_credentials' => ['text' => $name],
         'clinical_title' => 'Officer',
     ], $crew);
@@ -593,7 +593,7 @@ it('pages the find-a-doc provider table, with every row in the HTML first', func
 
 it('filters and pages the provider directory, with the shipped listing and filters', function (): void {
     // ---
-    // `fadProviderDirectory` is the component the `/providers` directory declares in
+    // `fadProviderDirectory` is the component the `/provider` directory declares in
     // aether-clinical's `people/provider/_listing.antlers.html` (#2371). The fixture is
     // that view's own directory markup, from its `x-data` root to the end of the
     // directory, with the two things `Antlers::parse` over raw file contents cannot
