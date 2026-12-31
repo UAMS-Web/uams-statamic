@@ -116,7 +116,7 @@ function renderLocationsArchive(array $get = []): string
 {
     return (string) Antlers::parse(
         '{{ partial:clinical_locations/listing }}',
-        ['get' => $get, 'url' => '/health/locations'],
+        ['get' => $get, 'url' => '/health/location'],
         true
     );
 }
@@ -220,7 +220,7 @@ it('shows the filtered empty state with a way back to the full list', function (
     expect(renderedLocationTitles($out))->toBe([])
         ->and($out)->toContain('<span class="locations-result-count">0 locations</span>')
         ->and($out)->toContain('No locations match these filters.')
-        ->and($out)->toContain('<a href="/health/locations" class="locations-filter-reset">Show all locations</a>')
+        ->and($out)->toContain('<a href="/health/location" class="locations-filter-reset">Show all locations</a>')
         ->and($out)->not->toContain('No locations found.');
 });
 
@@ -228,8 +228,8 @@ it('resets to the unfiltered archive root, and blank parameters filter nothing',
     $filtered = renderLocationsArchive(['q' => 'pharmacy', 'region' => 'central-arkansas']);
 
     // Reset is a link to the archive root, which carries no filter.
-    expect($filtered)->toContain('<a href="/health/locations" class="btn btn-outline-primary locations-filter-reset">Reset</a>')
-        ->and($filtered)->toContain('action="/health/locations"');
+    expect($filtered)->toContain('<a href="/health/location" class="btn btn-outline-primary locations-filter-reset">Reset</a>')
+        ->and($filtered)->toContain('action="/health/location"');
 
     // What the root renders, and what a form submitted with every field blank renders.
     foreach ([[], ['q' => '', 'region' => '', 'type' => '', 'sort' => 'title_asc']] as $get) {
