@@ -24,4 +24,4 @@ it('keeps the markup the directory events read', function (string $view, string 
     'the chosen filters' => ['_listing', 'providers-selections'],
     'a provider' => ['_row', 'class="col-12 item-container'],
     "the provider's locations" => ['_row', 'secondary mt-3'],
-]);
+])->coversNothing();
