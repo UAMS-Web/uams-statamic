@@ -1999,7 +1999,7 @@ jobs:
   # The shared job chain (#580), called from UAMS-Web/uams-ci-workflows at a release
   # tag, so this file takes a change to it only when the tag below moves. For this
   # caller it runs composer-validate, synced-files, no-emoji, aggregate-needs, pint,
-  # rector, phpstan, changed-tests, mutate-ignore, mutate-ignore-breadth, mutate-plan, mutate-coverage and mutate, and reports each check as `checks / <job> (<os>)`, ending in
+  # rector, phpstan and changed-tests, and reports each check as `checks / <job> (<os>)`, ending in
   # `checks / Chain result`. Each job checks out THIS repository; pint, rector and
   # phpstan install through `.github/actions/setup`, which this repository carries,
   # and the others set up PHP or Node themselves.
@@ -2013,8 +2013,8 @@ jobs:
   # reach this caller.
   #
   # The chain's mutate-ignore and mutate-ignore-breadth jobs run whenever `mutate` is on
-  # (#749), and no input turns them off alone. On Linux they repeat an audit this file
-  # already has: the `encoding-guard` job above runs `scripts/check-mutate-ignore.php`
+  # (#749), so here on a full pass alone, and no input turns them off alone. They repeat an
+  # audit this file already has: the `encoding-guard` job above runs `scripts/check-mutate-ignore.php`
   # and the breadth check on Linux and Windows (#1171), and is the one that runs on a push.
   #
   # The chain's own classification decides the legs: pint, rector, phpstan,
@@ -2028,21 +2028,10 @@ jobs:
   #   runs sharded with its own reports; the `pest`, `pest-serial` and `pest-report`
   #   jobs above stay (UAMS-Web/uams-ci-workflows#5).
   #
-  # Mutation (#639) runs on a pull request and on a manual run, on Linux only.
-  # - A pull request mutates the PHP files under `app` that it changes. Running the
-  #   whole suite first, to find the tests that cover them, used the job's whole time
-  #   limit before one mutant was made (#1241), so `mutate-changed-coverage-command`
-  #   runs only the tests that the latest full pass on `main` shows reaching those
-  #   files, plus the tests the pull request touches. GitHub drops that pass's report
-  #   when no run reads it for seven days.
-  # - `mutate-changed-report-uncovered: true` (#2191) keeps that job from falling back to
-  #   the whole suite, which used its whole time limit. A changed file with no test to run,
-  #   such as a class that no test's `covers()` names, is not mutated: the job lists it in
-  #   its summary and in a warning, with the reason, and passes. With no report to read, or
-  #   when the chosen tests fail or time out, that is every changed file of the shard, so a
-  #   passing `mutate` check can mean that nothing was mutated. The `pest` jobs above are
-  #   what report a failing test (UAMS-Web/uams-ci-workflows#196).
-  # - A manual run mutates all of `app`, split across `mutate-shards` jobs, and keeps
+  # Mutation (#639) runs here on the weekly schedule and on a manual run, on Linux only.
+  # A pull request's changed files are mutated by `mutation.yml` instead, which `CI` does
+  # not wait for (#2795). The settings both give the chain have to agree.
+  # - Either run mutates all of `app`, split across `mutate-shards` jobs, and keeps
   #   the report. Only a run on `main` keeps one that every pull request can read.
   # - A push to `main` mutates nothing: the pull request already measured the change.
   # - `mutate-advisory: true` keeps a low score, or a run out of time, from failing
@@ -2084,7 +2073,7 @@ jobs:
     # below the `uses:` pin, so a pin move alone stays outside it (#1682).
     with:
       pest: false
-      mutate: ${{ github.event_name != 'push' }}
+      mutate: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
       mutate-shared-coverage: true
       changed-tests: true
       changed-tests-paths: tests/Unit
@@ -2099,14 +2088,8 @@ jobs:
       # 1.8 times faster in parallel, puts the slowest job at 234 minutes of 15 jobs, 120 of 40
       # and 94 of 60.
       mutate-shards: 60
-      # A pull request's mutate job, which mutates every changed PHP file, is held to this many
-      # minutes (the chain's default is 45). `LinkExtractor.php` needs a mutation phase of 3,264 s
-      # to 4,201 s (runs 50824022629 and 50836753371), which the default cannot hold, and 6,822 s
-      # for 260 of its 270 mutants on #2367 (run 51685521586), about 118 minutes for all of them
-      # before setup, which 120 cannot hold either (#2269).
-      mutate-timeout-minutes: 180
       # Run each job's mutants on all of the runner's processors at once. One at a time,
-      # `InternalResolver.php` (353 mutants) ran past the limit above on a pull request (#2659),
+      # `InternalResolver.php` (353 mutants) ran past its 180 minutes on a pull request (#2659),
       # and the slowest shard of the full pass came within a minute of its own (#2662). The plugin
       # gives each mutant its own TEST_TOKEN, which keeps their caches and content roots apart.
       mutate-parallel: true
@@ -2120,8 +2103,6 @@ jobs:
       # parallel run, and `mutate-coverage-command` below is not one. 156 test files took 499 s
       # in run 52247338307, and the command lists about 330 since #2661.
       mutate-coverage-suite-seconds: 1200
-      mutate-changed-coverage-command: vendor/bin/pest --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings --coverage-php="$MUTATE_COVERAGE_OUT"
-      mutate-changed-report-uncovered: true
       mutate-submodules: 'content users resources/forms'
       # The tracked-file guard (#2074), outside the PARITY region because no local job mirrors
       # it (the header says why). It fails when a tracked path looks like a dump, a spreadsheet,
@@ -2144,8 +2125,6 @@ jobs:
       # Without --parallel, because paratest takes one path argument (#1911); the 212 files of
       # #1851's run 48689516395 took 12 minutes this way. The warning flags keep a passing suite
       # that raises PHPUnit warnings under coverage from exiting 1 before the report is kept.
-      # Read only by the scheduled or dispatched full pass: a pull request's run uses
-      # `mutate-changed-coverage-command` above.
       mutate-coverage-command: files=$(php scripts/check-test-declares-covers.php --list-covering) && vendor/bin/pest --exclude-group=serial --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings $files --coverage-php="$MUTATE_COVERAGE_OUT"
     secrets:
       mutate-submodules-token: ${{ secrets.COMPOSER_AUTH_TOKEN }}

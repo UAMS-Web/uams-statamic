@@ -6,7 +6,9 @@ use App\Support\ContentRoot;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
+use Statamic\Entries\Collection as EntriesCollection;
 use Statamic\Entries\Entry as StatamicEntry;
+use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Stache;
 use Statamic\Facades\Taxonomy as TaxonomyFacade;
@@ -148,6 +150,35 @@ it('saves a new entry and term into the copy and leaves the shared mirror unchan
         ->and(isolationProbePath($term))->toBeFile()
         ->and($found === null ? null : mustBe(StatamicEntry::class, $found, 'the found entry')->slug())->toBe(ISOLATION_PROBE_SLUG)
         ->and(sharedEntriesAndTermsFingerprint())->toBe($before);
+});
+
+it('saves the settings of a committed collection and taxonomy into the copy, not the shared mirror', function (): void {
+    $before = sharedEntriesAndTermsFingerprint();
+
+    // A bare object with a committed handle, whose save replaces that file's settings (#2776)
+    $collection = mustBe(EntriesCollection::class, CollectionFacade::make('pages'), 'a bare pages collection');
+    $collection->title('Pages without settings');
+    $collection->save();
+
+    // And a committed one, whose cached copy names the shared file
+    $taxonomy = mustBe(Taxonomy::class, TaxonomyFacade::findByHandle(ISOLATION_PROBE_TAXONOMY), 'the probe taxonomy');
+    $taxonomy->title('Settings isolation probe');
+    $taxonomy->save();
+
+    /** @var EntriesAndTermsIsolatedTestCase $this */
+    $copy = str_replace('\\', '/', $this->isolatedContentRoot);
+
+    expect(File::get($copy.'/collections/pages.yaml'))->toContain('Pages without settings')
+        ->and(File::get($copy.'/taxonomies/'.ISOLATION_PROBE_TAXONOMY.'.yaml'))->toContain('Settings isolation probe')
+        ->and(sharedEntriesAndTermsFingerprint())->toBe($before);
+});
+
+it('reads the committed settings again after a test that saved over them', function (): void {
+    $pages = mustBe(EntriesCollection::class, CollectionFacade::findByHandle('pages'), 'the pages collection');
+
+    expect($pages->title())->toBe('Pages')
+        ->and($pages->hasStructure())->toBeTrue()
+        ->and(mustBe(Taxonomy::class, TaxonomyFacade::findByHandle(ISOLATION_PROBE_TAXONOMY), 'the probe taxonomy')->title())->not->toBe('Settings isolation probe');
 });
 
 it('re-saves a committed entry and term without moving them out of the shared mirror', function (): void {

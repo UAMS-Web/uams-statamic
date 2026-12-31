@@ -94,8 +94,16 @@ export function registerGalleryLightbox(Alpine) {
             return this.images[this.current] || { src: '', alt: '', caption: '' };
         },
 
-        // Record where a swipe began.
+        // Record where a swipe began. A second finger makes the gesture a
+        // pinch, not a swipe: forget the start, so neither lift navigates
+        // (`touches` counts every finger now down, this one included).
         onTouchStart(event) {
+            if ((event.touches?.length ?? 1) > 1) {
+                this.touchStartX = null;
+
+                return;
+            }
+
             this.touchStartX = event.changedTouches[0].clientX;
         },
 
