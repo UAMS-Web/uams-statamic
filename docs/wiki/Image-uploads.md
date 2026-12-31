@@ -34,6 +34,8 @@ After the details are copied, the site prepares the file itself. A large photo c
 - **File size**: JPEG, PNG and GIF files are made smaller. A PNG keeps all its colors.
 - **Private details**: the camera, serial number, location, thumbnail and edit history are removed. The photographer, copyright, licensing and AI statements stay in the file.
 
+Each program may take 60 seconds on an image you upload, and 10 minutes when a command or an import runs it. One that takes longer is stopped, and the image is stored larger.
+
 The original file is not kept. An upload never fails because of these steps: a step that cannot run is skipped, and a warning in the log names the image. If the details cannot be copied to the image's fields, the file keeps them.
 
 ### Programs the server needs
@@ -62,7 +64,7 @@ Print what would change in the images already stored:
 php artisan assets:process-images
 ```
 
-Back up the asset disk, then store the changes with `php artisan assets:process-images --write`. A second run changes nothing.
+Back up the asset disk, then store the changes with `php artisan assets:process-images --write`. A second run changes nothing. The command names each image whose program took too long.
 
 ## Portraits without answers
 

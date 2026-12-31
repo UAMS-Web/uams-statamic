@@ -32,7 +32,7 @@ uses(TestCase::class);
 function renderProviderAwareTypeFilter(array $scope = []): string
 {
     return (string) Antlers::parse('{{ partial:clinical_resources/type_filter }}', $scope + [
-        'current_url' => '/health/resources',
+        'current_url' => '/health/clinical-resource',
     ]);
 }
 
@@ -41,8 +41,8 @@ function renderProviderAwareTypeFilter(array $scope = []): string
 it('leaves every type tab unqualified when no provider filter is active', function (): void {
     $html = renderProviderAwareTypeFilter();
 
-    expect($html)->toContain('href="/health/resources"')
-        ->and($html)->toContain('href="/health/resources?type=article"')
+    expect($html)->toContain('href="/health/clinical-resource"')
+        ->and($html)->toContain('href="/health/clinical-resource?type=article"')
         ->and($html)->not->toContain('provider=');
 });
 
@@ -52,9 +52,9 @@ it('carries an active provider filter across every type tab', function (): void 
     // who arrived from a provider profile.
     $html = renderProviderAwareTypeFilter(['filter_provider' => 'mccoy']);
 
-    expect($html)->toContain('href="/health/resources?provider=mccoy"')
-        ->and($html)->toContain('href="/health/resources?type=article&amp;provider=mccoy"')
-        ->and($html)->toContain('href="/health/resources?type=video&amp;provider=mccoy"');
+    expect($html)->toContain('href="/health/clinical-resource?provider=mccoy"')
+        ->and($html)->toContain('href="/health/clinical-resource?type=article&amp;provider=mccoy"')
+        ->and($html)->toContain('href="/health/clinical-resource?type=video&amp;provider=mccoy"');
 });
 
 it('keeps the All tab on the provider rather than clearing both filters', function (): void {
@@ -62,7 +62,7 @@ it('keeps the All tab on the provider rather than clearing both filters', functi
     // own "Show all clinical resources" link, which is a different affordance.
     $html = renderProviderAwareTypeFilter(['filter_provider' => 'mccoy', 'filter_type' => 'video']);
 
-    expect($html)->toContain('href="/health/resources?provider=mccoy"');
+    expect($html)->toContain('href="/health/clinical-resource?provider=mccoy"');
 });
 
 it('escapes a provider slug arriving from the query string', function (): void {
@@ -71,8 +71,8 @@ it('escapes a provider slug arriving from the query string', function (): void {
 
     // The slug stays in the links, with its quotes encoded so it cannot leave the attribute
     expect($html)->not->toContain('" onmouseover=alert(1)')
-        ->and($html)->toContain('href="/health/resources?provider=&quot; onmouseover=alert(1) x=&quot;"')
-        ->and($html)->toContain('href="/health/resources?type=video&amp;provider=&quot; onmouseover=alert(1) x=&quot;"');
+        ->and($html)->toContain('href="/health/clinical-resource?provider=&quot; onmouseover=alert(1) x=&quot;"')
+        ->and($html)->toContain('href="/health/clinical-resource?type=video&amp;provider=&quot; onmouseover=alert(1) x=&quot;"');
 });
 
 // --- The provider lens CTA -----------------------------------------------------
@@ -89,18 +89,18 @@ function renderProviderResourcesSection(array $scope = []): string
         'display_name_full_with_credentials' => ['text' => 'Leonard McCoy, M.D.'],
         'display_name_short_with_prefix' => ['text' => 'Dr. McCoy'],
         'clinical_resources' => [
-            ['id' => 'guide', 'title' => 'A Guide', 'url' => '/health/resources/guide'],
+            ['id' => 'guide', 'title' => 'A Guide', 'url' => '/health/clinical-resource/guide'],
         ],
     ]);
 }
 
 it('renders the more-resources CTA pointing at the filtered archive', function (): void {
     $html = renderProviderResourcesSection([
-        'provider_resources_url' => '/health/resources?provider=mccoy',
+        'provider_resources_url' => '/health/clinical-resource?provider=mccoy',
     ]);
 
     expect($html)->toContain('provider-resources-more')
-        ->and($html)->toContain('href="/health/resources?provider=mccoy"')
+        ->and($html)->toContain('href="/health/clinical-resource?provider=mccoy"')
         ->and($html)->toContain('More Resources From Dr. McCoy');
 });
 
@@ -119,7 +119,7 @@ it('renders no resources section, and so no CTA, for a provider with no resource
         'display_name_full_with_credentials' => ['text' => 'Leonard McCoy, M.D.'],
         'display_name_short_with_prefix' => ['text' => 'Dr. McCoy'],
         'clinical_resources' => [],
-        'provider_resources_url' => '/health/resources?provider=mccoy',
+        'provider_resources_url' => '/health/clinical-resource?provider=mccoy',
     ]);
 
     expect($html)->not->toContain('profile-resources')
@@ -128,7 +128,7 @@ it('renders no resources section, and so no CTA, for a provider with no resource
 
 it('escapes the provider name in the CTA label', function (): void {
     $html = renderProviderResourcesSection([
-        'provider_resources_url' => '/health/resources?provider=mccoy',
+        'provider_resources_url' => '/health/clinical-resource?provider=mccoy',
         'display_name_short_with_prefix' => ['text' => 'Dr. McCoy<svg/onload=alert(1)>'],
     ]);
 

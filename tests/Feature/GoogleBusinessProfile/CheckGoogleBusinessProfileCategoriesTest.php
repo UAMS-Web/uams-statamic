@@ -104,7 +104,7 @@ function gbpCheckWidgetHtml(): string
 }
 
 beforeEach(function (): void {
-    Cache::forget(CategoryCheckLog::CACHE_KEY);
+    Cache::store('kept')->forget(CategoryCheckLog::CACHE_KEY);
     Carbon::setTestNow(Carbon::parse('2026-09-30 12:00:00', 'UTC'));
 
     $taxonomy = mustBe(Statamic\Taxonomies\Taxonomy::class, Taxonomy::make('google_business_profile_categories'), 'the category taxonomy');
@@ -261,7 +261,7 @@ it('lists new GCIDs in order and compares titles as trimmed strings', function (
 });
 
 it('reads no check from a record missing its time or source', function (array $record): void {
-    Cache::forever(CategoryCheckLog::CACHE_KEY, $record);
+    Cache::store('kept')->forever(CategoryCheckLog::CACHE_KEY, $record);
 
     expect(app(CategoryCheckLog::class)->latest())->toBeNull();
 })->with([
@@ -402,7 +402,7 @@ it('lists the terms Google lists only on an unreadable line on the widget', func
 
 it('shows a check recorded before the unreadable count existed as none unreadable', function (): void {
     actingAs(gbpCheckUser(super: true));
-    Cache::forever(CategoryCheckLog::CACHE_KEY, [
+    Cache::store('kept')->forever(CategoryCheckLog::CACHE_KEY, [
         'checked_at' => '2026-09-30T12:00:00+00:00',
         'source' => 'file: an earlier list',
         'counts' => ['new' => 1, 'renamed' => 2, 'removed' => 3, 'without_gcid' => 4, 'malformed' => 5],

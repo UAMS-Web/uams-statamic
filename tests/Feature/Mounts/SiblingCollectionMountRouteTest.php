@@ -17,7 +17,7 @@ uses(EntriesAndTermsIsolatedTestCase::class);
 /**
  * The sibling-collection mounts (UAMS-Web/uams-statamic-archive#1068 / UAMS-Web/uams-statamic-archive#1069): `clinical_locations` and
  * `clinical_resources` are each mounted wholesale to their own dedicated `pages`
- * landing entry (`/locations`, `/resources`), so their entries become publicly
+ * landing entry (`/location`, `/clinical-resource`), so their entries become publicly
  * addressable under that base path. `clinical_locations` uses the depth-gated mount
  * route; `clinical_resources` is flat (`{mount}/{slug}`).
  *
@@ -75,7 +75,7 @@ it('mounts clinical_resources flat at its landing entry ({mount}/{slug})', funct
     $entry->saveQuietly();
 
     try {
-        expect($entry->url())->toEndWith('/resources/'.$slug);
+        expect($entry->url())->toEndWith('/clinical-resource/'.$slug);
     } finally {
         $entry->delete();
     }
@@ -91,11 +91,11 @@ it('mounts clinical_locations with the depth-gated route at its landing entry', 
     // by that shared mechanism + the wave browser-smoke.
     expect($collection->route('health'))->toBe('{{ depth == 1 ?= mount }}/{{ parent_uri }}/{{ slug }}');
 
-    // The mount targets the dedicated /locations landing entry.
+    // The mount targets the dedicated /location landing entry.
     /** @var Entry $mount */
     $mount = $collection->mount();
     expect($mount)->not->toBeNull();
-    expect($mount->uri())->toBe('/locations');
+    expect($mount->uri())->toBe('/location');
 
     // The coarse collection-wide max_depth is gone (per-blueprint depth is now the
     // ValidateClinicalLocationsTree listener's job).

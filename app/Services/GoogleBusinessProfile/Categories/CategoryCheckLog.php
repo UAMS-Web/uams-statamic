@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Cache;
 final class CategoryCheckLog
 {
     /**
-     * Cache key holding the last completed check.
+     * Cache key holding the last completed check, in the store that `cache:clear` leaves alone.
      */
     public const string CACHE_KEY = 'gbp_category_check.latest';
 
@@ -32,7 +32,7 @@ final class CategoryCheckLog
      */
     public function record(CategorySource $source, CategoryDiffReport $report, CarbonInterface $checkedAt): void
     {
-        Cache::forever(self::CACHE_KEY, [
+        Cache::store('kept')->forever(self::CACHE_KEY, [
             'checked_at' => $checkedAt->toIso8601String(),
             'source' => $source->label(),
             'counts' => $report->counts(),
@@ -47,7 +47,7 @@ final class CategoryCheckLog
      */
     public function latest(): ?array
     {
-        $record = Cache::get(self::CACHE_KEY);
+        $record = Cache::store('kept')->get(self::CACHE_KEY);
 
         if (! \is_array($record) || ! \is_string($record['checked_at'] ?? null) || ! \is_string($record['source'] ?? null)) {
             return null;
