@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bb888438f7c636b8997cf0b0a3291213",
+    "content-hash": "406850d732c1e4daead08caca7b751bc",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -14273,16 +14273,16 @@
         },
         {
             "name": "uams-web/aether-schema",
-            "version": "v0.4.1",
+            "version": "v0.5.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-schema.git",
-                "reference": "14a22cbae568ad1b97ffcf62eac3aa5a54609dab"
+                "reference": "c1e5a29e2c83b83c790fdc0473843b8defd0aeea"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/14a22cbae568ad1b97ffcf62eac3aa5a54609dab",
-                "reference": "14a22cbae568ad1b97ffcf62eac3aa5a54609dab",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-schema/zipball/c1e5a29e2c83b83c790fdc0473843b8defd0aeea",
+                "reference": "c1e5a29e2c83b83c790fdc0473843b8defd0aeea",
                 "shasum": ""
             },
             "require": {
@@ -14290,7 +14290,7 @@
                 "spatie/schema-org": "^5.0",
                 "statamic/cms": "^6.43.2",
                 "uams-web/aether-enums": ">=0.3.0 <1.0",
-                "uams-web/aether-fieldtypes": ">=0.6.0 <1.0",
+                "uams-web/aether-fieldtypes": ">=0.9.1 <1.0",
                 "uams-web/aether-shared": ">=0.13 <1.0"
             },
             "require-dev": {
@@ -14304,7 +14304,7 @@
                 "pestphp/pest-plugin-phpstan": "^5.2",
                 "rector/rector": "^2.7",
                 "uams-web/patches-orchestra-testbench-core": "^1.3.0",
-                "uams-web/patches-pest-plugin-mutate": "^1.4.0",
+                "uams-web/patches-pest-plugin-mutate": "^1.7.0",
                 "uams-web/patches-statamic-cms": "^1.5"
             },
             "type": "statamic-addon",
@@ -14348,8 +14348,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-schema/issues",
                 "source": "https://github.com/UAMS-Web/aether-schema"
             },
-            "time": "2026-12-24T21:24:52+00:00",
-            "published-time": "2026-12-24T21:39:30+00:00"
+            "time": "2026-12-31T11:45:58+00:00",
+            "published-time": "2026-12-31T11:50:15+00:00"
         },
         {
             "name": "uams-web/aether-scss-importer",
