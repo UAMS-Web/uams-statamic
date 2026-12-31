@@ -38,6 +38,11 @@ tabs:
               instructions: 'Proprietary (brand) name given to the drug or supplement, typically by its manufacturer.'
               localizable: false
           -
+            handle: drug_prescription_status
+            field: uamsweb_schema.drug_prescription_status
+            config:
+              localizable: false
+          -
             handle: rxcui
             field:
               preset: rxcui

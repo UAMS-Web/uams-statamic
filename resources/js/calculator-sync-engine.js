@@ -73,6 +73,7 @@ function ensureStore() {
  * store.
  *
  * @param {HTMLElement} input
+ * @returns {(() => void)|undefined} Stops the effects, for an input that has left the page.
  */
 function initSync(input) {
 	const scopeEl = input.closest(SCOPE_CONTAINER_SELECTOR);
@@ -103,6 +104,9 @@ function initSync(input) {
 		store.values[handle] = scope[handle];
 	}
 
+	// An effect outlives its input, so the cleanup below stops both of them.
+	let stopped = false;
+
 	// Store → scope: when the shared value changes (because a peer
 	// calculator wrote to it), copy it into this scope. Effect-based so
 	// it fires whenever the store changes, regardless of who wrote.
@@ -116,6 +120,8 @@ function initSync(input) {
 	// Writing `scope[handle] = shared` unconditionally is safe: Vue's
 	// reactive set trap dedupes equal-value writes.
 	Alpine.effect(() => {
+		if (stopped) return;
+
 		const shared = store.values[handle];
 		if (shared === undefined) return;
 		scope[handle] = shared;
@@ -143,6 +149,8 @@ function initSync(input) {
 	const isCalculated = !!input.dataset.calculationType;
 	if (isCalculated) {
 		Alpine.effect(() => {
+			if (stopped) return;
+
 			const local = scope[handle];
 			if (store.values[handle] === local) return;
 			store.values[handle] = local;
@@ -155,6 +163,10 @@ function initSync(input) {
 			}
 		});
 	}
+
+	return () => {
+		stopped = true;
+	};
 }
 
 /**

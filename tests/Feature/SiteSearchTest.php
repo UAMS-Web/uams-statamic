@@ -43,7 +43,7 @@ it('wires the /search form to the launch index handles and escapes the reflected
         ->toContain('name="index"')
         // The typed tabs (UAMS-Web/uams-statamic-archive#1524) come from the settings.
         ->toContain('{{ aether_search:tabs :active="$search_index" }}')
-        ->toContain('index={{ handle }}{{ $scope_query }}"')
+        ->toContain('index={{ handle }}{{ $scope_query }}{{ $size_query }}"')
         // The query goes through the tag, which sanitizes it and treats `?q[]=x` as absent.
         ->toContain('{aether_search:query}')
         // The page delegates to the shared listing partial.

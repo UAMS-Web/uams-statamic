@@ -34,8 +34,8 @@ function appointmentContext(array $overrides = []): array
         'location_count' => 1,
         'primary_location_id' => 'sickbay',
         'primary_location_title' => 'Sickbay Clinic',
-        'primary_location_url' => '/health/locations/sickbay',
-        'direct_url' => '/health/locations/sickbay',
+        'primary_location_url' => '/health/location/sickbay',
+        'direct_url' => '/health/location/sickbay',
         'direct_is_anchor' => false,
         'show_portal' => false,
         'portal_name' => '',
@@ -293,7 +293,7 @@ it('drops the main line from every branch that honors the toggle', function (): 
 it('points "contacting the clinic directly" at the single location', function (): void {
     $html = renderAppointmentCta(appointmentContext());
 
-    expect($html)->toContain('href="/health/locations/sickbay"')
+    expect($html)->toContain('href="/health/location/sickbay"')
         ->and($html)->not->toContain('href="#locations"');
 });
 
@@ -304,8 +304,9 @@ it('points "contacting the clinic directly" at the locations anchor for a multi-
         'direct_is_anchor' => true,
     ]));
 
-    expect($html)->toContain('href="#locations"')
-        ->and($html)->toContain('aria-label="Jump to list of locations for this provider"');
+    // The link is announced by its visible words, so it carries no label of its own (WCAG 2.5.3)
+    expect($html)->toMatch('/<a [^>]*href="#locations"[^>]*>[^<]*contacting the clinic/')
+        ->and($html)->not->toMatch('/<a [^>]*href="#locations"[^>]*aria-label/');
 });
 
 it('emits the portal text with no anchor when the portal has no URL', function (): void {
