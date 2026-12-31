@@ -29,7 +29,7 @@ class KeepIndexNames
     /**
      * The names each store used, by the cache key that holds them.
      *
-     * @var array<string, array<int, mixed>>
+     * @var array<string, array<mixed>>
      */
     private array $names = [];
 
@@ -52,7 +52,7 @@ class KeepIndexNames
             $names = Stache::cacheStore()->get($key);
 
             if (is_array($names) && $names !== []) {
-                $this->names[$key] = array_values($names);
+                $this->names[$key] = $names;
             }
         }
     }
@@ -89,7 +89,7 @@ class KeepIndexNames
     /**
      * Every store that records names: each collection, taxonomy and asset container has its own.
      *
-     * @return array<int, Store>
+     * @return array<Store>
      */
     private function stores(): array
     {
@@ -106,6 +106,6 @@ class KeepIndexNames
             }
         }
 
-        return array_values($stores);
+        return $stores;
     }
 }
