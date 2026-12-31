@@ -106,7 +106,7 @@ function renderChildLocations(string $id, string $title): string
 
 it('lists the published location children as cards in title order', function (): void {
     $html = renderChildLocations('campus', 'Main Campus');
-    preg_match_all('~<h2 class="card-title h5"[^>]*>([^<]*)</h2>~', $html, $matches);
+    preg_match_all('~<h2 class="card-title h5"><a [^>]*>([^<]*)</a></h2>~', $html, $matches);
 
     expect($html)->toContain('<section class="location-list location-child-locations" id="sub-clinics"')
         ->and($html)->toContain('<h2 id="sub-location-title" data-jump-link="Clinics Within This Location">Additional Clinics Within Main Campus</h2>')

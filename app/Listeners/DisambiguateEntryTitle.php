@@ -10,8 +10,9 @@ use Statamic\Entries\Entry;
 use Statamic\Events\EntrySaved;
 
 /**
- * When an entry is saved, ensure its title is unique within the collection.
- * If another entry already has the same title, append (2), (3), etc.
+ * When a published entry is saved, ensure its title is unique among the published
+ * entries of its collection and site. If another one already has the same title,
+ * append (2), (3), etc. An unpublished entry keeps its title.
  *
  * Runs after save as a fallback when the collection title_format does not
  * include the {{ disambiguate_title }} tag, or when the tag did not run.
@@ -33,7 +34,7 @@ class DisambiguateEntryTitle
 
     /**
      * Handle the EntrySaved event: if the entry's title collides with another
-     * in the same collection/site, set title to "Base (n)" and save quietly.
+     * published one in the same collection/site, set title to "Base (n)" and save quietly.
      *
      * @param  EntrySaved  $event  The entry saved event
      */
@@ -53,8 +54,8 @@ class DisambiguateEntryTitle
     }
 
     /**
-     * Run disambiguation when another entry in the same collection/site has
-     * the same title.
+     * Run disambiguation when another published entry in the same collection/site
+     * has the same title.
      *
      * @param  Entry  $entry  The saved entry
      */

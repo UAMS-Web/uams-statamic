@@ -31,19 +31,10 @@ function renderResourceCard(array $resource): string
     return (string) Antlers::parse('{{ partial:clinical_resources/card }}', $resource);
 }
 
-/** Render the resource-type filter control with the given active filter type (UAMS-Web/uams-statamic-archive#1468). */
-function renderResourceTypeFilter(string $filterType = ''): string
-{
-    return (string) Antlers::parse(
-        '{{ partial:clinical_resources/type_filter }}',
-        ['filter_type' => $filterType, 'current_url' => '/health/clinical-resources'],
-    );
-}
-
 it('renders a clinical resource card with type label, image, and description', function (): void {
     $html = renderResourceCard([
         'title' => 'Managing Diabetes',
-        'url' => '/health/clinical-resources/managing-diabetes',
+        'url' => '/health/clinical-resource/managing-diabetes',
         'blueprint' => 'article',
         'cover_image_query' => true,
         'featured_image_16_9' => [['url' => '/img/diabetes.jpg', 'alt' => 'Chart']],
@@ -57,13 +48,13 @@ it('renders a clinical resource card with type label, image, and description', f
         ->toContain('Managing Diabetes')
         ->toContain('What every patient should know.')
         ->toContain('<img src="/img/diabetes.jpg"')
-        ->toContain('href="/health/clinical-resources/managing-diabetes"');
+        ->toContain('href="/health/clinical-resource/managing-diabetes"');
 });
 
 it('labels a document resource and uses its description when there is no intro', function (): void {
     $html = renderResourceCard([
         'title' => 'Intake Forms',
-        'url' => '/health/clinical-resources/intake-forms',
+        'url' => '/health/clinical-resource/intake-forms',
         'blueprint' => 'document',
         'cover_image_query' => false,
         'intro' => null,
@@ -105,100 +96,44 @@ it('escapes the image alt (override or asset) in the card (no attribute XSS)', f
         ->toContain('&lt;img src=x onerror=alert(1)&gt;');
 });
 
-it('wires the resources listing query, type filter, empty state, and pagination', function (): void {
+it('wires the resources listing query, scopes, empty state, and pagination', function (): void {
     $template = File::get(servedResourcePath('views/clinical_resources/_listing.antlers.html'));
 
     expect($template)
         ->toContain('collection:clinical_resources')
-        // The ?type= filter is applied via the scope (an empty inline blueprint:is
-        // matches nothing in Statamic 6, so "All" would render empty) (UAMS-Web/uams-statamic-archive#1468),
-        // pipe-composed with the publish-dependency listing exclusion (UAMS-Web/uams-statamic-archive#1593) so a
-        // suppressed dependent never renders as a card here, and with aether-clinical's
-        // editors-only spotlight exclusion.
-        ->toContain('query_scope="clinical_resource_type|clinical_resources_for_provider|clinical_resources_archive_filter|exclude_suppressed_dependents|hide_editors_only_spotlights"')
-        ->toContain('get:type')
-        // The on-page resource-type control drives the ?type= query (UAMS-Web/uams-statamic-archive#1468).
-        ->toContain('partial:clinical_resources/type_filter')
-        ->toContain('no_results')
+        // The add-on's filter scope, then the site's publish-dependency exclusion
+        // (UAMS-Web/uams-statamic-archive#1593), so a suppressed dependent never renders here, then the
+        // add-on's editors-only spotlight exclusion.
+        ->toContain('query_scope="clinical_resources_archive_filter|exclude_suppressed_dependents|hide_editors_only_spotlights"')
+        ->toContain('paginate="10"')
         ->toContain('resources-empty')
-        ->toContain('paginate:total_pages > 1');
-});
-
-it('wires the provider filter, its notice, and the way back out (#1692)', function (): void {
-    $template = File::get(servedResourcePath('views/clinical_resources/_listing.antlers.html'));
-
-    expect($template)
-        // The ?provider= filter reaches the scope, and the notice's name comes from
-        // the SAME lookup the scope uses, so the two cannot disagree about whether
-        // the archive is filtered and to whom.
-        ->toContain('provider="{{ get:provider }}"')
-        ->toContain('clinical_resource_filter:provider_name')
-        ->toContain('resources-provider-filter')
-        // The clear link clears BOTH filters, matching its label. An earlier version
-        // kept ?type=, so "Show all clinical resources" landed the reader on a list
-        // of every video.
-        ->toContain('<a class="resources-provider-filter-clear" href="{{ $archive_url }}">Show all clinical resources</a>')
-        // Filter hrefs are built from the archive root, not `current_url`, which on
-        // page 2 is `/health/resources/page/2` and would strand the reader there.
-        ->toContain('$archive_url = url ?? current_url')
-        // Only a RESOLVED slug is propagated into the type tabs; an unknown one would
-        // otherwise be advertised by every tab on an archive showing everything.
-        ->toContain(':filter_provider="$filter_provider_active"')
+        ->toContain('paginate:total_pages > 1')
         // The paginator emits a bare `&` between query params, invalid in an href.
         ->toContain('paginate:prev_page | entities')
         ->toContain('paginate:next_page | entities');
 });
 
-it('composes the empty state as one clause per filter combination (#1692)', function (): void {
-    // Concatenating the two conditional fragments produced the ungrammatical
-    // "No clinical resources found for this type for this provider."
+it('passes every query parameter the list reads to the scope, and offers the way back out', function (): void {
+    $template = File::get(servedResourcePath('views/clinical_resources/_listing.antlers.html'));
+
+    foreach (['q', 'provider', 'location', 'type', 'expertise', 'condition', 'treatment'] as $parameter) {
+        expect($template)->toContain(':'.$parameter.'="get:'.$parameter.'"');
+    }
+
+    expect($template)
+        ->toContain('clinical_resource_facets')
+        // Filter links are built from the archive root, not `current_url`, which on
+        // page 2 carries the page number and would strand the reader there.
+        ->toContain('$archive_url = url ?? current_url')
+        ->toContain('<a href="{{ $archive_url }}" class="resources-filter-reset">Show all clinical resources</a>');
+});
+
+it('says whether nothing matched the filters or there is nothing to list (#1692)', function (): void {
     $template = File::get(servedResourcePath('views/clinical_resources/_listing.antlers.html'));
 
     expect($template)
-        ->toContain('No clinical resources of this type found for {{ $filter_provider_name | sanitize }}.')
-        ->toContain('No clinical resources found for {{ $filter_provider_name | sanitize }}.')
-        ->toContain('No clinical resources found for this type.');
-
-    // Separate chain: one `->not` per Pest expectation chain.
-    expect($template)->not->toContain('for this type{{ /if }}{{ if $filter_provider_name }} for this provider');
-});
-
-it('renders the resource-type control with an All tab and the five subtype tabs', function (): void {
-    $html = renderResourceTypeFilter();
-
-    expect($html)
-        ->toContain('aria-label="Filter clinical resources by type"')
-        ->toContain('href="/health/clinical-resources?type=article"')
-        ->toContain('>Article</a>')
-        ->toContain('href="/health/clinical-resources?type=audio"')
-        ->toContain('>Audio</a>')
-        ->toContain('href="/health/clinical-resources?type=document"')
-        ->toContain('>Document</a>')
-        ->toContain('href="/health/clinical-resources?type=infographic"')
-        ->toContain('>Infographic</a>')
-        ->toContain('href="/health/clinical-resources?type=video"')
-        ->toContain('>Video</a>')
-        ->toContain('>All</a>');
-    // provider_spotlight is a Q&A format, not a browsable resource category.
-    expect($html)->not->toContain('provider_spotlight');
-});
-
-it('marks only the All tab active when no type is selected', function (): void {
-    $html = renderResourceTypeFilter('');
-
-    expect($html)
-        ->toContain('href="/health/clinical-resources" aria-current="page"')
-        ->and(substr_count($html, 'aria-current="page"'))->toBe(1);
-});
-
-it('marks only the selected subtype tab active', function (): void {
-    $html = renderResourceTypeFilter('video');
-
-    expect($html)
-        ->toContain('href="/health/clinical-resources?type=video" aria-current="page"')
-        ->and(substr_count($html, 'aria-current="page"'))->toBe(1)
-        // The All tab is no longer the active one.
-        ->and($html)->not->toContain('href="/health/clinical-resources" aria-current="page"');
+        ->toContain('No clinical resources match these filters.')
+        ->toContain('No clinical resources found.');
 });
 
 it('renders a syndicated NCI embed verbatim — markup and scripts intact', function (): void {
@@ -232,14 +167,14 @@ it('renders a related-entity list with guarded links, and nothing when empty', f
     $withEntries = (string) Antlers::parse(
         '{{ partial:clinical_resources/related_list :entries="entries" heading="Related Providers" }}',
         ['entries' => [
-            ['title' => 'Dr. Smith', 'url' => '/providers/smith'],
+            ['title' => 'Dr. Smith', 'url' => '/provider/smith'],
             ['title' => 'Dr. Jones', 'url' => null],
         ]],
     );
 
     expect($withEntries)
         ->toContain('Related Providers')
-        ->toContain('<a href="/providers/smith">Dr. Smith</a>')
+        ->toContain('<a href="/provider/smith">Dr. Smith</a>')
         // No URL → plain text, no anchor.
         ->toContain('Dr. Jones');
     expect($withEntries)->not->toContain('href="">');
@@ -257,6 +192,6 @@ it('renders the resources listing structure without error against real content',
 
     $html = (string) Antlers::parse('{{ partial:clinical_resources/listing }}', []);
 
-    expect($html)->toContain('class="container-fluid"');
+    expect($html)->toContain('resource-list')->toContain('id="resources-filter"');
     expect($html)->not->toContain('{{');
 });

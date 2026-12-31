@@ -12,9 +12,9 @@ use Statamic\Fields\Field;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Stache\Stores\Store;
 use Tests\Support\ContentSubmodule;
-use Tests\TestCase;
+use Tests\Support\EntriesAndTermsIsolatedTestCase;
 
-uses(TestCase::class);
+uses(EntriesAndTermsIsolatedTestCase::class);
 
 /**
  * Config/shape + data-migration coverage for the UAMS-Web/uams-statamic-archive#1546 recognition-list re-model.
@@ -178,49 +178,37 @@ it('nests a migrated category as a child entry under its list', function () {
     expect(collect($children)->pluck('entry'))->toContain($category->id());
 });
 
-it('rewrites the provider replicator into queryable top-level relationships', function () {
+it('finds a person by a recognition list they are filed under', function () {
     recCollectionPathOrSkip();
 
-    /** @var EntryQueryBuilder $personQuery */
-    $personQuery = Entry::query();
-    /** @var EntryQueryBuilder $personQuery */
-    $personQuery = $personQuery->where('collection', 'people');
-    /** @var EntryQueryBuilder $personQuery */
-    $personQuery = $personQuery->where('slug', 'c-lowry-barnes');
-    /** @var Statamic\Entries\Entry $person */
-    $person = $personQuery->first();
-    expect($person)->not->toBeNull();
-
-    /** @var array<int, string> $refs */
-    $refs = $person->get('recognition_lists');
-    expect($refs)->not->toBeEmpty();
-
-    // Every reference is a flat recognition_lists entry id (not a replicator map):
-    // a map would not resolve to a recognition_lists entry below.
-    foreach ($refs as $ref) {
-        /** @var Statamic\Entries\Entry|null $referenced */
-        $referenced = Entry::find($ref);
-        expect($referenced?->collectionHandle())->toBe('recognition_lists');
-    }
-
-    // Membership is queryable via whereJsonOverlaps — the foundation UAMS-Web/uams-statamic-archive#1176 rides on.
     /** @var EntryQueryBuilder $categoryQuery */
     $categoryQuery = Entry::query();
-    /** @var EntryQueryBuilder $categoryQuery */
-    $categoryQuery = $categoryQuery->where('collection', 'recognition_lists');
-    /** @var EntryQueryBuilder $categoryQuery */
-    $categoryQuery = $categoryQuery->where('slug', 'best-doctors-in-america-2020-orthopaedic-surgery');
-    /** @var Statamic\Entries\Entry|null $categoryEntry */
-    $categoryEntry = $categoryQuery->first();
-    $categoryId = $categoryEntry?->id();
+    $categoryQuery->where('collection', 'recognition_lists');
+    $categoryQuery->where('slug', 'best-doctors-in-america-2020-orthopaedic-surgery');
+    /** @var Statamic\Entries\Entry|null $category */
+    $category = $categoryQuery->first();
+    expect($category)->not->toBeNull();
 
+    // Saved here rather than read from `content/`, where an import fills these lists
+    foreach (['leonard-mccoy' => [$category?->id()], 'spock' => []] as $slug => $lists) {
+        /** @var Statamic\Entries\Entry $person */
+        $person = Entry::make();
+        $person->collection('people');
+        $person->locale('default');
+        $person->slug($slug);
+        $person->data(['title' => $slug, 'recognition_lists' => $lists]);
+        $person->saveQuietly();
+    }
+
+    // Membership is queryable via whereJsonOverlaps, the foundation UAMS-Web/uams-statamic-archive#1176 rides on.
     /** @var EntryQueryBuilder $peopleQuery */
     $peopleQuery = Entry::query();
-    /** @var EntryQueryBuilder $peopleQuery */
-    $peopleQuery = $peopleQuery->where('collection', 'people');
-    /** @var EntryQueryBuilder $peopleQuery */
-    $peopleQuery = $peopleQuery->whereJsonOverlaps('recognition_lists', [$categoryId]);
+    $peopleQuery->where('collection', 'people');
+    $peopleQuery->whereJsonOverlaps('recognition_lists', [$category?->id()]);
     /** @var Collection<int, Statamic\Entries\Entry> $hits */
     $hits = $peopleQuery->get();
-    expect($hits->map(fn (Statamic\Entries\Entry $entry) => $entry->slug()))->toContain('c-lowry-barnes');
+    $slugs = $hits->map(fn (Statamic\Entries\Entry $entry) => $entry->slug());
+
+    expect($slugs)->toContain('leonard-mccoy')
+        ->and($slugs)->not->toContain('spock');
 });

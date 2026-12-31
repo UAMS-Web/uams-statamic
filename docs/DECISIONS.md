@@ -4641,3 +4641,33 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *The default settings of `spatie/image-optimizer`*: they remove the copyright notice and color profile and reduce every PNG to 256 colors. *Reducing a PNG to 256 colors where a quality score allows it*: the project owner declined it after a side-by-side comparison, for charts and gradients as well as photographs. *`exiftool` or a list of details to remove*: a new private detail would get through, so the file keeps only a known list. *Comparing profiles by name or bytes to recognize sRGB*: many versions exist, so 27 colors are converted and compared instead. *The color profiles of the operating system*: they differ between servers, so two public domain ones are kept in `resources/color-profiles`.
 
 **Companion.** #2678 (the size limit), #2679 (copying the details) and [`assets-metadata.md`](assets-metadata.md). **Residual.** A PNG or AVIF that states its colors by number is not converted or reduced, an animated AVIF is not cleaned, and the steps run during the upload request.
+
+## 2026-12-30: The provider, location and clinical resource pages use their WordPress addresses (#2768)
+
+**Decision.** On the health site the provider directory is `/health/provider`, the location list is `/health/location` and the clinical resource list is `/health/clinical-resource`. Each entry answers below its list, as it does on uamshealth.com, and areas of expertise stay at `/health/expertise`. Only the slugs of the four landing pages set these addresses. This replaces the plural addresses named in earlier entries.
+
+**Why.** WordPress uses the singular forms, so an address there differs only by the `/health` prefix. A typed link and a redirect then need no table of names, and a directory and its profiles share one path.
+
+**Rejected.** *Keeping `/health/providers`, `/health/locations` and `/health/resources`*: the directory and the profiles then sit under two different paths, and every WordPress link needs a rename as well as the prefix.
+
+**Companion.** #2768, #2769 and the content repository's landing pages. **Residual.** The redirects from `/provider/{slug}` and from the three WordPress list addresses are #2774.
+
+## 2026-12-31: A repeated title is numbered only against published entries (#2806)
+
+**Decision.** A published entry gets ` (2)`, ` (3)` and so on only when another published entry in the same collection and site has its title. An unpublished entry keeps its title when it is saved and is numbered when it is published. The same rule applies to the composed page title of provider and location profiles, which narrows the 2026-07-08 decision (UAMS-Web/uams-statamic-archive#1330).
+
+**Why.** The number is there for a visitor who would otherwise see two pages with one name. An unpublished entry has no page, so a number taken from it, such as "ALS Clinic (2)", points at nothing.
+
+**Rejected.** *Reusing a number that an unpublished entry holds*: two entries would then have the title "Clinic (2)", and publishing the second would name it "Clinic (2) (2)", so the next number still skips every number in use. *Renaming entries already numbered*: the next import writes their plain titles again.
+
+**Companion.** #2806 and #2802. **Residual.** Unpublishing or deleting an entry does not take the number off the one that was numbered because of it.
+
+## 2026-12-31: Old provider addresses lead to the clinical profile, by a rule written before the migration redirects (#2774)
+
+**Decision.** `content:generate-clinical-address-redirects` writes a `301` from `/provider/{slug}` to the person's page on the health site, for each person whose clinical profile a visitor can open, and from `/provider`, `/location` and `/clinical-resource` to the page each collection is mounted on. It runs before `content:generate-migration-redirects`, which sends the remaining provider addresses to `/people/{slug}`. The list rules target the page's entry. The provider rules store the address, because a clinical profile is not an entry of its own.
+
+**Why.** Both commands leave an address that has a rule alone, so the order decides which of the two plans a provider address. The profile's address comes from the people lens that serves it, and a person qualifies by the same checks the page makes, so a rule never leads to a missing page on the day it is written.
+
+**Rejected.** *Changing `aether-wordpress-migration-redirects`*: the clinical profile is a UAMS page, and that add-on is meant for any site. *An absolute target address*: the rule would send a visitor back to the same page if the profile were later withdrawn. *Rewriting a stored `/people/{slug}` rule*: it cannot be told from one an editor chose.
+
+**Companion.** #2774, #2768, #159 and [`input_redirects.md`](input_redirects.md). **Residual.** A rule is not rewritten when a person gains or loses a clinical profile later. Delete the rule and run the commands again.

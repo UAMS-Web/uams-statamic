@@ -53,7 +53,7 @@ function renderBodyClasses(array $data): string
     // separately guarded at the source by the assertions below, so a divergence
     // or a silent removal is caught).
     $tpl = <<<'ANT'
-{{ $landing_page_templates = ['clinical_resources/show', 'clinical_expertise/show', 'knowledge_bases/default', 'knowledge_bases/knowledge-base', 'knowledge_bases/topic', 'clinical_locations/show', 'pages/page_landing'] }}
+{{ $landing_page_templates = ['clinical_expertise/index', 'clinical_locations/index', 'clinical_resources/index', 'knowledge_bases/default', 'knowledge_bases/knowledge-base', 'knowledge_bases/topic', 'pages/page_landing', 'people/provider/index'] }}
 {{ $is_landing = ( $landing_page_templates | in_array(template) ) }}
 {{ $body_template_class = template ? ( 'template-' + ( template | replace('/', '-') ) ) : null }}
 {{ $body_type_class = collection ? ( 'collection-' + collection ) : ( taxonomy ? ( 'taxonomy-' + taxonomy ) : null ) }}
@@ -94,23 +94,22 @@ it('emits article type classes from the collection (or taxonomy), not a hardcode
 });
 
 it('builds context-aware body classes while keeping the load-bearing page-template-* classes', function () {
-    // Single landing entry.
+    // A single entry on the default layout.
     expect(renderBodyClasses(['template' => 'clinical_resources/show', 'collection' => 'clinical_resources']))
-        ->toContain('page-template-page_landing')
+        ->toContain('page-template-default')
         ->toContain('template-clinical_resources-show')
         ->toContain('collection-clinical_resources')
         ->toContain('singular');
 
-    // Listing template.
+    // Listing template, on the landing layout.
     $listing = renderBodyClasses(['template' => 'clinical_resources/index', 'collection' => 'clinical_resources']);
     expect($listing)
-        ->toContain('page-template-default')
+        ->toContain('page-template-page_landing')
         ->toContain('listing')
         ->and($listing)->not->toContain('singular');
 
-    // Term page on a landing template (clinical_expertise/show is in the real
-    // landing array, so it carries the load-bearing page-template-page_landing).
-    expect(renderBodyClasses(['template' => 'clinical_expertise/show', 'taxonomy' => 'clinical_expertise']))
+    // Term page on a landing template.
+    expect(renderBodyClasses(['template' => 'knowledge_bases/topic', 'taxonomy' => 'clinical_expertise']))
         ->toContain('page-template-page_landing')
         ->toContain('taxonomy-clinical_expertise')
         ->toContain('singular');
@@ -168,9 +167,9 @@ it('wires the context-aware body class helpers in the real layout (and removes t
     // page-template-page_landing, so dropping an entry would silently flip those
     // pages to page-template-default. Guard every entry so a removal is caught.
     foreach ([
-        'clinical_resources/show', 'clinical_expertise/show', 'knowledge_bases/default',
-        'knowledge_bases/knowledge-base', 'knowledge_bases/topic', 'clinical_locations/show',
-        'pages/page_landing',
+        'clinical_expertise/index', 'clinical_locations/index', 'clinical_resources/index',
+        'knowledge_bases/default', 'knowledge_bases/knowledge-base', 'knowledge_bases/topic',
+        'pages/page_landing', 'people/provider/index',
     ] as $landingTemplate) {
         expect($layout)->toContain("'{$landingTemplate}'");
     }

@@ -15,6 +15,7 @@ import { spawnSync } from 'node:child_process'
 import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
+import { isMainModule } from './gate-process.mjs'
 
 /** The job that installs, or reports drift, before anything else runs. */
 export const DEPENDENCIES_JOB = 'dependencies'
@@ -107,7 +108,7 @@ export function runnerArgs(args) {
     return out
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
     let args
 
     try {

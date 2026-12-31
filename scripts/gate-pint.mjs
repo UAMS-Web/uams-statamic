@@ -77,16 +77,23 @@ export function gatePint({ tree, php, git, repoRoot = tree, baseRef = 'main' }) 
         ? remoteBase
         : baseRef
     step(`JOB pint - diffing .php files vs ${diffBase}`)
-    const diff = captureResult(git, ['-C', tree, 'diff', '--name-only', '--diff-filter=ACMR', `${diffBase}...HEAD`, '--', '*.php'], repoRoot)
+    // Diff the working tree against the merge base, and add untracked files, so an in-place run
+    // checks what is on disk and not only what is committed.
+    const mergeBase = captureResult(git, ['-C', tree, 'merge-base', diffBase, 'HEAD'], repoRoot)
+    const diff = mergeBase.status === 0
+        ? captureResult(git, ['-C', tree, 'diff', '--name-only', '--diff-filter=ACMR', mergeBase.stdout.trim(), '--', '*.php'], repoRoot)
+        : mergeBase
+    const untracked = captureResult(git, ['-C', tree, 'ls-files', '--others', '--exclude-standard', '--', '*.php'], repoRoot)
+    const failed = [diff, untracked].find((result) => result.status !== 0)
 
     // A failed diff prints nothing, which is what an unchanged branch prints too.
-    if (diff.status !== 0) {
+    if (failed) {
         console.error(red(`Could not diff against ${diffBase}, so Pint did not run.`))
 
-        return diff.status
+        return failed.status
     }
 
-    const changed = diff.stdout
+    const changed = `${diff.stdout}\n${untracked.stdout}`
         .split('\n')
         .map((f) => f.trim())
         .filter(Boolean)

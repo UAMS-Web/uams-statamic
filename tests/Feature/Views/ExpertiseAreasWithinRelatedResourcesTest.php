@@ -78,7 +78,7 @@ beforeEach(function (): void {
     /** @var Collection $resources */
     $resources = CollectionFacade::make('clinical_resources');
     $resources->title('Clinical Resources');
-    $resources->routes('/resources/{slug}');
+    $resources->routes('/clinical-resource/{slug}');
     $resources->dated(true);
     $resources->save();
 
@@ -99,7 +99,7 @@ beforeEach(function (): void {
     $collection->structureContents(['root' => false]);
     $collection->save();
 
-    // Minimal AoE blueprint: the relationship fields the partials read, plus the toggle,
+    // Minimal AoE blueprint: the relationship fields the partials read,
     // and no `featured_image_16_9` assets field, so the card renders its fallback image.
     /** @var Statamic\Fields\Blueprint $blueprint */
     $blueprint = Blueprint::make('clinical_expertise');
@@ -108,7 +108,6 @@ beforeEach(function (): void {
         'tabs' => ['main' => ['sections' => [['fields' => [
             ['handle' => 'title', 'field' => ['type' => 'text']],
             ['handle' => 'excerpt', 'field' => ['type' => 'textarea']],
-            ['handle' => 'child_expertise_hidden', 'field' => ['type' => 'toggle']],
             ['handle' => 'clinical_expertise_related', 'field' => ['type' => 'entries', 'collections' => ['clinical_expertise']]],
             ['handle' => 'clinical_resources', 'field' => ['type' => 'entries', 'collections' => ['clinical_resources']]],
         ]]]]],
@@ -132,7 +131,7 @@ beforeEach(function (): void {
     ]);
     makeAreasWithinEntry('aoe-structural', 'structural-heart', 'Structural Heart');
     makeAreasWithinEntry('aoe-electro', 'electrophysiology', 'Electrophysiology');
-    makeAreasWithinEntry('aoe-hidden-parent', 'pulmonology', 'Pulmonology', ['child_expertise_hidden' => true]);
+    makeAreasWithinEntry('aoe-pulmonology', 'pulmonology', 'Pulmonology', ['child_expertise_hidden' => true]);
     makeAreasWithinEntry('aoe-sleep', 'sleep-medicine', 'Sleep Medicine');
     makeAreasWithinEntry('aoe-vascular', 'vascular-surgery', 'Vascular Surgery', ['excerpt' => 'Care for arteries and veins.']);
     makeAreasWithinEntry('aoe-endocrinology', 'endocrinology', 'Endocrinology', [
@@ -150,7 +149,7 @@ beforeEach(function (): void {
             ['entry' => 'aoe-structural'],
             ['entry' => 'aoe-electro'],
         ]],
-        ['entry' => 'aoe-hidden-parent', 'children' => [
+        ['entry' => 'aoe-pulmonology', 'children' => [
             ['entry' => 'aoe-sleep'],
         ]],
         ['entry' => 'aoe-vascular'],
@@ -160,7 +159,7 @@ beforeEach(function (): void {
 
     // Re-save each entry so the Stache's `parent` index, which the collection tag's
     // `parent:is` filter reads, records the tree saved after the entries.
-    foreach (['aoe-cardiology', 'aoe-structural', 'aoe-electro', 'aoe-hidden-parent', 'aoe-sleep', 'aoe-vascular', 'aoe-endocrinology'] as $id) {
+    foreach (['aoe-cardiology', 'aoe-structural', 'aoe-electro', 'aoe-pulmonology', 'aoe-sleep', 'aoe-vascular', 'aoe-endocrinology'] as $id) {
         /** @var Statamic\Entries\Entry $entry */
         $entry = Entry::find($id);
         $entry->saveQuietly();
@@ -177,10 +176,12 @@ it('shows a parent area its children as cards, alphabetical, without the "Part o
         ->and(strpos($out, 'Electrophysiology'))->toBeLessThan((int) strpos($out, 'Structural Heart'));
 });
 
-it('hides the children when the area turns child_expertise_hidden on', function (): void {
-    $out = renderAreaOfExpertisePartial('clinical_expertise/areas_within', 'aoe-hidden-parent');
+it('lists the children of an area that still stores the removed child_expertise_hidden option', function (): void {
+    // UAMS-Web/aether-clinical#505 removed the option; a value left in an entry changes nothing.
+    $out = renderAreaOfExpertisePartial('clinical_expertise/areas_within', 'aoe-pulmonology');
 
-    expect(trim($out))->toBe('');
+    expect($out)->toContain('<span class="title">Areas Within Pulmonology</span>')
+        ->and($out)->toContain('Sleep Medicine');
 });
 
 it('shows nothing for an area without children', function (): void {

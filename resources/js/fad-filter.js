@@ -4,7 +4,7 @@
  * Progressive enhancement for the Find-a-Doc Providers page-builder block
  * (`page_builder/_uamsweb_block_fad_providers.antlers.html`, served by `uams-web/aether-people`), the
  * sibling ontology blocks (#140/UAMS-Web/uams-statamic-archive#61/UAMS-Web/uams-statamic-archive#62/UAMS-Web/uams-statamic-archive#63), and — via the same contract, with the
- * extra directory chrome below — the shipped `/providers` provider directory (UAMS-Web/uams-statamic-archive#570,
+ * extra directory chrome below — the shipped `/provider` provider directory (UAMS-Web/uams-statamic-archive#570,
  * `people/provider/_listing.antlers.html` in the same add-on).
  *
  * The block renders a bounded, editor-curated set of cards, each carrying its facet
@@ -37,8 +37,6 @@
  *
  * The pure facet-matching / option-pruning helpers are exported for unit testing.
  */
-
-import { trackDirectory } from './fad-directory-events.js';
 
 /** The Providers block's facet keys (also the `fadFilter()` default). */
 export const PROVIDER_FACET_KEYS = ['expertise', 'specialty', 'region'];
@@ -642,19 +640,5 @@ export function registerFadFilter(Alpine) {
 		(facetKeys = PROVIDER_FACET_KEYS, itemNoun = 'provider', itemNounPlural = 'providers') => createFadFilter(facetKeys, itemNoun, itemNounPlural),
 	);
 
-	Alpine.data(
-		'fadProviderDirectory',
-		() => {
-			const directory = createFadFilter(DIRECTORY_FACET_KEYS, 'provider', 'providers');
-			const { init } = directory;
-
-			// Report what the reader does once the directory is ready, so its first state is no event (#67)
-			directory.init = function initDirectory() {
-				init.call(this);
-				trackDirectory(this);
-			};
-
-			return directory;
-		},
-	);
+	Alpine.data('fadProviderDirectory', () => createFadFilter(DIRECTORY_FACET_KEYS, 'provider', 'providers'));
 }

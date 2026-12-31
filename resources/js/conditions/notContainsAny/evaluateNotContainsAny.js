@@ -31,11 +31,14 @@ export function evaluateNotContainsAny({ target, params }) {
 }
 
 /**
+ * The Control Panel holds a term as its id, `location_types::virtual-care`, and a blueprint can
+ * only name the slug: Statamic splits a condition at each colon.
+ *
  * @param {Array<*>} a
  * @param {string[]} b
  * @returns {Array<*>}
  */
 function arrayIntersection(a, b) {
-	// Keep only values that appear in both lists, matching lodash `intersection`
-	return a.filter((x) => b.includes(x));
+	// Keep the values that appear in both lists, a term by its id or its slug
+	return a.filter((x) => b.includes(x) || (typeof x === 'string' && b.includes(x.split('::').pop())));
 }

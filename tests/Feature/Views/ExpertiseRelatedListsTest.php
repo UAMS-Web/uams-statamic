@@ -148,7 +148,7 @@ it('escapes a title carrying markup in the expertise lists', function (string $h
 it('keeps no hand-written copy of the list block in the expertise view', function (): void {
     $source = File::get(servedResourcePath('views/clinical_expertise/_related.antlers.html'));
 
-    expect(substr_count($source, 'partial:related_list'))->toBe(4)
+    expect(substr_count($source, 'partial:related_list'))->toBe(5)
         ->and($source)->not->toContain('{{ /clinical_locations }}')
         ->and($source)->not->toContain('{{ /clinical_conditions }}')
         ->and($source)->not->toContain('{{ /clinical_services }}')
