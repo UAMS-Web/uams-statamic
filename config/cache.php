@@ -27,6 +27,9 @@ use Illuminate\Support\Str;
 // would hand them those paths. See ContentRoot::fileCachePath().
 $fileCachePath = ContentRoot::fileCachePath(env('APP_ENV')).(($token = env('TEST_TOKEN')) ? '/'.$token.'-'.getmypid() : '');
 
+// A folder beside the file store's, so that emptying that one leaves this one alone.
+$keptCachePath = dirname(ContentRoot::fileCachePath(env('APP_ENV'))).'/kept';
+
 return [
 
     /*
@@ -75,6 +78,16 @@ return [
             'driver' => 'file',
             'path' => $fileCachePath,
             'lock_path' => $fileCachePath,
+        ],
+
+        // Results a scheduled task fetched from another service. A deploy runs
+        // `cache:clear`, which empties the default store, and nothing would fetch
+        // them again until the task's next run. Clear this one by name:
+        // `php artisan cache:clear kept`. Tests hold it in memory (#2585).
+        'kept' => [
+            'driver' => env('APP_ENV') === 'testing' ? 'array' : 'file',
+            'path' => $keptCachePath,
+            'lock_path' => $keptCachePath,
         ],
 
         'memcached' => [
