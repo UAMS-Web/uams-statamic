@@ -130,6 +130,9 @@ class PubMedEsummaryService implements PublicationCitations
     /**
      * Return a cached E-summary row for a PMID WITHOUT fetching on a miss.
      *
+     * Rows are in the `kept` cache store, so the `cache:clear` of a deploy does not
+     * blank every citation until the next `pubmed:warm` (#2585).
+     *
      * The synchronous augmentation path uses this so it never performs blocking
      * PubMed HTTP or pacing sleeps (UAMS-Web/uams-statamic-archive#865); the cache is warmed out of band. Use
      * {@see rememberSummaryRow()} (fetch-on-miss) only from the warming job/command
@@ -141,7 +144,7 @@ class PubMedEsummaryService implements PublicationCitations
     public function cachedSummaryRow(string $pmid): array|false|null
     {
         /** @var array<string, mixed>|false|null $row */
-        $row = Cache::get($this->summaryCacheKey($pmid));
+        $row = Cache::store('kept')->get($this->summaryCacheKey($pmid));
 
         return $row;
     }
@@ -213,7 +216,7 @@ class PubMedEsummaryService implements PublicationCitations
     ): array|false {
         // Use the cached row while it is not due for a refresh
         $cached = $this->cachedSummaryRow($pmid);
-        if ($cached !== null && Cache::has(self::FRESH_KEY_PREFIX.$pmid)) {
+        if ($cached !== null && Cache::store('kept')->has(self::FRESH_KEY_PREFIX.$pmid)) {
             return $cached;
         }
 
@@ -227,8 +230,11 @@ class PubMedEsummaryService implements PublicationCitations
 
         // Store the row past its refresh date, and mark it as fresh until then
         $ttl = $this->cacheTtlSeconds();
-        Cache::put($this->summaryCacheKey($pmid), $row, $ttl * self::KEEP_INTERVALS);
-        Cache::put(self::FRESH_KEY_PREFIX.$pmid, true, $ttl);
+        Cache::store('kept')->put($this->summaryCacheKey($pmid), $row, $ttl * self::KEEP_INTERVALS);
+        // Equivalent: the marker is read with Cache::has(), which counts a stored false as present
+        // owner: @joshdaugherty, review: 2027-01-28
+        // @pest-mutate-ignore: TrueToFalse
+        Cache::store('kept')->put(self::FRESH_KEY_PREFIX.$pmid, true, $ttl);
 
         return $row;
     }
