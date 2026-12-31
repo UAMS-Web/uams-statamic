@@ -185,8 +185,10 @@ it('gives a later page of an add-on archive its own canonical URL', function (st
     'areas of expertise' => ['?page=2', 'clinical_expertise/index'],
     'locations' => ['?page=2', 'clinical_locations/index'],
     'resources' => ['?page=2', 'clinical_resources/index'],
-    'an empty filter form' => ['?q=&region=&type=&sort=title_asc&page=2', 'clinical_locations/index'],
+    'an empty filter form' => ['?q=&region=&type=&expertise=&sort=title_asc&page=2', 'clinical_locations/index'],
     'the default sort' => ['?sort=newest&page=2', 'clinical_resources/index'],
+    'providers' => ['?page=2', 'people/provider/index'],
+    'providers by name from A' => ['?sort=name-asc&page=2', 'people/provider/index'],
 ]);
 
 it('keeps the bare address for a narrowed or reordered add-on archive', function (string $query, string $template): void {
@@ -195,10 +197,18 @@ it('keeps the bare address for a narrowed or reordered add-on archive', function
 })->with([
     'an expertise search' => ['?q=heart&page=2', 'clinical_expertise/index'],
     'a region' => ['?region=central&page=2', 'clinical_locations/index'],
+    'locations in an area of expertise' => ['?expertise=cardiology&page=2', 'clinical_locations/index'],
+    'locations of two regions' => ['?region[]=central&region[]=northwest&page=2', 'clinical_locations/index'],
     'locations from Z' => ['?sort=title_desc&page=2', 'clinical_locations/index'],
     'a resource type' => ['?type=video&page=2', 'clinical_resources/index'],
     'a provider' => ['?provider=leonard-mccoy&page=2', 'clinical_resources/index'],
     'oldest resources first' => ['?sort=oldest&page=2', 'clinical_resources/index'],
+    'resources for a condition' => ['?condition=asthma&page=2', 'clinical_resources/index'],
+    'resources for a treatment' => ['?treatment=biopsy&page=2', 'clinical_resources/index'],
+    'a provider search' => ['?q=mccoy&page=2', 'people/provider/index'],
+    'providers under a letter' => ['?alpha=M&page=2', 'people/provider/index'],
+    'providers in two languages' => ['?language[]=spanish&language[]=french&page=2', 'people/provider/index'],
+    'providers from Z' => ['?sort=name-desc&page=2', 'people/provider/index'],
 ]);
 
 it('follows the locations directory block onto its later pages', function (int $locations, array $block, string $expected): void {

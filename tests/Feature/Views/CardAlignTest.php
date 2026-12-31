@@ -68,11 +68,9 @@ it('passes the alignment from every list that used to carry the list class', fun
         ->and($source)->not->toContain('card-list-left');
 })->with([
     'classifieds listing' => ['classifieds/_listing.antlers.html', '{{ partial:classifieds/card card_align="left" }}', 1],
-    'expertise listing' => ['clinical_expertise/_listing.antlers.html', '{{ partial:clinical_expertise/card card_align="left" }}', 1],
     'expertise related resources' => ['clinical_expertise/_related.antlers.html', '{{ partial:clinical_resources/card card_align="left" }}', 1],
     'child locations' => ['clinical_locations/_child_locations.antlers.html', '{{ partial:clinical_locations/card card_align="left" }}', 1],
-    'location listing' => ['clinical_locations/_list_body.antlers.html', '{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" card_align="left" }}', 1],
-    'resource listing' => ['clinical_resources/_listing.antlers.html', '{{ partial:clinical_resources/card card_align="left" }}', 1],
+    'location listing' => ['clinical_locations/_list_body.antlers.html', '{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" :card_align="$align" }}', 1],
     'resource related resources' => ['clinical_resources/_related.antlers.html', '{{ partial:clinical_resources/card card_heading_level="h3" card_align="left" }}', 1],
     'department hub' => ['pages/department_hub.antlers.html', '{{ partial:posts/card show_primary_category="true" card_align="left" }}', 2],
     'news home' => ['pages/news_home.antlers.html', '{{ partial:posts/card show_primary_category="true" card_align="left" }}', 2],
