@@ -4651,3 +4651,13 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Keeping `/health/providers`, `/health/locations` and `/health/resources`*: the directory and the profiles then sit under two different paths, and every WordPress link needs a rename as well as the prefix.
 
 **Companion.** #2768, #2769 and the content repository's landing pages. **Residual.** The redirects from `/provider/{slug}` and from the three WordPress list addresses are #2774.
+
+## 2026-12-31: A repeated title is numbered only against published entries (#2806)
+
+**Decision.** A published entry gets ` (2)`, ` (3)` and so on only when another published entry in the same collection and site has its title. An unpublished entry keeps its title when it is saved and is numbered when it is published. The same rule applies to the composed page title of provider and location profiles, which narrows the 2026-07-08 decision (UAMS-Web/uams-statamic-archive#1330).
+
+**Why.** The number is there for a visitor who would otherwise see two pages with one name. An unpublished entry has no page, so a number taken from it, such as "ALS Clinic (2)", points at nothing.
+
+**Rejected.** *Reusing a number that an unpublished entry holds*: two entries would then have the title "Clinic (2)", and publishing the second would name it "Clinic (2) (2)", so the next number still skips every number in use. *Renaming entries already numbered*: the next import writes their plain titles again.
+
+**Companion.** #2806 and #2802. **Residual.** Unpublishing or deleting an entry does not take the number off the one that was numbered because of it.
