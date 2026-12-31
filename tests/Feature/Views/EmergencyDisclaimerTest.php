@@ -25,22 +25,25 @@ it('renders the shared 911 emergency disclaimer with the call-911 guidance', fun
         ->and($html)->toContain('class="emergency-disclaimer alert alert-danger text-center"');
 });
 
-it('includes the 911 disclaimer above the listing on each Find-a-Doc directory index', function (string $index, string $listing): void {
-    $src = File::get(servedResourcePath("views/{$index}"));
+it('includes the 911 disclaimer above the listing on each Find-a-Doc directory index', function (string $index, string $listing, string $results): void {
+    // The index renders the listing partial, and the listing partial carries the disclaimer.
+    expect(File::get(servedResourcePath("views/{$index}")))->toContain('partial:'.$listing);
+
+    $src = File::get(servedResourcePath('views/'.str_replace('/listing', '/_listing', $listing).'.antlers.html'));
 
     // The disclaimer is included via the single shared partial (not duplicated copy)...
     expect($src)->toContain('partial:components/emergency_disclaimer_911');
 
-    // ...and sits ABOVE the listing (parity: patients saw it before the results).
+    // ...and sits ABOVE the results (parity: patients saw it before them).
     /** @var int<0, max> $listingPosition */
-    $listingPosition = strpos($src, $listing);
+    $listingPosition = strpos($src, $results);
 
     expect(strpos($src, 'emergency_disclaimer_911'))
         ->toBeLessThan($listingPosition);
 })->with([
-    'clinical locations' => ['clinical_locations/index.antlers.html', 'partial:clinical_locations/listing'],
-    'clinical resources' => ['clinical_resources/index.antlers.html', 'partial:clinical_resources/listing'],
-    'provider directory (people mount)' => ['people/provider/index.antlers.html', 'partial:people/provider/listing'],
+    'clinical locations' => ['clinical_locations/index.antlers.html', 'clinical_locations/listing', 'partial:clinical_locations/list_body'],
+    'clinical resources' => ['clinical_resources/index.antlers.html', 'clinical_resources/listing', 'partial:clinical_resources/row'],
+    'provider directory (people mount)' => ['people/provider/index.antlers.html', 'people/provider/listing', '{{ providers }}'],
 ]);
 
 it('does not add the 911 disclaimer to the areas-of-expertise archive (out of scope)', function (): void {
