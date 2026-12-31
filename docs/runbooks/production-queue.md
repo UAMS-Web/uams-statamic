@@ -7,7 +7,6 @@
 - Saving a form submission stalls until the notification email finishes sending (the mailer round-trip happens inside the request).
 - The `pubmed:warm` scheduled command runs the whole NCBI warm inline (one HTTP call + pacing sleep per PMID), so a slow batch holds the scheduler — and any one PMID's failure, absent isolation, would abort the rest (the [`WarmPubMedSummaries`](../../app/Jobs/WarmPubMedSummaries.php) job isolates per PMID for exactly this reason).
 - **Scan now** in the Link Health utility runs the scan of every site inside the request.
-- A campaign email with a send time cannot be sent: `aether-email-builder` refuses it on a queue that cannot hold a job until then, and `sync` cannot. Without a running worker, a scheduled campaign is accepted and never goes out.
 - Static-cache warming (`STATAMIC_STATIC_WARM_QUEUE*`) and search-index updates serialize into whatever triggered them.
 
 **A worker does not help with one slow save.** Saving a published news release builds its PDF with a headless browser inside the request, whatever the queue driver. The `uams-web/aether-posts` add-on does this in its `GenerateNewsReleasePdf` listener, which is not a queued job.
