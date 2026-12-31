@@ -4661,3 +4661,12 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Reusing a number that an unpublished entry holds*: two entries would then have the title "Clinic (2)", and publishing the second would name it "Clinic (2) (2)", so the next number still skips every number in use. *Renaming entries already numbered*: the next import writes their plain titles again.
 
 **Companion.** #2806 and #2802. **Residual.** Unpublishing or deleting an entry does not take the number off the one that was numbered because of it.
+## 2026-12-31: Old provider addresses lead to the clinical profile, by a rule written before the migration redirects (#2774)
+
+**Decision.** `content:generate-clinical-address-redirects` writes a `301` from `/provider/{slug}` to the person's page on the health site, for each person whose clinical profile a visitor can open, and from `/provider`, `/location` and `/clinical-resource` to the page each collection is mounted on. It runs before `content:generate-migration-redirects`, which sends the remaining provider addresses to `/people/{slug}`. The list rules target the page's entry. The provider rules store the address, because a clinical profile is not an entry of its own.
+
+**Why.** Both commands leave an address that has a rule alone, so the order decides which of the two plans a provider address. The profile's address comes from the people lens that serves it, and a person qualifies by the same checks the page makes, so a rule never leads to a missing page on the day it is written.
+
+**Rejected.** *Changing `aether-wordpress-migration-redirects`*: the clinical profile is a UAMS page, and that add-on is meant for any site. *An absolute target address*: the rule would send a visitor back to the same page if the profile were later withdrawn. *Rewriting a stored `/people/{slug}` rule*: it cannot be told from one an editor chose.
+
+**Companion.** #2774, #2768, #159 and [`input_redirects.md`](input_redirects.md). **Residual.** A rule is not rewritten when a person gains or loses a clinical profile later. Delete the rule and run the commands again.
