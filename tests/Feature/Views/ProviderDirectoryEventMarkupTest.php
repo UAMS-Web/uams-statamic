@@ -11,7 +11,7 @@ declare(strict_types=1);
  * @command  php artisan test --compact tests/Feature/Views/ProviderDirectoryEventMarkupTest.php
  */
 it('keeps the markup the directory events read', function (string $view, string $markup): void {
-    $source = file_get_contents(base_path("vendor/uams-web/aether-clinical/resources/views/people/provider/{$view}.antlers.html"));
+    $source = file_get_contents(dirname(__DIR__, 3)."/vendor/uams-web/aether-clinical/resources/views/people/provider/{$view}.antlers.html");
 
     expect($source)->toBeString()->toContain($markup);
 })->with([
