@@ -13565,16 +13565,16 @@
         },
         {
             "name": "uams-web/aether-page-builder",
-            "version": "v0.11.1",
+            "version": "v0.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-page-builder.git",
-                "reference": "ba150cc0d515f78aa320265b68b9386c5ed6aa35"
+                "reference": "b28bd8039cd261c3ba9d30a665284bf83562f524"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/ba150cc0d515f78aa320265b68b9386c5ed6aa35",
-                "reference": "ba150cc0d515f78aa320265b68b9386c5ed6aa35",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/b28bd8039cd261c3ba9d30a665284bf83562f524",
+                "reference": "b28bd8039cd261c3ba9d30a665284bf83562f524",
                 "shasum": ""
             },
             "require": {
@@ -13637,8 +13637,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-page-builder/issues",
                 "source": "https://github.com/UAMS-Web/aether-page-builder"
             },
-            "time": "2026-12-25T18:49:31+00:00",
-            "published-time": "2026-12-25T18:52:50+00:00"
+            "time": "2026-12-31T16:27:29+00:00",
+            "published-time": "2026-12-31T16:30:06+00:00"
         },
         {
             "name": "uams-web/aether-pages",
