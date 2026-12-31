@@ -2,16 +2,36 @@ Each deploy pulls the site repository, brings the submodules to the commits it r
 
 ## Steps
 
-1. **Skip a quick deploy for a commit made on the server.** When a quick deploy is triggered by a commit whose message carries `[BOT]`, the commit was made on production, so there is nothing to deploy and the script exits. A deploy started by hand still runs.
+1. **Skip a quick deploy for a commit made on the server.** When a quick deploy is triggered by a commit whose message carries `[BOT]`, the script exits; a deploy started by hand still runs. Nothing adds that mark today: the commit command in [`config/statamic/git.php`](https://github.com/UAMS-Web/uams-statamic/blob/main/config/statamic/git.php) does not, so a commit made on a server and pushed to this repository would start a deploy.
 2. **Pull and update the submodules:** `git pull`, then `git submodule update --init --recursive` (see [Git submodules](Git-submodules.md)).
 3. **Install the PHP dependencies** without the development packages. The install also publishes the add-ons' front-end files: Composer's `post-autoload-dump` script runs `php artisan statamic:install`, which publishes each add-on's assets to `public/vendor/<package>`. Two of them are the Aether Page Builder's Embedded Form scripts, `public/vendor/aether-page-builder/frontend/embedded-forms.js` and the frame resizer `uams-iframe-resizer.js` beside it (published from the site since v0.8.0, in place of a CDN copy); both are git-ignored and exist only once published. To publish it again by hand, run `php artisan vendor:publish --tag=aether-page-builder --force`.
 4. **Pin npm, then install and build the front end.** `.npmrc` sets `engine-strict` against `engines.npm >= 11.10.0`, and Node 22 bundles npm 10.9.x, so `npm ci` fails with `EBADENGINE` unless npm is raised first ([UAMS-Web/uams-statamic-archive#1826](https://github.com/UAMS-Web/uams-statamic-archive/issues/1826)). There are two builds: `npm run build` for the public site and `npm run cp:build` for the site's own Control Panel fields. Git ignores what both write, so a deploy that skips one keeps the old files, or has none.
 5. **Update the database.** `php artisan migrate --force` runs the new migrations, and `php artisan assets:sync-from-yaml` copies the asset details that came with the `content` submodule into the database.
 6. **Reload PHP-FPM.**
-7. **Refresh the caches:** the application, configuration and route caches, the Stache, the queue workers, the search indexes and the static cache.
+7. **Refresh the caches:** the application, configuration and route caches, the Stache, the queue workers, the search indexes and the static cache. `statamic:stache:warm` builds the indexes the site uses, so that no visitor waits for them. `cache:clear` removes the indexes and keeps the list of their names, which is how the warm knows what to build ([#2766](https://github.com/UAMS-Web/uams-statamic/issues/2766)). Two cases still leave an index for the first visit that needs it: a new server, which has no list yet, and a filter or sort that a release adds.
 8. **Rebuild the structured data before visitors ask for it.** `cache:clear` also removes every saved copy of each page's JSON-LD. Without one, the first request to a page builds it while the visitor waits: measured locally on the homepage, 35.3 s against 5.5 s for the next request ([#2128](https://github.com/UAMS-Web/uams-statamic/issues/2128)). `schema-templates:warm-json-ld-cache` requests the homepage and the other URLs each site's globals name, so those copies exist again. It runs after `statamic:static:clear`, because a request the old static cache answers would not rebuild anything, and before `statamic:static:warm`, so the pages that warm stores carry the rebuilt JSON-LD.
 
 **Note:** pending changes to `people` entries live under `storage/`. Both scripts deploy into the same directory, so they keep them. A deploy that builds each release in a fresh directory has to share that folder across releases; see [Working copies of people entries](Working-copies-of-people-entries.md).
+
+## Before the first deploy
+
+The scripts expect a server that already has these:
+
+- PHP 8.4 with the Imagick extension, Composer, and Node.js 22.
+- Read access to this repository and its five submodules, which are private.
+- An `.env` file made from `.env.example`, with a key from `php artisan key:generate`.
+- The headless Chrome that makes news release PDFs, installed for the account PHP runs as: `npx --no-install puppeteer browsers install chrome-headless-shell`, after `npm ci`. Neither script installs it. Run it again when an update moves Puppeteer.
+- A queue worker, and the scheduler every minute: see the [production queue runbook](https://github.com/UAMS-Web/uams-statamic/blob/main/docs/runbooks/production-queue.md) and [Scheduled tasks](Scheduled-tasks.md).
+- The [web server settings](Web-server-configuration.md).
+
+## Edits made on the server
+
+A save in the Control Panel changes files in the submodules on the server. `git submodule update` moves each submodule to the commit the site repository records, and that affects those edits:
+
+- **An edit that is not committed** stays, unless the new commit changes the same file. Then the update fails for that submodule, which stays at its old commit. The scripts below do not check for it, so read the deploy's output.
+- **An edit committed on the server** is no longer in the folder after the update, unless the recorded commit contains it. The commit itself is still in the submodule's repository on the server.
+
+How production's edits get back to the content repositories is not decided yet ([#253](https://github.com/UAMS-Web/uams-statamic/issues/253), [#254](https://github.com/UAMS-Web/uams-statamic/issues/254)). Until it is, look at `git submodule status` and `git status` in each submodule before a deploy to a server where people edit.
 
 ## Ploi
 

@@ -59,7 +59,7 @@
         "uams-web/aether-digital-governance": ">=0.1.1 <1.0",
         "uams-web/aether-email-builder": ">=0.4.0 <1.0",
         "uams-web/aether-enums": ">=0.3.1 <1.0",
-        "uams-web/aether-fieldtypes": ">=0.10.3 <1.0",
+        "uams-web/aether-fieldtypes": ">=0.10.4 <1.0",
         "uams-web/aether-form-settings": ">=0.7.1 <1.0",
         "uams-web/aether-frontend-users": ">=0.3.2 <1.0",
         "uams-web/aether-geography": ">=0.3.0 <1.0",
@@ -87,7 +87,7 @@
         "uams-web/aether-shared": ">=0.15.0 <1.0",
         "uams-web/aether-sso": ">=0.2.0 <1.0",
         "uams-web/aether-tables": ">=0.4.3 <1.0",
-        "uams-web/aether-wordpress-importer": ">=0.59.0 <1.0",
+        "uams-web/aether-wordpress-importer": ">=0.60.0 <1.0",
         "uams-web/aether-wordpress-migration-redirects": ">=0.1.0 <1.0",
         "uams-web/patches-statamic-cms": "^1.5.0"
     },

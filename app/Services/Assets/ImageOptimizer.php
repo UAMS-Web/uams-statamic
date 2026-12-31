@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Assets;
 
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
 use Imagick;
@@ -13,6 +14,7 @@ use Spatie\ImageOptimizer\Optimizers\Gifsicle;
 use Spatie\ImageOptimizer\Optimizers\Jpegoptim;
 use Spatie\ImageOptimizer\Optimizers\Optipng;
 use Symfony\Component\Process\Exception\ProcessFailedException;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 use Throwable;
 
@@ -43,12 +45,17 @@ class ImageOptimizer
      *                        it, so the caller removes the directory.
      * @param  int  $quality  The highest quality a JPEG may keep.
      * @param  string  $asset  The asset's ID, to name in a warning.
+     * @return list<string> The programs that were stopped because they took too long.
      */
-    public function optimize(string $path, int $quality, string $asset): void
+    public function optimize(string $path, int $quality, string $asset): array
     {
+        $stopped = [];
+
         try {
             foreach ($this->optimizers($path, $quality) as $optimizer) {
-                $this->run($optimizer, $path, $asset);
+                if (! $this->run($optimizer, $path, $asset)) {
+                    $stopped[] = $optimizer->binaryName();
+                }
             }
         } catch (Throwable $throwable) {
             Log::warning('An uploaded image could not be optimized, so it is stored without that.', [
@@ -56,6 +63,8 @@ class ImageOptimizer
                 'error' => $throwable->getMessage(),
             ]);
         }
+
+        return $stopped;
     }
 
     /**
@@ -64,8 +73,9 @@ class ImageOptimizer
      * @param  Optimizer  $optimizer  The program.
      * @param  string  $path  Absolute path of the image, which a good copy replaces.
      * @param  string  $asset  The asset's ID, to name in a warning.
+     * @return bool False when the program was stopped because it took too long.
      */
-    private function run(Optimizer $optimizer, string $path, string $asset): void
+    private function run(Optimizer $optimizer, string $path, string $asset): bool
     {
         $copy = "{$path}-optimized";
         copy($path, $copy);
@@ -79,7 +89,11 @@ class ImageOptimizer
 
         // The package's own runner cannot do that, so only its commands are used
         $process = Process::fromShellCommandline($start.$optimizer->getCommand());
-        $process->setTimeout(Config::integer('image_optimization.timeout'));
+
+        // Nobody waits for a command as a person waits for an upload
+        $process->setTimeout(Config::integer(
+            App::runningInConsole() ? 'image_optimization.console_timeout' : 'image_optimization.timeout'
+        ));
 
         try {
             $process->mustRun();
@@ -87,7 +101,7 @@ class ImageOptimizer
             $this->report($throwable, $optimizer, $asset);
 
             // What it leaves can be a smaller file that is only part of the picture
-            return;
+            return ! $throwable instanceof ProcessTimedOutException;
         }
 
         // Read the size the program left, not one PHP remembers. PHP remembers one file at a time,
@@ -103,6 +117,8 @@ class ImageOptimizer
         ) {
             rename($copy, $path);
         }
+
+        return true;
     }
 
     /**
