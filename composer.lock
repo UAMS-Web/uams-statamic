@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "404fe10c09771f4449338e7dc010ad43",
+    "content-hash": "d2bf36b7126f3800f4f47d4c3d6de206",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12149,16 +12149,16 @@
         },
         {
             "name": "uams-web/aether-clinical",
-            "version": "v0.21.0",
+            "version": "v0.22.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-clinical.git",
-                "reference": "5d396c8e41b5ed8a8979c7d0e65fe024c114a5ed"
+                "reference": "af34f5036e587889c22c674dfbefc5b16c679db4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/5d396c8e41b5ed8a8979c7d0e65fe024c114a5ed",
-                "reference": "5d396c8e41b5ed8a8979c7d0e65fe024c114a5ed",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/af34f5036e587889c22c674dfbefc5b16c679db4",
+                "reference": "af34f5036e587889c22c674dfbefc5b16c679db4",
                 "shasum": ""
             },
             "require": {
@@ -12231,8 +12231,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-clinical/issues",
                 "source": "https://github.com/UAMS-Web/aether-clinical"
             },
-            "time": "2026-12-30T23:16:05+00:00",
-            "published-time": "2026-12-30T23:23:04+00:00"
+            "time": "2026-12-31T18:17:11+00:00",
+            "published-time": "2026-12-31T18:22:15+00:00"
         },
         {
             "name": "uams-web/aether-clinical-apis",
