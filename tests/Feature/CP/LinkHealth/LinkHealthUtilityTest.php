@@ -22,9 +22,11 @@ use App\Services\LinkHealth\Report\ReportOutcome;
 use App\Services\LinkHealth\Report\ReportRow;
 use App\Services\LinkHealth\ResolutionState;
 use App\Services\LinkHealth\RunStore;
+use Illuminate\Bus\UniqueLock;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -636,6 +638,8 @@ it('keeps the dismissals of another site, and those for every site, from a site 
 });
 
 it('queues a scan and returns, and opening the report queues none', function (): void {
+    // The scan is unique: a lock an earlier test left would drop the first push (#2824)
+    new UniqueLock(Cache::driver())->release(new ScanLinkHealth);
     Queue::fake();
     actingAs(linkHealthSuperUser());
 

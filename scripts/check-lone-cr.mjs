@@ -125,7 +125,13 @@ for (const path of paths) {
 
     try {
         bytes = readFileSync(path)
-    } catch {
+    } catch (error) {
+        // A path named on the command line was asked for, so not reading it is not a pass.
+        if (process.argv.length > 2) {
+            process.stderr.write(`check-lone-cr: could not read ${path}: ${error.message}\n`)
+            process.exit(2)
+        }
+
         // A tracked path that is not readable here — a submodule gitlink, or a file
         // removed in the working tree — is not this check's business.
         continue

@@ -38,8 +38,6 @@
  * The pure facet-matching / option-pruning helpers are exported for unit testing.
  */
 
-import { trackDirectory } from './fad-directory-events.js';
-
 /** The Providers block's facet keys (also the `fadFilter()` default). */
 export const PROVIDER_FACET_KEYS = ['expertise', 'specialty', 'region'];
 
@@ -642,19 +640,5 @@ export function registerFadFilter(Alpine) {
 		(facetKeys = PROVIDER_FACET_KEYS, itemNoun = 'provider', itemNounPlural = 'providers') => createFadFilter(facetKeys, itemNoun, itemNounPlural),
 	);
 
-	Alpine.data(
-		'fadProviderDirectory',
-		() => {
-			const directory = createFadFilter(DIRECTORY_FACET_KEYS, 'provider', 'providers');
-			const { init } = directory;
-
-			// Report what the reader does once the directory is ready, so its first state is no event (#67)
-			directory.init = function initDirectory() {
-				init.call(this);
-				trackDirectory(this);
-			};
-
-			return directory;
-		},
-	);
+	Alpine.data('fadProviderDirectory', () => createFadFilter(DIRECTORY_FACET_KEYS, 'provider', 'providers'));
 }

@@ -14,6 +14,7 @@ use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\Page;
 use Statamic\Structures\Pages;
 use Statamic\Structures\Tree;
+use Tests\Support\AntlersSource;
 use Tests\Support\StacheIsolatedTestCase;
 use UAMSWeb\Aether\LogoList\Scopes\LogoItemsInCategories;
 
@@ -244,7 +245,7 @@ it('wires each archive to its collection\'s structure children', function (strin
     // rendered, because the in-memory Stache does not resolve `:parent:is` — the
     // same split `PostCategoryArchiveTest` documents, which leaves the rendered
     // `:parent:is` path to a disk-loaded render test.
-    $source = (string) file_get_contents(servedResourcePath("views/{$template}/show.antlers.html"));
+    $source = AntlersSource::withoutComments(servedResourcePath("views/{$template}/show.antlers.html"));
 
     expect($source)->toContain(':parent:is="id"');
     expect($source)->toContain("collection:{$collection}");
