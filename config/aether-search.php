@@ -67,6 +67,13 @@ return [
         'pages' => 'Page',
     ],
 
+    // The results a page holds: `default` until the reader chooses one of `options`, which
+    // the URL carries as `?per_page=`. Each is a whole number from 1 to 100 (#416).
+    'per_page' => [
+        'default' => 10,
+        'options' => [10, 20, 50],
+    ],
+
     'text' => [
         'form_label' => 'Search UAMS',
         'placeholder' => 'Type to search…',
