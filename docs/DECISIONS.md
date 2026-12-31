@@ -4652,6 +4652,16 @@ Access is by site, not by collection. A user who may open a site sees the addres
 
 **Companion.** #2768, #2769 and the content repository's landing pages. **Residual.** The redirects from `/provider/{slug}` and from the three WordPress list addresses are #2774.
 
+## 2026-12-31: A repeated title is numbered only against published entries (#2806)
+
+**Decision.** A published entry gets ` (2)`, ` (3)` and so on only when another published entry in the same collection and site has its title. An unpublished entry keeps its title when it is saved and is numbered when it is published. The same rule applies to the composed page title of provider and location profiles, which narrows the 2026-07-08 decision (UAMS-Web/uams-statamic-archive#1330).
+
+**Why.** The number is there for a visitor who would otherwise see two pages with one name. An unpublished entry has no page, so a number taken from it, such as "ALS Clinic (2)", points at nothing.
+
+**Rejected.** *Reusing a number that an unpublished entry holds*: two entries would then have the title "Clinic (2)", and publishing the second would name it "Clinic (2) (2)", so the next number still skips every number in use. *Renaming entries already numbered*: the next import writes their plain titles again.
+
+**Companion.** #2806 and #2802. **Residual.** Unpublishing or deleting an entry does not take the number off the one that was numbered because of it.
+
 ## 2026-12-31: Old provider addresses lead to the clinical profile, by a rule written before the migration redirects (#2774)
 
 **Decision.** `content:generate-clinical-address-redirects` writes a `301` from `/provider/{slug}` to the person's page on the health site, for each person whose clinical profile a visitor can open, and from `/provider`, `/location` and `/clinical-resource` to the page each collection is mounted on. It runs before `content:generate-migration-redirects`, which sends the remaining provider addresses to `/people/{slug}`. The list rules target the page's entry. The provider rules store the address, because a clinical profile is not an entry of its own.
