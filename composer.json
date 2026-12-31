@@ -57,7 +57,7 @@
         "uams-web/aether-clinical": ">=0.20.1 <1.0",
         "uams-web/aether-clinical-apis": ">=0.1.0 <1.0",
         "uams-web/aether-digital-governance": ">=0.1.1 <1.0",
-        "uams-web/aether-email-builder": ">=0.4.0 <1.0",
+        "uams-web/aether-email-builder": ">=0.5.0 <1.0",
         "uams-web/aether-enums": ">=0.3.1 <1.0",
         "uams-web/aether-fieldtypes": ">=0.10.3 <1.0",
         "uams-web/aether-form-settings": ">=0.7.1 <1.0",
