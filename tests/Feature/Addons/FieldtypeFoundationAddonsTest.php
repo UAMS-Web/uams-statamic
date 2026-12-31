@@ -11,6 +11,7 @@ use UAMSWeb\Aether\Enums\Cache\SchemaTypeAliasCacheWarmer;
 use UAMSWeb\Aether\Enums\Generation\Schema\AliasCacheWarmer;
 use UAMSWeb\Aether\Enums\Generation\Schema\SchemaTypeEnumGenerator;
 use UAMSWeb\Aether\Enums\ServiceProvider as EnumsServiceProvider;
+use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Link;
 use UAMSWeb\Aether\Fieldtypes\Fieldtypes\Subsection;
 use UAMSWeb\Aether\Fieldtypes\Ownership\Claim;
 use UAMSWeb\Aether\Fieldtypes\Ownership\OwnerMap;
@@ -25,9 +26,10 @@ use UAMSWeb\Aether\Fieldtypes\ServiceProvider as FieldtypesServiceProvider;
  * The add-ons' own suites test the moved classes. These pin only what the site
  * contributes: that both packages are registered and their providers ran, that the
  * foundation's `subsection` fieldtype comes from the add-on, which handles the add-on
- * claims, that no fieldtype handle or Control Panel component name has two owners, that
- * no site fieldtype still claims an add-on handle, and that the enum generator gets the
- * enums add-on's own alias cache warmer now that the site binds none (#2041).
+ * claims, that its `link` fieldtype replaces core's, that no fieldtype handle or Control
+ * Panel component name has two owners, that no site fieldtype still claims an add-on
+ * handle, and that the enum generator gets the enums add-on's own alias cache warmer now
+ * that the site binds none (#2041).
  *
  * @command  php artisan test --compact tests/Feature/Addons/FieldtypeFoundationAddonsTest.php
  */
@@ -48,6 +50,11 @@ it('resolves the subsection handle to the fieldtype add-on\'s class', function (
         ->and(get_debug_type($fieldtype))->toBe(Subsection::class);
 });
 
+it('replaces core\'s link fieldtype with the add-on\'s, which registers after it', function (): void {
+    expect(get_debug_type(app(FieldtypeRepository::class)->find('link')))->toBe(Link::class)
+        ->and(get_debug_type(new Field('link_url', ['type' => 'link'])->fieldtype()))->toBe(Link::class);
+});
+
 it('leaves every fieldtype handle and component name with one owner across the installed add-ons', function (): void {
     $map = OwnerMap::fromInstalledAddons();
 
@@ -60,7 +67,7 @@ it('leaves every fieldtype handle and component name with one owner across the i
     expect(array_map(fn (Claim $claim): string => $claim->name, array_values($fieldtypeClaims)))->toBe([
         'address', 'assets', 'audio', 'checkboxes', 'consent', 'css_selector', 'currency', 'date',
         'date_field_select', 'email', 'entries', 'float', 'gps', 'hidden', 'html', 'identifier',
-        'integer', 'list', 'mask_field', 'month', 'name', 'option', 'partial_date', 'password',
+        'integer', 'link', 'list', 'mask_field', 'month', 'name', 'option', 'partial_date', 'password',
         'phone', 'product', 'quantitative_value', 'radio', 'range', 'replicator', 'section', 'select',
         'signature', 'subsection', 'terms', 'terms_search_index', 'text', 'time', 'total', 'trigger', 'true_false', 'url',
         'username', 'video', 'week', 'xpath', 'zip_code',
@@ -79,7 +86,7 @@ it('serves each add-on handle through a field as the add-on\'s class, not one ca
         }
     }
 
-    expect($handles)->toHaveCount(47);
+    expect($handles)->toHaveCount(48);
 
     // A field resolves through the facade's per-handle cache, which a lookup during
     // provider boot fills before the add-on registers (UAMS-Web/uams-statamic#996)

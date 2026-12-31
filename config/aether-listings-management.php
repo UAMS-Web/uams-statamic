@@ -50,7 +50,8 @@ return [
     | No mode is set here, so every silo is off until one is chosen on the
     | add-on's settings page in the Control Panel. A mode chosen there takes
     | effect on the next run, and a silo set to live runs as a dry run on any
-    | host but `BUSINESS_PROFILE_PRODUCTION_HOST`.
+    | host but `BUSINESS_PROFILE_PRODUCTION_HOST`, and on that host too until
+    | the marker file `BUSINESS_PROFILE_PRODUCTION_MARKER` names is in place.
     |
     */
 
