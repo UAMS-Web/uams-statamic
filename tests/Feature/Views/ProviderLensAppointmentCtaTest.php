@@ -34,8 +34,8 @@ function appointmentContext(array $overrides = []): array
         'location_count' => 1,
         'primary_location_id' => 'sickbay',
         'primary_location_title' => 'Sickbay Clinic',
-        'primary_location_url' => '/health/locations/sickbay',
-        'direct_url' => '/health/locations/sickbay',
+        'primary_location_url' => '/health/location/sickbay',
+        'direct_url' => '/health/location/sickbay',
         'direct_is_anchor' => false,
         'show_portal' => false,
         'portal_name' => '',
@@ -293,7 +293,7 @@ it('drops the main line from every branch that honors the toggle', function (): 
 it('points "contacting the clinic directly" at the single location', function (): void {
     $html = renderAppointmentCta(appointmentContext());
 
-    expect($html)->toContain('href="/health/locations/sickbay"')
+    expect($html)->toContain('href="/health/location/sickbay"')
         ->and($html)->not->toContain('href="#locations"');
 });
 

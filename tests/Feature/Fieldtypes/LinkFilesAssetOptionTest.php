@@ -123,6 +123,6 @@ it('leaves a typed address as it was stored', function (string $address): void {
     expect($augmented->url())->toBe($address);
 })->with([
     'another site' => ['https://example.com/visit?from=map&lang=en#parking'],
-    'a page of this site' => ['/locations?type=clinic#hours'],
+    'a page of this site' => ['/location?type=clinic#hours'],
     'a phone number' => ['tel:+15015550100'],
 ]);

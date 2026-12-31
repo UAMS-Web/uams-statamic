@@ -129,7 +129,7 @@ function renderResourcesArchive(array $get = []): string
 {
     return (string) Antlers::parse(
         '{{ partial:clinical_resources/listing }}',
-        ['get' => $get, 'url' => '/health/resources'],
+        ['get' => $get, 'url' => '/health/clinical-resource'],
         true
     );
 }
@@ -236,16 +236,16 @@ it('keeps the type and provider in the form and every filter in the type tabs', 
 
     expect($html)->toContain('<input type="hidden" name="type" value="article">')
         ->and($html)->toContain('<input type="hidden" name="provider" value="mccoy">')
-        ->and($html)->toContain('action="/health/resources"')
-        ->and($html)->toContain('href="/health/resources?type=video&amp;provider=mccoy&amp;q=heart+%26+lung&amp;location=north-clinic&amp;sort=oldest"')
-        ->and($html)->toContain('href="/health/resources?provider=mccoy&amp;q=heart+%26+lung&amp;location=north-clinic&amp;sort=oldest"');
+        ->and($html)->toContain('action="/health/clinical-resource"')
+        ->and($html)->toContain('href="/health/clinical-resource?type=video&amp;provider=mccoy&amp;q=heart+%26+lung&amp;location=north-clinic&amp;sort=oldest"')
+        ->and($html)->toContain('href="/health/clinical-resource?provider=mccoy&amp;q=heart+%26+lung&amp;location=north-clinic&amp;sort=oldest"');
 });
 
 it('carries the filters on the All tab without a provider', function (): void {
     $html = renderResourcesArchive(['expertise' => 'cardiology']);
 
-    expect($html)->toContain('href="/health/resources?expertise=cardiology"')
-        ->and($html)->toContain('href="/health/resources?type=article&amp;expertise=cardiology"');
+    expect($html)->toContain('href="/health/clinical-resource?expertise=cardiology"')
+        ->and($html)->toContain('href="/health/clinical-resource?type=article&amp;expertise=cardiology"');
 });
 
 it('shows the filtered empty state with a reset link when nothing matches', function (): void {
@@ -254,7 +254,7 @@ it('shows the filtered empty state with a reset link when nothing matches', func
     expect(renderedResourceTitles($html))->toBe([])
         ->and(renderedResourceCount($html))->toBe('0 clinical resources')
         ->and($html)->toContain('No clinical resources match these filters.')
-        ->and($html)->toContain('<a href="/health/resources" class="resources-filter-reset">Show all clinical resources</a>');
+        ->and($html)->toContain('<a href="/health/clinical-resource" class="resources-filter-reset">Show all clinical resources</a>');
 });
 
 it('matches nothing for a facet slug that names no entry', function (): void {
@@ -268,7 +268,7 @@ it('resets to the full archive from the reset control', function (): void {
     $filtered = renderResourcesArchive(['q' => 'asthma', 'type' => 'article']);
 
     // Reset links to the archive root, and the root lists everything.
-    expect($filtered)->toContain('<a href="/health/resources" class="btn btn-outline-primary resources-filter-reset">Reset</a>')
+    expect($filtered)->toContain('<a href="/health/clinical-resource" class="btn btn-outline-primary resources-filter-reset">Reset</a>')
         ->and(renderedResourceTitles(renderResourcesArchive()))->toHaveCount(4);
 });
 
