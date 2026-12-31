@@ -168,7 +168,7 @@ it('lists the same filter options, by slug, on the health site as on default', f
     // The option loop both filter bars share (UAMS-Web/uams-statamic-archive#2598): read from `default`, so the
     // `health` Find-a-Doc filters list the one set of slugs the cards carry.
     $out = (string) Antlers::parse(
-        '{{ collection:patient_types site="default" sort="title:asc" }}<option value="{{ slug }}">{{ title | sanitize }}</option>{{ /collection:patient_types }}',
+        '{{ clinical_entry_options from="patient_types" site="default" }}<option value="{{ slug }}">{{ title | sanitize }}</option>{{ /clinical_entry_options }}',
         [],
         true,
     );
@@ -179,7 +179,7 @@ it('lists the same filter options, by slug, on the health site as on default', f
 it('reads the patient-type options through that loop in both filter bars', function (string $path): void {
     $source = (string) file_get_contents(servedResourcePath($path));
 
-    expect($source)->toContain('{{ collection:patient_types site="default" sort="title:asc" }}')
+    expect($source)->toContain('{{ clinical_entry_options from="patient_types" site="default" }}')
         ->and($source)->not->toContain('taxonomy:patient_types');
 })->with([
     'provider directory' => ['views/people/provider/_directory_filters.antlers.html'],

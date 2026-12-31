@@ -197,7 +197,7 @@ it('emits empty facet attributes for a provider missing a facet, keeping the car
 });
 
 it('emits the wider directory facet contract when fad_directory is also set (#570)', function (): void {
-    // The /providers directory passes fad_facet + fad_directory, so the card carries the
+    // The /provider directory passes fad_facet + fad_directory, so the card carries the
     // full WP-parity facet set the `fadProviderDirectory` engine reads, plus the A–Z,
     // sort, and name-search keys.
     $out = renderFadProviderCard(fadProviderCardData([

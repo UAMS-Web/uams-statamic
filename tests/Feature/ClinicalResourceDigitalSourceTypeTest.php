@@ -58,10 +58,10 @@ function clinicalDigitalSourceFieldReference(string $blueprint): ?string
 it('references the media-appropriate digital_source_type variant per blueprint', function (string $blueprint, string $reference) {
     expect(clinicalDigitalSourceFieldReference($blueprint))->toBe($reference);
 })->with([
-    ['article', 'digital_source_type.digital_source_type_text'],
-    ['video', 'digital_source_type.digital_source_type_text'],
-    ['infographic', 'digital_source_type.digital_source_type_image'],
-    ['document', 'digital_source_type.digital_source_type_document'],
+    ['article', 'aether-shared::digital_source_type.digital_source_type_text'],
+    ['video', 'aether-shared::digital_source_type.digital_source_type_text'],
+    ['infographic', 'aether-shared::digital_source_type.digital_source_type_image'],
+    ['document', 'aether-shared::digital_source_type.digital_source_type_document'],
 ]);
 
 it('resolves digital_source_type to a group field under the canonical handle', function (string $blueprint) {

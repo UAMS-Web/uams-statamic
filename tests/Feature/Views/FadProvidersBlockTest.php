@@ -169,7 +169,7 @@ function fadProvidersBlockRender(array $overrides = []): string
         'more_query' => true,
         'more_heading' => 'More',
         'more_button_text' => 'See all providers',
-        'more_button_url' => '/providers',
+        'more_button_url' => '/provider',
         // No editor pre-filter selected (empty entries field) — the block shows every
         // eligible provider via the ontology-overlap scope's pass-through.
         'expertise' => [],
