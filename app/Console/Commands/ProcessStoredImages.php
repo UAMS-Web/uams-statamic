@@ -133,6 +133,15 @@ class ProcessStoredImages extends Command
             throw new RuntimeException($outcome['error']);
         }
 
+        // Name an image that could be smaller, since the run did not fail
+        if ($outcome['stopped'] !== []) {
+            $this->warn(sprintf(
+                '  %s: %s took too long and was stopped, so the file can be larger than it needs to be',
+                $id,
+                implode(', ', $outcome['stopped'])
+            ));
+        }
+
         // Say nothing about an image that is already as it should be
         if ($outcome['copied'] === [] && $outcome['changes'] === []) {
             return;
