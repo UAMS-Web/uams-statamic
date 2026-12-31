@@ -17,7 +17,7 @@ use Tests\Support\StacheIsolatedTestCase;
 
 /**
  * Coverage for the UAMS-Web/uams-statamic-archive#1070 clinical-provider directory listing rendered at the
- * `people` mount (`/providers`). `people/provider/index` serves at the mount and delegates
+ * `people` mount (`/provider`). `people/provider/index` serves at the mount and delegates
  * to the `people/provider/_listing` partial, which lists the eligible, searchable provider
  * subset via UAMS-Web/uams-statamic-archive#919's computed-tag conditions
  * (`clinical_provider_profile_eligible_query:is="true" searchable:is="true"`) — the
@@ -39,7 +39,7 @@ afterEach(function (): void {
 beforeEach(function (): void {
     $peopleCollection = CollectionFacade::make('people');
     $peopleCollection->title('People');
-    // The live directory mounts on the `health` site (`/health/providers`) while the
+    // The live directory mounts on the `health` site (`/health/provider`) while the
     // `people` collection lists only `default` (#2211), so the cases that render on
     // `health` read across sites, as the mount does (UAMS-Web/uams-statamic-archive#1635).
     $peopleCollection->sites(['default']);
@@ -267,7 +267,7 @@ it('keeps the server-side empty state and no filter chrome when no provider is e
 });
 
 it('surfaces the default-site providers when the directory renders on the health mount site (#1635)', function (): void {
-    // The mount page lives on the `health` site (`/health/providers`), so at the live
+    // The mount page lives on the `health` site (`/health/provider`), so at the live
     // URL `Site::current()` is `health`. The `people` entries live ONLY on `default`.
     // Statamic's `{{ collection }}` tag defaults `site` to the current site when the
     // install is multi-site (Tags/Collection/Entries: `where('site', current)`), so an

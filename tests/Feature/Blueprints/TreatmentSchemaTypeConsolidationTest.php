@@ -85,8 +85,9 @@ it('rewrites the representative cascade gates onto schema_type', function () {
     expect($if('schema_imaging_technique'))->toBe(['schema_type.selections' => 'contains ImagingTest']);
     expect($if('schema_drug_query'))->toBe(['schema_type.selections' => 'contains TherapeuticProcedure']);
 
-    // schema_drug keeps its companion boolean gate alongside the path gate.
-    expect($if('schema_drug'))->toBe([
+    // The drug field keeps its companion boolean gate alongside the path gate. Releases of
+    // aether-clinical before `schema_drugs` call it `schema_drug`.
+    expect($if('schema_drugs') ?: $if('schema_drug'))->toBe([
         'schema_type.selections' => 'contains TherapeuticProcedure',
         'schema_drug_query' => 'equals true',
     ]);
