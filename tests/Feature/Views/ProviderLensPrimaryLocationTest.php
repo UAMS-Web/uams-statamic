@@ -26,7 +26,7 @@ function primaryLocationRow(array $overrides = []): array
     return $overrides + [
         'id' => 'sickbay',
         'title' => 'Sickbay',
-        'url' => '/health/locations/sickbay',
+        'url' => '/health/location/sickbay',
         'resolved_street_address' => '4301 W Markham St',
         'resolved_address_line_2' => 'Building C',
         'resolved_city' => 'Little Rock',
@@ -82,7 +82,7 @@ it('renders no block at all for a provider with no published location', function
 it('shows only the first location, whatever else the provider has', function (): void {
     $html = renderPrimaryLocation([
         primaryLocationRow(),
-        primaryLocationRow(['id' => 'annex', 'title' => 'Neurology Annex', 'url' => '/health/locations/annex']),
+        primaryLocationRow(['id' => 'annex', 'title' => 'Neurology Annex', 'url' => '/health/location/annex']),
     ]);
 
     expect($html)->toContain('Sickbay')
@@ -106,12 +106,12 @@ it('offers "View All Locations" only when the provider has more than one', funct
 it('renders the "Part of" line for a child location, and omits it for a top-level one', function (): void {
     $child = renderPrimaryLocation([primaryLocationRow([
         'parent_location_name' => 'Jackson T. Stephens Spine Institute',
-        'parent_location_url' => '/health/locations/spine-institute',
+        'parent_location_url' => '/health/location/spine-institute',
     ])]);
 
     expect($child)->toContain('Part of')
         ->and($child)->toContain('Jackson T. Stephens Spine Institute')
-        ->and($child)->toContain('href="/health/locations/spine-institute"')
+        ->and($child)->toContain('href="/health/location/spine-institute"')
         ->and(renderPrimaryLocation([primaryLocationRow()]))->not->toContain('Part of');
 });
 
