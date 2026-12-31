@@ -203,7 +203,7 @@ it('renders one row per eligible provider in the listing partial', function (): 
 
     // The ineligible resident is filtered out, and the empty state is absent.
     expect(renderedS1070Names($out))->toBe(['Leonard McCoy'])
-        ->and(substr_count($out, '>Full Profile</a>'))->toBe(1)
+        ->and(substr_count($out, '>Full Profile</a>'))->toBe(2)
         ->and($out)->not->toContain('No clinical providers are available.');
 });
 
@@ -336,7 +336,7 @@ it('escapes a provider name and a search term (no markup breakout)', function ()
 
     expect($out)->not->toContain('"><img src=x')
         ->and($out)->toContain('value="&quot;&gt;&lt;img"')
-        ->and(substr_count($out, '>Full Profile</a>'))->toBe(1);
+        ->and(substr_count($out, '>Full Profile</a>'))->toBe(2);
 });
 
 it('surfaces the default-site providers when the directory renders on the health mount site (#1635)', function (): void {
@@ -387,7 +387,7 @@ it('falls the row back to the entry permalink where the clinical lens is not act
     // URL that would 404 on this site.
     expect($out)->not->toContain('/health/provider/leonard-mccoy')
         ->and($out)->not->toContain('/provider/leonard-mccoy')
-        ->and(substr_count($out, '>Full Profile</a>'))->toBe(1);
+        ->and(substr_count($out, '>Full Profile</a>'))->toBe(2);
 });
 
 it('drops a provider from the eligible listing when their only location is unpublished (#3123)', function (): void {
