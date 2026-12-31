@@ -322,28 +322,17 @@ it('wires the locations listing query, empty state, and pagination', function ()
         ->toContain('paginate:total_pages > 1');
 });
 
-it('renders the map, website, and related entities in the location show', function (): void {
+it('renders the details and related entities in the location show', function (): void {
     $show = File::get(servedResourcePath('views/clinical_locations/show.antlers.html'));
 
     expect($show)
-        // Interactive map from the resolved coordinate, via the shared viewer: a child that
-        // does not own its map group shows its parent's pin (UAMS-Web/uams-statamic-archive#2608).
-        // A mobile unit shows no pin, though the pin stays stored (UAMS-Web/aether-clinical#231).
-        ->toContain('{{ if resolved_map && ! is_mobile_unit }}')
-        ->toContain('partial:map :coordinate="resolved_map"')
-        ->not->toContain(':coordinate="map"')
-        ->toContain('short_desc')
-        ->toContain('external_website_url')
-        // Related Find-a-Doc entities. Providers at this location are filtered to
-        // clinical-provider-eligible, searchable people once, then reused (UAMS-Web/uams-statamic-archive#919).
-        ->toContain('eligible_providers = physician_locations | clinical_provider_eligible')
-        ->toContain('$provider_links = eligible_providers | provider_name_links')
-        ->toContain(':entries="$provider_links"')
+        ->toContain('partial:clinical_locations/profile_details')
+        ->toContain('partial:clinical_locations/providers')
+        // As on WordPress, no map of the location's own address (UAMS-Web/aether-clinical#486)
+        ->not->toContain('partial:map')
         // Areas of Expertise leave out Editors Only entries before listing (#2037).
         ->toContain('$listed_areas = expertise | without_editors_only')
-        ->toContain(':entries="$listed_areas"')
-        // The full profile is deferred to Group HH — recorded in the template.
-        ->toContain('Group HH');
+        ->toContain(':cards="$listed_areas"');
 });
 
 it('renders the locations listing structure without error against real content', function (): void {

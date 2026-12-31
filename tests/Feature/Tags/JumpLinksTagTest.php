@@ -197,10 +197,11 @@ it('marks the sections Find-a-Doc links to on each profile', function (string $f
     expect(substr_count($source, 'data-jump-link=').substr_count($source, 'jump_link="'))->not->toBe('00')
         ->and(substr_count($source, 'data-jump-link=') + substr_count($source, ' jump_link="'))->toBe($marked);
 })->with([
-    'location details: alert, closing, opening, service areas, parking, appointment, prescription, telemedicine' => ['clinical_locations/_profile_details.antlers.html', 8],
+    'location details: alert, closing, opening, parking, appointment (two forms), telemedicine' => ['clinical_locations/_profile_details.antlers.html', 7],
     'location About and Schedule' => ['clinical_locations/_profile_overview.antlers.html', 2],
     'location child clinics' => ['clinical_locations/_child_locations.antlers.html', 1],
-    'location related lists' => ['clinical_locations/show.antlers.html', 7],
+    'location providers' => ['clinical_locations/_providers.antlers.html', 1],
+    'location related lists' => ['clinical_locations/show.antlers.html', 6],
     'expertise Areas Within' => ['clinical_expertise/_areas_within.antlers.html', 1],
     'expertise related blocks' => ['clinical_expertise/_related.antlers.html', 7],
     'expertise appointment' => ['clinical_expertise/_appointment.antlers.html', 1],
@@ -216,7 +217,7 @@ it('links a location profile to the sections it renders, and to no others', func
         'telemed_query' => true,
     ];
     $html = renderJumpLinks(
-        '<!--jump-links-->{{ partial:clinical_locations/profile_overview }}{{ partial:clinical_locations/profile_details }}',
+        '{{ partial:clinical_locations/profile_details }}',
         '',
         $location
     );
@@ -228,7 +229,7 @@ it('links a location profile to the sections it renders, and to no others', func
     foreach (array_keys($targets) as $id) {
         expect(preg_match('~<h2[^>]*\sid="'.preg_quote($id, '~').'"~', $html))->toBe(1);
     }
-    expect($html)->toContain('<section class="location-parking" id="parking-info">');
+    expect($html)->toContain('<section class="uams-module bg-auto" id="parking-info">');
 
     // A location rendering only one of them shows no nav.
     $alone = renderJumpLinks('{{ partial:clinical_locations/profile_details }}', '', ['title' => 'Enterprise Clinic', 'telemed_query' => true]);

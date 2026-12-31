@@ -101,15 +101,15 @@ beforeEach(function (): void {
  */
 function renderChildLocations(string $id, string $title): string
 {
-    return (string) Antlers::parse('{{ partial:clinical_locations/child_locations }}', ['id' => $id, 'title' => $title], true);
+    return (string) Antlers::parse('{{ partial:clinical_locations/child_locations }}', ['id' => $id, 'title' => $title, 'collection' => 'clinical_locations'], true);
 }
 
 it('lists the published location children as cards in title order', function (): void {
     $html = renderChildLocations('campus', 'Main Campus');
     preg_match_all('~<h2 class="card-title h5"><a [^>]*>([^<]*)</a></h2>~', $html, $matches);
 
-    expect($html)->toContain('<section class="location-list location-child-locations" id="sub-clinics"')
-        ->and($html)->toContain('<h2 id="sub-location-title" data-jump-link="Clinics Within This Location">Additional Clinics Within Main Campus</h2>')
+    expect($html)->toContain('<section class="uams-module location-list bg-auto" id="sub-clinics"')
+        ->and($html)->toContain('<h2 class="module-title" id="sub-location-title" data-jump-link="Clinics Within This Location"><span class="title">Additional Clinics Within Main Campus</span></h2>')
         ->and($matches[1])->toBe(['Cardiology Clinic', 'Radiology Clinic'])
         ->and($html)->toContain('aria-label="View location: Radiology Clinic"');
 });
