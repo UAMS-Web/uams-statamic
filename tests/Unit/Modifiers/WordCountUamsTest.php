@@ -9,11 +9,11 @@ use App\Modifiers\WordCountUams;
  * count words using whitespace-only tokenization (so punctuation like commas inside a
  * token does not split it, unlike core word_count), after the same tag-stripping
  * normalization as core word_count. The tokenization/counting lives in
- * WhitespaceDelimitedWordMetrics (covered by its own test); this covers the modifier's
+ * WhitespaceDelimitedWordMetrics (in `uams-web/aether-shared`, tested there); this covers the modifier's
  * wiring + the whitespace-only counting contract.
  *
  * Mutation: the wrapper has no mutable surface (pure delegation); the counting is
- * mutation-tested under WhitespaceDelimitedWordMetricsTest.
+ * mutation-tested in that package.
  *
  * @command  php artisan test --compact tests/Unit/Modifiers/WordCountUamsTest.php
  */

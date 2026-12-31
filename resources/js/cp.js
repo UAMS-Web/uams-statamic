@@ -46,31 +46,20 @@ Statamic.booting(() => {
 });
 
 // ---------------------------------------
-// Custom Fieldtype Partials
+// Shared Fieldtype Components
 // ---------------------------------------
 
 /**
- * Input Partials
+ * Group Fieldtype Shell
+ * (`uams-web/aether-people` renders it by name, and `uams-web/aether-fieldtypes` ships it without
+ * registering it. That add-on registers `custom-input`, `custom-text-input` and `has-subfields`
+ * itself)
  */
 
-import CustomInput from './components/fieldtypes/partials/CustomInput.vue';
-import CustomInputText from './components/fieldtypes/partials/CustomInputText.vue';
 import GroupFieldtypeShell from '../../vendor/uams-web/aether-fieldtypes/resources/js/components/fieldtypes/partials/GroupFieldtypeShell.vue';
 
 Statamic.booting(() => {
-    Statamic.$components.register('custom-input', CustomInput);
-    Statamic.$components.register('custom-text-input', CustomInputText);
     Statamic.$components.register('group-fieldtype-shell', GroupFieldtypeShell);
-});
-
-/**
- * Has Subfields
- */
-
-import HasSubfields from './components/fieldtypes/partials/HasSubfields.vue';
-
-Statamic.booting(() => {
-    Statamic.$components.register('has-subfields', HasSubfields);
 });
 
 // ---------------------------------------

@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
-use App\Support\Forms\SubmittedFieldDisplay;
 use Illuminate\Support\Collection;
 use Statamic\Fields\Value;
 use Statamic\Tags\Context;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\Forms\Settings\Support\SubmittedFieldDisplay;
 
 /**
  * Emulates Gravity Forms {all_fields} merge tag.
  *
  * Displays a preformatted HTML table containing all of the submitted values.
  *
- * Each value cell renders through App\Support\Forms\SubmittedFieldDisplay, so the table shows
- * every field the notification's field list shows, the same way: option labels, asset URLs,
+ * Each value cell renders through `SubmittedFieldDisplay` in `uams-web/aether-form-settings`,
+ * so the table shows every field the notification's field list shows, the same way: option labels, asset URLs,
  * replicator set blocks (UAMS-Web/uams-statamic-archive#2055) and escaped text (UAMS-Web/uams-statamic-archive#3149).
  *
  * Uses parameter-based approach for multiple options.
