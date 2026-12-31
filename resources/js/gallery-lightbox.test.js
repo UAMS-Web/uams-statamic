@@ -114,6 +114,29 @@ describe('galleryLightbox', () => {
         expect(component.current).toBe(0);
     });
 
+    it.each([
+        ['the first finger', 80, 300],
+        ['the second finger', 300, 80],
+    ])('keeps the photo still after a pinch when %s lifts first', (_name, firstLift, secondLift) => {
+        const component = mount();
+        component.show(component.$root.querySelectorAll('[data-gallery-item]')[1]);
+
+        const one = { clientX: 150 };
+        const two = { clientX: 250 };
+        component.onTouchStart({ touches: [one], changedTouches: [one] });
+        component.onTouchStart({ touches: [one, two], changedTouches: [two] });
+        component.onTouchEnd({ changedTouches: [{ clientX: firstLift }] });
+        component.onTouchEnd({ changedTouches: [{ clientX: secondLift }] });
+
+        expect(component.current).toBe(1);
+
+        // The next one-finger swipe works again.
+        component.onTouchStart({ touches: [{ clientX: 200 }], changedTouches: [{ clientX: 200 }] });
+        component.onTouchEnd({ changedTouches: [{ clientX: 100 }] });
+
+        expect(component.current).toBe(2);
+    });
+
     it('ignores a tap that is not a real swipe', () => {
         const component = mount();
         component.show(component.$root.querySelectorAll('[data-gallery-item]')[0]);
