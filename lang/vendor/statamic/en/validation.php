@@ -454,9 +454,6 @@ return [
     'rxcui' => 'The value must be a valid RxNorm concept unique identifier consisting of one or more digits (e.g., \'1\', \'123\', \'123456789\').',
     'scopus_author_id' => 'The value must be a valid Scopus Author ID starting with a non-zero digit followed by nine to 11 additional digits, with a total length of 10 to 12 digits (e.g., \'1234567890\' or \'567890123456\').',
     'subfields' => [
-        'any' => [
-            'one_subfield' => 'At least one subfield of :attribute must have a value.',
-        ],
         'list' => [
             'one_of_subfields' => 'At least one of the following subfields of :attribute must have a value: :subfields.',
         ],
