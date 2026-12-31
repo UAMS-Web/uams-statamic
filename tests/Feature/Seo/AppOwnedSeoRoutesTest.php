@@ -253,11 +253,11 @@ it('imports the sitemap fieldset into the pages blueprints and defines the toggl
             ->filter()
             ->all();
 
-        expect($imports)->toContain('uamsweb_entry_sitemap');
+        expect($imports)->toContain('aether-seo::uamsweb_entry_sitemap');
     }
 
     /** @var array{fields: array<int, array<string, mixed>>} $fieldset */
-    $fieldset = YAML::parse(File::get(resource_path('fieldsets/uamsweb_entry_sitemap.yaml')));
+    $fieldset = YAML::parse(File::get(base_path('vendor/uams-web/aether-seo/resources/fieldsets/uamsweb_entry_sitemap.yaml')));
     /** @var array{field: array<string, mixed>} $field */
     $field = collect($fieldset['fields'])
         ->firstWhere('handle', SitemapInclusion::EDITOR_TOGGLE_HANDLE);
