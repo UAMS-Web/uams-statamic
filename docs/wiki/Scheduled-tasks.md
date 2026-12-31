@@ -28,6 +28,12 @@ The add-ons are the `uams-web/*` packages in [`composer.json`](https://github.co
 
 After a change to a setting, run `php artisan config:cache`, and `php artisan queue:restart` so that a running worker reads it too.
 
+## The link scans need a longer limit
+
+The two full link scans, `ScanLinkHealth` and `ScanLinkAnchors`, may each run for five hours. The queue connection they use has to wait longer than that before it hands a job out again (`retry_after`). The default is 2,100 seconds, so a second worker would start the same scan while the first still runs.
+
+Give the scans a connection of their own, name it in `LINK_HEALTH_QUEUE_CONNECTION`, and run a worker for it. Step 4 of the [production queue runbook](https://github.com/UAMS-Web/uams-statamic/blob/main/docs/runbooks/production-queue.md) has the details.
+
 ## On a local copy
 
 Nothing in the installation steps starts the scheduler, and neither does `composer dev`. To try a task, run its command, or `php artisan schedule:test` and choose it from the list. With `QUEUE_CONNECTION=sync`, as `.env.example` sets it, the job runs at once.
