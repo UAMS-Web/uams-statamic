@@ -77,3 +77,34 @@ it('renders the gps fieldtype in the CP entry editor without JavaScript errors',
 
     assertNoAppJavaScriptErrors($page);
 });
+
+it('shows the pin and its shadow from the add-on once a location is set', function () use ($collectionHandle) {
+    /** @var string $cpEmail */
+    $cpEmail = $this->cpEmail;
+    /** @var string $cpPassword */
+    $cpPassword = $this->cpPassword;
+
+    $page = loginToCp($cpEmail, $cpPassword)->navigate('/cp/collections/'.$collectionHandle.'/entries/create/default');
+    waitToSee($page, 'Paste Coordinates');
+
+    // An empty field has no pin, so set a location by clicking the map
+    $page->click('.leaflet-container');
+
+    // An image that failed to load has no natural width; wait, since the images load after the click.
+    // This site's own build holds the same images, so check that they come from the add-on's build
+    $loaded = $page->script(<<<'JS'
+        async () => {
+            const shows = (selector) => {
+                const image = document.querySelector(selector);
+                return image !== null && image.naturalWidth > 0 && new URL(image.src).pathname.startsWith('/vendor/aether-fieldtypes/build/');
+            };
+            for (let tries = 0; tries < 50; tries++) {
+                if (shows('img.leaflet-marker-icon') && shows('img.leaflet-marker-shadow')) break;
+                await new Promise((resolve) => setTimeout(resolve, 100));
+            }
+            return { pin: shows('img.leaflet-marker-icon'), shadow: shows('img.leaflet-marker-shadow') };
+        }
+        JS);
+
+    expect($loaded)->toBe(['pin' => true, 'shadow' => true]);
+});

@@ -78,7 +78,7 @@ function fadResourcesBlockRender(array $overrides = []): string
         'more_query' => true,
         'more_heading' => 'More',
         'more_button_text' => 'See all resources',
-        'more_button_url' => '/resources',
+        'more_button_url' => '/clinical-resource',
     ], $overrides), true);
 }
 
