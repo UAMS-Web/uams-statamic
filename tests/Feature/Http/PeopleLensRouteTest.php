@@ -26,7 +26,7 @@ uses(TestCase::class);
  *
  * The route-precedence cases prove the registry-driven `/health/provider/{slug}`
  * lens route captures the clinical lens URL (and only on the `health` site) before
- * Statamic's catch-all, without shadowing the plural `/health/providers` directory
+ * Statamic's catch-all, without shadowing the `/health/provider` directory
  * mount. The render cases prove the substrate resolves the canonical `default`
  * person cross-site and renders it through the lens template, self-canonical, and
  * 404s a non-provider or ineligible slug. `withoutVite()` skips the built-asset
@@ -127,12 +127,12 @@ it('does not register the provider lens on the canonical default site', function
         ->not->toContain('PeopleLensController');
 });
 
-it('does not shadow the plural /health/providers directory mount', function (): void {
-    // Singular `provider/{slug}` (two trailing segments) cannot match the single
-    // `providers` mount segment.
-    expect(matchedLensRoute('/health/providers')->getActionName())
+it('does not shadow the /health/provider directory mount', function (string $path): void {
+    // The lens route needs a slug after `provider`, so the mount's own address, with or
+    // without a query or a closing slash, is left to the front end (#2768).
+    expect(matchedLensRoute($path)->getActionName())
         ->not->toContain('PeopleLensController');
-});
+})->with(['/health/provider', '/health/provider/', '/health/provider?q=mccoy&page=2']);
 
 it('captures the academic lens URL at the root and a department prefix', function (): void {
     // The academic lens is registered on every site (`['*']`); its gate is the

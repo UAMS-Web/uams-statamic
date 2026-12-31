@@ -65,7 +65,7 @@ function fadLocationsRender(): string
         'more_query' => true,
         'more_heading' => 'More',
         'more_button_text' => 'See all locations',
-        'more_button_url' => '/locations',
+        'more_button_url' => '/location',
     ], true);
 }
 
@@ -251,7 +251,7 @@ it('renders the "Part of {parent}" subtitle only for a child location, from the 
 it('prints the footer heading and link once when the link switch is on (UAMS-Web/aether-clinical#273)', function (): void {
     $out = fadLocationsRender();
 
-    expect(substr_count($out, 'href="/locations"'))->toBe(1)
+    expect(substr_count($out, 'href="/location"'))->toBe(1)
         ->and($out)->toContain('See all locations')
         ->and(substr_count($out, '<p class="lead">More</p>'))->toBe(1);
 });
@@ -279,7 +279,7 @@ it('suppresses the block entirely when a required field (background_color) is mi
         'more_query' => true,
         'more_heading' => 'More',
         'more_button_text' => 'See all locations',
-        'more_button_url' => '/locations',
+        'more_button_url' => '/location',
     ], true);
 
     expect($out)->not->toContain('location-list')

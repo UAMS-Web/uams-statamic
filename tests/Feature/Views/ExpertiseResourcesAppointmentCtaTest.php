@@ -112,7 +112,7 @@ it('shows the default appointment band on an area of expertise with no authored 
 it('links the default band to the related locations list when the area of expertise has locations', function (): void {
     $out = renderExpertiseAppointment([
         'cta' => null,
-        'clinical_locations' => [['title' => 'UAMS Medical Center', 'url' => '/locations/uams-medical-center']],
+        'clinical_locations' => [['title' => 'UAMS Medical Center', 'url' => '/location/uams-medical-center']],
     ]);
 
     expect($out)->toContain('<a href="#locations" data-itemtitle="Contact a clinic directly">contacting a clinic directly</a>');
@@ -159,7 +159,7 @@ it('renders the area of expertise show template through the appointment partial'
 
 it('gives the related locations section the anchor the default band links to', function (): void {
     $out = (string) Antlers::parse('{{ partial:clinical_expertise/related }}', [
-        'clinical_locations' => [['title' => 'UAMS Medical Center', 'url' => '/locations/uams-medical-center']],
+        'clinical_locations' => [['title' => 'UAMS Medical Center', 'url' => '/location/uams-medical-center']],
     ], true);
 
     expect($out)->toContain('<section class="aoe-related-section aoe-related-locations" id="locations">');

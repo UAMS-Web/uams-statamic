@@ -36,14 +36,14 @@ function renderResourceTypeFilter(string $filterType = ''): string
 {
     return (string) Antlers::parse(
         '{{ partial:clinical_resources/type_filter }}',
-        ['filter_type' => $filterType, 'current_url' => '/health/clinical-resources'],
+        ['filter_type' => $filterType, 'current_url' => '/health/clinical-resource'],
     );
 }
 
 it('renders a clinical resource card with type label, image, and description', function (): void {
     $html = renderResourceCard([
         'title' => 'Managing Diabetes',
-        'url' => '/health/clinical-resources/managing-diabetes',
+        'url' => '/health/clinical-resource/managing-diabetes',
         'blueprint' => 'article',
         'cover_image_query' => true,
         'featured_image_16_9' => [['url' => '/img/diabetes.jpg', 'alt' => 'Chart']],
@@ -57,13 +57,13 @@ it('renders a clinical resource card with type label, image, and description', f
         ->toContain('Managing Diabetes')
         ->toContain('What every patient should know.')
         ->toContain('<img src="/img/diabetes.jpg"')
-        ->toContain('href="/health/clinical-resources/managing-diabetes"');
+        ->toContain('href="/health/clinical-resource/managing-diabetes"');
 });
 
 it('labels a document resource and uses its description when there is no intro', function (): void {
     $html = renderResourceCard([
         'title' => 'Intake Forms',
-        'url' => '/health/clinical-resources/intake-forms',
+        'url' => '/health/clinical-resource/intake-forms',
         'blueprint' => 'document',
         'cover_image_query' => false,
         'intro' => null,
@@ -139,7 +139,7 @@ it('wires the provider filter, its notice, and the way back out (#1692)', functi
         // of every video.
         ->toContain('<a class="resources-provider-filter-clear" href="{{ $archive_url }}">Show all clinical resources</a>')
         // Filter hrefs are built from the archive root, not `current_url`, which on
-        // page 2 is `/health/resources/page/2` and would strand the reader there.
+        // page 2 is `/health/clinical-resource/page/2` and would strand the reader there.
         ->toContain('$archive_url = url ?? current_url')
         // Only a RESOLVED slug is propagated into the type tabs; an unknown one would
         // otherwise be advertised by every tab on an archive showing everything.
@@ -168,15 +168,15 @@ it('renders the resource-type control with an All tab and the five subtype tabs'
 
     expect($html)
         ->toContain('aria-label="Filter clinical resources by type"')
-        ->toContain('href="/health/clinical-resources?type=article"')
+        ->toContain('href="/health/clinical-resource?type=article"')
         ->toContain('>Article</a>')
-        ->toContain('href="/health/clinical-resources?type=audio"')
+        ->toContain('href="/health/clinical-resource?type=audio"')
         ->toContain('>Audio</a>')
-        ->toContain('href="/health/clinical-resources?type=document"')
+        ->toContain('href="/health/clinical-resource?type=document"')
         ->toContain('>Document</a>')
-        ->toContain('href="/health/clinical-resources?type=infographic"')
+        ->toContain('href="/health/clinical-resource?type=infographic"')
         ->toContain('>Infographic</a>')
-        ->toContain('href="/health/clinical-resources?type=video"')
+        ->toContain('href="/health/clinical-resource?type=video"')
         ->toContain('>Video</a>')
         ->toContain('>All</a>');
     // provider_spotlight is a Q&A format, not a browsable resource category.
@@ -187,7 +187,7 @@ it('marks only the All tab active when no type is selected', function (): void {
     $html = renderResourceTypeFilter('');
 
     expect($html)
-        ->toContain('href="/health/clinical-resources" aria-current="page"')
+        ->toContain('href="/health/clinical-resource" aria-current="page"')
         ->and(substr_count($html, 'aria-current="page"'))->toBe(1);
 });
 
@@ -195,10 +195,10 @@ it('marks only the selected subtype tab active', function (): void {
     $html = renderResourceTypeFilter('video');
 
     expect($html)
-        ->toContain('href="/health/clinical-resources?type=video" aria-current="page"')
+        ->toContain('href="/health/clinical-resource?type=video" aria-current="page"')
         ->and(substr_count($html, 'aria-current="page"'))->toBe(1)
         // The All tab is no longer the active one.
-        ->and($html)->not->toContain('href="/health/clinical-resources" aria-current="page"');
+        ->and($html)->not->toContain('href="/health/clinical-resource" aria-current="page"');
 });
 
 it('renders a syndicated NCI embed verbatim — markup and scripts intact', function (): void {
@@ -232,14 +232,14 @@ it('renders a related-entity list with guarded links, and nothing when empty', f
     $withEntries = (string) Antlers::parse(
         '{{ partial:clinical_resources/related_list :entries="entries" heading="Related Providers" }}',
         ['entries' => [
-            ['title' => 'Dr. Smith', 'url' => '/providers/smith'],
+            ['title' => 'Dr. Smith', 'url' => '/provider/smith'],
             ['title' => 'Dr. Jones', 'url' => null],
         ]],
     );
 
     expect($withEntries)
         ->toContain('Related Providers')
-        ->toContain('<a href="/providers/smith">Dr. Smith</a>')
+        ->toContain('<a href="/provider/smith">Dr. Smith</a>')
         // No URL → plain text, no anchor.
         ->toContain('Dr. Jones');
     expect($withEntries)->not->toContain('href="">');
