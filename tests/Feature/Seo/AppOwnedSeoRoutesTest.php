@@ -253,7 +253,8 @@ it('imports the sitemap fieldset into the pages blueprints and defines the toggl
             ->filter()
             ->all();
 
-        expect($imports)->toContain('uamsweb_entry_sitemap');
+        // `aether-pages` 0.5.0 names the add-on that owns the fieldset; earlier versions do not (#2793)
+        expect(array_filter($imports, fn (mixed $import): bool => \in_array($import, ['uamsweb_entry_sitemap', 'aether-seo::uamsweb_entry_sitemap'], true)))->toHaveCount(1);
     }
 
     /** @var array{fields: array<int, array<string, mixed>>} $fieldset */

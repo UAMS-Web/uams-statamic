@@ -447,7 +447,8 @@ it('keeps an apostrophe inside the rendered quote (#2757)', function (): void {
         'speaker_name' => 'Michael Miller',
     ])]);
 
-    expect(renderedFigure($html))->toContain("<p>“We didn't&nbsp;stop.”</p>");
+    // `aether-page-builder` 0.11.2 prints the apostrophe as an entity; earlier versions print it plain (#2793)
+    expect(str_replace('&#039;', "'", renderedFigure($html)))->toContain("<p>“We didn't&nbsp;stop.”</p>");
 });
 
 it('renders the quote, citation and button for blockquote_with_citation_and_link (#2757)', function (): void {

@@ -140,6 +140,13 @@ function servedResourcePath(string $siteRelative): string
         return $pagesPath;
     }
 
+    // An account page that moved from the pages add-on into the front-end users add-on
+    $frontendUsersPath = aetherFrontendUsersResourcePathOrNull($relative);
+
+    if ($frontendUsersPath !== null) {
+        return $frontendUsersPath;
+    }
+
     // Fall back to aether-people, which throws when it has no such file either
     return aetherPeopleResourcePath($relative);
 }
@@ -345,6 +352,32 @@ function aetherPagesResourcePathOrNull(string $siteRelative): ?string
 
     // Build the path inside the installed add-on
     $path = base_path('vendor/uams-web/aether-pages/resources/'.$relative);
+
+    return is_file($path) ? $path : null;
+}
+
+/**
+ * Return the `uams-web/aether-frontend-users` copy of a former site page view, or null.
+ *
+ * The add-on serves its account pages from `templates/pages/`, which the site kept in
+ * `views/pages/`. `aether-pages` carried them until its 0.4.0 (#2793).
+ *
+ * @param  string  $siteRelative  The file's former site path, relative to `resources/`
+ *                                (with or without that prefix).
+ * @return string|null The absolute path of the add-on's copy, or null when it ships none.
+ */
+function aetherFrontendUsersResourcePathOrNull(string $siteRelative): ?string
+{
+    // Drop the leading `resources/` a caller may have kept
+    $relative = preg_replace('#^resources/#', '', $siteRelative) ?? $siteRelative;
+
+    // Map the one directory the add-on renamed
+    if (str_starts_with($relative, 'views/pages/')) {
+        $relative = 'templates/pages/'.substr($relative, strlen('views/pages/'));
+    }
+
+    // Build the path inside the installed add-on
+    $path = base_path('vendor/uams-web/aether-frontend-users/resources/'.$relative);
 
     return is_file($path) ? $path : null;
 }
