@@ -1,6 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { initFadLoadMore } from './fad-load-more.js';
@@ -166,5 +168,13 @@ describe('Load All on a related provider list (#2833)', () => {
 			expect(initFadLoadMore()).toBeNull();
 			expect(document.querySelector('section').classList.contains('overflow')).toBe(false);
 		});
+	});
+
+	it('closes the list only under the class the script adds, so all of it shows without script', () => {
+		const styles = readFileSync(resolve('resources/scss/bootstrap/uamswp_find_a_doc/_ajax-filter.scss'), 'utf8');
+		const outside = styles.replace(/&\.overflow:not\(\.expanded\) \{[\s\S]*?\n {4}\}\n/, '');
+
+		expect(outside).not.toBe(styles);
+		expect(outside).not.toContain('overflow: hidden');
 	});
 });
