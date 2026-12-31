@@ -2,7 +2,7 @@
  * Custom Statamic Field Conditions
  *
  * Condition implementations live under `resources/js/conditions/` (one concern per
- * file). This entry is included by `cp.js` and `site.js`.
+ * file), or in an add-on. This entry is included by `cp.js` and `site.js`.
  *
  * HOW TO ADD A NEW CONDITION
  *
@@ -31,10 +31,10 @@
 import './conditions/isEmptyOrValue.js';
 // Load `isNotEmpty` (self-registers on import)
 import './conditions/isNotEmpty.js';
-// Load `selectionCount` and related helpers (self-registers on import)
-import './conditions/selectionCount/index.js';
-// Load `selectionContains` (self-registers on import)
-import './conditions/selectionContains/index.js';
+// Load `selectionCount` and `selectionContains` from `uams-web/aether-fieldtypes`. Its Control
+// Panel script registers them there; public pages have only this import.
+import '../../vendor/uams-web/aether-fieldtypes/resources/js/conditions/selectionCount/index.js';
+import '../../vendor/uams-web/aether-fieldtypes/resources/js/conditions/selectionContains/index.js';
 // Load `notContains` and `notContainsAny` (self-registers on import)
 import './conditions/notContains/index.js';
 import './conditions/notContainsAny/index.js';
