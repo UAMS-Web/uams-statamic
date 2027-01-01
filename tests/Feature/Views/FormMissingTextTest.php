@@ -2,13 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Tags\FormData;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\View;
+use Statamic\Facades\Antlers;
 use Tests\Support\ThrowawayRoot;
 use Tests\TestCase;
 
 uses(TestCase::class);
+
+covers(FormData::class);
 
 /**
  * A form with no heading or description prints nothing for them
@@ -45,14 +48,15 @@ afterEach(function () use (&$formMissingTextDir): void {
  */
 function renderFormMissingText(string $view): string
 {
-    return View::make($view, [
+    return (string) Antlers::parse('{{ partial :src="view" }}', [
+        'view' => $view,
         'form' => ['handle' => FORM_MISSING_TEXT_HANDLE],
         'heading_query' => true,
         'description_query' => true,
         'block_heading' => 'Screener',
         'block_description_query' => true,
         'background_color' => 'bg-auto',
-    ])->render();
+    ], true);
 }
 
 it('prints no placeholder and no empty element for a form with neither property', function (string $view): void {
