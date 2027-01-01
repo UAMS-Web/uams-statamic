@@ -1,13 +1,11 @@
 /**
  * Find-a-Doc facet filter — the `fadFilter` Alpine.data component (UAMS-Web/uams-statamic-archive#1242).
  *
- * Progressive enhancement for the Find-a-Doc Providers page-builder block
- * (`page_builder/_uamsweb_block_fad_providers.antlers.html`, served by `uams-web/aether-people`), the
- * sibling ontology blocks (#140/UAMS-Web/uams-statamic-archive#61/UAMS-Web/uams-statamic-archive#62/UAMS-Web/uams-statamic-archive#63), and — via the same contract, with the
- * extra directory chrome below — the shipped `/provider` provider directory (UAMS-Web/uams-statamic-archive#570,
- * `people/provider/_listing.antlers.html` in the same add-on).
+ * Progressive enhancement for the Find-a-Doc page-builder blocks and the Areas of
+ * Expertise section lists (both served by `uams-web/aether-clinical`). The provider
+ * list itself is filtered and paged on the server, not here (#2777).
  *
- * The block renders a bounded, editor-curated set of cards, each carrying its facet
+ * A block renders a bounded, editor-curated set of cards, each carrying its facet
  * values as space-delimited term/entry slugs in `data-<facet>` attributes
  * (`data-expertise`, `data-specialty`, `data-region`). Given the facet keys, this
  * component:
@@ -16,53 +14,22 @@
  * - hides every card whose facets don't satisfy the active filters (AND across
  *   facets, set-membership within a facet), toggling `hidden` so a hidden card also
  *   leaves the tab order;
+ * - narrows by name where a search box (`[data-fad-search]`) is rendered;
  * - reveals an empty state (`visibleCount === 0`) when nothing matches;
  * - prunes `<option>`s that no card carries, so a zero-match facet is never offered;
  * - announces the visible count through an `aria-live` region; and
  * - mirrors the active facets to the query string (`history.replaceState`) for
  *   shareable / back-button state.
  *
- * The provider **directory** (`fadProviderDirectory`, UAMS-Web/uams-statamic-archive#570) reuses this whole engine
- * over the full Find-a-Doc facet set (`DIRECTORY_FACET_KEYS`) and layers four extra,
- * WP-parity capabilities on top — a name search, an A–Z last-name bar, a name sort,
- * and client-side pagination with a result count. Each is **DOM-gated**: the engine
- * detects the corresponding control (`[data-fad-search]`, `[data-fad-alpha]`,
- * `[data-fad-sort]`, `data-fad-page-size`) in `init()` and is inert when it is
- * absent, so the block and the AoE-section lists (which render none of them) behave
- * exactly as before.
- *
  * "AJAX" is a naming holdover from the WordPress theme's `admin-ajax.php` round-trip
- * — the providers are already in the DOM, so filtering is pure client-side, no
- * request. Without JavaScript the block/directory degrades to the full static list.
+ * — the cards are already in the DOM, so filtering is pure client-side, no request.
+ * Without JavaScript the block degrades to the full static list.
  *
  * The pure facet-matching / option-pruning helpers are exported for unit testing.
  */
 
 /** The Providers block's facet keys (also the `fadFilter()` default). */
 export const PROVIDER_FACET_KEYS = ['expertise', 'specialty', 'region'];
-
-/**
- * The provider **directory**'s facet keys (UAMS-Web/uams-statamic-archive#570) — WP `archive-physicians.php`
- * parity (which carries no clinical-title/specialty facet, so neither does this).
- * Order matches the rendered filter controls. `patient_types`, `primary_care` and
- * `accepting_patients` keep their underscores, which is why the engine reads facets
- * with `getAttribute('data-<key>')` (literal), never the camel-cased `dataset`.
- *
- * A key with no control on the page never constrains, so `accepting_patients` (#81)
- * can be listed here before the installed `uams-web/aether-clinical` renders its control.
- */
-export const DIRECTORY_FACET_KEYS = [
-	'expertise',
-	'conditions',
-	'treatments',
-	'patient_types',
-	'gender',
-	'language',
-	'location',
-	'region',
-	'primary_care',
-	'accepting_patients',
-];
 
 /**
  * Namespace a facet key for the URL query string, so two filtering blocks on one
@@ -142,9 +109,9 @@ export function facetsMatch(facets, filters, facetKeys) {
 
 /**
  * Lowercase a name and drop its accents, so that a search typed without them finds
- * the name, and a name that starts with an accented letter is listed under the plain one.
+ * the name.
  *
- * @param {string|null|undefined} text  A name, a letter or a search string.
+ * @param {string|null|undefined} text  A name or a search string.
  * @returns {string}  The folded text, '' for an empty value.
  */
 function foldText(text) {
@@ -153,7 +120,7 @@ function foldText(text) {
 
 /**
  * Whether a card's searchable name contains the query (case-insensitive substring).
- * An empty query never constrains — the directory name search (UAMS-Web/uams-statamic-archive#570).
+ * An empty query never constrains.
  *
  * @param {string|null|undefined} name  The card's `data-name` value.
  * @param {string|null|undefined} query  The typed search string.
@@ -167,50 +134,6 @@ export function matchesSearch(name, query) {
 	}
 
 	return foldText(name).includes(needle);
-}
-
-/**
- * Whether a card's A–Z key starts with the selected letter (case-insensitive). An
- * empty selection never constrains — the directory last-name alpha bar (UAMS-Web/uams-statamic-archive#570).
- *
- * @param {string|null|undefined} alpha  The card's `data-alpha` value (its last-name initial).
- * @param {string|null|undefined} letter  The selected A–Z letter, or ''.
- * @returns {boolean} True when the card matches (or no letter is selected).
- */
-export function matchesAlpha(alpha, letter) {
-	if (!letter) {
-		return true;
-	}
-
-	return foldText(alpha).startsWith(foldText(letter));
-}
-
-/**
- * Return the cards ordered by their `data-sort-name` key. `name-desc` reverses;
- * any other value (incl. '') sorts ascending. Pure — does not mutate the input or
- * the DOM (the directory name sort, UAMS-Web/uams-statamic-archive#570).
- *
- * @param {Element[]} cards  The cards to order.
- * @param {string} sort  `name-asc` | `name-desc`.
- * @returns {Element[]} A new, ordered array.
- */
-export function sortCards(cards, sort) {
-	const direction = sort === 'name-desc' ? -1 : 1;
-
-	return [...cards].sort((a, b) => {
-		const an = foldText(a.getAttribute('data-sort-name'));
-		const bn = foldText(b.getAttribute('data-sort-name'));
-
-		if (an < bn) {
-			return -direction;
-		}
-
-		if (an > bn) {
-			return direction;
-		}
-
-		return 0;
-	});
 }
 
 /**
@@ -238,10 +161,7 @@ export function presentSlugs(cards, facetKeys) {
 }
 
 /**
- * Build the `fadFilter` component state object. Shared by both the `fadFilter`
- * (block / AoE) and `fadProviderDirectory` (UAMS-Web/uams-statamic-archive#570) registrations — the directory
- * differs only in its wider facet set and the DOM-gated chrome it renders, all
- * detected from the `$root` at `init()`.
+ * Build the `fadFilter` component state object.
  *
  * @param {string[]} facetKeys  The facet keys this instance filters on.
  * @param {string} itemNoun  Singular noun for the visible-count announcement.
@@ -262,31 +182,11 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 		/** Selected slug per facet, bound to the selects via `x-model`. */
 		filters: Object.fromEntries(facetKeys.map((key) => [key, ''])),
 
-		/** Directory name search (`data-fad-search`), '' when inactive (UAMS-Web/uams-statamic-archive#570). */
+		/** Name search (`data-fad-search`), '' when inactive. */
 		search: '',
 
-		/** Directory A–Z last-name letter (`data-fad-alpha`), '' for "all" (UAMS-Web/uams-statamic-archive#570). */
-		alpha: '',
-
-		/** Directory name sort (`data-fad-sort`): '' | 'name-asc' | 'name-desc' (UAMS-Web/uams-statamic-archive#570). */
-		sort: '',
-
-		/** Client-side page size (`data-fad-page-size`); 0 disables pagination (UAMS-Web/uams-statamic-archive#570). */
-		pageSize: 0,
-
-		/** Current 1-based page (UAMS-Web/uams-statamic-archive#570). */
-		page: 1,
-
-		/** Total pages for the current match set (drives the pager, UAMS-Web/uams-statamic-archive#570). */
-		totalPages: 1,
-
-		/** Whether the directory chrome controls are present (DOM-gated, UAMS-Web/uams-statamic-archive#570). */
-		hasSearch: false,
-		hasAlpha: false,
-		hasSort: false,
-
-		/** Number of cards matching the active facets/search/alpha — the full result
-		 *  size, independent of the paginated window (drives the count + empty state). */
+		/** Number of cards matching the active facets and search (drives the count and
+		 *  the empty state). */
 		visibleCount: 0,
 
 		/** Live-region text announcing the result count. */
@@ -296,17 +196,13 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 		 *  `data-fad-namespace` (the block's `module-<id>`); '' → bare keys (UAMS-Web/uams-statamic-archive#1481). */
 		namespace: '',
 
-		/** Wire up: read cards, detect chrome, seed from the URL, prune, first apply. */
+		/** Wire up: read cards, detect the search box, seed from the URL, prune, first apply. */
 		init() {
 			this.namespace = (this.$root.dataset && this.$root.dataset.fadNamespace) || '';
 			this.cards = Array.from(this.$root.querySelectorAll('[data-fad-card]'));
 
-			// Detect the directory chrome. Absent on the block / AoE lists, so every
-			// path guarded by these flags is inert there and their behavior is unchanged.
-			this.pageSize = Number.parseInt((this.$root.dataset && this.$root.dataset.fadPageSize) || '', 10) || 0;
+			// Absent on the blocks, so every path guarded by this flag is inert there.
 			this.hasSearch = !! this.$root.querySelector('[data-fad-search]');
-			this.hasAlpha = !! this.$root.querySelector('[data-fad-alpha]');
-			this.hasSort = !! this.$root.querySelector('[data-fad-sort]');
 
 			// Seed from the URL first, then drop any seeded facet no card carries (a stale
 			// or cross-block deep link). Doing this before pruning means the controls never
@@ -315,169 +211,38 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 			this.readFromQueryString();
 			this.dropAbsentFilters();
 			this.pruneOptions();
-			this.pruneAlpha();
 			this.apply();
 
 			// Re-apply whenever any facet selection changes — the reactive contract behind
-			// live filtering and the Reset button (covered in fad-filter.test.js). A facet
-			// change returns to page 1 so the reader isn't stranded past the new last page.
+			// live filtering and the Reset button (covered in fad-filter.test.js).
 			this.facetKeys.forEach((key) => {
-				this.$watch(`filters.${key}`, () => {
-					this.page = 1;
-					this.apply();
-				});
+				this.$watch(`filters.${key}`, () => this.apply());
 			});
 
-			// The directory chrome (present only when its controls render). Search / alpha
-			// reset to page 1; sort keeps the page.
 			if (this.hasSearch) {
-				this.$watch('search', () => {
-					this.page = 1;
-					this.apply();
-				});
-			}
-
-			if (this.hasAlpha) {
-				this.$watch('alpha', () => {
-					this.page = 1;
-					this.apply();
-				});
-			}
-
-			if (this.hasSort) {
-				this.$watch('sort', () => this.apply());
+				this.$watch('search', () => this.apply());
 			}
 		},
 
-		/** Hide non-matching / off-page cards, reorder for the sort, update the count +
-		 *  announcement, sync the URL. */
+		/** Hide non-matching cards, update the count and announcement, sync the URL. */
 		apply() {
-			// The full match set: facets AND name search AND alpha (each inert when empty).
-			const matched = this.cards.filter((card) => (
-				facetsMatch(cardFacets(card, this.facetKeys), this.filters, this.facetKeys)
-				&& matchesSearch(card.getAttribute('data-name'), this.search)
-				&& matchesAlpha(card.getAttribute('data-alpha'), this.alpha)
-			));
+			// Facets AND name search (inert when empty). Hidden cards also leave the tab order.
+			let count = 0;
 
-			this.visibleCount = matched.length;
-
-			// Order the match set (identity when no sort is active) and page it.
-			const orderedMatched = this.sort ? sortCards(matched, this.sort) : matched;
-			this.totalPages = this.pageSize > 0
-				? Math.max(1, Math.ceil(orderedMatched.length / this.pageSize))
-				: 1;
-
-			if (this.page > this.totalPages) {
-				this.page = this.totalPages;
-			}
-
-			const windowed = this.pageSize > 0
-				? orderedMatched.slice((this.page - 1) * this.pageSize, this.page * this.pageSize)
-				: orderedMatched;
-			const onPage = new Set(windowed);
-
-			// A card is shown iff it's in the current page window; all others are hidden
-			// (so hidden cards also leave the tab order). With no chrome active this is
-			// exactly `hidden = !facetsMatch`, the block's original behavior.
 			this.cards.forEach((card) => {
-				card.hidden = ! onPage.has(card);
+				const matches = facetsMatch(cardFacets(card, this.facetKeys), this.filters, this.facetKeys)
+					&& matchesSearch(card.getAttribute('data-name'), this.search);
+
+				card.hidden = ! matches;
+				count += matches ? 1 : 0;
 			});
 
-			// Reflect the sort order in the DOM by reordering the WHOLE card set (hidden ones
-			// collapse, so the visible window reads in sorted order). Reordering the full set —
-			// not just the match set — means clearing an active sort back to "Sort by" restores
-			// the original order (`this.cards`). Gated on hasSort so the block / AoE lists (no
-			// sort control) never reorder and are byte-for-byte unchanged.
-			if (this.hasSort) {
-				this.reorder(this.sort ? sortCards(this.cards, this.sort) : this.cards);
-			}
-
-			// The count is the same on every page, so the page has to be in the text for a page change
-			// to be announced (#2536)
-			const found = `${this.visibleCount} ${this.visibleCount === 1 ? this.itemNoun : this.itemNounPlural}`;
-			this.announcement = this.totalPages > 1
-				? `${found}, page ${this.page} of ${this.totalPages}`
-				: `${found} shown`;
+			this.visibleCount = count;
+			this.announcement = `${count} ${count === 1 ? this.itemNoun : this.itemNounPlural} shown`;
 			this.writeToQueryString();
 		},
 
-		/** Reorder the given cards within their shared parent (append in order). Passed the
-		 *  full card set so the DOM reflects the sort (or restores original order on clear);
-		 *  hidden off-page cards collapse, leaving the visible window reading in order. */
-		reorder(ordered) {
-			const parent = this.cards.length ? this.cards[0].parentNode : null;
-
-			if (! parent) {
-				return;
-			}
-
-			ordered.forEach((card) => parent.appendChild(card));
-		},
-
-		/** Jump to a page (clamped), re-apply, and scroll the results into view. */
-		goToPage(target) {
-			const clamped = Math.min(Math.max(1, target), this.totalPages);
-
-			if (clamped === this.page) {
-				return;
-			}
-
-			const pressed = document.activeElement;
-
-			this.page = clamped;
-			this.apply();
-			this.scrollToResults();
-
-			// "Previous" and "Next" are disabled on the first and last page, and a disabled button
-			// loses the focus, so hand it to the current page's button (#2536)
-			this.$nextTick(() => {
-				if (pressed?.disabled && this.$root.contains(pressed)) {
-					this.$root.querySelector('button[aria-current="page"]')?.focus({ preventScroll: true });
-				}
-			});
-		},
-
-		/** Previous / next page helpers for the pager controls. */
-		nextPage() {
-			this.goToPage(this.page + 1);
-		},
-
-		prevPage() {
-			this.goToPage(this.page - 1);
-		},
-
-		/** The windowed page numbers to render around the current page (±2). */
-		get pageWindow() {
-			const span = 2;
-			const start = Math.max(1, this.page - span);
-			const end = Math.min(this.totalPages, this.page + span);
-			const numbers = [];
-
-			for (let number = start; number <= end; number += 1) {
-				numbers.push(number);
-			}
-
-			return numbers;
-		},
-
-		/** Bring the results back into view after a pager click (no-op without a window), without
-		 *  the smooth scroll for a reader who asked for less motion. */
-		scrollToResults() {
-			if (typeof window === 'undefined' || ! this.$root || typeof this.$root.scrollIntoView !== 'function') {
-				return;
-			}
-
-			const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-
-			this.$root.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth', block: 'start' });
-		},
-
-		/** Set (or toggle off) the active A–Z letter — the alpha bar buttons (UAMS-Web/uams-statamic-archive#570). */
-		setAlpha(letter) {
-			this.alpha = this.alpha === letter ? '' : letter;
-		},
-
-		/** Clear every facet selection, the search, and the alpha letter; back to page 1. */
+		/** Clear every facet selection and the search. */
 		reset() {
 			this.keepFocusOnReset();
 
@@ -485,8 +250,6 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 				this.filters[key] = '';
 			});
 			this.search = '';
-			this.alpha = '';
-			this.page = 1;
 		},
 
 		/** The "no results" message holds its own Reset button and is hidden once there are
@@ -534,28 +297,7 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 			});
 		},
 
-		/** Disable each A–Z button whose letter no card's last name starts with (UAMS-Web/uams-statamic-archive#570). */
-		pruneAlpha() {
-			if (! this.hasAlpha) {
-				return;
-			}
-
-			const present = new Set(
-				this.cards
-					.map((card) => foldText(card.getAttribute('data-alpha')).charAt(0))
-					.filter(Boolean),
-			);
-
-			this.$root.querySelectorAll('[data-fad-alpha-letter]').forEach((button) => {
-				const letter = (button.getAttribute('data-fad-alpha-letter') || '').toLowerCase();
-
-				if (letter && !present.has(letter)) {
-					button.disabled = true;
-				}
-			});
-		},
-
-		/** Seed the filters (and directory chrome) from the URL query string. */
+		/** Seed the filters and the search from the URL query string. */
 		readFromQueryString() {
 			if (typeof window === 'undefined') {
 				return;
@@ -574,21 +316,9 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 				this.search = params.get(namespacedKey(this.namespace, 'q')) || '';
 			}
 
-			if (this.hasAlpha) {
-				this.alpha = params.get(namespacedKey(this.namespace, 'alpha')) || '';
-			}
-
-			if (this.hasSort) {
-				this.sort = params.get(namespacedKey(this.namespace, 'sort')) || '';
-			}
-
-			if (this.pageSize > 0) {
-				const page = Number.parseInt(params.get(namespacedKey(this.namespace, 'page')) || '', 10);
-				this.page = Number.isFinite(page) && page > 0 ? page : 1;
-			}
 		},
 
-		/** Reflect the active filters (and directory chrome) in the URL without navigating. */
+		/** Reflect the active filters and search in the URL without navigating. */
 		writeToQueryString() {
 			if (typeof window === 'undefined' || !window.history) {
 				return;
@@ -599,12 +329,10 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 				this.writeParam(params, key, this.filters[key]);
 			});
 
-			// Directory chrome: written only when active / non-default, so the block's
-			// query string (no chrome) is byte-for-byte what it was before UAMS-Web/uams-statamic-archive#570.
-			this.writeParam(params, 'q', this.hasSearch ? this.search : '');
-			this.writeParam(params, 'alpha', this.hasAlpha ? this.alpha : '');
-			this.writeParam(params, 'sort', this.hasSort ? this.sort : '');
-			this.writeParam(params, 'page', this.pageSize > 0 && this.page > 1 ? String(this.page) : '');
+			// Only where a search box is rendered, so another `q` on the page is left alone
+			if (this.hasSearch) {
+				this.writeParam(params, 'q', this.search);
+			}
 
 			const query = params.toString();
 			const url = query
@@ -628,9 +356,7 @@ export function createFadFilter(facetKeys, itemNoun, itemNounPlural) {
 }
 
 /**
- * Register the `fadFilter` (block / AoE) and `fadProviderDirectory` (UAMS-Web/uams-statamic-archive#570) Alpine
- * components. Both share {@link createFadFilter}; the directory pins the wider
- * `DIRECTORY_FACET_KEYS` and the provider noun and lets `init()` detect its chrome.
+ * Register the `fadFilter` Alpine component.
  *
  * @param {{ data: (name: string, factory: Function) => void }} Alpine  The Alpine instance.
  */
@@ -639,6 +365,4 @@ export function registerFadFilter(Alpine) {
 		'fadFilter',
 		(facetKeys = PROVIDER_FACET_KEYS, itemNoun = 'provider', itemNounPlural = 'providers') => createFadFilter(facetKeys, itemNoun, itemNounPlural),
 	);
-
-	Alpine.data('fadProviderDirectory', () => createFadFilter(DIRECTORY_FACET_KEYS, 'provider', 'providers'));
 }
