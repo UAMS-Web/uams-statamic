@@ -190,17 +190,15 @@
 	{{ $is_listing = ( $rendered_template && ( $rendered_template | ends_with('/index') ) ) }}
 	{{ $is_singular = ( ( collection || taxonomy ) && !$is_listing ) }}
 
-	{{# Marketing-landing nav suppression (UAMS-Web/uams-statamic-archive#1173). On a marketing-landing entry,
-		editors can opt in to hiding the primary and/or resource navigation for a
-		distraction-free campaign layout. Both toggles default off, so every other
-		page type — and an untouched marketing-landing page — renders the full
-		chrome unchanged. `title_options` and the toggle fields (nested in the
-		`header_marketing_landing_page` group) ride the entry cascade, so they read
-		here and in the header partial below. Computed once here as the single
-		source of truth so the skip link (below) and the header partial stay in
-		lockstep. #}}
+	{{# Navigation suppression (UAMS-Web/uams-statamic-archive#1173). `hide_primary_nav`
+		drops the primary nav, its skip link and the breadcrumbs under any title option, as
+		the WordPress marketing template does (UAMS-Web/uams-statamic#2851).
+		`hide_resource_nav` applies to marketing-landing entries only. Both default off.
+		The fields ride the entry cascade in the `header_marketing_landing_page` group, so
+		they read here and in the header partial below. Computed once here so the skip
+		link and the header stay in step. #}}
 	{{ $is_marketing_landing = ( title_options == 'marketing-landing-page' ) }}
-	{{ $hide_primary_nav = ( $is_marketing_landing && header_marketing_landing_page:hide_primary_nav ) }}
+	{{ $hide_primary_nav = ( header_marketing_landing_page:hide_primary_nav ) }}
 	{{ $hide_resource_nav = ( $is_marketing_landing && header_marketing_landing_page:hide_resource_nav ) }}
 
 	<body

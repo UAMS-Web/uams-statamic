@@ -4704,3 +4704,11 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Why.** The health site is to match WordPress, whose header shows neither.
 
 **Rejected.** *A multisite setting*: its blueprint belongs to an add-on. *Removing them everywhere*: UAMS-Web/uams-statamic-archive#96 and #1222 still hold on other sites.
+
+## 2026-12-31 — `hide_primary_nav` applies under any title option and drops the breadcrumbs (#2851)
+
+**Decision.** A page with `hide_primary_nav` set prints no primary navigation, skip link to it or breadcrumbs, whatever its title option. `hide_resource_nav` stays a marketing-landing setting, and `hide_child_menu` still controls the child page list.
+
+**Why.** The WordPress marketing template removes all of them, and not every page that uses it has the marketing landing title.
+
+**Rejected.** *Keeping the UAMS-Web/uams-statamic-archive#1173 title-option gate for the primary nav*: those pages would keep a menu WordPress does not show.

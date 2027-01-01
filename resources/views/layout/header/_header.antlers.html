@@ -27,8 +27,10 @@
 		{{ partial:layout/header/navbar/account }}
 	{{ /if }}
 </header>
+{{# `hide_primary_nav` also drops the breadcrumbs, as the WordPress marketing template
+	does (UAMS-Web/uams-statamic#2851). #}}
 {{ unless $hide_primary_nav }}
 	{{ partial:layout/navigation/main/desktop }}
 	{{ partial:layout/navigation/main/mobile :hide_resource_nav="$hide_resource_nav" }}
+	{{ partial:layout/breadcrumbs/breadcrumbs }}
 {{ /unless }}
-{{ partial:layout/breadcrumbs/breadcrumbs }}
