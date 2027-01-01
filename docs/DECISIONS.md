@@ -4681,3 +4681,13 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Selecting by degree or specialization code*: the type covers other practitioners. *`Physician`, as WordPress prints*: it describes a practice. *`Person` alone*: `hospitalAffiliation` is not defined for it.
 
 **Companion.** #2749 and #2670. The people and schema add-ons supply the page's lens, its address and the type parameter.
+
+## 2027-01-01: A form's fields are saved beside its settings, in the form definitions repository (#2890)
+
+**Decision.** The form blueprints move from `resources/blueprints/forms/` to `resources/forms/blueprints/`, inside the private `UAMS-Web/aether-submodule-form-definitions` submodule. The `forms` entry of `blueprints_path` names that directory, and every other blueprint stays in `resources/blueprints/`. This replaces the last sentence of the 2026-10-02 decision (UAMS-Web/uams-statamic-archive#2818), which kept the field definitions in this repository.
+
+**Why.** Both halves of a form are then saved together, and a Control Panel edit to either is committed to one repository. An imported form reaches a server with its run's branch, and its help text and example text, which can name a person, are not published.
+
+**Rejected.** *Keeping the fields here*: each imported form then needs a check for private text and a pull request of its own.
+
+**Companion.** #2890, UAMS-Web/uams-operations#464 and UAMS-Web/aether-wordpress-importer#1375. **Residual.** In Statamic 6.43.2 `Blueprint::in('forms')` still reads the old directory. Nothing in the Control Panel calls it for forms. The old files stay in this repository's history.
