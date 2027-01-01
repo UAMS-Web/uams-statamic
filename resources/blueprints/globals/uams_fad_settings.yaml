@@ -3519,72 +3519,17 @@ tabs:
     display: 'UAMS Health Talk Podcast'
     sections:
       -
-        display: 'Podcast Embed Configuration'
+        display: 'Podcast Section'
         fields:
           -
             handle: health_talk_query
             field: aether-shared::uamsweb_common.true_false
             config:
-              display: 'Show the UAMS Health Talk podcast section on provider profiles?'
-              instructions: 'When enabled, a provider whose profile carries a podcast guest name gets a section listing their UAMS Health Talk episodes. Turning this off removes the section and its third-party script from every profile.'
+              display: 'Show the UAMS Health Talk podcast section on provider profiles and area of expertise pages?'
+              instructions: 'When enabled, a provider profile or an area of expertise page with UAMS Health Talk episodes gets a section that lists them. Turning this off removes the section from all of these pages.'
               default: true
               validate:
                 - required
-              localizable: false
-          -
-            handle: health_talk_script_url
-            field:
-              type: text
-              display: 'Widget Script URL'
-              instructions: 'The RadioMD widget script the embed loads. Changing the host also requires a matching `script-src` / `frame-src` allowance in the site''s Content Security Policy.'
-              placeholder: 'e.g., https://radiomd.com/widget/easyXDM.js'
-              default: 'https://radiomd.com/widget/easyXDM.js'
-              if:
-                health_talk_query: 'equals true'
-              validate:
-                - required
-                - sometimes
-                - url
-              localizable: false
-          -
-            handle: health_talk_client
-            field:
-              type: text
-              display: 'Client Slug'
-              instructions: 'The RadioMD client identifier for UAMS. Issued by RadioMD — not something to guess.'
-              placeholder: 'e.g., uams'
-              default: uams
-              if:
-                health_talk_query: 'equals true'
-              validate:
-                - required
-                - sometimes
-              localizable: false
-          -
-            handle: health_talk_station_id
-            field:
-              type: integer
-              display: 'Station ID'
-              instructions: 'The RadioMD station identifier. Issued by RadioMD — not derivable, and nothing validates it: a wrong value fails silently, showing an empty or wrong episode list rather than an error.'
-              default: 303
-              if:
-                health_talk_query: 'equals true'
-              validate:
-                - required
-                - sometimes
-              localizable: false
-          -
-            handle: health_talk_program_id
-            field:
-              type: integer
-              display: 'Program ID'
-              instructions: 'The RadioMD program identifier. Issued by RadioMD — not derivable, and, like the station ID, a wrong value fails silently rather than erroring.'
-              default: 1837
-              if:
-                health_talk_query: 'equals true'
-              validate:
-                - required
-                - sometimes
               localizable: false
           -
             handle: health_talk_more_url
