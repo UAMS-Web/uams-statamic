@@ -1,3 +1,4 @@
 title: 'UAMS Multisite Settings'
 sites:
   default: null
+  health: default

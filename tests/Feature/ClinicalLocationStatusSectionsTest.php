@@ -6,6 +6,7 @@ use Illuminate\Support\Carbon;
 use Statamic\Facades\Antlers;
 use Statamic\Fields\LabeledValue;
 use Tests\TestCase;
+use UAMSWeb\Aether\Clinical\Locations\AlertWindow;
 
 uses(TestCase::class);
 
@@ -283,6 +284,73 @@ it('renders no alert when the location suppresses it', function (): void {
 
     expect($html)->not->toContain('location-alert');
 });
+
+/**
+ * The scope both alert windows add to a location's page (UAMS-Web/uams-statamic#75), from
+ * the dates an editor stored, compared with the current time as the add-on compares them.
+ *
+ * @param  array{0?: string|null, 1?: string|null}  $local  The location's start and end.
+ * @param  array{0?: string|null, 1?: string|null}  $system  The system-wide start and end.
+ * @return array{alert_outside_window: bool, system_alert_outside_window: bool}
+ */
+function locationAlertWindows(array $local, array $system): array
+{
+    $window = new AlertWindow;
+
+    return [
+        'alert_outside_window' => $window->isOutside($local[0] ?? null, $local[1] ?? null),
+        'system_alert_outside_window' => $window->isOutside($system[0] ?? null, $system[1] ?? null),
+    ];
+}
+
+it('shows the system alert only inside its window (#75)', function (?string $start, ?string $end, string $now, bool $shows): void {
+    $this->travelTo(Carbon::parse($now));
+
+    $html = renderLocationStatusDetails([
+        'uams_fad_settings' => ['location_alert_heading' => 'Masks Required', 'location_alert_body' => '<p>Wear a mask.</p>'],
+        ...locationAlertWindows([], [$start, $end]),
+    ]);
+
+    expect(str_contains($html, 'id="location-alert"'))->toBe($shows)
+        ->and(str_contains($html, 'Masks Required'))->toBe($shows)
+        ->and(str_contains($html, 'Wear a mask.'))->toBe($shows);
+})->with([
+    'before the start' => ['2026-07-11 08:00', '2026-07-11 17:00', '2026-07-11 07:59:59', false],
+    'in the first minute' => ['2026-07-11 08:00', '2026-07-11 17:00', '2026-07-11 08:00:00', true],
+    'in the last minute' => ['2026-07-11 08:00', '2026-07-11 17:00', '2026-07-11 17:00:59', true],
+    'after the end' => ['2026-07-11 08:00', '2026-07-11 17:00', '2026-07-11 17:01:00', false],
+    'a start alone, before it' => ['2026-07-11 08:00', null, '2026-07-11 07:59:59', false],
+    'a start alone, long after it' => ['2026-07-11 08:00', null, '2027-07-11 09:00:00', true],
+    'an end alone, long before it' => [null, '2026-07-11 17:00', '2025-07-11 09:00:00', true],
+    'an end alone, after it' => [null, '2026-07-11 17:00', '2026-07-11 17:01:00', false],
+    'no window' => [null, null, '2026-07-11 09:00:00', true],
+]);
+
+it('applies a location alert modification only inside its own window (#75)', function (?string $start, ?string $end, bool $applies): void {
+    $alerts = [
+        'alert_modification' => 'override',
+        'alert_heading' => 'Elevator Out',
+        'alert_body' => '<p>Use the east stairs.</p>',
+        'uams_fad_settings' => ['location_alert_heading' => 'Masks Required', 'location_alert_body' => '<p>Wear a mask.</p>'],
+        ...locationAlertWindows([$start, $end], []),
+    ];
+
+    $override = renderLocationStatusDetails($alerts);
+    $suppress = renderLocationStatusDetails([...$alerts, 'alert_modification' => 'suppress']);
+
+    // Outside its window the location falls back to the system alert, as "No modification" does
+    expect($override)
+        ->toContain($applies ? 'Elevator Out' : 'Masks Required')
+        ->toContain($applies ? 'Use the east stairs.' : 'Wear a mask.')
+        ->not->toContain($applies ? 'Masks Required' : 'Elevator Out')
+        ->not->toContain($applies ? 'Wear a mask.' : 'Use the east stairs.')
+        ->and(str_contains($suppress, 'id="location-alert"'))->toBe(! $applies);
+})->with([
+    'before the start' => ['2026-07-11 10:00', '2026-07-11 17:00', false],
+    'inside' => ['2026-07-11 08:00', '2026-07-11 17:00', true],
+    'after the end' => ['2026-07-10 08:00', '2026-07-10 17:00', false],
+    'no window' => [null, null, true],
+]);
 
 it('renders no alert while the location is closed', function (): void {
     $html = renderLocationStatusDetails([
