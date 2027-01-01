@@ -79,7 +79,11 @@ function copyFile(string $src, string $dst): void
     }
 
     echo "  copy {$src} -> {$dst}\n";
-    copy($src, $dst);
+
+    if (! copy($src, $dst)) {
+        fwrite(STDERR, "copy failed: {$src}\n");
+        exit(1);
+    }
 }
 
 echo "Provisioning workspace from {$root}\n";
@@ -98,5 +102,8 @@ copyDir("{$root}/users", 'users', $isWindows);
 
 // The dev SQLite database, if the source uses one.
 copyFile("{$root}/database/database.sqlite", 'database/database.sqlite');
+
+// Asset metadata lives in its own database; without it front-end pages answer 500.
+copyFile("{$root}/storage/framework/cache/asset-metadata.sqlite", 'storage/framework/cache/asset-metadata.sqlite');
 
 echo "Provisioning complete.\n";

@@ -144,11 +144,24 @@ it('rewrites every flagged file in every collection, skips missing files, and co
         '- Total entries processed: 6',
         '- Entries with Bard content issues: 2',
         '- Entries updated: 2',
+        '- Run `php artisan statamic:stache:clear` now. Until then the site reads its stored copy, and a save in the Control Panel can write the old text back.',
     ])
         ->and(File::get($kirkPath))->toBe("content:\n  - type: text\n    text: '...'\n")
         ->and(File::get($spockPath))->toBe("content:\n  - type: text\n    text: \"logic\\_first\"\n")
         ->and(File::get($mccoyPath))->toBe("content:\n  - type: text\n    text: 'I am a doctor'\n")
         ->and(File::exists($this->bardDir.'/uhura.md'))->toBeFalse();
+});
+
+it('says to clear the Stache after rewriting a single file', function (): void {
+    $kirkPath = $this->bardDir.'/kirk.md';
+    File::put($kirkPath, "content:\n  - type: text\n    text: ...\n");
+
+    CollectionFacade::shouldReceive('all')->once()->andReturn(collect([sanitizeBardCollection('bridge', 'Bridge')]));
+    fakeSanitizeBardQuery(['bridge' => [sanitizeBardEntry('Kirk', 'kirk', $kirkPath)]]);
+
+    expect(Artisan::call('bard:sanitize'))->toBe(0)
+        ->and(Artisan::output())->toContain('Entries updated: 1')
+        ->toContain('Run `php artisan statamic:stache:clear` now.');
 });
 
 it('reports an empty scan when there are no collections', function (): void {

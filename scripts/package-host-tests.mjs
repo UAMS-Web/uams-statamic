@@ -20,6 +20,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, cpSync, existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isMainModule } from './gate-process.mjs'
 
 export const SHARDS = 8
 
@@ -296,7 +297,7 @@ function main([command, ...args]) {
     }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
     try {
         main(process.argv.slice(2))
     } catch (error) {

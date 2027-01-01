@@ -201,3 +201,21 @@ describe('an input it cannot read is a failure, not a pass', () => {
         expect(result.stderr).toContain('selected no text to scan')
     })
 })
+
+describe('a colon or an issue URL across lines (#2605)', () => {
+    it.each([
+        ['a colon after the keyword', 'Closes:\n#1\n'],
+        ['an issue URL', 'Closes\nhttps://github.com/UAMS-Web/uams-statamic/issues/1\n'],
+    ])('reports %s', (_label, body) => {
+        expect(check(body).status).toBe(1)
+    })
+
+    it('reports an issue URL with the www host', () => {
+        expect(check('Closes\nhttps://www.github.com/UAMS-Web/uams-statamic/issues/1\n').status).toBe(1)
+    })
+
+    it('leaves the same-line forms and a pull request URL alone', () => {
+        expect(check('Closes: #1\nCloses https://github.com/UAMS-Web/uams-statamic/issues/2\n').status).toBe(0)
+        expect(check('Closed\nhttps://github.com/UAMS-Web/uams-statamic/pull/3\n').status).toBe(0)
+    })
+})

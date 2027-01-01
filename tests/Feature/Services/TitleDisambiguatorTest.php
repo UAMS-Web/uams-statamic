@@ -33,19 +33,19 @@ covers(TitleDisambiguator::class);
 const TITLE_DISAMBIG_COLLECTION = 'title_disambig_test';
 
 /**
- * Persist a published entry with the given slug + title, bypassing the
+ * Persist an entry, published unless told otherwise, with the given slug + title, bypassing the
  * DisambiguateEntryTitle listener so the stored title is exactly $title.
  *
  * @param  mixed  $title  Stored verbatim; pass a non-string to exercise the
  *                        is_string guards, or null to omit the title entirely.
  */
-function titleDisambigMakeEntry(string $slug, mixed $title, ?string $site = null): Statamic\Entries\Entry
+function titleDisambigMakeEntry(string $slug, mixed $title, ?string $site = null, bool $published = true): Statamic\Entries\Entry
 {
     /** @var Statamic\Entries\Entry $entry */
     $entry = Entry::make();
     $entry->collection(TITLE_DISAMBIG_COLLECTION);
     $entry->slug($slug);
-    $entry->published(true);
+    $entry->published($published);
     $entry->data($title === null ? [] : ['title' => $title]);
 
     if ($site !== null) {
@@ -280,12 +280,13 @@ function titleDisambigIds(Collection $entries): array
 }
 
 /**
- * An entry stand-in whose `site()` is null, carrying the given id and title.
+ * A published entry stand-in whose `site()` is null, carrying the given id and title.
  */
 function titleDisambigWithoutSite(string $id, mixed $title): Statamic\Entries\Entry
 {
     $entry = Mockery::mock(Statamic\Entries\Entry::class);
     $entry->shouldReceive('site')->andReturn(null);
+    $entry->shouldReceive('published')->andReturn(true);
     $entry->shouldReceive('id')->andReturn($id);
     $entry->shouldReceive('get')->with('title')->andReturn($title);
 
@@ -408,4 +409,43 @@ it('reads an entry whose own site is null as unscoped', function (): void {
 
     expect($service->entriesWithExactTitle($entry, 'Free'))->toHaveCount(1)
         ->and($service->entriesWithSameBaseTitle($entry, 'Free'))->toHaveCount(1);
+});
+
+it('does not count an unpublished entry as a repeated title (#2806)', function (int $siteIndex): void {
+    $site = titleDisambigTwoSiteHandles()[$siteIndex];
+    titleDisambigMakeEntry('hidden', 'Clinic', $site, published: false);
+    $visible = titleDisambigMakeEntry('visible', 'Clinic', $site);
+
+    $service = new TitleDisambiguator;
+
+    expect($service->suffixForEntry($visible, 'Clinic'))->toBe('')
+        ->and(titleDisambigIds($service->entriesWithExactTitleInCollection(TITLE_DISAMBIG_COLLECTION, $site, 'Clinic', null)))
+        ->toBe([$visible->id()]);
+})->with(['first site' => [0], 'second site' => [1]]);
+
+it('gives an unsaved entry no number for an unpublished title (#2806)', function (): void {
+    titleDisambigMakeEntry('hidden', 'Clinic', published: false);
+
+    expect((new TitleDisambiguator)->suffixForCollectionAndSite(TITLE_DISAMBIG_COLLECTION, null, 'Clinic'))->toBe('');
+});
+
+it('gives an unpublished entry no number (#2806)', function (int $siteIndex): void {
+    $site = titleDisambigTwoSiteHandles()[$siteIndex];
+    titleDisambigMakeEntry('visible', 'Clinic', $site);
+    $hidden = titleDisambigMakeEntry('hidden', 'Clinic', $site, published: false);
+
+    expect((new TitleDisambiguator)->suffixForEntry($hidden, 'Clinic'))->toBe('');
+})->with(['first site' => [0], 'second site' => [1]]);
+
+it('skips a number an unpublished entry already holds (#2806)', function (): void {
+    // Handing out " (2)" again would give both entries the title "Clinic (2)", and publishing
+    // the unpublished one would then name it "Clinic (2) (2)".
+    titleDisambigMakeEntry('visible', 'Clinic');
+    titleDisambigMakeEntry('hidden', 'Clinic (2)', published: false);
+    $next = titleDisambigMakeEntry('next', 'Clinic');
+
+    $service = new TitleDisambiguator;
+
+    expect($service->suffixForEntry($next, 'Clinic'))->toBe(' (3)')
+        ->and($service->suffixForCollectionAndSite(TITLE_DISAMBIG_COLLECTION, null, 'Clinic'))->toBe(' (3)');
 });

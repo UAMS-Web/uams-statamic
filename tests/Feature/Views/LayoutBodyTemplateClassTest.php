@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
+use Statamic\Facades\Taxonomy;
 use Tests\Support\StacheIsolatedTestCase;
 
 uses(StacheIsolatedTestCase::class);
@@ -16,7 +17,8 @@ uses(StacheIsolatedTestCase::class);
  * renders, so an entry that inherits its collection's default gets the same classes as one that
  * stores it. Since UAMS-Web/uams-statamic#1670 the landing flag, and with it the `page-template-*`
  * classes, reads the rendered template too, and no clinical show template is a landing template
- * (UAMS-Web/uams-statamic#1638).
+ * (UAMS-Web/uams-statamic#1638). The clinical and provider list templates are landing
+ * templates (UAMS-Web/uams-statamic#2781).
  *
  * Each case serves a real entry from an isolated Stache through the layout.
  *
@@ -116,6 +118,36 @@ it('keeps an inherited clinical show template on the default layout', function (
     'resource' => 'clinical_resources/show',
     'expertise' => 'clinical_expertise/show',
     'location' => 'clinical_locations/show',
+    'provider profile' => 'people/provider/show',
+]);
+
+it('gives a clinical list template the landing layout', function (string $template): void {
+    // The list views read entries of these collections, which must exist.
+    foreach (['clinical_expertise', 'clinical_locations', 'clinical_resources', 'people'] as $handle) {
+        $clinical = CollectionFacade::make($handle);
+        $clinical->title('Clinical');
+        $clinical->save();
+    }
+
+    // The location list offers a region filter and a type filter.
+    foreach (['regions', 'location_types'] as $handle) {
+        /** @var Statamic\Taxonomies\Taxonomy $filter */
+        $filter = Taxonomy::make($handle);
+        $filter->title('Filter');
+        $filter->save();
+    }
+
+    $classes = layoutBodyClasses('layout_body/show', ['template' => $template]);
+
+    expect($classes)->toContain('template-'.str_replace('/', '-', $template))
+        ->and($classes)->toContain('listing')
+        ->and($classes)->toContain('page-template-page_landing')
+        ->and($classes)->not->toContain('page-template-default');
+})->with([
+    'expertise' => 'clinical_expertise/index',
+    'location' => 'clinical_locations/index',
+    'resource' => 'clinical_resources/index',
+    'provider' => 'people/provider/index',
 ]);
 
 it('keeps a stored clinical show template on the default layout too', function (): void {
