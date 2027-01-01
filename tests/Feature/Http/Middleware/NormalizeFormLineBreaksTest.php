@@ -66,7 +66,7 @@ afterEach(function () use (&$lineBreakDirs): void {
  */
 function lineBreakRequestAfter(Request $request, string $route): Request
 {
-    $request->setRouteResolver(fn (): Route => (new Route('POST', 'probe', []))->name($route));
+    $request->setRouteResolver(fn (): Route => new Route('POST', 'probe', [])->name($route));
 
     $after = null;
     (new NormalizeFormLineBreaks)->handle($request, function (Request $request) use (&$after): Response {
@@ -89,7 +89,7 @@ it('accepts an answer that is within its limit as the browser counts it, and sto
 });
 
 it('still refuses an answer that is over its limit as the browser counts it', function () use (&$lineBreakDirs, &$lineBreakHandle): void {
-    post('/!/forms/'.$lineBreakHandle, ['comments' => "ab\r\ncde"])
+    post('/!/forms/'.$lineBreakHandle, ['comments' => "abc\r\nde"])
         ->assertSessionHasErrors(['comments'], null, 'form.'.$lineBreakHandle);
 
     expect(File::isDirectory($lineBreakDirs[1].'/'.$lineBreakHandle))->toBeFalse();
