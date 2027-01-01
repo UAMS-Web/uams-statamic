@@ -38,27 +38,20 @@ function renderExactHoursNotice(array $special): string
 }
 
 /**
- * The full notice section around the given list items.
+ * The full notice around the given entries.
  */
 function hoursNoticeSection(string $items): string
 {
-    return '<section class="location-hours-notice" aria-label="Modified hours">'
-        .'<h2>Modified Hours</h2>'
-        .'<ul class="location-hours-notice-list">'.$items.'</ul>'
-        .'</section>';
+    return '<h2>Modified Hours</h2>'.$items;
 }
 
 /**
- * One list item, with the mode label only when one is given.
+ * One entry, with the mode label only when one is given.
  */
 function hoursNoticeItem(string $title, string $status, string $dates, ?string $mode = null): string
 {
-    return '<li class="location-hours-notice-item">'
-        .'<strong class="location-hours-notice-title">'.$title.'</strong>'
-        .($mode === null ? '' : ' <span class="location-hours-notice-mode">'.$mode.'</span>')
-        .' <span class="location-hours-notice-status">'.$status.'</span>'
-        .' <span class="location-hours-notice-dates">'.$dates.'</span>'
-        .'</li>';
+    return '<h3 class="h4">'.$title.($mode === null ? '' : ' ('.$mode.')').'</h3>'
+        .'<p>'.$status.' '.$dates.'</p>';
 }
 
 it('renders the exact markup for a single in-person holiday closure', function (): void {

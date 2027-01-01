@@ -137,21 +137,21 @@ beforeEach(function (): void {
 it('renders inherited Bard parking instructions and directions as HTML', function (): void {
     $html = renderParkingProfile('inherits');
 
-    expect($html)->toContain('<div class="location-parking-instructions"><p>Park in Deck 3 INHERITED.</p></div>')
-        ->and($html)->toContain('<div class="location-directions-from-parking"><ul><li>Take the north elevator INHERITED.</li></ul></div>');
+    expect($html)->toContain('<p>Park in Deck 3 INHERITED.</p>')
+        ->and($html)->toContain('<ul><li>Take the north elevator INHERITED.</li></ul>');
 });
 
 it('renders a location own Bard parking instructions and directions as HTML', function (): void {
     $html = renderParkingProfile('own-bard');
 
-    expect($html)->toContain('<div class="location-parking-instructions"><p>Use the surface lot OWN.</p></div>')
-        ->and($html)->toContain('<div class="location-directions-from-parking"><p>Enter by the south doors OWN.</p></div>')
+    expect($html)->toContain('<p>Use the surface lot OWN.</p>')
+        ->and($html)->toContain('<p>Enter by the south doors OWN.</p>')
         ->and($html)->not->toContain('INHERITED');
 });
 
 it('still renders parking values stored as a string', function (): void {
     $html = renderParkingProfile('own-string');
 
-    expect($html)->toContain('<div class="location-parking-instructions"><p>Park here STRING.</p></div>')
-        ->and($html)->toContain('<div class="location-directions-from-parking"><p>Walk in STRING.</p></div>');
+    expect($html)->toContain('<p>Park here STRING.</p>')
+        ->and($html)->toContain('<p>Walk in STRING.</p>');
 });

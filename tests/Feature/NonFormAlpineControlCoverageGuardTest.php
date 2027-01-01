@@ -31,8 +31,8 @@ const NON_FORM_CONTROL_SUITE = 'tests/Browser/NonFormAlpineControlsTest.php';
  * it in the browser suite fails the coverage check below.
  *
  * The value is a list rather than a single path because a component is not
- * declared once (UAMS-Web/uams-statamic-archive#2281). `fadFilter` has five declarations across three views —
- * three of them in one file, with three different argument shapes — and a
+ * declared once (UAMS-Web/uams-statamic-archive#2281). `fadFilter` had five declarations across three views,
+ * three of them in one file, with three different argument shapes, and a
  * `component => view` map could express none of that, so four of the five sat
  * outside this guard while it reported them covered.
  *
@@ -44,10 +44,11 @@ function nonFormAlpineSurfaces(): array
         'galleryLightbox' => ['vendor/uams-web/aether-page-builder/resources/views/sets/_gallery.antlers.html'],
         'liteVideo' => ['vendor/uams-web/aether-media-embeds/resources/views/sets/_video.antlers.html'],
         'fadFilter' => [
+            'vendor/uams-web/aether-clinical/resources/views/clinical_expertise/_related.antlers.html',
             'vendor/uams-web/aether-clinical/resources/views/clinical_expertise/section.antlers.html',
-            'vendor/uams-web/aether-clinical/resources/views/page_builder/_uamsweb_block_fad_clinical_resources.antlers.html',
             'vendor/uams-web/aether-clinical/resources/views/page_builder/_uamsweb_block_fad_locations.antlers.html',
             'vendor/uams-web/aether-clinical/resources/views/page_builder/_uamsweb_block_fad_providers.antlers.html',
+            'vendor/uams-web/aether-clinical/resources/views/page_builder/components/_fad_clinical_resource_list.antlers.html',
         ],
         'calculator' => ['vendor/uams-web/aether-page-builder/resources/views/sets/_calculator.antlers.html'],
         'siteSearchTypeahead' => ['vendor/uams-web/aether-search/resources/views/index.antlers.html'],
