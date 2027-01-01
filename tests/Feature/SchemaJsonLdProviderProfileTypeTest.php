@@ -88,7 +88,7 @@ it('adds the physician type on the clinical provider profile, whatever the profe
     // The degree reached the data, so the two cases do differ
     expect(json_encode($node))->toContain($degree)
         ->and($node['@type'])->toBe(['Person', 'IndividualPhysician', 'WebPageElement']);
-})->with(['a physician' => 'M.D.', 'a physical therapist' => 'D.P.T.']);
+})->with(['a physician' => 'M.D.', 'a physical therapist' => 'D.P.T.'])->coversNothing();
 
 it('leaves the physician type off every other page of the person', function (string $address, ?string $lens, array $data): void {
     /** @var array<string, mixed> $data */
@@ -99,7 +99,7 @@ it('leaves the physician type off every other page of the person', function (str
     'academic' => ['/faculty/leonard-mccoy', 'academic', []],
     'institutional' => ['/staff/leonard-mccoy', 'institutional', []],
     'researcher' => ['/researcher/leonard-mccoy', 'researcher', []],
-]);
+])->coversNothing();
 
 it('changes only the type and the page address on the provider profile', function (): void {
     $own = profileTypeNode('/people/leonard-mccoy', null);
@@ -108,4 +108,4 @@ it('changes only the type and the page address on the provider profile', functio
     expect($profile['mainEntityOfPage'])->toBe('http://uams-statamic.test/health/provider/leonard-mccoy')
         ->and($profile['url'])->toBe('http://uams-statamic.test/health/provider/leonard-mccoy')
         ->and([...$profile, '@type' => $own['@type'], 'mainEntityOfPage' => $own['mainEntityOfPage'], 'url' => $own['url']])->toBe($own);
-});
+})->coversNothing();
