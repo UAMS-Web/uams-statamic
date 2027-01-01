@@ -6,7 +6,7 @@ The site keeps its Statamic content, user accounts, form configurations and asse
 | --- | --- | --- |
 | `UAMS-Web/aether-submodule-content` | `content/` | Statamic collections, taxonomies, globals, navigation and asset container settings |
 | `UAMS-Web/aether-submodule-users` | `users/` | Statamic user accounts. Roles and user groups are in the site repository, in `resources/users/` |
-| `UAMS-Web/aether-submodule-form-definitions` | `resources/forms/` | Statamic form configurations |
+| `UAMS-Web/aether-submodule-form-definitions` | `resources/forms/` | Each form's settings and, in `blueprints/`, its fields |
 | `UAMS-Web/aether-submodule-assets-public` | `public/assets/` | Public asset containers (images, files) |
 | `UAMS-Web/aether-submodule-assets-private` | `app/private/assets/` | Private asset containers (form uploads and table spreadsheets) |
 
