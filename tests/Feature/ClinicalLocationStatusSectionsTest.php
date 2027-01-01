@@ -84,16 +84,16 @@ it('renders every status block for a location that sets them all, and none for a
     ]));
 
     expect($full)
-        ->toContain('location-closure-banner')
+        ->toContain('role="alert"')
         ->toContain('Parking Garage Closed')
-        ->toContain('<h2 data-jump-link="">Closing Information</h2>')
+        ->toContain('<h2 class="module-title" data-jump-link=""><span class="title">Closing Information</span></h2>')
         ->toContain('<h2>After Hours</h2>')
-        ->toContain('<h2 data-jump-link="">Telemedicine</h2>');
+        ->toContain('<h2 class="module-title" data-jump-link="Telemedicine"><span class="title">Telemedicine Information</span></h2>');
 
     $empty = renderLocationStatusBanner([]).renderLocationStatusDetails([]);
 
     expect($empty)
-        ->not->toContain('location-closure-banner')
+        ->not->toContain('role="alert"')
         ->and($empty)->not->toContain('location-alert')
         ->and($empty)->not->toContain('Closing Information')
         ->and($empty)->not->toContain('After Hours')
@@ -111,7 +111,6 @@ it('announces a future temporary closure with its reopening date', function (): 
     ]));
 
     expect($html)
-        ->toContain('location-closure-banner-temporary')
         ->toContain('This location will be closing temporarily beginning on August 1, 2026.')
         ->toContain('It is scheduled to reopen on September 1, 2026.')
         ->not->toContain('permanently');
@@ -143,7 +142,6 @@ it('shows a permanent closure differently from a dated temporary one', function 
     ]));
 
     expect($future)
-        ->toContain('location-closure-banner-permanent')
         ->toContain('This location will be closing permanently on August 1, 2026.')
         ->not->toContain('reopen')
         ->not->toContain('further notice')
@@ -178,7 +176,7 @@ it('withdraws the banner once a temporary closure has reopened', function (): vo
         'reopening_date' => Carbon::parse('2026-07-01'),
     ]);
 
-    expect($html)->not->toContain('location-closure-banner');
+    expect(trim($html))->toBe('');
 });
 
 it('links the banner to the closing information and to telemedicine when they apply', function (): void {
@@ -218,7 +216,7 @@ it('renders the system alert from the Find-a-Doc Settings global with its color'
 
     expect($html)
         ->toContain('location-alert-danger')
-        ->toContain('<h2 id="location-alert-heading" data-jump-link="">Masks Required</h2>')
+        ->toContain('<h2 class="module-title" id="location-alert-heading" data-jump-link="">Masks Required</h2>')
         ->toContain('Wear a mask in every clinic.');
 });
 
@@ -229,7 +227,7 @@ it('hides an empty alert heading and defaults the color to warning', function ()
 
     expect($html)
         ->toContain('location-alert-warning')
-        ->toContain('<h2 id="location-alert-heading" data-jump-link="" class="sr-only">Alert</h2>')
+        ->toContain('<h2 class="module-title sr-only" id="location-alert-heading" data-jump-link="">Alert</h2>')
         ->toContain('Flu shots available.');
 });
 
@@ -424,7 +422,7 @@ it('renders the telemedicine section with patients and the number to call', func
         ->toContain('id="telemedicine-info"')
         ->toContain('Visit from home.')
         ->toContain('This service is available to new patients only.')
-        ->toContain('Patients should call <a href="tel:+15016868998">501-686-8998</a> to schedule a telemedicine appointment.');
+        ->toContain('Patients should call <a href="tel:+15016868998" class="icon-phone">501-686-8998</a> to schedule a telemedicine appointment.');
 });
 
 it('renders no telemedicine section when the location offers none', function (): void {
