@@ -6,7 +6,6 @@ namespace App\Tags;
 
 use Statamic\Entries\Entry as EntryInstance;
 use Statamic\Facades\Entry;
-use Statamic\Fields\Value;
 use Statamic\Query\Builder;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
@@ -84,16 +83,12 @@ class SchemaHospitalAffiliations extends Tags
     /**
      * Read the taxonomy terms from the field value.
      *
-     * @param  mixed  $raw  A terms field value, its query, one term or a list of terms
+     * @param  mixed  $raw  A terms field's query, one term or a list of terms
      * @return list<LocalizedTerm>
      */
     private function terms(mixed $raw): array
     {
-        // Unwrap an augmented field, then run its query
-        if ($raw instanceof Value) {
-            $raw = $raw->value();
-        }
-
+        // Run a field's query. Statamic has already unwrapped the field value itself
         if ($raw instanceof Builder) {
             $raw = $raw->get();
         }
