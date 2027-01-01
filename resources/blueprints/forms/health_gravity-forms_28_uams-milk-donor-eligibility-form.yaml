@@ -1,0 +1,42 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: first_and_last_name_1
+            field:
+              type: text
+              display: 'First and Last Name'
+          -
+            handle: email_5
+            field:
+              type: email
+              display: Email
+          -
+            handle: phone_6
+            field:
+              type: phone
+              display: Phone
+              preset: tel
+          -
+            handle: address_7
+            field:
+              type: address
+              display: Address
+              preset: international
+          -
+            handle: babys_age_8
+            field:
+              type: text
+              display: "Baby's age"
+          -
+            handle: do_you_already_have_milk_collected_9
+            field:
+              type: text
+              display: 'Do you already have milk collected?'
+          -
+            handle: please_list_any_prescribed_or_over_the_counter_medications_herbal_supplements_and_herbal_teas_you_took_or_are_currently_taking_with_dates_10
+            field:
+              type: textarea
+              display: 'Please list any prescribed or over the counter medications, herbal supplements and herbal teas you took or are currently taking with dates'

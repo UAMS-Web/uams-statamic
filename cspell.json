@@ -100,6 +100,10 @@
         // are not this repository's to spell. A dictionary entry would put each
         // one in project-words.txt instead (UAMS-Web/uams-statamic-archive#3162).
         "resources/forms/**",
+        // The fields of forms imported from WordPress. The importer writes these
+        // files, and their option IDs and wording come from the source form
+        // verbatim. The name pattern leaves every other form's file checked.
+        "resources/blueprints/forms/*_gravity-forms_*.yaml",
         "tests/Fixtures/SchemaJsonLd/**",
         ".git/**",
         "project-words.txt",

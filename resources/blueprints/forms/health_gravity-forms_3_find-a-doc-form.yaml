@@ -1,0 +1,48 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: type_keyword_1
+            field:
+              type: text
+              display: 'Type Keyword'
+              default: "Doctor's Name"
+              instructions: "(Doctor's Name, Clinic, or Condition)"
+          -
+            handle: specialties_2
+            field:
+              type: select
+              display: Specialties
+              options:
+                -
+                  value: 'All Specialties'
+                  key: ''
+                -
+                  value: 'First Choice'
+                  key: 'First Choice'
+                -
+                  value: 'Second Choice'
+                  key: 'Second Choice'
+                -
+                  value: 'Third Choice'
+                  key: 'Third Choice'
+          -
+            handle: locations_3
+            field:
+              type: select
+              display: Locations
+              options:
+                -
+                  value: 'All Locations'
+                  key: ''
+                -
+                  value: 'First Choice'
+                  key: 'First Choice'
+                -
+                  value: 'Second Choice'
+                  key: 'Second Choice'
+                -
+                  value: 'Third Choice'
+                  key: 'Third Choice'

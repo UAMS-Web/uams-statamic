@@ -1,0 +1,25 @@
+tabs:
+  main:
+    sections:
+      -
+        fields:
+          -
+            handle: name_1
+            field:
+              type: name
+              display: Name
+          -
+            handle: phone_2
+            field:
+              type: phone
+              display: Phone
+          -
+            handle: email_3
+            field:
+              type: email
+              display: Email
+          -
+            handle: comments_4
+            field:
+              type: textarea
+              display: Comments
