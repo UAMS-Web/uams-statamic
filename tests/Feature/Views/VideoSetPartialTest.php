@@ -51,7 +51,7 @@ it('applies figure_class to the figure element', function () {
         'figure_class' => 'entry-segment-video',
     ], true);
 
-    expect($out)->toContain('class="entry-segment-video"');
+    expect($out)->toMatch('/<figure\s+class="entry-segment-video [^"]*\bis-provider-youtube\b/');
 });
 
 it('hides the caption visually with sr-only when caption_hide is true', function () {

@@ -5,8 +5,8 @@
 // (layout/navigation/main/mobile.antlers.html, wired by
 // resources/js/uams_2020/source/mobile-nav.js). The region is shown only below
 // the desktop breakpoint via Bootstrap's `d-sm-none`; the desktop SmartMenus
-// nav (`d-none d-sm-flex`) takes over above it. Visual polish beyond this
-// (spacing, brand colors, animation) is expected to be refined in-browser.
+// nav (`d-none d-sm-flex`) takes over above it. Row sizes, colors and the
+// submenu control follow the WordPress theme's menu (UAMS-Web/uams-statamic#2869).
 //
 
 .site-nav-mobile {
@@ -25,9 +25,21 @@
         padding: 0;
     }
 
-    // Nested submenus are indented and hidden until their toggle expands them.
+    // Nested submenus are shaded and hidden until their toggle expands them.
     .mobile-nav-sublist {
-        padding-left: 1rem;
+        background-color: #faf8f9;
+        border-top: 1px solid rgba(0, 0, 0, 0.1);
+
+        .mobile-nav-item {
+            border-top: 0;
+        }
+
+        .mobile-nav-link {
+            padding: 0.75rem 2rem 0.75rem 2.5rem;
+            font-weight: 300;
+            line-height: 1.35;
+            color: #212121;
+        }
 
         &[hidden] {
             display: none;
@@ -43,47 +55,43 @@
 
     .mobile-nav-item {
         position: relative;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        margin: 0;
+        border-top: 1px solid rgba(0, 0, 0, 0.1);
     }
 
     .mobile-nav-link {
         display: block;
-        padding: 0.75rem 3rem 0.75rem 1rem;
+        padding: 0.75rem 2rem;
+        font-weight: 500;
+        line-height: 1;
+        color: #9d2235;
         text-decoration: none;
-
-        // Current / ancestor page in the active branch.
-        &.on {
-            font-weight: 700;
-        }
     }
 
-    // A branch's expand/collapse control: a tappable caret on the right that
-    // rotates when its submenu is open.
+    // A branch's expand/collapse control: a boxed plus sign on the right, which
+    // becomes a minus sign while its submenu is open.
     .mobile-nav-submenu-toggle {
         position: absolute;
-        top: 0;
-        right: 0;
-        width: 3rem;
-        height: 3rem;
+        top: 7px;
+        right: 10px;
+        width: 40px;
+        height: 28px;
         padding: 0;
+        font-size: 1.25rem;
+        font-weight: 500;
+        line-height: 1;
+        color: #5d5b5c;
         background: transparent;
-        border: 0;
+        border: 1px solid rgba(0, 0, 0, 0.1);
+        border-radius: 4px;
         cursor: pointer;
 
         &::before {
-            content: "";
-            display: block;
-            width: 0.6rem;
-            height: 0.6rem;
-            margin: 0 auto;
-            border-right: 2px solid currentColor;
-            border-bottom: 2px solid currentColor;
-            transform: rotate(45deg);
-            transition: transform 0.15s ease-in-out;
+            content: "+";
         }
 
         &[aria-expanded="true"]::before {
-            transform: rotate(225deg);
+            content: "-";
         }
     }
 }

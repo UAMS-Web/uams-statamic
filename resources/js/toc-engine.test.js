@@ -18,7 +18,7 @@ import {
  */
 function build(contentHtml) {
 	document.body.innerHTML = `
-		<div id="entry-content">${contentHtml}</div>
+		<div class="entry-content">${contentHtml}</div>
 		<nav data-toc hidden>
 			<h2 id="toc-title">On this page</h2>
 			<div data-toc-list></div>
@@ -27,7 +27,7 @@ function build(contentHtml) {
 
 	return {
 		nav: document.querySelector('[data-toc]'),
-		content: document.querySelector('#entry-content'),
+		content: document.querySelector('.entry-content'),
 	};
 }
 
@@ -126,7 +126,7 @@ describe('collectHeadings', () => {
 		// only the nav being filled makes each list the other's title as though it were a
 		// section of the page.
 		document.body.innerHTML = `
-			<div id="entry-content">
+			<div class="entry-content">
 				<nav data-toc><h2>On this page</h2></nav>
 				<h2>Real Heading</h2>
 				<nav data-toc><h2>Also on this page</h2></nav>
@@ -134,7 +134,7 @@ describe('collectHeadings', () => {
 		`;
 
 		const first = document.querySelector('[data-toc]');
-		const scanned = collectHeadings(document.querySelector('#entry-content'), first);
+		const scanned = collectHeadings(document.querySelector('.entry-content'), first);
 
 		expect(scanned.map((h) => h.text)).toEqual(['Real Heading']);
 	});
@@ -208,7 +208,7 @@ describe('initTableOfContents', () => {
 
 	it('honours a scan root named on the block', () => {
 		document.body.innerHTML = `
-			<div id="entry-content"><h2>Ignored</h2></div>
+			<div class="entry-content"><h2>Ignored</h2></div>
 			<div id="other"><h2>Wanted</h2></div>
 			<nav data-toc data-toc-root="#other" hidden><div data-toc-list></div></nav>
 		`;

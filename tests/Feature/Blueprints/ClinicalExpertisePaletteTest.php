@@ -11,10 +11,10 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 /**
- * Locks the UAMS-Web/uams-statamic-archive#1059 marketing-palette + CTA-inheritance wiring on the AoE blueprint:
+ * Locks the UAMS-Web/uams-statamic-archive#1059 marketing palette on the AoE blueprint:
  * the `page_builder` field is the curated Replicator palette (not the Bard-only
- * `uamsweb_common_fad.page_builder` alias), and a per-entry CTA-inheritance opt-out
- * toggle is present alongside the authored `cta` field.
+ * `uamsweb_common_fad.page_builder` alias), and the authored `cta` field stands alone, with no
+ * switch for inheriting one (UAMS-Web/aether-clinical#566).
  *
  * @command  php artisan test --compact tests/Feature/Blueprints/ClinicalExpertisePaletteTest.php
  */
@@ -36,11 +36,9 @@ it('exposes the marketing page-builder palette (a Replicator), not the Bard-only
         ->and($pageBuilder->fieldtype())->toBeInstanceOf(Replicator::class);
 });
 
-it('keeps the authored CTA field and adds a per-entry inheritance opt-out toggle', function () {
+it('keeps the authored CTA field, with no switch for inheriting one', function () {
     /** @var Collection<string, Field> $fields */
     $fields = $this->fields;
-    expect($fields->get('cta'))->not->toBeNull();
-
-    $optOut = mustBe(Field::class, $fields->get('cta_inherit_disabled'), 'opt out');
-    expect($optOut->config()['display'] ?? '')->toContain('inherit');
+    expect($fields->get('cta'))->not->toBeNull()
+        ->and($fields->get('cta_inherit_disabled'))->toBeNull();
 });
