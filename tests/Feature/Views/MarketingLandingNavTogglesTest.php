@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use Statamic\Facades\Antlers;
+use Statamic\Facades\Fieldset;
 use Statamic\Facades\YAML;
+use Statamic\Fields\Field;
+use Statamic\Fields\Fields;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -268,10 +271,13 @@ it('adds both toggle fields, defaulting off, inside the marketing-landing header
     $group = collect($fieldsetFields)
         ->firstWhere('handle', 'header_marketing_landing_page');
 
+    // The group shows on the marketing-landing header style, and on any other while the
+    // primary-nav switch is on, so a stored value is never hidden (UAMS-Web/uams-statamic#2866).
     expect($group)->not->toBeNull()
-        // The group is gated to the marketing-landing header style, so the toggles
-        // inside it are only visible there.
-        ->and($group['field']['if'])->toBe(['title_options' => 'equals marketing-landing-page']);
+        ->and($group['field']['if_any'])->toBe([
+            'title_options' => 'equals marketing-landing-page',
+            '$root.header_marketing_landing_page.hide_primary_nav' => 'equals true',
+        ]);
 
     // Both toggle fields live in that group, are toggles, and default off.
     $groupFields = collect($group['field']['fields']);
@@ -284,4 +290,26 @@ it('adds both toggle fields, defaulting off, inside the marketing-landing header
             ->and($toggle['field']['type'])->toBe('toggle')
             ->and($toggle['field']['default'])->toBeFalse();
     }
+});
+
+it('asks for every other landing field on the marketing-landing title option only', function () {
+    $group = Fieldset::find('uamsweb_header_selector_landing')?->field('header_marketing_landing_page');
+
+    assert($group !== null);
+
+    /** @var array<int, array<string, mixed>> $configs */
+    $configs = $group->config()['fields'];
+    $conditions = (new Fields($configs))->all()->map(fn (Field $field): mixed => $field->get('if'));
+
+    $landingOnly = ['$root.title_options' => 'equals marketing-landing-page'];
+
+    expect($conditions->all())->toBe([
+        'heading' => $landingOnly,
+        'body' => $landingOnly,
+        'image' => $landingOnly,
+        'image_mobile' => $landingOnly,
+        'display_media_credit' => $landingOnly,
+        'hide_primary_nav' => null,
+        'hide_resource_nav' => $landingOnly,
+    ]);
 });
