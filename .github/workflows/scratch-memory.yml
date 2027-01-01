@@ -10,17 +10,19 @@ defaults:
     shell: bash
 jobs:
   measure:
-    name: Shard ${{ matrix.shard }}, collect ${{ matrix.gc }}
+    name: Shard ${{ matrix.shard }}, copy ${{ matrix.copy }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
-        gc: ['0']
         include:
-          - shard: 4
-            gc: '1'
+          - {shard: 4, gc: '0', copy: 1}
+          - {shard: 4, gc: '0', copy: 2}
+          - {shard: 4, gc: '0', copy: 3}
+          - {shard: 1, gc: '0', copy: 1}
+          - {shard: 2, gc: '0', copy: 1}
+          - {shard: 3, gc: '0', copy: 1}
     env:
       SHARD_TOTAL: 4
       WORKER_MEMORY_DIR: /tmp/worker-memory
@@ -222,6 +224,7 @@ jobs:
           php scripts/gh-api-retry.php --json -- "repos/$REPO/actions/caches?key=$PREFIX&ref=refs/heads/main&sort=created_at&direction=desc&per_page=100" > shard-timings-caches.json
           key=$(php scripts/select-shard-timings.php --caches=shard-timings-caches.json --started="$started" --prefix="$PREFIX")
           echo "Run's first attempt started $started; timings entry: ${key:-none from before the start}"
+          key=pest-shard-timings-ubuntu-latest-53044821691-1
           echo "key=$key" >> "$GITHUB_OUTPUT"
 
       - name: Restore shard timings

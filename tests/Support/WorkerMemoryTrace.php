@@ -40,16 +40,13 @@ final class WorkerMemoryTrace implements Extension
         $facade->registerSubscribers(
             new class implements PreparedSubscriber
             {
-                public function notify(Prepared $event): void
-                {
-                    WorkerMemoryTrace::prepared($event->test() instanceof TestMethod ? $event->test()->className() : '?');
-                }
+                public function notify(Prepared $event): void {}
             },
             new class implements FinishedSubscriber
             {
                 public function notify(Finished $event): void
                 {
-                    WorkerMemoryTrace::finished($event->test() instanceof TestMethod ? $event->test()->className() : '?');
+                    WorkerMemoryTrace::finished($event->test() instanceof TestMethod ? $event->test()->className() : '?', $event->test() instanceof TestMethod ? $event->test()->methodName() : '?');
                 }
             },
         );
@@ -69,14 +66,31 @@ final class WorkerMemoryTrace implements Extension
         }
     }
 
-    public static function finished(string $class): void
+    private static int $maxReal = 0;
+
+    private static int $maxPeak = 0;
+
+    private static int $classPeak = 0;
+
+    public static function finished(string $class, string $method): void
     {
+        $peak = memory_get_peak_usage();
+        $real = memory_get_usage(true);
+        $realPeak = memory_get_peak_usage(true);
+
+        // Every test that sets a new high for the worker by 16 MB or more
+        if ($real > self::$maxReal + 16777216 || $peak > self::$maxPeak + 16777216) {
+            self::$maxReal = max($real, self::$maxReal);
+            self::$maxPeak = max($peak, self::$maxPeak);
+            self::write(sprintf("H\t%d\t%.0f\t%.0f\t%.0f\t%.0f\t%s\t%s", getmypid(), memory_get_usage() / 1048576, $peak / 1048576, $real / 1048576, $realPeak / 1048576, $class, substr($method, 0, 90)));
+        }
         if (self::$class === null || self::$class['name'] !== $class) {
             self::flush();
             self::$class = ['name' => $class, 'n' => 0, 'start' => self::$class['end'] ?? 0, 'end' => 0];
         }
 
         self::$class['n']++;
+        self::$classPeak = max(self::$classPeak, $peak);
         self::$class['end'] = memory_get_usage();
     }
 
@@ -99,14 +113,15 @@ final class WorkerMemoryTrace implements Extension
             ++self::$seq,
             $now / 1048576,
             ($now - self::$class['start']) / 1048576,
-            memory_get_peak_usage() / 1048576,
+            self::$classPeak / 1048576,
             self::$class['n'],
-            count(self::$apps),
+            (int) (memory_get_usage(true) / 1048576),
             $gc['roots'],
             $gc['runs'],
             self::$class['name'],
         ));
         self::$class['end'] = $now;
+        self::$classPeak = 0;
     }
 
     private static function census(): void
