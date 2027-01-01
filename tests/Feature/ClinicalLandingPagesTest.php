@@ -134,8 +134,7 @@ it('lists a provider in the directory, at the address it has in WordPress', func
     // No credential, so no provider profile
     saveClinicalListEntry('people', 'spock', 'Spock', $provider);
 
-    // `uams-web/aether-people` joins a profile's address by hand, so it has no trailing slash
-    expect(clinicalPageHtml('/health/provider'))->toContain('href="/health/provider/leonard-mccoy"')
+    expect(clinicalPageHtml('/health/provider'))->toContain('href="/health/provider/leonard-mccoy/"')
         ->not->toContain('/spock"')
         ->toContain('<link rel="canonical" href="'.url('/health/provider').'/">')
         ->and(clinicalPageHtml('/health/provider/leonard-mccoy'))->toContain('Leonard McCoy');
@@ -163,7 +162,7 @@ it('keeps the address of the location list on later pages', function (): void {
     placeClinicalListEntries('clinical_locations', $branches);
 
     expect(clinicalPageHtml('/health/location'))->toMatch('#href="/health/location/(\?page=2|page/2/)"[^>]*rel="next"#')
-        ->toContain('action="/health/location/"')
+        ->toContain('action="/health/location"')
         ->not->toContain('Deck 13 Clinic')
         ->and(clinicalPageHtml('/health/location?page=2'))->toContain('Deck 13 Clinic')
         ->toContain('<link rel="canonical" href="'.url('/health/location').'/?page=2">');

@@ -3,9 +3,15 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\PrintTrailingSlashes;
+use App\StaticCaching\TrailingSlashReplacer;
+use App\Support\TrailingSlash;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Routing\RouteCollection;
+use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Assert;
+use Statamic\Facades\Antlers;
 use Statamic\Facades\URL;
 use Tests\TestCase;
 
@@ -38,8 +44,10 @@ it('prints page links with a trailing slash and leaves files and other sites alo
     preg_match_all('/<a\s[^>]*href="(\/health[^"]*)"/', $html, $matches);
     Assert::assertNotEmpty($matches[1]);
 
-    // `uams-web/aether-search` writes its own page's address by hand, without the slash
-    foreach (array_diff($matches[1], ['/health/search']) as $href) {
+    // Includes the addresses add-ons join by hand, such as the search page's
+    Assert::assertContains('/health/search/', $matches[1]);
+
+    foreach ($matches[1] as $href) {
         $path = (string) parse_url($href, PHP_URL_PATH);
 
         if (pathinfo($path, PATHINFO_EXTENSION) === '') {
@@ -63,14 +71,71 @@ it('lists addresses with a trailing slash in the sitemap', function (): void {
     }
 });
 
-it('turns the setting off again, so routes and stored addresses are unchanged', function (): void {
+it('leaves lookups by the current address working while a page is built', function (): void {
+    $lookup = fn (): string => (string) Antlers::parse('{{ children of="/about" collection="pages" }}[{{ url }}]{{ /children }}', [], true);
+    $expected = $lookup();
+    Assert::assertStringContainsString('[/about/', $expected);
+
+    // A probe route ahead of Statamic's catch-all, so the lookup runs inside a page request
+    $probe = Route::get('/__coverage/children', fn (): string => (URL::isEnforcingTrailingSlashes() ? 'enforcing ' : '').$lookup())
+        ->middleware('web');
+    $routes = new RouteCollection;
+    $routes->add($probe);
+
+    foreach (app('router')->getRoutes()->getRoutes() as $route) {
+        if ($route !== $probe) {
+            $routes->add($route);
+        }
+    }
+
+    app('router')->setRoutes($routes);
+
     /** @var TestCase $test */
-    $test = $this->withoutVite();
+    $test = $this;
 
-    $test->get('/health/')->assertOk();
+    // Served as text/html, so the probe's output is a page with no links to rewrite
+    Assert::assertSame($expected, $test->get('/__coverage/children/')->assertOk()->getContent());
+});
 
-    Assert::assertFalse(URL::isEnforcingTrailingSlashes());
-    $test->get('/health/search?q=kirk')->assertOk();
+it('adds the slash to page addresses only', function (string $address, string $expected): void {
+    Assert::assertSame($expected, TrailingSlash::address($address));
+})->with([
+    'a page' => ['/about', '/about/'],
+    'a page that has it' => ['/about/', '/about/'],
+    'the home page' => ['/', '/'],
+    'a query string' => ['/about?page=2', '/about/?page=2'],
+    'an anchor' => ['/about#list', '/about/#list'],
+    'an anchor alone' => ['#list', '#list'],
+    'a query string alone' => ['?page=2', '?page=2'],
+    'a relative address' => ['about', 'about'],
+    'a file' => ['/files/map.pdf', '/files/map.pdf'],
+    'a form action' => ['/!/forms/contact', '/!/forms/contact'],
+    'the control panel' => ['/cp/collections', '/cp/collections'],
+    'another site' => ['https://example.org/somewhere', 'https://example.org/somewhere'],
+    'another site with no scheme' => ['//example.org/somewhere', '//example.org/somewhere'],
+    'an email address' => ['mailto:someone@example.org', 'mailto:someone@example.org'],
+]);
+
+it('rewrites the addresses a page prints and nothing else', function (): void {
+    $page = '<link rel="canonical" href="/about"><link rel="stylesheet" href="/build/app">'
+        .'<meta property="og:url" content="/about"><a data-note="a > b" data-href="/x" href=\'/about\'>about</a>'
+        .'<img src="/img"><form action="/search"></form>';
+
+    Assert::assertSame(
+        '<link rel="canonical" href="/about/"><link rel="stylesheet" href="/build/app">'
+        .'<meta property="og:url" content="/about/"><a data-note="a > b" data-href="/x" href=\'/about/\'>about</a>'
+        .'<img src="/img"><form action="/search"></form>',
+        TrailingSlash::page($page),
+    );
+});
+
+it('stores a statically cached page with the slashes', function (): void {
+    $response = new Response('<a href="/about">about</a>', 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+
+    (new TrailingSlashReplacer)->prepareResponseToCache($response, $response);
+
+    Assert::assertSame('<a href="/about/">about</a>', $response->getContent());
+    Assert::assertContains(TrailingSlashReplacer::class, config()->array('statamic.static_caching.replacers'));
 });
 
 it('sends a redirect to the slash form and leaves files and other sites alone', function (string $to, string $expected): void {
