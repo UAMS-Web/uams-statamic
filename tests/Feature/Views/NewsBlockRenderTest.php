@@ -187,7 +187,7 @@ it('uses the 4:3 featured image for the side format when the editor supplied one
         'featured_image_16_9' => ['url' => '/img/sixteen-nine.jpg', 'alt' => 'Sixteen nine'],
     ])]);
 
-    expect($html)->toContain("background-image: url('/img/four-three.jpg')")
+    expect($html)->toContain('background-image: url("/img/four-three.jpg")')
         ->and($html)->not->toContain('/img/sixteen-nine.jpg');
 });
 
@@ -197,7 +197,7 @@ it('falls back to the 16:9 featured image for the side format when no 4:3 is set
         'featured_image_16_9' => ['url' => '/img/sixteen-nine.jpg', 'alt' => 'Sixteen nine'],
     ])]);
 
-    expect($html)->toContain("background-image: url('/img/sixteen-nine.jpg')");
+    expect($html)->toContain('background-image: url("/img/sixteen-nine.jpg")');
 });
 
 // ---------------------------------------------------------------------------

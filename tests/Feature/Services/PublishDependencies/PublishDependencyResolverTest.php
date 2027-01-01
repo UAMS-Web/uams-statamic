@@ -5,15 +5,12 @@ declare(strict_types=1);
 use App\Services\PublishDependencies\PublishDependencyResolver;
 use App\Services\PublishDependencies\PublishDependencyResult;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
-use Mockery\MockInterface;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blink;
-use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\Field;
-use Statamic\Query\Builder;
 use Statamic\Sites\Site;
 use Tests\TestCase;
 
@@ -30,7 +27,8 @@ covers(PublishDependencyResolver::class);
  * the per-field policy (AND — all down — by default; OR — any down — under
  * `suppression_policy: any`). When suppressed it targets the collection mount
  * root, else the site root, and never mutates any stored status. Pure Mockery
- * doubles, so no content/ submodule is required.
+ * doubles, so no content/ submodule is required. `suppressedEntryIds()` reads the
+ * Stache's indexes, so `SuppressedDependentsQueryTest` covers it with real entries.
  *
  * Mutation-clean without `--covered-only` (#926): every survivor the #1351 measuring
  * record listed is killed by a case in this file, and the class carries no
@@ -395,42 +393,6 @@ it('memoizes resolution per request so the source is resolved once', function ()
     expect($first)->toBe($second);
 });
 
-// --- suppressedEntryIds (listing exclusion) --------------------------------
-
-it('collects the ids of every suppressed dependent across opted-in collections', function (): void {
-    /** @var Collection&MockInterface $collection */
-    $collection = dependentCollection(handle: 'test_dependents', mountUrl: 'https://site.test/resources');
-
-    $tetherBlueprint = Mockery::mock(Blueprint::class);
-    $tetherBlueprint->shouldReceive('hasField')->with('publish_depends_on')->andReturn(true);
-    $collection->shouldReceive('entryBlueprints')->andReturn(collect([$tetherBlueprint]));
-
-    CollectionFacade::shouldReceive('all')->andReturn(collect([$collection]));
-
-    $down = dependentEntry(
-        sources: [['id' => 'p1', 'status' => 'draft']],
-        field: tetherField(),
-        collection: $collection,
-        id: 'down-resource',
-    );
-    $live = dependentEntry(
-        sources: [['id' => 'p2', 'status' => 'published']],
-        field: tetherField(),
-        collection: $collection,
-        id: 'live-resource',
-    );
-
-    $builder = Mockery::mock(Builder::class);
-    $builder->shouldReceive('where')->with('collection', 'test_dependents')->once()->andReturnSelf();
-    $builder->shouldReceive('whereNotNull')->with('publish_depends_on')->once()->andReturnSelf();
-    // Live entry first so the down entry is only reached if the scan `continue`s
-    // past a non-suppressed entry rather than breaking out of the loop.
-    $builder->shouldReceive('get')->andReturn(collect([$live, $down]));
-    EntryFacade::shouldReceive('query')->andReturn($builder);
-
-    expect((new PublishDependencyResolver)->suppressedEntryIds())->toBe(['down-resource']);
-});
-
 // --- Kill-phase cases (#926) --------------------------------------------------
 
 /**
@@ -582,56 +544,4 @@ it('falls back to the site root when the collection is gone by the time the moun
     $entry->shouldReceive('site')->andReturn($site);
 
     expect(suppressed($entry)->redirectUrl)->toBe('https://site.test');
-});
-
-it('scans only the enabled collections that declare the tether, past every other kind', function (): void {
-    config()->set('publish_dependencies.disabled_collections', ['switched_off']);
-
-    $disabled = dependentCollection(handle: 'switched_off');
-
-    $plainBlueprint = Mockery::mock(Blueprint::class);
-    $plainBlueprint->shouldReceive('hasField')->with('publish_depends_on')->andReturn(false);
-    /** @var Collection&MockInterface $plain */
-    $plain = dependentCollection(handle: 'plain');
-    $plain->shouldReceive('entryBlueprints')->andReturn(collect([$plainBlueprint]));
-
-    $tetherBlueprint = Mockery::mock(Blueprint::class);
-    $tetherBlueprint->shouldReceive('hasField')->with('publish_depends_on')->andReturn(true);
-    /** @var Collection&MockInterface $optedIn */
-    $optedIn = dependentCollection(handle: 'test_dependents', mountUrl: 'https://site.test/resources');
-    $optedIn->shouldReceive('entryBlueprints')->andReturn(collect([$tetherBlueprint]));
-
-    // Each kind the scan skips sits ahead of the one collection it keeps
-    CollectionFacade::shouldReceive('all')->andReturn(collect([new stdClass, $disabled, $plain, $optedIn]));
-
-    $down = dependentEntry(sources: [['id' => 'p1', 'status' => 'draft']], field: tetherField(), collection: $optedIn, id: 'down-resource');
-
-    $builder = Mockery::mock(Builder::class);
-    $builder->shouldReceive('where')->with('collection', 'test_dependents')->once()->andReturnSelf();
-    $builder->shouldReceive('whereNotNull')->with('publish_depends_on')->once()->andReturnSelf();
-    $builder->shouldReceive('get')->andReturn(collect([$down]));
-    EntryFacade::shouldReceive('query')->andReturn($builder);
-
-    expect((new PublishDependencyResolver)->suppressedEntryIds())->toBe(['down-resource']);
-});
-
-it('lists each suppressed id once, as a list', function (): void {
-    $tetherBlueprint = Mockery::mock(Blueprint::class);
-    $tetherBlueprint->shouldReceive('hasField')->with('publish_depends_on')->andReturn(true);
-    /** @var Collection&MockInterface $collection */
-    $collection = dependentCollection(handle: 'test_dependents', mountUrl: 'https://site.test/resources');
-    $collection->shouldReceive('entryBlueprints')->andReturn(collect([$tetherBlueprint]));
-    CollectionFacade::shouldReceive('all')->andReturn(collect([$collection]));
-
-    $first = dependentEntry(sources: [['id' => 'p1', 'status' => 'draft']], field: tetherField(), collection: $collection, id: 'first-down');
-    $second = dependentEntry(sources: [['id' => 'p2', 'status' => 'draft']], field: tetherField(), collection: $collection, id: 'second-down');
-
-    // A repeated entry ahead of a second one: dropping the repeat leaves a gap in the keys
-    $builder = Mockery::mock(Builder::class);
-    $builder->shouldReceive('where')->with('collection', 'test_dependents')->andReturnSelf();
-    $builder->shouldReceive('whereNotNull')->with('publish_depends_on')->once()->andReturnSelf();
-    $builder->shouldReceive('get')->andReturn(collect([$first, $first, $second]));
-    EntryFacade::shouldReceive('query')->andReturn($builder);
-
-    expect((new PublishDependencyResolver)->suppressedEntryIds())->toBe(['first-down', 'second-down']);
 });

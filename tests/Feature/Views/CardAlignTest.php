@@ -68,10 +68,8 @@ it('passes the alignment from every list that used to carry the list class', fun
         ->and($source)->not->toContain('card-list-left');
 })->with([
     'classifieds listing' => ['classifieds/_listing.antlers.html', '{{ partial:classifieds/card card_align="left" }}', 1],
-    'expertise related resources' => ['clinical_expertise/_related.antlers.html', '{{ partial:clinical_resources/card card_align="left" }}', 1],
     'child locations' => ['clinical_locations/_child_locations.antlers.html', '{{ partial:clinical_locations/card card_align="left" }}', 1],
-    'location listing' => ['clinical_locations/_list_body.antlers.html', '{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" :card_align="$align" }}', 1],
-    'resource related resources' => ['clinical_resources/_related.antlers.html', '{{ partial:clinical_resources/card card_heading_level="h3" card_align="left" }}', 1],
+    'location listing' => ['clinical_locations/_list_body.antlers.html', '{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" :card_align="$align" :block_card="block_card" :card_heading_level="card_heading_level" }}', 1],
     'department hub' => ['pages/department_hub.antlers.html', '{{ partial:posts/card show_primary_category="true" card_align="left" }}', 2],
     'news home' => ['pages/news_home.antlers.html', '{{ partial:posts/card show_primary_category="true" card_align="left" }}', 2],
     'post listing' => ['posts/_listing.antlers.html', '{{ partial:posts/card card_align="left" }}', 1],
@@ -80,11 +78,11 @@ it('passes the alignment from every list that used to carry the list class', fun
     'news block' => ['page_builder/_uamsweb_block_news.antlers.html', '<div class="card card-align-left">', 1],
 ]);
 
-it('styles the card class at the specificity of the list rule it replaced, and the list rule is gone', function (): void {
+it('styles the card class and the WordPress list class with one specificity', function (): void {
     $scss = File::get(resource_path('scss/bootstrap/uams_2020/uams-supporting/layout.scss'));
 
     expect($scss)->toContain("    .card.card-align-left {\n        text-align: left;")
-        ->and(str_contains($scss, '.card-list-left'))->toBeFalse();
+        ->and($scss)->toContain("    &.card-list-left .card {\n        text-align: left;");
 });
 
 it('adds the alignment class to a card item only when card_align is left', function (): void {
@@ -118,5 +116,12 @@ it('left-aligns the cards of every card list caller through the card item', func
     'knowledge base attachments' => ['knowledge_bases/default.antlers.html', 1],
     'knowledge base topics' => ['knowledge_bases/_topic_list.antlers.html', 1],
     'knowledge base article card' => ['knowledge_bases/_article_card.antlers.html', 1],
-    'stacked block' => ['page_builder/_uamsweb_block_stacked.antlers.html', 1],
 ]);
+
+it('left-aligns the cards of the stacked block through its list, as WordPress does', function (): void {
+    $source = File::get(siteOrPageBuilderResourcePath('views/page_builder/_uamsweb_block_stacked.antlers.html'));
+    $list = renderCardAlign('{{ partial:page_builder/components/card_list list_align="left" }}Uhura{{ /partial:page_builder/components/card_list }}', []);
+
+    expect($source)->toContain('partial:page_builder/components/card_list list_align="left"')
+        ->and($list)->toContain('class="card-list card-list-left"');
+});

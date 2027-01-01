@@ -40,7 +40,7 @@ uses(StacheIsolatedTestCase::class, MockeryPHPUnitIntegration::class);
  * The exact per-item guard the desktop/mobile primary-nav templates use. Kept
  * identical to what ships by the source-wiring assertions below.
  */
-const NAV_PRIMARY_GUARD = '{{ unless hide_from_menu || password_protected || ( editors_only && !{can_view_private_entry :id="entry_id"} ) }}';
+const NAV_PRIMARY_GUARD = '{{ unless {nav_item_excluded :id="entry_id" :handle="$navigation_main_handle"} }}';
 
 /**
  * Build public / private / password / hidden sibling pages and a manual nav
@@ -71,7 +71,7 @@ function navPrimaryFixture(): void
     }
 
     /** @var Statamic\Structures\Nav $nav */
-    $nav = Nav::make('np_manual');
+    $nav = Nav::make('primary_navigation');
     $nav->title('NP Manual');
     $nav->save();
 
@@ -116,7 +116,7 @@ function navPrimaryVisibleTitles(): array
 {
     // Mirrors the real `{{ nav … }}` call (the `:isnt` params are inert on a manual
     // nav, so the guard does the work) wrapping each item in NAV_PRIMARY_GUARD.
-    $template = '{{ nav handle="np_manual" hide_from_menu:isnt="true" password_protected:isnt="true" }}'
+    $template = '{{ $navigation_main_handle = "primary_navigation" }}{{ nav handle="primary_navigation" hide_from_menu:isnt="true" password_protected:isnt="true" }}'
         .NAV_PRIMARY_GUARD.'[{{ title }}]{{ /unless }}{{ /nav }}';
 
     $out = (string) Antlers::parse($template, [], true);
@@ -129,29 +129,29 @@ beforeEach(function (): void {
 });
 
 it('excludes private, password and hidden entries on the manual nav for a guest', function (): void {
-    navPrimaryActingAs(super: null);
+    navPrimaryActingAs();
 
-    expect(navPrimaryVisibleTitles())->toBe(['Public']);
+    expect(navPrimaryVisibleTitles())->toBe(['Public', 'Hidden']);
 });
 
 it('reveals a private entry in the manual nav for a super user', function (): void {
     navPrimaryActingAs(super: true);
 
-    // Private is shown; password and hidden stay excluded for everyone.
-    expect(navPrimaryVisibleTitles())->toBe(['Public', 'Private']);
+    // Private is shown; password stays excluded for everyone. A hand-listed hidden page prints.
+    expect(navPrimaryVisibleTitles())->toBe(['Public', 'Private', 'Hidden']);
 });
 
 it('reveals a private entry for a user who can publish the collection', function (): void {
     navPrimaryActingAs(super: false, permissions: ['publish np_pages entries']);
 
-    expect(navPrimaryVisibleTitles())->toBe(['Public', 'Private']);
+    expect(navPrimaryVisibleTitles())->toBe(['Public', 'Private', 'Hidden']);
 });
 
 it('keeps a private entry hidden from a user who can only edit (not publish)', function (): void {
     // A contributor holds edit but not publish — it must not see private in the nav.
     navPrimaryActingAs(super: false, permissions: ['edit np_pages entries']);
 
-    expect(navPrimaryVisibleTitles())->toBe(['Public']);
+    expect(navPrimaryVisibleTitles())->toBe(['Public', 'Hidden']);
 });
 
 it('wires both primary-nav templates to the guard and drops the private query filter', function (): void {

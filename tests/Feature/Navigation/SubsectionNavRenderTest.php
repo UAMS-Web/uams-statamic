@@ -37,11 +37,11 @@ function subsectionNavRequirePages(): void
 }
 
 /**
- * Extract the desktop primary nav (`#site-nav-primary`) region from a page.
+ * Extract the desktop primary nav (`#genesis-nav-primary`) region from a page.
  */
 function subsectionDesktopNav(string $html): string
 {
-    $start = strpos($html, 'id="site-nav-primary"');
+    $start = strpos($html, 'id="genesis-nav-primary"');
 
     return $start === false ? '' : substr($html, $start, (int) strpos($html, '</nav>', $start) - $start);
 }
