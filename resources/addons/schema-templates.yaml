@@ -4,3 +4,143 @@ site_defaults:
     subject_entry: 58185f50-22a4-48e7-9575-b86a1fdffef9
     website_entry: fba76c84-b260-4080-9077-c87093cda74a
     webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_ar_impact:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_clinical_laboratory:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_coronavirus:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_dennis_developmental_center:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_on_12th:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_interpreter_program:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_kids_first:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  living_in_little_rock:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_love_lives:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_moca_simulation_course:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_mychart_forms:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_nicu:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_nurses:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_our_story:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_pastoral_care:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_patients_and_guests:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_pharmacy_services:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_quality_management:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_referring_physicians:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_schmieding_developmental_center:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_sickle_cell:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_simulation_education:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_stroke_program:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_milk_bank:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_university_healthcare:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_patients_learn:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
+  health_employee_assistance_program:
+    enabled: true
+    subject_entry: 7c0e9b2a-3d14-4f86-9a52-6b8d1e0f3a47
+    website_entry: 31d6917b-8372-483c-bafa-b689b15b8ffd
+    webpage_entry: 8c6025f0-3ff5-4724-ae79-41855dab2ff8
