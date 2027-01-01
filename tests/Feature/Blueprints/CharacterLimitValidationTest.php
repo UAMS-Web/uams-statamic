@@ -55,6 +55,7 @@ const CHARACTER_LIMIT_ENFORCED = [
  * @var array<string, int>
  */
 const CHARACTER_LIMIT_HINT_ONLY = [
+    'resources/blueprints/forms/health_gravity-forms_19_oral-health-clinic-appointment-request.yaml' => 1,
     'resources/blueprints/globals/uams_fad_settings.yaml' => 75,
     'resources/fieldsets/uamsweb_header_graphic.yaml' => 1,
     'resources/fieldsets/uamsweb_header_hero.yaml' => 3,
