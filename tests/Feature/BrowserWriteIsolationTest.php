@@ -69,6 +69,15 @@ function persistBrowserSmokeArtifacts(): string
     $blueprint->setNamespace('collections.'.BROWSER_ISOLATION_HANDLE);
     $blueprint->save();
 
+    // A form's fields have a directory of their own, in the forms submodule (#2890)
+    /** @var Statamic\Fields\Blueprint $formFields */
+    $formFields = Blueprint::makeFromFields([
+        'probe_field' => ['type' => 'text', 'display' => 'Probe Field'],
+    ]);
+    $formFields->setHandle(BROWSER_ISOLATION_HANDLE);
+    $formFields->setNamespace('forms');
+    $formFields->save();
+
     $email = 'zz-isolation-probe-'.uniqid().'@example.test';
 
     /** @var Statamic\Auth\User $user */
@@ -121,6 +130,7 @@ function trackedBrowserSmokePaths(string $email): array
 {
     return [
         'blueprint' => base_path('resources/blueprints/collections/'.BROWSER_ISOLATION_HANDLE),
+        "form's fields" => base_path('resources/forms/blueprints/'.BROWSER_ISOLATION_HANDLE.'.yaml'),
         'collection' => base_path('content/collections/'.BROWSER_ISOLATION_HANDLE.'.yaml'),
         'user' => base_path('users/'.$email.'.yaml'),
     ];
@@ -143,6 +153,7 @@ it("keeps a smoke's collection, blueprint and user out of every tracked tree", f
         $throwaway = browserIsolationRoot();
 
         expect(File::exists($throwaway.'/blueprints/collections/'.BROWSER_ISOLATION_HANDLE))->toBeTrue()
+            ->and(File::exists($throwaway.'/blueprints/forms/'.BROWSER_ISOLATION_HANDLE.'.yaml'))->toBeTrue()
             ->and(File::exists($throwaway.'/collections/'.BROWSER_ISOLATION_HANDLE.'.yaml'))->toBeTrue()
             ->and(File::exists($throwaway.'/users/'.$email.'.yaml'))->toBeTrue();
     } finally {
