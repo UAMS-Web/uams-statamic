@@ -4671,3 +4671,11 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Changing `aether-wordpress-migration-redirects`*: the clinical profile is a UAMS page, and that add-on is meant for any site. *An absolute target address*: the rule would send a visitor back to the same page if the profile were later withdrawn. *Rewriting a stored `/people/{slug}` rule*: it cannot be told from one an editor chose.
 
 **Companion.** #2774, #2768, #159 and [`input_redirects.md`](input_redirects.md). **Residual.** A rule is not rewritten when a person gains or loses a clinical profile later. Delete the rule and run the commands again.
+
+## 2026-12-31 — A hand-listed menu item prints though its page is hidden from menus (#2850)
+
+**Decision.** `hide_from_menu` keeps a page out of automatic lists (the page-tree navigation) only. An entry an editor places in `primary_navigation` prints, as WordPress prints a custom menu item. Password-protected and editors-only entries are left out of both, as before. The flags are read from the item's own entry (`{{ nav_item_excluded }}`), so a typed URL no longer takes the viewed page's values (#2849).
+
+**Why.** The health site is to match WordPress, whose menu shows "Appointments" for a page hidden from automatic lists.
+
+**Rejected.** *Keeping the UAMS-Web/uams-statamic-archive#1151 exclusion for manual navigations*: this reverses that part only, on the parity direction. *Clearing `hide_from_menu` on the page*: it would also add the page to automatic lists.
