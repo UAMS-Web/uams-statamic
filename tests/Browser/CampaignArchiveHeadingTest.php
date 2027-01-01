@@ -29,7 +29,7 @@ beforeEach(function () use (&$fixture): void {
 
     // The add-on's archive markup: the heading, then the email's own 600px container and 32px text inset
     $body = <<<'HTML'
-        <main class="content col-sm-12" id="main-content">
+        <main class="content col-sm-12" id="genesis-content">
             <article class="aeb-archive">
                 <h1 id="heading">Bridge report: sickbay updates for the whole crew</h1>
                 <div style="max-width: 600px; margin: 0 auto;"><p id="email-text" style="margin: 0 32px;">All decks report ready.</p></div>
