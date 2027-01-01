@@ -8,12 +8,12 @@ use Statamic\Yaml\ParseException;
 use Statamic\Yaml\Yaml;
 
 /**
- * Service for sanitizing Bard content to prevent YAML parsing issues.
+ * Finds and repairs text in a saved entry file that the YAML parser would misread.
  *
- * This service handles the sanitization of Bard field content to prevent
- * YAML document separators from causing parsing errors and to ensure
- * non-breaking space text (`\_`) is double-quoted. It addresses:
- * - '...' and '---' appearing as text nodes in Bard content
+ * It works on the text of a file, never on a Bard array, so it adds quote marks for
+ * the YAML parser only and a reader never sees them (UAMS-Web/uams-statamic#2846).
+ * It addresses:
+ * - '...' and '---' as the whole of an unquoted text value
  * - Unquoted text values containing `\_` (e.g. `text: \_and\_`)
  *
  * ## This is NOT an XSS control
@@ -55,9 +55,9 @@ use Statamic\Yaml\Yaml;
  *
  * ## Technical Details
  *
- * The service recursively processes Bard content arrays and escapes any text
- * nodes that contain YAML document separators by wrapping them in single quotes.
- * This prevents the YAML parser from interpreting them as document terminators.
+ * The save hook and the `SanitizeBardContent` command read an entry file, and where
+ * an unquoted text value holds one of these, put the value in quotes. The parser then
+ * reads it as text and returns it without the quotes.
  *
  * ## Upstream Monitoring
  *
@@ -88,194 +88,6 @@ class BardContentSanitizer
      * quote, and the YAML parser refuses the file (UAMS-Web/uams-statamic#2547).
      */
     private const string UNQUOTED_SEPARATOR = '/'.self::TEXT_KEY.'[ \t]*(\.\.\.|---)(?=[ \t]*\r?$)/m';
-
-    /**
-     * YAML document separators that need to be escaped.
-     *
-     * These are special YAML tokens that can cause parsing errors when they appear
-     * as literal text content in Bard fields. They must be quoted to prevent the
-     * YAML parser from interpreting them as document structure markers.
-     */
-    private const array YAML_SEPARATORS = ['...', '---'];
-
-    /**
-     * Sanitize Bard content to prevent YAML parsing issues.
-     *
-     * This method recursively processes Bard content arrays and escapes
-     * any text nodes that contain YAML document separators by wrapping
-     * them in single quotes.
-     *
-     * @param  ?list<mixed>  $content  The Bard content array to sanitize
-     * @return ?list<mixed> The sanitized content array, or null if input is null/empty
-     */
-    public function sanitize(
-        ?array $content
-    ): ?array {
-        // ---
-        // Early return for null or empty content to avoid unnecessary processing
-        // ---
-
-        // Check if content is empty
-        if ($content === null || $content === []) {
-            // Return content unchanged
-            return $content;
-        }
-
-        // Process the content recursively to handle nested structures
-        return $this->processContent($content);
-    }
-
-    /**
-     * Process content recursively to sanitize text nodes.
-     *
-     * Iterates through each item in the content array and processes them
-     * individually. Non-array items are passed through unchanged, while array items
-     * are processed by the processItem method.
-     *
-     * @param  array<mixed>  $content  The content array to process
-     * @return list<mixed> The processed content array with sanitized text nodes
-     */
-    private function processContent(
-        array $content
-    ): array {
-        // Initialize array to store processed items
-        $processed = [];
-
-        // Iterate through each content item
-        foreach ($content as $item) {
-            // ---
-            // Skip processing for non-array items (shouldn't occur in valid Bard content)
-            // ---
-
-            // Check if item is not an array
-            if (! \is_array($item)) {
-                // Add item to processed array
-                $processed[] = $item;
-
-                // Skip to next iteration
-                continue;
-            }
-
-            // Process the item
-            /** @var array<string, mixed> $item */
-            $processedItem = $this->processItem($item);
-
-            // Add processed item to result array
-            $processed[] = $processedItem;
-        }
-
-        // Return processed content array
-        return $processed;
-    }
-
-    /**
-     * Process a single content item.
-     *
-     * Handles text nodes by escaping YAML separators and recursively processes
-     * nested content arrays. This method is called for each item in the Bard
-     * content structure.
-     *
-     * @param  array<string, mixed>  $item  The item to process
-     * @return array<string, mixed> The processed item with sanitized text and nested content
-     */
-    private function processItem(
-        array $item
-    ): array {
-        // ---
-        // Handle text nodes
-        // ---
-
-        // Check if this is a text type with a text value
-        if (
-            isset($item['type'])
-            && $item['type'] === 'text'
-            && \array_key_exists(
-                'text',
-                $item
-            )
-        ) {
-            // Get text value from item
-            $text = $item['text'];
-
-            // ---
-            // Convert null text to empty string to prevent type issues
-            // ---
-            // Set text to empty string
-            $text ??= '';
-
-            // Coerce a non-string text value to string for consistent processing
-            if (! \is_string($text)) {
-                $text = \is_scalar($text) ? (string) $text : '';
-            }
-
-            // Escape YAML separators in the text and update the item
-            $item['text'] = $this->escapeYamlSeparators($text);
-        }
-
-        // ---
-        // Recursively process nested content arrays (e.g., paragraphs with multiple text
-        // nodes)
-        // ---
-
-        // Check if item has nested content
-        if (
-            isset($item['content'])
-            && \is_array($item['content'])
-        ) {
-            // Recursively process nested content
-            $item['content'] = $this->processContent($item['content']);
-        }
-
-        // Return processed item
-        return $item;
-    }
-
-    /**
-     * Escape YAML document separators in text content.
-     *
-     * Checks if the text contains YAML separators and escapes them by wrapping
-     * the entire text in single quotes. This prevents the YAML parser from
-     * interpreting the separators as document structure markers.
-     *
-     * Text that already starts and ends with a quote is left alone without a
-     * check of its own: a quote is neither separator's first or last character.
-     * An exact separator starts with itself, so the loop below quotes it too.
-     *
-     * @param  string  $text  The text to escape
-     * @return string The escaped text, or original text if no escaping needed
-     */
-    private function escapeYamlSeparators(
-        string $text
-    ): string {
-        // ---
-        // Check if the text starts or ends with a YAML separator
-        // ---
-
-        // Loop through YAML separators
-        foreach (self::YAML_SEPARATORS as $separator) {
-            // ---
-            // Use \trim() to handle whitespace around the separator
-            // ---
-
-            // Check if text starts or ends with separator
-            if (
-                \str_starts_with(
-                    \trim($text),
-                    $separator
-                )
-                || \str_ends_with(
-                    \trim($text),
-                    $separator
-                )
-            ) {
-                // Return quoted text
-                return sprintf("'%s'", $text);
-            }
-        }
-
-        // Return original text if no escaping is needed
-        return $text;
-    }
 
     /**
      * Check if raw YAML file content contains YAML separators in Bard content.
@@ -341,10 +153,8 @@ class BardContentSanitizer
      * space). This prevents the YAML parser from misinterpreting separators
      * and ensures backslash-underscore is preserved.
      *
-     * This method works with raw YAML file strings (before parsing), unlike
-     * `sanitize()` which works with parsed PHP arrays. This is necessary
-     * because files with YAML parsing errors cannot be parsed to use the
-     * array-based method.
+     * This method works with raw YAML file strings, before parsing, because a
+     * file with a YAML parsing error cannot be parsed into arrays first.
      *
      * @param  string  $content  The raw file content to sanitize
      * @return string The sanitized file content with quoted values
