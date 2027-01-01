@@ -250,7 +250,9 @@
 		</div>
 
 		<!-- Start schema_ld_json -->
-		{{ schema_ld_json }}
+		{{# A person's lens page has its own address, and the clinical provider profile describes a
+			practitioner as well as a person (UAMS-Web/uams-statamic#2749) #}}
+		{{ schema_ld_json :page_url="people_lens ? permalink : null" :main_content_type="people_lens == 'provider' ? 'Person|IndividualPhysician|WebPageElement' : null" }}
 		<!-- End schema_ld_json -->
 	</body>
 </html>
