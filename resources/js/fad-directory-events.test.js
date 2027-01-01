@@ -20,7 +20,7 @@ function open(query = '', count = '2 Providers') {
 	const option = (name, value) => `<option value="${value}"${chosen.get(name) === value ? ' selected' : ''}>${value}</option>`;
 	const box = (value) => `<input type="checkbox" name="gender[]" value="${value}"${chosen.getAll('gender[]').includes(value) ? ' checked' : ''}>`;
 	const row = (slug) => `<div class="item-container"><h3><a href="#${slug}"><span class="name">${slug}</span></a></h3><p>About ${slug}</p>
-		<div class="secondary"><a href="#location-${slug}">Location</a></div></div>`;
+		<div class="secondary"><a href="#location-${slug}">Location</a><a class="btn" href="#${slug}">Full Profile</a></div></div>`;
 	document.body.innerHTML = `<div class="person-list">
 		<form id="providers-filter" class="providers-filter">
 			<input type="search" name="q" value="${chosen.get('q') ?? ''}"><button type="submit">Search</button>
@@ -176,6 +176,12 @@ describe('provider directory events (#67, #2788)', () => {
 		expect(window.dataLayer).toEqual([
 			{ event: 'fad_result_select', page_location: PAGE, fad_filters: 'last_name_letter', fad_results: total, fad_position: position },
 		]);
+	});
+
+	it('counts the second button to the profile, which sits beside the locations', () => {
+		open().querySelector('.secondary a.btn').click();
+
+		expect(window.dataLayer.map((entry) => entry.event)).toEqual(['fad_result_select']);
 	});
 
 	it('pushes nothing for a click on a row outside the links to the profile', () => {
