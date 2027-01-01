@@ -46,7 +46,8 @@ function profileTypeNode(string $address, ?string $lens, array $data = []): arra
     $person->merge($data);
     $person->saveQuietly();
 
-    $url = 'http://uams-statamic.test'.$address;
+    // The configured address, so a path under /health/ is the health site's, as on the live site
+    $url = rtrim(config()->string('app.url'), '/').$address;
     $request = Request::create($url, 'GET');
     $route = new Route('GET', ltrim($address, '/'), []);
     $route->bind($request);
@@ -105,7 +106,13 @@ it('changes only the type and the page address on the provider profile', functio
     $own = profileTypeNode('/people/leonard-mccoy', null);
     $profile = profileTypeNode('/health/provider/leonard-mccoy', 'provider');
 
-    expect($profile['mainEntityOfPage'])->toBe('http://uams-statamic.test/health/provider/leonard-mccoy')
-        ->and($profile['url'])->toBe('http://uams-statamic.test/health/provider/leonard-mccoy')
-        ->and([...$profile, '@type' => $own['@type'], 'mainEntityOfPage' => $own['mainEntityOfPage'], 'url' => $own['url']])->toBe($own);
+    $address = rtrim(config()->string('app.url'), '/').'/health/provider/leonard-mccoy';
+
+    // An `@id` ends in a count of its template on the page, and the two pages' sites print different nodes before this one
+    $uncounted = fn (array $node): string => (string) preg_replace('/(#[0-9a-f-]{36})-\d+"/', '$1"', json_encode($node, JSON_THROW_ON_ERROR));
+
+    expect($profile['mainEntityOfPage'])->toBe($address)
+        ->and($profile['url'])->toBe($address)
+        ->and($uncounted([...$profile, '@type' => $own['@type'], 'mainEntityOfPage' => $own['mainEntityOfPage'], 'url' => $own['url']]))
+        ->toBe($uncounted($own));
 })->coversNothing();
