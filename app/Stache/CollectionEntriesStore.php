@@ -32,6 +32,26 @@ use UAMSWeb\Aether\Shared\Entries\EntryClassRegistry;
  */
 class CollectionEntriesStore extends BaseStore
 {
+    /** @return array<array-key, string> */
+    #[\Override]
+    protected function storeIndexes(): array
+    {
+        /** @var array<array-key, string> $indexes */
+        $indexes = parent::storeIndexes();
+
+        if ($this->childKey() !== 'people') {
+            return $indexes;
+        }
+
+        // The first definition wins when Statamic combines indexes, including its default title index.
+        return [
+            'redirect' => PeopleListingIndex::class,
+            'people_groups' => PeopleListingIndex::class,
+            'sort_text_alpha' => PeopleListingIndex::class,
+            'title' => PeopleListingIndex::class,
+        ] + $indexes;
+    }
+
     /**
      * Build an entry from a content file, re-wrapping a registered collection's rows.
      *

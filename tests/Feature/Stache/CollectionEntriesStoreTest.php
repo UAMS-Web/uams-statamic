@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 use App\Stache\CollectionEntriesStore;
 use App\Stache\EntriesStore;
+use App\Stache\PeopleListingIndex;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection as SupportCollection;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Stache;
 use Statamic\Fields\Blueprint;
+use Statamic\Stache\Indexes\Value;
 use Statamic\Stache\Stores\AggregateStore;
 use Tests\Support\StacheIsolatedTestCase;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
@@ -184,4 +187,21 @@ it('builds every collection\'s entries through this store, by way of the app\'s 
 
     expect($aggregate->store('knowledge_bases'))->toBeInstanceOf(CollectionEntriesStore::class)
         ->and($aggregate->store('pages'))->toBeInstanceOf(CollectionEntriesStore::class);
+});
+
+it('uses stored-value indexes only for People listing fields', function (): void {
+    collectionEntriesStoreCollection('people');
+    collectionEntriesStoreCollection('pages');
+
+    $entries = mustBe(AggregateStore::class, Stache::store('entries'), 'the entries store');
+    $people = mustBe(CollectionEntriesStore::class, $entries->store('people'), 'the People store');
+    $pages = mustBe(CollectionEntriesStore::class, $entries->store('pages'), 'the pages store');
+
+    $peopleIndexes = mustBe(SupportCollection::class, $people->indexes(false), 'the People indexes');
+    foreach (['redirect', 'people_groups', 'sort_text_alpha', 'title'] as $field) {
+        expect($peopleIndexes->get($field))->toBe(PeopleListingIndex::class);
+    }
+
+    $pageIndexes = mustBe(SupportCollection::class, $pages->indexes(false), 'the page indexes');
+    expect($pageIndexes->get('title'))->toBe(Value::class);
 });
