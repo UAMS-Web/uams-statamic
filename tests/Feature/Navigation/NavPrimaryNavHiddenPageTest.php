@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Support\Navigation\SubsectionResolver;
+use App\Tags\AoeSectionMenu;
 use App\Tags\NavItemExcluded;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection;
@@ -20,7 +22,7 @@ use Tests\Support\StacheIsolatedTestCase;
  */
 uses(StacheIsolatedTestCase::class);
 
-covers(NavItemExcluded::class);
+covers(NavItemExcluded::class, AoeSectionMenu::class);
 
 beforeEach(function (): void {
     $collection = Collection::make('nh_pages');
@@ -115,3 +117,20 @@ it('keeps an item whose entry cannot be found', function (): void {
 
     expect($out)->toBe('in');
 });
+
+it('prints the main menu on an area of expertise page until the section menu is switched on', function (string $view): void {
+    $page = [
+        'id' => 'nh-pub',
+        'is_within_aoe' => true,
+        'aoe_section_nav' => [['url' => '/heart/providers', 'label' => 'Providers']],
+    ];
+
+    // The main menu is never scoped to an area page, which is not in the pages tree.
+    $this->mock(SubsectionResolver::class)->shouldNotReceive('resolveRoot');
+
+    expect(navHiddenPageLinks($view, $page))->toBe(['Pub', 'Hide', 'Typed']);
+
+    config(['navigation.aoe_section_menu' => true]);
+
+    expect(navHiddenPageLinks($view, $page))->toBe(['Providers']);
+})->with(['desktop', 'mobile']);

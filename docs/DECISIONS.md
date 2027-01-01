@@ -4679,3 +4679,11 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Why.** The health site is to match WordPress, whose menu shows "Appointments" for a page hidden from automatic lists.
 
 **Rejected.** *Keeping the UAMS-Web/uams-statamic-archive#1151 exclusion for manual navigations*: this reverses that part only, on the parity direction. *Clearing `hide_from_menu` on the page*: it would also add the page to automatic lists.
+
+## 2026-12-31 — Area of expertise pages show the main menu until launch (#2863)
+
+**Decision.** `navigation.aoe_section_menu` (`AOE_SECTION_MENU`) is off: an area of expertise page prints the main site menu. Switched on, it prints the area's section menu, the UAMS-Web/uams-statamic-archive#1057 behavior. The header sub-brand and breadcrumbs are unchanged.
+
+**Why.** The health site is to match WordPress at launch. The section menu returns afterwards (#2864).
+
+**Rejected.** *Removing the section menu code*: it is wanted after launch. *A toggle in the multisite settings*: that blueprint belongs to an add-on, and a temporary switch does not warrant a release of it.
