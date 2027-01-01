@@ -8,7 +8,7 @@ Each deploy pulls the site repository, brings the submodules to the commits it r
 4. **Pin npm, then install and build the front end.** `.npmrc` sets `engine-strict` against `engines.npm >= 11.10.0`, and Node 22 bundles npm 10.9.x, so `npm ci` fails with `EBADENGINE` unless npm is raised first ([UAMS-Web/uams-statamic-archive#1826](https://github.com/UAMS-Web/uams-statamic-archive/issues/1826)). There are two builds: `npm run build` for the public site and `npm run cp:build` for the site's own Control Panel fields. Git ignores what both write, so a deploy that skips one keeps the old files, or has none.
 5. **Update the database.** `php artisan migrate --force` runs the new migrations, and `php artisan assets:sync-from-yaml` copies the asset details that came with the `content` submodule into the database.
 6. **Reload PHP-FPM.**
-7. **Refresh the caches:** the application, configuration and route caches, the Stache, the queue workers, the search indexes and the static cache.
+7. **Refresh the caches:** the application, configuration and route caches, the Stache, the queue workers, the search indexes and the static cache. `statamic:stache:warm` builds the indexes the site uses, so that no visitor waits for them. `cache:clear` removes the indexes and keeps the list of their names, which is how the warm knows what to build ([#2766](https://github.com/UAMS-Web/uams-statamic/issues/2766)). `aether-clinical` adds the indexes of its provider, location, area of expertise, and clinical resource lists to that list when a warm starts, so the warm builds them even on a new server or for a filter that a release adds ([aether-clinical#498](https://github.com/UAMS-Web/aether-clinical/issues/498)). Any other new index is still left for the first visit that needs it: any on a new server, and one for a filter or sort that a release adds. With the full content, a warm from an empty cache takes many minutes (about 14 in one measurement on a development computer), so let it finish before visitors arrive on a new server.
 8. **Rebuild the structured data before visitors ask for it.** `cache:clear` also removes every saved copy of each page's JSON-LD. Without one, the first request to a page builds it while the visitor waits: measured locally on the homepage, 35.3 s against 5.5 s for the next request ([#2128](https://github.com/UAMS-Web/uams-statamic/issues/2128)). `schema-templates:warm-json-ld-cache` requests the homepage and the other URLs each site's globals name, so those copies exist again. It runs after `statamic:static:clear`, because a request the old static cache answers would not rebuild anything, and before `statamic:static:warm`, so the pages that warm stores carry the rebuilt JSON-LD.
 
 **Note:** pending changes to `people` entries live under `storage/`. Both scripts deploy into the same directory, so they keep them. A deploy that builds each release in a fresh directory has to share that folder across releases; see [Working copies of people entries](Working-copies-of-people-entries.md).
@@ -21,6 +21,7 @@ The scripts expect a server that already has these:
 - Read access to this repository and its five submodules, which are private.
 - An `.env` file made from `.env.example`, with a key from `php artisan key:generate`.
 - The headless Chrome that makes news release PDFs, installed for the account PHP runs as: `npx --no-install puppeteer browsers install chrome-headless-shell`, after `npm ci`. Neither script installs it. Run it again when an update moves Puppeteer.
+- The programs that make uploaded images smaller: `jpegoptim`, `optipng` and `gifsicle`. See [Programs the server needs](Image-uploads.md#programs-the-server-needs).
 - A queue worker, and the scheduler every minute: see the [production queue runbook](https://github.com/UAMS-Web/uams-statamic/blob/main/docs/runbooks/production-queue.md) and [Scheduled tasks](Scheduled-tasks.md).
 - The [web server settings](Web-server-configuration.md).
 
@@ -141,7 +142,25 @@ The log is public, so it names only the steps, commits, tags and the files a che
 
 Before approving a database change, pause writes and test a backup in isolation. The test server runs migrations after both builds.
 
-The upgrade from v0.56.0 to v0.57.0 adds seven migrations for course records and one that adds `scope_entry` to link checks. Compare `php artisan migrate:status` before and after the upgrade. See [Site add-ons](Site-add-ons.md#before-updating-a-site) for the separate course collections and the renamed points of interest collection.
+Compare `php artisan migrate:status` before and after the upgrade.
+
+**From v0.57.0 to v0.58.0** there are five migrations. They add columns and one table, and remove nothing.
+
+| Migration | What it adds |
+| --- | --- |
+| `add_redirect_columns_to_link_health_occurrences_table` | Where a link ended when its address redirects |
+| `add_scope_anchors_to_link_health_runs_table` | Which scans looked for page sections |
+| `create_link_health_dismissals_table` | Who accepted a broken link, when and why |
+| `add_report_columns_to_link_health_tables` | What the [Link Health report](Site-add-ons.md#link-checks) filters by |
+| `add_review_to_lms_quiz_attempts_table` | Who reviewed a quiz attempt, and when |
+
+Three more things to do once, for this upgrade:
+
+- **Let the Stache warm finish before visitors arrive.** The new clinical lists need indexes that the old release never built. See step 7 of [Steps](#steps).
+- **Run `php artisan pubmed:warm`.** This deploy still empties the old copy of the PubMed citations. Later deploys keep them ([#2585](https://github.com/UAMS-Web/uams-statamic/issues/2585)).
+- **Set up the queue for the link scans.** A full scan can now run for five hours. See [Scheduled tasks](Scheduled-tasks.md#the-link-scans-need-a-longer-limit).
+
+**From v0.56.0 to v0.57.0** there are eight: seven for course records and one that adds `scope_entry` to link checks. See [Site add-ons](Site-add-ons.md#before-updating-a-site) for the separate course collections and the renamed points of interest collection.
 
 The workflow checks that the main homepage and the Control Panel sign-in page respond. Verify the [homepage warmup](Page-request-cost.md#which-pages-are-ready-before-a-visit) separately before allowing writes again.
 

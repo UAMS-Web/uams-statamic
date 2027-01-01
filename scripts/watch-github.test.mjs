@@ -528,3 +528,61 @@ describe('isPush (#2338)', () => {
         expect(isPush(ready('aaa1111'), undefined)).toBe(false);
     });
 });
+
+describe('a failed closed-state lookup (#2612)', () => {
+    it('keeps the pull request and reports it once the lookup answers', async () => {
+        let present = true
+        let failing = true
+        const served = serveQueue(() => (present ? [assignedPull(5, [])] : []), { 5: 'merged' })
+        const exec = async (gh, args) => {
+            if (failing && args.some((argument) => /\/pulls\/5$/.test(argument))) {
+                throw new Error('lookup failed')
+            }
+
+            return served.exec(gh, args)
+        }
+
+        await main(['--once', '--repos', 'UAMS-Web/uams-statamic'], { exec })
+
+        present = false
+        await pollAll()
+
+        expect(kindsFor(served.emissions, 5)).toEqual([])
+
+        failing = false
+        await pollAll()
+
+        expect(kindsFor(served.emissions, 5)).toEqual(['GONE'])
+
+        served.restore()
+    })
+})
+
+describe('a clock ahead of GitHub (#2613)', () => {
+    it('reports an issue stamped shortly before the previous watermark, once', async () => {
+        const emissions = []
+        const log = vi.spyOn(console, 'log').mockImplementation((line) => emissions.push(line))
+        let served = []
+        const exec = async () => ({ stdout: JSON.stringify(served) })
+
+        vi.useFakeTimers({ toFake: ['Date'] })
+
+        try {
+            vi.setSystemTime(new Date('2026-07-29T12:00:00Z'))
+            await main(['--once', '--no-prs', '--issue-repos', 'UAMS-Web/uams-statamic'], { exec })
+
+            vi.setSystemTime(new Date('2026-07-29T12:10:00Z'))
+            await pollAll()
+
+            served = [issuePayload(9, { created_at: '2026-07-29T12:08:00Z' })]
+            vi.setSystemTime(new Date('2026-07-29T12:11:00Z'))
+            await pollAll()
+            await pollAll()
+
+            expect(kindsFor(emissions, 9)).toHaveLength(1)
+        } finally {
+            vi.useRealTimers()
+            log.mockRestore()
+        }
+    })
+})

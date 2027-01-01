@@ -27,6 +27,7 @@ import { driftLabel, worktreeDriftEntries } from './gate-pest.mjs'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const workflow = readFileSync(join(repoRoot, '.github', 'workflows', 'ci.yml'), 'utf8')
+const mutationWorkflow = readFileSync(join(repoRoot, '.github', 'workflows', 'mutation.yml'), 'utf8')
 const config = JSON.parse(readFileSync(join(repoRoot, 'local-ci.json'), 'utf8'))
 
 // Jobs `local-ci.json` runs that have no ci.yml counterpart: the PHP resolution and install
@@ -91,6 +92,10 @@ const LINUX_AND_WINDOWS = ['mutate', 'spell', 'encoding-guard', 'test-isolation-
 // (#1237). A key dropped from the local chain while the call still runs its job
 // fails the case that reads this list.
 const CALLED_CHAIN_KEYS = ['no-emoji', 'pint', 'rector', 'phpstan', 'changed-tests']
+
+// The `checks` line that mutates on a scheduled or manual run alone. A pull request's changed files are
+// mutated by mutation.yml, so that `CI` does not wait for them (#2795).
+const FULL_PASS_ONLY = "mutate: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}"
 
 /**
  * Read the `jobs:` ids and their `needs:` edges out of ci.yml.
@@ -213,11 +218,11 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         const runsMutateIgnore = (yaml) => {
             const checks = jobText(yaml, 'checks')
 
-            // `mutate` is on for every event but a push (#639), and the comment lists what a pull request gets
-            return /^ {6}mutate: (?:true|\$\{\{ github\.event_name != 'push' \}\})$/m.test(checks) || /^ {6}mutate-ignore: true$/m.test(checks)
+            // The comment lists what a pull request gets, and there `mutate` is off (#2795)
+            return /^ {6}mutate: true$/m.test(checks) || /^ {6}mutate-ignore: true$/m.test(checks)
         }
 
-        expect(listed(workflow)).toEqual(['composer-validate', 'synced-files', 'no-emoji', 'aggregate-needs', 'pint', 'rector', 'phpstan', 'changed-tests', 'mutate-ignore', 'mutate-ignore-breadth', 'mutate-plan', 'mutate-coverage', 'mutate'])
+        expect(listed(workflow)).toEqual(['composer-validate', 'synced-files', 'no-emoji', 'aggregate-needs', 'pint', 'rector', 'phpstan', 'changed-tests'])
         // changed-tests is listed because the call turns it on (#1237), and only then.
         expect(listed(workflow).includes('changed-tests')).toBe(/^ {6}changed-tests: true$/m.test(jobText(workflow, 'checks')))
         expect(listed(workflow).includes('mutate-ignore')).toBe(runsMutateIgnore(workflow))
@@ -226,36 +231,58 @@ describe('ci.yml <-> local-ci.json chain parity', () => {
         expect(jobText(workflow, 'encoding-guard')).toContain('php scripts/check-mutate-ignore.php app tests')
         expect(JOBS.encoding.map(([label]) => label)).toContain('mutate-ignore auditor')
 
-        // Control: switching the input off makes the same comparison disagree.
-        const planted = workflow.replace(/^( {6}mutate: ).+$/m, '$1false')
+        // Control: switching the input on makes the same comparison disagree.
+        const planted = workflow.replace(/^( {6}mutate: ).+$/m, '$1true')
         expect(planted).not.toBe(workflow)
         expect(listed(planted).includes('mutate-ignore')).not.toBe(runsMutateIgnore(planted))
     })
 
-    it('mutates a pull request and a manual run, and neither can fail the chain on a score (#639)', () => {
+    it('mutates all of `app` on a full pass alone, which cannot fail the chain on a score (#639, #2795)', () => {
         const checks = jobText(workflow, 'checks')
         const problems = (text) => [
-            ["mutate: ${{ github.event_name != 'push' }}", 'a push mutates, or a pull request does not'],
+            [FULL_PASS_ONLY, '`CI` waits for a mutation run on a pull request, or a full pass mutates nothing'],
             ['mutate-paths: app', 'the first-party code is not what is mutated'],
             ['mutate-advisory: true', 'a low score fails the required `CI` check'],
         ].filter(([line]) => ! text.split('\n').includes(`      ${line}`)).map(([, problem]) => problem)
-        // Without this command a pull request runs the whole suite first and times out (#1241)
-        const picksTests = (text) => /^ {6}mutate-changed-coverage-command: vendor\/bin\/pest .*--coverage-php="\$MUTATE_COVERAGE_OUT"$/m.test(text)
-
         expect(problems(checks)).toEqual([])
-        expect(picksTests(checks)).toBe(true)
 
-        // Without this input a changed class no test names still runs the whole suite (#2191).
-        // The chain declares it from v0.32.0, and a call naming an unknown input does not start.
-        const reportsUncovered = (text) => /^ {6}mutate-changed-report-uncovered: true$/m.test(text)
-        expect(reportsUncovered(checks)).toBe(true)
-        expect(Number(checks.match(/ci\.yml@v0\.(\d+)\.\d+$/m)[1])).toBeGreaterThanOrEqual(32)
+        // Control: dropping the lines is reported, and so is the form that held `CI` back.
+        expect(problems(checks.split('\n').filter((line) => ! /^ {6}mutate/.test(line)).join('\n'))).toHaveLength(3)
+        expect(problems(checks.replace(FULL_PASS_ONLY, "mutate: ${{ github.event_name != 'push' }}"))).toHaveLength(1)
+    })
 
-        // Control: dropping the lines is reported.
-        const planted = checks.split('\n').filter((line) => ! /^ {6}mutate/.test(line)).join('\n')
-        expect(problems(planted)).toHaveLength(3)
-        expect(picksTests(planted)).toBe(false)
-        expect(reportsUncovered(planted)).toBe(false)
+    it('mutates the files a pull request changes in a workflow that `CI` does not need (#2795)', () => {
+        // Read from the job on, so a comment that quotes a setting is not taken for the setting.
+        const mutation = jobText(mutationWorkflow, 'mutation')
+        const lines = (text) => text.split('\n').filter((line) => ! /^\s*#/.test(line))
+        expect([...parseWorkflowJobs(mutationWorkflow).keys()]).toEqual(['mutation'])
+
+        // It starts on a pull request and nothing else, and a newer push cancels the older run.
+        expect(mutationWorkflow).toMatch(/^on:\n {2}pull_request:\n\n/m)
+        expect(mutationWorkflow).toContain('concurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\n')
+        expect(lines(mutation)).toContain("    if: vars.RUN_REMOTE_CI != 'false'")
+
+        // It calls the chain's mutation jobs alone, from the release that ci.yml calls.
+        const pin = (text, file) => (text.match(new RegExp(`^ {4}uses: UAMS-Web/uams-ci-workflows/\\.github/workflows/${file}\\.yml@(v\\d+\\.\\d+\\.\\d+)$`, 'm')) ?? [])[1]
+        const checks = jobText(workflow, 'checks')
+        expect(pin(mutation, 'mutate')).toBeDefined()
+        expect(pin(mutation, 'mutate')).toBe(pin(checks, 'ci'))
+
+        // Without the first a pull request runs the whole suite first and times out (#1241), without the
+        // second so does a changed class no test names (#2191), and the default limit is too short (#2269).
+        expect(mutation).toMatch(/^ {6}mutate-changed-coverage-command: vendor\/bin\/pest .*--coverage-php="\$MUTATE_COVERAGE_OUT"$/m)
+        expect(lines(mutation)).toContain('      mutate-changed-report-uncovered: true')
+        expect(lines(mutation)).toContain('      mutate-timeout-minutes: 180')
+
+        // Every other setting is one the full pass has too, with the same value.
+        const own = /^ {6}mutate-(?:changed-coverage-command|changed-report-uncovered|timeout-minutes):/
+        const differing = (text) => lines(text).filter((line) => /^ {6}mutate/.test(line) && ! own.test(line) && ! lines(checks).includes(line))
+        const shared = lines(mutation).filter((line) => /^ {6}mutate/.test(line) && ! own.test(line)).map((line) => line.trim().split(':')[0])
+        expect(shared).toEqual(['mutate-paths', 'mutate-advisory', 'mutate-shards', 'mutate-parallel', 'mutate-php-ini-values', 'mutate-submodules', 'mutate-submodules-token'])
+        expect(differing(mutation)).toEqual([])
+
+        // Control: a value changed in one of the two files alone is reported.
+        expect(differing(mutation.replace('mutate-shards: 60', 'mutate-shards: 15'))).toEqual(['      mutate-shards: 15'])
     })
 
     it('keeps caller jobs independent except for reporting dependencies (#373, #387)', () => {
@@ -637,7 +664,7 @@ describe('the weekly scheduled mutation pass in ci.yml (#640)', () => {
             expect(jobIf(id), id).toContain("github.event_name != 'schedule'")
         }
         expect(jobIf('checks')).not.toContain('schedule')
-        expect(jobText(workflow, 'checks')).toContain("      mutate: ${{ github.event_name != 'push' }}\n")
+        expect(jobText(workflow, 'checks')).toContain(`      ${FULL_PASS_ONLY}\n`)
         expect(jobText(workflow, 'checks')).not.toContain('php-checks:')
     })
 
