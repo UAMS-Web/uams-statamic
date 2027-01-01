@@ -21,8 +21,8 @@ uses(TestCase::class);
 |--------------------------------------------------------------------------
 |
 | The app sitemap (mitydigital/sitemapamic) emits every routable, front-end
-| collection — `pages`, `posts`, `people`, `clinical_expertise` (UAMS-Web/uams-statamic-archive#1402) and
-| `knowledge_bases` (UAMS-Web/uams-statamic-archive#1403) — each gated by the `meta_include_in_xml_sitemap`
+| collection (`pages`, `posts`, `people`, `clinical_expertise` (UAMS-Web/uams-statamic-archive#1402),
+| `clinical_locations` and `clinical_resources` (#2523) and `knowledge_bases` (UAMS-Web/uams-statamic-archive#1403)), each gated by the `meta_include_in_xml_sitemap`
 | computed so non-public / non-routable / orphaned entries never reach the
 | public sitemap.
 |
@@ -34,13 +34,16 @@ uses(TestCase::class);
 */
 
 /** Every routable collection that must appear in the sitemap's `collections`. */
-const SITEMAP_COLLECTIONS = ['pages', 'posts', 'people', 'clinical_expertise', 'knowledge_bases'];
+const SITEMAP_COLLECTIONS = ['pages', 'posts', 'people', 'clinical_expertise', 'clinical_locations', 'clinical_resources', 'knowledge_bases'];
 
 /** Every blueprint that must surface the per-entry `include_in_xml_sitemap` toggle. */
 const SITEMAP_TOGGLE_BLUEPRINTS = [
     'posts/post', 'posts/audio', 'posts/news_release', 'posts/video',
     'people/person',
     'clinical_expertise/basic_page', 'clinical_expertise/landing_page', 'clinical_expertise/clinical_expertise',
+    'clinical_locations/basic_page', 'clinical_locations/landing_page', 'clinical_locations/location',
+    'clinical_resources/article', 'clinical_resources/audio', 'clinical_resources/document',
+    'clinical_resources/infographic', 'clinical_resources/provider_spotlight', 'clinical_resources/video',
     'knowledge_bases/knowledge_base', 'knowledge_bases/topic', 'knowledge_bases/article',
 ];
 
@@ -79,7 +82,7 @@ it('imports the sitemap toggle fieldset into every sitemapped blueprint', functi
     expect(array_filter($imports, fn (mixed $import): bool => \in_array($import, ['uamsweb_entry_sitemap', 'aether-seo::uamsweb_entry_sitemap'], true)))->not->toBeEmpty();
 })->with(SITEMAP_TOGGLE_BLUEPRINTS);
 
-it('gates posts and clinical_expertise by private / password / editor toggle', function (string $collection): void {
+it('gates posts and the clinical collections by private / password / editor toggle', function (string $collection): void {
     if (! Collection::findByHandle($collection)) {
         ContentSubmodule::reportMissing("the `{$collection}` collection");
     }
@@ -119,7 +122,7 @@ it('gates posts and clinical_expertise by private / password / editor toggle', f
         ->and($private->getComputed($include))->toBeFalse()
         ->and($protected->getComputed($include))->toBeFalse()
         ->and($optedOut->getComputed($include))->toBeFalse();
-})->with(['posts', 'clinical_expertise']);
+})->with(['posts', 'clinical_expertise', 'clinical_locations', 'clinical_resources']);
 
 it('gates people additionally by profile routability', function (): void {
     if (! Collection::findByHandle('people')) {
