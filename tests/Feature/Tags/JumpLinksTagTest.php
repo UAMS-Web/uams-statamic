@@ -205,10 +205,11 @@ it('marks the sections Find-a-Doc links to on each profile', function (string $f
     expect(substr_count($source, 'data-jump-link=').substr_count($source, 'jump_link="'))->not->toBe('00')
         ->and(substr_count($source, 'data-jump-link=') + substr_count($source, ' jump_link="'))->toBe($marked);
 })->with([
-    'location details: alert, closing, opening, service areas, parking, appointment, prescription, telemedicine' => ['clinical_locations/_profile_details.antlers.html', 8],
+    'location details: alert, closing, opening, parking (two forms), appointment (two forms), telemedicine' => ['clinical_locations/_profile_details.antlers.html', 8],
     'location About and Schedule' => ['clinical_locations/_profile_overview.antlers.html', 2],
     'location child clinics' => ['clinical_locations/_child_locations.antlers.html', 1],
-    'location related lists' => ['clinical_locations/show.antlers.html', 7],
+    'location providers' => ['clinical_locations/_providers.antlers.html', 1],
+    'location related lists' => ['clinical_locations/show.antlers.html', 6],
     'expertise Areas Within' => ['clinical_expertise/_areas_within.antlers.html', 1],
     'expertise related blocks' => ['clinical_expertise/_related.antlers.html', 7],
     'expertise appointment' => ['clinical_expertise/_appointment.antlers.html', 1],
@@ -224,7 +225,7 @@ it('links a location profile to the sections it renders, and to no others', func
         'telemed_query' => true,
     ];
     $html = renderJumpLinks(
-        '<!--jump-links-->{{ partial:clinical_locations/profile_overview }}{{ partial:clinical_locations/profile_details }}',
+        '{{ partial:clinical_locations/profile_details }}',
         '',
         $location
     );
@@ -236,9 +237,31 @@ it('links a location profile to the sections it renders, and to no others', func
     foreach (array_keys($targets) as $id) {
         expect(preg_match('~<h2[^>]*\sid="'.preg_quote($id, '~').'"~', $html))->toBe(1);
     }
-    expect($html)->toContain('<section class="location-parking" id="parking-info">');
+    expect($html)->toContain('<section class="uams-module bg-auto" id="parking-info">');
 
     // A location rendering only one of them shows no nav.
     $alone = renderJumpLinks('{{ partial:clinical_locations/profile_details }}', '', ['title' => 'Enterprise Clinic', 'telemed_query' => true]);
     expect($alone)->not->toContain('<nav');
+});
+
+it('lists a marked subheading under the item it names, and leaves out one naming no item', function (): void {
+    $html = renderJumpLinks(
+        '<h2 id="description" data-jump-link="About">About the Clinic</h2>'
+        .'<h3 id="affiliation" data-jump-link-under="About">Affiliation</h3>'
+        .'<h3 data-jump-link-under="About">Prescription <em>Information</em></h3>'
+        .'<h3 id="lost" data-jump-link-under="Parking">Lost</h3>'
+        .'<h2 id="hours" data-jump-link="">Hours</h2>'
+    );
+
+    expect(preg_replace('~>\s+<~', '><', $html))
+        ->toContain('<li class="nav-item dropdown"><a class="nav-link" href="#description">About</a><ul class="dropdown-menu"><li class="nav-item"><a class="nav-link" href="#affiliation">Affiliation</a></li><li class="nav-item"><a class="nav-link" href="#jump-prescription-information">Prescription Information</a></li></ul></li>')
+        ->toContain('<li class="nav-item"><a class="nav-link" href="#hours">Hours</a></li>')
+        ->toContain('<h3 data-jump-link-under="About" id="jump-prescription-information">Prescription <em>Information</em></h3>')
+        ->and(jumpLinkTargets($html))->not->toHaveKey('lost');
+});
+
+it('does not count a subheading toward the threshold', function (): void {
+    $html = renderJumpLinks('<h2 id="a" data-jump-link="About">About</h2><h3 id="b" data-jump-link-under="About">B</h3>');
+
+    expect($html)->not->toContain('<nav');
 });

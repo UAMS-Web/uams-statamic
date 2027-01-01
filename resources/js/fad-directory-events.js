@@ -221,9 +221,10 @@ export function trackProviderDirectory(page = document) {
 			}
 		}
 
-		// The Enter key on a link arrives as a click too. A row also links the provider's locations, in `.secondary`
+		// The Enter key on a link arrives as a click too. A row also links the provider's locations, in `.secondary`,
+		// beside a second button to the profile.
 		const row = link?.closest('.item-container');
-		if (row && ! link.closest('.secondary')) {
+		if (row && (! link.closest('.secondary') || link.matches('.btn'))) {
 			const rows = Array.from(list.querySelectorAll('.item-container'));
 			pushEvent('fad_result_select', { ...results, fad_position: first + rows.indexOf(row) });
 		}

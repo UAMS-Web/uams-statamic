@@ -38,7 +38,7 @@ it('renders the address from the resolved computeds', function () {
         'resolved_postal_code' => '72205',
     ]);
 
-    expect($html)->toContain('location-address')
+    expect($html)->toContain('>Address</h2>')
         ->and($html)->toContain('4301 W. Markham St.')
         ->and($html)->toContain('Little Rock')
         ->and($html)->toContain('72205');
@@ -64,9 +64,8 @@ it('shows where in the building a contained location sits', function () {
         'resolved_suite' => 'Suite 2A',
     ]);
 
-    expect($html)->toContain('location-facility-name">Jackson T. Stephens Spine Institute')
-        ->and($html)->toContain('location-facility-level">Second Floor')
-        ->and($html)->toContain('location-suite">Suite 2A');
+    expect($html)->toContain('Jackson T. Stephens Spine Institute<br>')
+        ->and($html)->toContain('Second Floor, Suite 2A<br>');
 });
 
 it('shows a unit with no facility, for a child that overrides only its floor and suite', function () {
@@ -77,11 +76,8 @@ it('shows a unit with no facility, for a child that overrides only its floor and
         'resolved_suite' => 'Suite 3B',
     ]);
 
-    expect($html)->toContain('location-within-facility')
-        ->and($html)->toContain('Third Floor')
-        ->and($html)->toContain('Suite 3B')
-        ->and($html)->toContain('4301 W. Markham St.')
-        ->and($html)->not->toContain('location-facility-name');
+    // The street and the unit alone: no blank line stands where the facility would be
+    expect(preg_replace('/\s+/', ' ', $html))->toContain('4301 W. Markham St.<br> Third Floor, Suite 3B<br>');
 });
 
 it('ignores the stored unit fields, which a child may carry without owning them', function () {
@@ -96,8 +92,7 @@ it('ignores the stored unit fields, which a child may carry without owning them'
 
     expect($html)->toContain('Little Rock')
         ->and($html)->not->toContain('STORED-LEVEL')
-        ->and($html)->not->toContain('STORED-SUITE')
-        ->and($html)->not->toContain('location-within-facility');
+        ->and($html)->not->toContain('STORED-SUITE');
 });
 
 it('escapes the facility, level and suite', function () {
@@ -107,9 +102,9 @@ it('escapes the facility, level and suite', function () {
         'resolved_suite' => 'Suite <img src=x onerror=alert(4)>',
     ]);
 
-    expect($html)->toContain('location-facility-name">Hall &lt;script&gt;alert(3)&lt;/script&gt;')
-        ->and($html)->toContain('location-facility-level">Level &lt;script&gt;alert(6)&lt;/script&gt;')
-        ->and($html)->toContain('location-suite">Suite &lt;img src=x onerror=alert(4)&gt;')
+    expect($html)->toContain('Hall &lt;script&gt;alert(3)&lt;/script&gt;')
+        ->and($html)->toContain('Level &lt;script&gt;alert(6)&lt;/script&gt;')
+        ->and($html)->toContain('Suite &lt;img src=x onerror=alert(4)&gt;')
         ->and($html)->not->toContain('<script>')
         ->and($html)->not->toContain('<img src=x');
 });
@@ -117,8 +112,7 @@ it('escapes the facility, level and suite', function () {
 it('renders no address section at all when nothing resolves', function () {
     $html = locationProfileRender();
 
-    expect($html)->not->toContain('location-address')
-        ->and($html)->not->toContain('>Address<');
+    expect($html)->not->toContain('>Address<');
 });
 
 it('renders the parking section from the resolved computeds', function () {
@@ -127,7 +121,7 @@ it('renders the parking section from the resolved computeds', function () {
         'resolved_directions_from_parking' => '<p>Take the elevator to level 2.</p>',
     ]);
 
-    expect($html)->toContain('location-parking')
+    expect($html)->toContain('id="parking-info"')
         ->and($html)->toContain('Park in deck 3.')
         ->and($html)->toContain('Take the elevator to level 2.');
 });
@@ -138,8 +132,8 @@ it('names the parking facility the location resolves to (#3172)', function () {
         'resolved_parking_facility_name' => '3805 McCain Park',
     ]);
 
-    expect($html)->toContain('<p class="location-parking-facility">3805 McCain Park</p>')
-        ->and($html)->toContain('Parking and Directions');
+    expect($html)->toContain('<p>3805 McCain Park</p>')
+        ->and($html)->toContain('<span class="title">Parking Information</span>');
 });
 
 it('renders no facility paragraph when no parking facility resolves (#3172)', function () {
@@ -147,8 +141,8 @@ it('renders no facility paragraph when no parking facility resolves (#3172)', fu
         'resolved_parking_instructions' => '<p>Park in deck 3.</p>',
     ]);
 
-    expect($html)->toContain('Park in deck 3.')
-        ->and($html)->not->toContain('location-parking-facility');
+    // The instructions come first in the section, with no paragraph before them
+    expect(preg_replace('/\s+/', ' ', $html))->toContain('<div class="module-body"> <p>Park in deck 3.</p>');
 });
 
 it('escapes the parking facility name (#3172)', function () {
@@ -156,25 +150,22 @@ it('escapes the parking facility name (#3172)', function () {
         'resolved_parking_facility_name' => 'Deck <script>alert(5)</script>',
     ]);
 
-    expect($html)->toContain('location-parking-facility">Deck &lt;script&gt;alert(5)&lt;/script&gt;')
+    expect($html)->toContain('<p>Deck &lt;script&gt;alert(5)&lt;/script&gt;')
         ->and($html)->not->toContain('<script>alert(5)');
 });
 
 it('renders no parking section when nothing resolves', function () {
     $html = locationProfileRender(['resolved_city' => 'Little Rock']);
 
-    expect($html)->not->toContain('location-parking')
-        ->and($html)->not->toContain('Parking and Directions');
+    expect($html)->not->toContain('id="parking-info"')
+        ->and($html)->not->toContain('Parking Information');
 });
 
 it('renders a partial address without empty elements for the missing parts', function () {
-    // A location with only a city must not emit a street or postal span.
+    // A location with only a city prints no separator or line break for the rest.
     $html = locationProfileRender(['resolved_city' => 'Little Rock']);
 
-    expect($html)->toContain('location-city')
-        ->and($html)->not->toContain('location-street')
-        ->and($html)->not->toContain('location-postal-code')
-        ->and($html)->not->toContain('location-state"');
+    expect($html)->toMatch('~Address</h2>\s*<p>\s*Little Rock\s*</p>~');
 });
 
 it('escapes address values carrying markup', function () {
@@ -184,8 +175,8 @@ it('escapes address values carrying markup', function () {
         'resolved_city' => 'Town <script>alert(2)</script>',
     ]);
 
-    expect($html)->toContain('location-street">1 Main &lt;img src=x onerror=alert(1)&gt;')
-        ->and($html)->toContain('location-city">Town &lt;script&gt;alert(2)&lt;/script&gt;')
+    expect($html)->toContain('1 Main &lt;img src=x onerror=alert(1)&gt;')
+        ->and($html)->toContain('Town &lt;script&gt;alert(2)&lt;/script&gt;')
         ->and($html)->not->toContain('<img src=x')
         ->and($html)->not->toContain('<script>alert(2)');
 });
