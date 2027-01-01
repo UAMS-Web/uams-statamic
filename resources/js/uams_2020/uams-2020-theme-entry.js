@@ -16,7 +16,7 @@
  * 5. `source/modal.js`              — gallery lightbox (replaces BS4 modal)
  * 6. `source/counter-list.js`       — Counter List block (self-initializing)
  * 7. `source/mobile-nav.js`         — accessible mobile primary navigation (UAMS-Web/uams-statamic-archive#53)
- * 8. `source/jump-links.js`         — "On this page" menu button (replaces BS4 collapse)
+ * 8. `source/jump-links.js`         — jump-links menu button (replaces BS4 collapse)
  */
 
 import './source/genesis/skip-links.js';

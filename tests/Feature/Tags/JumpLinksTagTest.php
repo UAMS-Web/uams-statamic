@@ -5,6 +5,10 @@ declare(strict_types=1);
 use App\Tags\JumpLinks;
 use Illuminate\Support\Facades\File;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\Cascade;
+use Statamic\Facades\GlobalSet;
+use Statamic\Globals\GlobalSet as GlobalSetItem;
+use Statamic\Globals\Variables;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -12,7 +16,7 @@ uses(TestCase::class);
 covers(JumpLinks::class);
 
 /**
- * Coverage for the "On this page" jump-links nav (UAMS-Web/uams-statamic#1575): the
+ * Coverage for the jump-links nav (UAMS-Web/uams-statamic#1575): the
  * `jump_links` tag ({@see JumpLinks}), its `partials/jump_links` markup, and the
  * three Find-a-Doc profile views that use it.
  *
@@ -52,6 +56,24 @@ function jumpLinkTargets(string $html): array
 }
 
 /**
+ * The ids listed under each item of the nav.
+ *
+ * @return array<string, list<string>>
+ */
+function jumpLinkSubmenus(string $html): array
+{
+    preg_match_all('~<li class="nav-item(?: dropdown)?"><a class="nav-link" href="#([^"]+)">[^<]*</a>(<ul class="dropdown-menu">.*?</ul>)?</li>~s', $html, $items, PREG_SET_ORDER);
+
+    $submenus = [];
+    foreach ($items as $item) {
+        preg_match_all('~href="#([^"]+)"~', $item[2] ?? '', $links);
+        $submenus[$item[1]] = $links[1];
+    }
+
+    return $submenus;
+}
+
+/**
  * The nav the shared partial renders for the given links, as the tag places it.
  *
  * @param  list<array{id: string, label: string}>  $links  The links, in page order.
@@ -61,12 +83,38 @@ function expectedJumpLinksNav(array $links): string
     return (string) Antlers::parse('{{ partial:jump_links :links="links" }}', ['links' => $links]);
 }
 
-it('shows the nav, named by its On this page heading, once two sections render', function (): void {
+it('shows the nav, named by its Contents heading, once two sections render', function (): void {
     $html = renderJumpLinks('<h2 id="hours" data-jump-link="">Hours</h2><p>x</p><h2 id="parking" data-jump-link="Parking Information">Parking and Directions</h2>');
 
     expect($html)->toContain('<nav class="uams-module less-padding navbar navbar-dark navbar-expand-xs jump-links" id="jump-links" aria-labelledby="jump-links-title">')
-        ->and($html)->toContain('<h2 id="jump-links-title">On this page</h2>')
+        ->and($html)->toContain('<h2 id="jump-links-title">Contents</h2>')
         ->and(jumpLinkTargets($html))->toBe(['hours' => 'Hours', 'parking' => 'Parking Information']);
+});
+
+it('takes the heading from the Find-a-Doc settings, escaped, and falls back when it is empty', function (?string $title, string $heading): void {
+    $html = renderJumpLinks(
+        '<h2 id="hours" data-jump-link="">Hours</h2>',
+        ' min="1"',
+        ['uams_fad_settings' => ['fad_jump_links_title' => $title]]
+    );
+
+    // The heading keeps the id that names the nav
+    expect($html)->toContain('aria-labelledby="jump-links-title"')
+        ->and($html)->toContain('<h2 id="jump-links-title">'.$heading.'</h2>');
+})->with([
+    'a title' => ['Ship Directory', 'Ship Directory'],
+    'markup in a title' => ['Sickbay <b>&</b> Bridge', 'Sickbay &lt;b&gt;&amp;&lt;/b&gt; Bridge'],
+    'an empty title' => ['', 'Contents'],
+    'no title' => [null, 'Contents'],
+]);
+
+it('reads the heading from the settings global as a page holds it', function (): void {
+    $set = mustBe(GlobalSetItem::class, GlobalSet::make('uams_fad_settings'), 'a global set');
+    $variables = mustBe(Variables::class, $set->makeLocalization('default'), 'its values');
+    $variables->data(['fad_jump_links_title' => 'Ship Directory']);
+
+    expect(renderJumpLinks('<h2 id="hours" data-jump-link="">Hours</h2>', ' min="1"', ['uams_fad_settings' => $variables]))
+        ->toContain('<h2 id="jump-links-title">Ship Directory</h2>');
 });
 
 it('prints the elements and classes Find-a-Doc styles, with a button that opens the links', function (): void {
@@ -258,6 +306,34 @@ it('lists a marked subheading under the item it names, and leaves out one naming
         ->toContain('<li class="nav-item"><a class="nav-link" href="#hours">Hours</a></li>')
         ->toContain('<h3 data-jump-link-under="About" id="jump-prescription-information">Prescription <em>Information</em></h3>')
         ->and(jumpLinkTargets($html))->not->toHaveKey('lost');
+});
+
+it('finds the item a subheading names when the name holds entities or surrounding space', function (): void {
+    $html = renderJumpLinks(
+        '<h2 id="care" data-jump-link="Women&#039;s &amp; &quot;Children&quot;">Care</h2>'
+        .'<h3 id="clinics" data-jump-link-under=" Women&#039;s &amp; &quot;Children&quot; ">Clinics</h3>'
+        .'<h2 id="hours" data-jump-link="">Hours</h2>'
+    );
+
+    expect(jumpLinkSubmenus($html))->toBe(['care' => ['clinics'], 'hours' => []]);
+});
+
+it('lists a subheading once, under the first of two items with the name it gives', function (): void {
+    $html = renderJumpLinks(
+        '<h2 id="first" data-jump-link="About">A</h2>'
+        .'<h2 id="second" data-jump-link="About">B</h2>'
+        .'<h3 id="sub" data-jump-link-under="About">Sub</h3>'
+    );
+
+    expect(jumpLinkSubmenus($html))->toBe(['first' => ['sub'], 'second' => []]);
+});
+
+it('shows no submenu for an item without subheadings when the page has a `children` value', function (): void {
+    Cascade::set('children', [['id' => 'page-child', 'label' => 'Page child']]);
+
+    $html = renderJumpLinks('<h2 id="a" data-jump-link="">A</h2><h2 id="b" data-jump-link="">B</h2>');
+
+    expect(jumpLinkSubmenus($html))->toBe(['a' => [], 'b' => []]);
 });
 
 it('does not count a subheading toward the threshold', function (): void {

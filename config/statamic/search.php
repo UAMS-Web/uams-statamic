@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\SearchTransformers\AdditionalTypeTransformer;
 use App\SearchTransformers\AlternateNameTransformer;
 use App\SearchTransformers\NpiTransformer;
+use App\SearchTransformers\PageContentTransformer;
 use App\SearchTransformers\SameAsTransformer;
 use App\SearchTransformers\TermsToTitleTransformer;
 
@@ -49,6 +50,11 @@ return [
             'fields' => [
                 'title',
                 'page_builder', // Added by studio1902/statamic-peak
+                'content',
+            ],
+            'transformers' => [
+                // Only the collections whose `content` is the text of a page (#2884)
+                'content' => PageContentTransformer::class,
             ],
             // Loupe keeps at most this many matching documents per search word, cut before
             // ranking, so a word matching more can lose some of its best results. 1000, Loupe's
