@@ -78,6 +78,10 @@ it('describes UAMS Health and the website on the health home page', function ():
     /** @var Collection<string, array{name: string, address: array{streetAddress: string}, contactPoint: array{telephone: string, contactType: string}, potentialAction: array{'@type': string, target: string}}> $nodes */
     $nodes = collect($graph['@graph'])->keyBy(fn (array $node): string => implode(',', (array) $node['@type']));
 
+    // As WordPress does, the home page describes these two things and no page
+    // parts beside them
+    expect($nodes->keys()->sort()->values()->all())->toBe(['MedicalOrganization', 'WebSite']);
+
     // The organization is the health system, not the university
     $organization = $nodes->get('MedicalOrganization');
     Assert::assertNotNull($organization);
