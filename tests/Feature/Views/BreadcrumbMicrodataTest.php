@@ -32,10 +32,10 @@ it('names the item properties in their short form', function (): void {
         ->not->toContain('itemprop="https://');
 
     expect(renderCrumb(true))->toContain('itemprop="name"')->not->toContain('itemprop="item"');
-});
+})->coversNothing();
 
 it('marks the list as a breadcrumb list without naming it as a property', function (): void {
     $template = file_get_contents(resource_path('views/layout/breadcrumbs/_breadcrumbs.antlers.html'));
 
     expect($template)->toContain('<ol class="breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">');
-});
+})->coversNothing();

@@ -24,21 +24,21 @@ it('names the logo link by the site name', function (): void {
     expect(renderBrand('root'))
         ->toContain('<span class="sr-only">UAMS Example</span>')
         ->not->toContain('Logo of');
-});
+})->coversNothing();
 
 it('shows no sub-brand on a root site', function (): void {
     expect(renderBrand('root'))
         ->toContain('no-subbrand')
         ->not->toContain('navbar-subbrand');
-});
+})->coversNothing();
 
 it('keeps the sub-brand on a subsite', function (): void {
     expect(renderBrand('department'))
         ->toContain('navbar-subbrand')
         ->not->toContain('no-subbrand');
-});
+})->coversNothing();
 
 it('marks the header as a page header', function (): void {
     expect(file_get_contents(resource_path('views/layout/header/_header.antlers.html')))
         ->toContain('itemscope itemtype="https://schema.org/WPHeader"');
-});
+})->coversNothing();
