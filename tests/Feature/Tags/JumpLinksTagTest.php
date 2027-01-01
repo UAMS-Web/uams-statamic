@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Tags\JumpLinks;
 use Illuminate\Support\Facades\File;
 use Statamic\Facades\Antlers;
+use Statamic\Facades\Cascade;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -49,6 +50,24 @@ function jumpLinkTargets(string $html): array
     }
 
     return $targets;
+}
+
+/**
+ * The ids listed under each item of the nav.
+ *
+ * @return array<string, list<string>>
+ */
+function jumpLinkSubmenus(string $html): array
+{
+    preg_match_all('~<li class="nav-item(?: dropdown)?"><a class="nav-link" href="#([^"]+)">[^<]*</a>(<ul class="dropdown-menu">.*?</ul>)?</li>~s', $html, $items, PREG_SET_ORDER);
+
+    $submenus = [];
+    foreach ($items as $item) {
+        preg_match_all('~href="#([^"]+)"~', $item[2] ?? '', $links);
+        $submenus[$item[1]] = $links[1];
+    }
+
+    return $submenus;
 }
 
 /**
@@ -258,6 +277,34 @@ it('lists a marked subheading under the item it names, and leaves out one naming
         ->toContain('<li class="nav-item"><a class="nav-link" href="#hours">Hours</a></li>')
         ->toContain('<h3 data-jump-link-under="About" id="jump-prescription-information">Prescription <em>Information</em></h3>')
         ->and(jumpLinkTargets($html))->not->toHaveKey('lost');
+});
+
+it('finds the item a subheading names when the name holds entities or surrounding space', function (): void {
+    $html = renderJumpLinks(
+        '<h2 id="care" data-jump-link="Women&#039;s &amp; &quot;Children&quot;">Care</h2>'
+        .'<h3 id="clinics" data-jump-link-under=" Women&#039;s &amp; &quot;Children&quot; ">Clinics</h3>'
+        .'<h2 id="hours" data-jump-link="">Hours</h2>'
+    );
+
+    expect(jumpLinkSubmenus($html))->toBe(['care' => ['clinics'], 'hours' => []]);
+});
+
+it('lists a subheading once, under the first of two items with the name it gives', function (): void {
+    $html = renderJumpLinks(
+        '<h2 id="first" data-jump-link="About">A</h2>'
+        .'<h2 id="second" data-jump-link="About">B</h2>'
+        .'<h3 id="sub" data-jump-link-under="About">Sub</h3>'
+    );
+
+    expect(jumpLinkSubmenus($html))->toBe(['first' => ['sub'], 'second' => []]);
+});
+
+it('shows no submenu for an item without subheadings when the page has a `children` value', function (): void {
+    Cascade::set('children', [['id' => 'page-child', 'label' => 'Page child']]);
+
+    $html = renderJumpLinks('<h2 id="a" data-jump-link="">A</h2><h2 id="b" data-jump-link="">B</h2>');
+
+    expect(jumpLinkSubmenus($html))->toBe(['a' => [], 'b' => []]);
 });
 
 it('does not count a subheading toward the threshold', function (): void {

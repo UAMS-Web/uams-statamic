@@ -99,7 +99,9 @@ class JumpLinks extends Tags
         $replaced = preg_replace_callback(
             '/<(h2)\b([^>]*\sdata-jump-link="([^"]*)"[^>]*)>(.*?)<\/h2>|<(h3)\b([^>]*\sdata-jump-link-under="([^"]+)"[^>]*)>(.*?)<\/h3>/is',
             function (array $match) use (&$links, &$subheadings, &$taken): string {
-                // An h3 names its parent; an h2 may name its own link
+                // An h3 names its parent; an h2 may name its own link. The pattern sets the four
+                // groups of an h3 together, so the next one tells the same.
+                // @pest-mutate-ignore: IncrementInteger
                 $isSubheading = isset($match[5]);
                 [$tag, $attributes, $named, $text] = $isSubheading
                     ? [$match[5], $match[6], $match[7], $match[8]]
