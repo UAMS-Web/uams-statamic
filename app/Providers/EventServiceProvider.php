@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Listeners\AppendOrphanBanner;
 use App\Listeners\AppendPublishDependencyBanner;
 use App\Listeners\CaptureRedirectOnEntryDelete;
+use App\Listeners\CurlPageQuotes;
 use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\HashVisibilityPassword;
@@ -107,6 +108,7 @@ class EventServiceProvider extends BaseServiceProvider
             ResponseCreated::class => [
                 RedirectOrphanedDescendants::class,
                 RedirectSuppressedDependents::class,
+                CurlPageQuotes::class,
             ],
 
             // Delete asset metadata YAML file when asset is being deleted

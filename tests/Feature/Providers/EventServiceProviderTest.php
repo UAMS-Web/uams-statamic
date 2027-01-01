@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Listeners\AppendOrphanBanner;
 use App\Listeners\AppendPublishDependencyBanner;
 use App\Listeners\CaptureRedirectOnEntryDelete;
+use App\Listeners\CurlPageQuotes;
 use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\HashVisibilityPassword;
@@ -162,6 +163,7 @@ it('maps each event to its listeners in the order they run', function (): void {
         ResponseCreated::class => [
             RedirectOrphanedDescendants::class,
             RedirectSuppressedDependents::class,
+            CurlPageQuotes::class,
         ],
         AssetDeleting::class => [
             DeleteYamlAssetMetadata::class,
