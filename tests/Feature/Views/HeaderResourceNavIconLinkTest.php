@@ -182,3 +182,12 @@ it('still renders the text resource links from their url and text', function ():
     expect($html)->toContain('href="https://mychart.example.test/"')
         ->toContain('>MyChart</a>');
 });
+
+it('draws the search and phone menu icons with the web font', function (): void {
+    $html = renderHeaderResourceNav([]);
+
+    expect($html)->toContain('<i class="fas fa-search fa-fw" aria-hidden="true"></i>')
+        ->toContain('<i class="fas fa-bars" aria-hidden="true"></i>')
+        ->toContain('Toggle Primary Nav')
+        ->not->toContain('<svg');
+});
