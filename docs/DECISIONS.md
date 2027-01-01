@@ -4681,3 +4681,11 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Selecting by degree or specialization code*: the type covers other practitioners. *`Physician`, as WordPress prints*: it describes a practice. *`Person` alone*: `hospitalAffiliation` is not defined for it.
 
 **Companion.** #2749 and #2670. The people and schema add-ons supply the page's lens, its address and the type parameter.
+
+## 2026-12-31 — The header brand is named by the site, and a root site has no sub-brand (#2855)
+
+**Decision.** The logo link is named by the brand's site name, not the logo asset's computed `alt`. A site whose subject is `root` shows the logo with no site-name line, whatever `global_header_site_name` says, and a subsection there shows its own title alone.
+
+**Why.** The WordPress header does both. The computed text reads "Logo of UAMS Health".
+
+**Rejected.** *Changing the computed `alt` format*: it also names logos outside the header. *Turning the toggle off in each root site's content*: a new root site would repeat the name again.
