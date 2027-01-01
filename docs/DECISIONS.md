@@ -4731,3 +4731,11 @@ The edit form shows the switch on another title option only while it is on, so a
 **Why.** The ids and classes match the WordPress site. Its primary navigation target is hidden at phone width, where a skip link has to land on a visible control (#2534).
 
 **Rejected.** *One link to `#genesis-nav-primary` at every width*: it lands on nothing at phone width.
+
+## 2027-01-01: The health site's emergency link shows the ambulance, as WordPress does (#2906)
+
+**Decision.** Decided by the project owner on 2027-01-01. On the sites served under `/health/`, the emergency room link shows its stored icon, `fas fa-ambulance`, and the ambulance where none is stored. Other sites keep the hospital symbol and the "ER" label. This replaces, for launch and on the health site only, the glyph chosen on 2026-11-21 (UAMS-Web/uams-statamic-archive#96).
+
+**Why.** The 2026-11-21 choice was made before the rule that the pages match WordPress until launch.
+
+**Rejected.** *Keeping the hospital symbol as an exception*: a clearer emergency symbol can be considered after launch.
