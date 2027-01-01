@@ -1,0 +1,6 @@
+{{#
+	@name Heading Supertitle
+	@desc The kind of page, above the title inside the page header's `h1`, as on Find-a-Doc
+	      (UAMS-Web/uams-statamic#2822). A page template hands `layout/article` the plain text
+	      as `heading_supertitle`. The colon keeps it apart from the title for a screen reader.
+#}}<span class="supertitle">{{ heading_supertitle | sanitize }}</span><span class="sr-only">:</span> 

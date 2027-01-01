@@ -20,7 +20,9 @@ it('renders the shared 911 emergency disclaimer with the call-911 guidance', fun
     expect($html)->toContain('911')
         ->and($html)->toContain('emergency')
         ->and($html)->toContain('href="tel:911"')
-        ->and($html)->toContain('role="note"');
+        ->and($html)->toContain('role="note"')
+        // Centered, as on uamshealth.com
+        ->and($html)->toContain('class="emergency-disclaimer alert alert-danger text-center"');
 });
 
 it('includes the 911 disclaimer above the listing on each Find-a-Doc directory index', function (string $index, string $listing, string $results): void {
