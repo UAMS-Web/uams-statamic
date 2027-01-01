@@ -1,37 +1,30 @@
 // @vitest-environment jsdom
-// Accented surnames, the input under test. cspell:ignore garcía álvarez
+// Accented surnames, the input under test. cspell:ignore garcía
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
-	DIRECTORY_FACET_KEYS,
 	PROVIDER_FACET_KEYS,
 	cardFacets,
 	facetsMatch,
-	matchesAlpha,
 	matchesSearch,
 	namespacedKey,
 	parseSlugs,
 	presentSlugs,
 	registerFadFilter,
-	sortCards,
 } from './fad-filter.js';
 
 /**
  * Instantiate an Alpine component object (without a real Alpine runtime) by capturing
- * the named factory `registerFadFilter` registers, then invoking it — mirroring the
- * replicator-field test harness. `registerFadFilter` registers two components
- * (`fadFilter` for the block / AoE lists, `fadProviderDirectory` for the UAMS-Web/uams-statamic-archive#570
- * directory), so the capture selects by name.
+ * the factory `registerFadFilter` registers, then invoking it — mirroring the
+ * replicator-field test harness.
  *
  * @param {string[]} [facetKeys]  Facet keys to pass the factory (defaults to the providers set).
- * @param {string} [name]  Which registration to build (`fadFilter` by default).
  * @returns {object} A fresh component state object.
  */
-function makeComponent(facetKeys, itemNoun, itemNounPlural, name = 'fadFilter') {
-	const factories = {};
-	registerFadFilter({ data: (factoryName, f) => { factories[factoryName] = f; } });
-	const factory = factories[name];
+function makeComponent(facetKeys, itemNoun, itemNounPlural) {
+	let factory;
+	registerFadFilter({ data: (_name, registered) => { factory = registered; } });
 
 	return facetKeys === undefined ? factory() : factory(facetKeys, itemNoun, itemNounPlural);
 }
@@ -406,70 +399,13 @@ describe('per-instance query namespace (#1481)', () => {
 	});
 });
 
-// ---------------------------------------------------------------------------
-// Provider directory (UAMS-Web/uams-statamic-archive#570): the DOM-gated name-search, A–Z, sort, and
-// pagination chrome layered on the same engine over DIRECTORY_FACET_KEYS.
-// ---------------------------------------------------------------------------
-
 /** Fire the watcher init() registered for a bare (non-facet) expression. */
 function fireExprWatcher(component, expr) {
 	component.__watchers.find((w) => w.expr === expr).cb();
 }
 
-/**
- * Mount the `fadProviderDirectory` component on a DOM carrying the directory chrome
- * (name search, A–Z bar, sort select, page-size) so `init()`'s feature detection
- * turns each capability on.
- *
- * @param {Array<Record<string, string>>} cards  One object of `data-*` values per card
- *   (`name`, `alpha`, `sortName`, plus any DIRECTORY_FACET_KEYS slug attribute).
- * @param {{ pageSize?: number, alphabet?: string[], sort?: boolean }} [chrome]  Which chrome to render.
- * @returns {{ component: object, root: HTMLElement }}
- */
-function mountDirectory(cards, chrome = {}) {
-	const { pageSize = 0, alphabet = [], sort = true } = chrome;
-
-	const search = '<input type="search" data-fad-search>';
-	const alphaBar = alphabet.length
-		? `<div data-fad-alpha>${alphabet.map((letter) => `<button type="button" data-fad-alpha-letter="${letter}">${letter}</button>`).join('')}</div>`
-		: '';
-	const sortSelect = sort
-		? '<select data-fad-sort><option value="">Sort</option><option value="name-asc">A-Z</option><option value="name-desc">Z-A</option></select>'
-		: '';
-
-	const cardEls = cards.map((card) => {
-		const dataAttrs = Object.entries(card)
-			.map(([key, value]) => {
-				const attr = key === 'sortName' ? 'sort-name' : key;
-
-				return `data-${attr}="${value}"`;
-			})
-			.join(' ');
-
-		return `<div class="card" data-fad-card ${dataAttrs}></div>`;
-	}).join('');
-
-	const pageAttr = pageSize ? ` data-fad-page-size="${pageSize}"` : '';
-	document.body.innerHTML = `<div id="root"${pageAttr}>${search}${alphaBar}${sortSelect}<div class="card-list">${cardEls}</div></div>`;
-	const root = document.getElementById('root');
-
-	const component = makeComponent(undefined, undefined, undefined, 'fadProviderDirectory');
-	component.$root = root;
-	component.__watchers = [];
-	component.$watch = (expr, cb) => component.__watchers.push({ expr, cb });
-	component.$nextTick = (cb) => cb();
-	component.init();
-
-	return { component, root };
-}
-
-/** The card element list for a mounted root, in DOM order. */
-function directoryCards(root) {
-	return Array.from(root.querySelectorAll('[data-fad-card]'));
-}
-
-describe('directory pure helpers (#570)', () => {
-	it('matchesSearch is a case-insensitive substring, empty query never constrains', () => {
+describe('matchesSearch', () => {
+	it('is a case-insensitive substring, and an empty query never constrains', () => {
 		expect(matchesSearch('Leonard McCoy', 'mcc')).toBe(true);
 		expect(matchesSearch('Leonard McCoy', 'KIRK')).toBe(false);
 		expect(matchesSearch('Leonard McCoy', '')).toBe(true);
@@ -477,292 +413,10 @@ describe('directory pure helpers (#570)', () => {
 		expect(matchesSearch(null, 'anything')).toBe(false);
 	});
 
-	it('finds and orders an accented name by its plain letters', () => {
+	it('finds an accented name by its plain letters', () => {
 		expect(matchesSearch('hikaru garcía', 'Garcia')).toBe(true);
 		expect(matchesSearch('hikaru garcia', 'García')).toBe(true);
 		expect(matchesSearch('hikaru garcía', 'gomez')).toBe(false);
-		expect(matchesAlpha('Á', 'A')).toBe(true);
-		expect(matchesAlpha('Á', 'E')).toBe(false);
-
-		document.body.innerHTML = '<div data-sort-name="zulu"></div><div data-sort-name="álvarez"></div>';
-		expect(sortCards([...document.body.children], 'name-asc').map((card) => card.getAttribute('data-sort-name')))
-			.toEqual(['álvarez', 'zulu']);
-	});
-
-	it('matchesAlpha matches the leading letter, empty selection never constrains', () => {
-		expect(matchesAlpha('M', 'm')).toBe(true);
-		expect(matchesAlpha('M', 'K')).toBe(false);
-		expect(matchesAlpha('M', '')).toBe(true);
-		expect(matchesAlpha('', 'M')).toBe(false);
-		expect(matchesAlpha(null, 'M')).toBe(false);
-	});
-
-	it('sortCards orders by data-sort-name ascending and descending without mutating input', () => {
-		document.body.innerHTML = ''
-			+ '<div id="a" data-sort-name="mccoy leonard"></div>'
-			+ '<div id="b" data-sort-name="chekov pavel"></div>'
-			+ '<div id="c" data-sort-name="sulu hikaru"></div>';
-		const nodes = ['a', 'b', 'c'].map((id) => document.getElementById(id));
-
-		expect(sortCards(nodes, 'name-asc').map((n) => n.id)).toEqual(['b', 'a', 'c']);
-		expect(sortCards(nodes, 'name-desc').map((n) => n.id)).toEqual(['c', 'a', 'b']);
-		// Pure: the source array order is untouched.
-		expect(nodes.map((n) => n.id)).toEqual(['a', 'b', 'c']);
-	});
-});
-
-describe('fadProviderDirectory component (#570)', () => {
-	it('filters over the full WP-parity facet set (conditions, gender, primary_care, …)', () => {
-		const { component } = mountDirectory([
-			{ name: 'a', conditions: 'asthma', gender: 'female', primary_care: 'yes' },
-			{ name: 'b', conditions: 'diabetes', gender: 'male', primary_care: '' },
-		]);
-
-		expect(component.facetKeys).toEqual(DIRECTORY_FACET_KEYS);
-
-		component.filters.gender = 'female';
-		component.apply();
-		expect(component.visibleCount).toBe(1);
-
-		component.reset();
-		component.filters.primary_care = 'yes';
-		component.apply();
-		expect(component.visibleCount).toBe(1);
-	});
-
-	it('narrows to providers accepting new patients, and lists every provider while the filter is off (#81)', () => {
-		const { component, root } = mountDirectory([
-			{ name: 'leonard mccoy', accepting_patients: 'yes' },
-			{ name: 'christine chapel', accepting_patients: '' },
-			// A card rendered with no such attribute at all
-			{ name: 'pavel chekov' },
-		]);
-		const hidden = () => directoryCards(root).map((card) => card.hidden);
-
-		expect(component.visibleCount).toBe(3);
-
-		component.filters.accepting_patients = 'yes';
-		component.apply();
-		expect(component.visibleCount).toBe(1);
-		expect(hidden()).toEqual([false, true, true]);
-
-		component.filters.accepting_patients = '';
-		component.apply();
-		expect(component.visibleCount).toBe(3);
-		expect(hidden()).toEqual([false, false, false]);
-	});
-
-	it('narrows by name search (substring), announcing the matched count', () => {
-		const { component, root } = mountDirectory([
-			{ name: 'leonard mccoy', alpha: 'M' },
-			{ name: 'pavel chekov', alpha: 'C' },
-		]);
-
-		component.search = 'mcc';
-		fireExprWatcher(component, 'search');
-
-		expect(component.visibleCount).toBe(1);
-		expect(directoryCards(root)[0].hidden).toBe(false);
-		expect(directoryCards(root)[1].hidden).toBe(true);
-		expect(component.announcement).toBe('1 provider shown');
-	});
-
-	it('narrows by the A–Z last-name letter and toggles it off on a second select', () => {
-		const { component } = mountDirectory(
-			[
-				{ name: 'leonard mccoy', alpha: 'M' },
-				{ name: 'pavel chekov', alpha: 'C' },
-			],
-			{ alphabet: ['C', 'M'] },
-		);
-
-		component.setAlpha('M');
-		fireExprWatcher(component, 'alpha');
-		expect(component.visibleCount).toBe(1);
-
-		// Selecting the active letter again clears it (back to all).
-		component.setAlpha('M');
-		fireExprWatcher(component, 'alpha');
-		expect(component.visibleCount).toBe(2);
-	});
-
-	it('disables an A–Z letter no rendered provider carries (pruneAlpha)', () => {
-		const { root } = mountDirectory(
-			[{ name: 'leonard mccoy', alpha: 'M' }, { name: 'hikaru álvarez', alpha: 'Á' }],
-			{ alphabet: ['A', 'C', 'M', 'Z'] },
-		);
-
-		const buttons = Object.fromEntries(
-			Array.from(root.querySelectorAll('[data-fad-alpha-letter]'))
-				.map((b) => [b.getAttribute('data-fad-alpha-letter'), b]),
-		);
-
-		expect(buttons.M.disabled).toBe(false);
-		expect(buttons.A.disabled).toBe(false);
-		expect(buttons.C.disabled).toBe(true);
-		expect(buttons.Z.disabled).toBe(true);
-	});
-
-	it('reorders the cards in the DOM when a name sort is chosen', () => {
-		const { component, root } = mountDirectory([
-			{ name: 'sulu hikaru', sortName: 'sulu hikaru' },
-			{ name: 'chekov pavel', sortName: 'chekov pavel' },
-			{ name: 'mccoy leonard', sortName: 'mccoy leonard' },
-		]);
-
-		component.sort = 'name-asc';
-		fireExprWatcher(component, 'sort');
-		expect(directoryCards(root).map((c) => c.getAttribute('data-name'))).toEqual([
-			'chekov pavel', 'mccoy leonard', 'sulu hikaru',
-		]);
-
-		component.sort = 'name-desc';
-		fireExprWatcher(component, 'sort');
-		expect(directoryCards(root).map((c) => c.getAttribute('data-name'))).toEqual([
-			'sulu hikaru', 'mccoy leonard', 'chekov pavel',
-		]);
-	});
-
-	it('paginates: the count is the full match set, but only a page-size window is shown', () => {
-		const { component, root } = mountDirectory(
-			Array.from({ length: 5 }, (_unused, index) => ({ name: `p${index}`, sortName: `p${index}` })),
-			{ pageSize: 2 },
-		);
-
-		// 5 providers, 2 per page → count is 5, three pages, page 1 shows 2.
-		expect(component.visibleCount).toBe(5);
-		expect(component.totalPages).toBe(3);
-		expect(directoryCards(root).filter((c) => c.hidden === false)).toHaveLength(2);
-
-		component.goToPage(3);
-		// Last page shows the remaining 1.
-		expect(component.page).toBe(3);
-		expect(directoryCards(root).filter((c) => c.hidden === false)).toHaveLength(1);
-	});
-
-	it('re-clamps the page and resets to 1 when a filter shrinks the result set', () => {
-		const { component } = mountDirectory(
-			[
-				{ name: 'a', gender: 'female' },
-				{ name: 'b', gender: 'female' },
-				{ name: 'c', gender: 'male' },
-				{ name: 'd', gender: 'male' },
-			],
-			{ pageSize: 2 },
-		);
-
-		component.goToPage(2);
-		expect(component.page).toBe(2);
-
-		// A facet change routes through the watcher, which resets to page 1.
-		component.filters.gender = 'female';
-		fireExprWatcher(component, 'filters.gender');
-		expect(component.page).toBe(1);
-		expect(component.visibleCount).toBe(2);
-		expect(component.totalPages).toBe(1);
-	});
-
-	it('reset() clears the facets, search, and alpha and returns to page 1', () => {
-		const { component } = mountDirectory(
-			[
-				{ name: 'leonard mccoy', alpha: 'M', gender: 'female' },
-				{ name: 'pavel chekov', alpha: 'C', gender: 'male' },
-			],
-			{ pageSize: 1 },
-		);
-
-		component.filters.gender = 'female';
-		component.search = 'mcc';
-		component.setAlpha('M');
-		component.goToPage(1);
-		component.apply();
-
-		component.reset();
-		component.apply();
-
-		expect(component.filters.gender).toBe('');
-		expect(component.search).toBe('');
-		expect(component.alpha).toBe('');
-		expect(component.page).toBe(1);
-		expect(component.visibleCount).toBe(2);
-	});
-
-	it('seeds search / alpha / sort / page from the query string and writes them back', () => {
-		window.history.replaceState(null, '', '/?q=mcc&alpha=M&sort=name-desc&page=1');
-
-		const { component } = mountDirectory(
-			[
-				{ name: 'leonard mccoy', alpha: 'M', sortName: 'mccoy leonard' },
-				{ name: 'malcolm reed', alpha: 'M', sortName: 'reed malcolm' },
-			],
-			{ pageSize: 1, alphabet: ['M'] },
-		);
-
-		expect(component.search).toBe('mcc');
-		expect(component.alpha).toBe('M');
-		expect(component.sort).toBe('name-desc');
-
-		component.search = '';
-		fireExprWatcher(component, 'search');
-		const params = new URLSearchParams(window.location.search);
-		// Cleared search drops `q`; alpha + sort persist.
-		expect(params.get('q')).toBeNull();
-		expect(params.get('alpha')).toBe('M');
-		expect(params.get('sort')).toBe('name-desc');
-	});
-
-	it('combines facet, search, and alpha with AND; an impossible combination is empty', () => {
-		const { component } = mountDirectory([
-			{ name: 'leonard mccoy', alpha: 'M', gender: 'male' },
-			{ name: 'marla mccoy', alpha: 'M', gender: 'female' },
-		]);
-
-		component.filters.gender = 'female';
-		component.search = 'mccoy';
-		component.setAlpha('M');
-		component.apply();
-		expect(component.visibleCount).toBe(1);
-
-		// No male "chekov" starting with M → empty state (visibleCount 0).
-		component.filters.gender = 'male';
-		component.search = 'chekov';
-		component.apply();
-		expect(component.visibleCount).toBe(0);
-	});
-
-	it('clamps a deep-linked page past the last page to the last page (not an empty grid)', () => {
-		// Regression guard for the apply() re-clamp: a stale ?page=5 deep link on a 3-page
-		// result must land on page 3 showing its card, never an empty grid under a full count.
-		window.history.replaceState(null, '', '/?page=5');
-
-		const { component, root } = mountDirectory(
-			Array.from({ length: 5 }, (_unused, index) => ({ name: `p${index}`, sortName: `p${index}` })),
-			{ pageSize: 2 },
-		);
-
-		expect(component.totalPages).toBe(3);
-		expect(component.page).toBe(3);
-		// The last page shows its 1 card; the count is still the full match set.
-		expect(directoryCards(root).filter((c) => c.hidden === false)).toHaveLength(1);
-		expect(component.visibleCount).toBe(5);
-	});
-
-	it('restores the original card order when an active sort is cleared back to the default', () => {
-		const { component, root } = mountDirectory([
-			{ name: 'p0', sortName: 'charlie' },
-			{ name: 'p1', sortName: 'alpha' },
-			{ name: 'p2', sortName: 'bravo' },
-		]);
-
-		// Sort Z-A: charlie, bravo, alpha → p0, p2, p1.
-		component.sort = 'name-desc';
-		fireExprWatcher(component, 'sort');
-		expect(directoryCards(root).map((c) => c.getAttribute('data-name'))).toEqual(['p0', 'p2', 'p1']);
-
-		// Clear back to "Sort by": the DOM must return to the original order, not stay sorted.
-		component.sort = '';
-		fireExprWatcher(component, 'sort');
-		expect(directoryCards(root).map((c) => c.getAttribute('data-name'))).toEqual(['p0', 'p1', 'p2']);
 	});
 });
 
@@ -770,7 +424,7 @@ describe('AoE section filter instance (#1490)', () => {
 	// The Areas of Expertise section subpages reuse the same `createFadFilter` engine, but
 	// with a wider optional facet set (patient types / gender / languages / location type) and
 	// a free-text search box gated on `[data-fad-search]`. Prove the AoE-shaped instance narrows
-	// by both a new facet and the search box (the block/directory tests cover the shared helpers).
+	// by both a new facet and the search box (the block tests cover the shared helpers).
 	const AOE_PROVIDER_KEYS = ['specialty', 'region', 'expertise', 'patient_types', 'gender', 'language'];
 
 	/** Mount an AoE provider-section fadFilter carrying a search box + a `patient_types` facet. */
@@ -827,77 +481,27 @@ describe('AoE section filter instance (#1490)', () => {
 		expect(cards[0].hidden).toBe(false);
 		expect(cards[1].hidden).toBe(true);
 	});
-});
+	it('seeds the search from the query string and writes it back, leaving other parameters', () => {
+		window.history.replaceState(null, '', '/?q=mccoy&page=2&sort=name-desc');
 
-describe('directory page changes and focus (#2536)', () => {
-	const crew = ['kirk', 'spock', 'uhura', 'sulu', 'chekov'].map((name) => ({ name, gender: 'any' }));
+		const { component } = mountAoeProviders([{ name: 'leonard mccoy' }, { name: 'christine chapel' }]);
 
-	afterEach(() => {
-		vi.unstubAllGlobals();
-	});
+		expect(component.search).toBe('mccoy');
+		expect(component.visibleCount).toBe(1);
 
-	/** Add a pager to a mounted directory, drawn as Alpine draws the listing's own. */
-	function addPager(component, root) {
-		const pager = document.createElement('nav');
-		pager.innerHTML = '<button id="previous"></button><button id="current" aria-current="page"></button><button id="next"></button>';
-		root.append(pager);
-
-		const draw = () => {
-			pager.querySelector('#previous').disabled = component.page === 1;
-			pager.querySelector('#next').disabled = component.page === component.totalPages;
-		};
-		draw();
-		component.$nextTick = (cb) => {
-			draw();
-			cb();
-		};
-	}
-
-	it('announces the page after a page change, and the number after filtering', () => {
-		const { component } = mountDirectory(crew, { pageSize: 2 });
-		expect(component.announcement).toBe('5 providers, page 1 of 3');
-
-		component.goToPage(2);
-		expect(component.announcement).toBe('5 providers, page 2 of 3');
-
-		component.search = 'uhura';
+		component.search = '';
 		fireExprWatcher(component, 'search');
-		expect(component.announcement).toBe('1 provider shown');
+
+		expect(window.location.search).toBe('?page=2&sort=name-desc');
 	});
 
-	it.each([
-		[true, 'instant'],
-		[false, 'smooth'],
-	])('scrolls to the results with reduced motion %s: %s', (matches, behavior) => {
-		vi.stubGlobal('matchMedia', vi.fn((query) => ({ matches: matches && query === '(prefers-reduced-motion: reduce)' })));
-		const { component, root } = mountDirectory(crew, { pageSize: 2 });
-		root.scrollIntoView = vi.fn();
-
-		component.goToPage(2);
-
-		expect(root.scrollIntoView).toHaveBeenCalledExactlyOnceWith({ behavior, block: 'start' });
-	});
-
-	it('moves the focus to the current page only when the pressed button is disabled', () => {
-		const { component, root } = mountDirectory(crew, { pageSize: 2 });
-		addPager(component, root);
-
-		document.getElementById('next').focus();
-		component.nextPage();
-		expect(document.activeElement.id).toBe('next');
-
-		component.nextPage();
-		expect(document.activeElement.id).toBe('current');
-
-		component.goToPage(2);
-		document.getElementById('previous').focus();
-		component.prevPage();
-		expect(document.activeElement.id).toBe('current');
-	});
-
-	it('moves the focus from the "no results" message to the list on reset, and from nowhere else', () => {
-		const { component, root } = mountDirectory(crew, { pageSize: 2 });
+	it('reset() clears the search, and moves the focus from the "no results" message to the list', () => {
+		const { component, root } = mountAoeProviders([{ name: 'leonard mccoy' }, { name: 'christine chapel' }]);
 		root.insertAdjacentHTML('beforeend', '<p class="ajax-filter-message"><button id="reset"></button></p><button id="other-reset"></button>');
+
+		component.search = 'nobody';
+		fireExprWatcher(component, 'search');
+		expect(component.visibleCount).toBe(0);
 
 		document.getElementById('other-reset').focus();
 		component.reset();
@@ -905,6 +509,17 @@ describe('directory page changes and focus (#2536)', () => {
 
 		document.getElementById('reset').focus();
 		component.reset();
-		expect(document.activeElement).toBe(root.querySelector('.card-list'));
+		expect(component.search).toBe('');
+		expect(document.activeElement).toBe(root);
+	});
+});
+
+describe('a block with no search box', () => {
+	it('leaves a q parameter it did not write', () => {
+		window.history.replaceState(null, '', '/?q=kept');
+
+		mount([{ expertise: 'cardiology' }]);
+
+		expect(window.location.search).toBe('?q=kept');
 	});
 });
