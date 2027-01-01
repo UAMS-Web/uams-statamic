@@ -4696,3 +4696,11 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Why.** The health site is to match WordPress at launch. The section menu returns afterwards (#2864).
 
 **Rejected.** *Removing the section menu code*: it is wanted after launch. *A toggle in the multisite settings*: that blueprint belongs to an add-on, and a temporary switch does not warrant a release of it.
+
+## 2026-12-31 — The health site header drops "Log in" and the visible "ER" label (#2862)
+
+**Decision.** On every site served under `/health/`, the header offers a guest no "Log in" link and the emergency room link shows its glyph alone, named "Emergency Room" by its stored label. The search link stays, a signed-in member still sees the account links, and other sites are unchanged.
+
+**Why.** The health site is to match WordPress, whose header shows neither.
+
+**Rejected.** *A multisite setting*: its blueprint belongs to an add-on. *Removing them everywhere*: UAMS-Web/uams-statamic-archive#96 and #1222 still hold on other sites.

@@ -49,6 +49,10 @@
 			    here rather than read from the stored `icon`, so every site's ER entry looks the
 			    same. Every other entry stays icon-only, named by its stored label. #}}
 			{{ $is_emergency = ( link_group:link_class ?? '' ) | explode(' ') | contains('emergency-link') }}
+			{{# The health site header shows the glyph alone, named by the stored label
+			    (UAMS-Web/uams-statamic#2862). #}}
+			{{ $is_health = {health_header} }}
+			{{ $labels_er = $is_emergency && ! $is_health }}
 			<li class="nav-item">
 				<a
 					class="{{
@@ -58,10 +62,10 @@
 						] | classes | collapse_whitespace
 					}}"
 					{{ link_group:link | attribute:href }}
-					{{ if ! $is_emergency }}{{ link_group:link_text | attribute:aria-label }}{{ /if }}
+					{{ if ! $labels_er }}{{ link_group:link_text | attribute:aria-label }}{{ /if }}
 					{{ $target | attribute:target }}
 					{{ $rel | attribute:rel }}
-				>{{ if $is_emergency }}<i class="fas fa-hospital-symbol" aria-hidden="true"></i><span class="resource-nav-label">ER</span><span class="sr-only">, {{ link_group:link_text | entities }}</span>{{ else }}<i {{ link_group:icon | attribute:class }}></i><span class="sr-only">{{ link_group:link_text | entities }}</span>{{ /if }}</a>
+				>{{ if $labels_er }}<i class="fas fa-hospital-symbol" aria-hidden="true"></i><span class="resource-nav-label">ER</span><span class="sr-only">, {{ link_group:link_text | entities }}</span>{{ elseif $is_emergency }}<i class="fas fa-hospital-symbol" aria-hidden="true"></i><span class="sr-only">{{ link_group:link_text | entities }}</span>{{ else }}<i {{ link_group:icon | attribute:class }}></i><span class="sr-only">{{ link_group:link_text | entities }}</span>{{ /if }}</a>
 			</li>
 			{{ /uams_multisite_settings:global_header_resource_navigation_icon }}
 			{{# Search entry point: a link to the standalone /search page (UAMS-Web/uams-statamic-archive#890 / UAMS-Web/uams-statamic-archive#815).
@@ -80,7 +84,7 @@
 			there separately is drawn underneath it (#1210). They render whatever
 			`hide_resource_nav` says, so a page hiding the resource links keeps a way to log
 			in or out. #}}
-		{{ partial:aether-frontend-users::account_menu }}
+		{{ partial:layout/header/navbar/account }}
 
 		{{# Controls the framework-free mobile primary nav (UAMS-Web/uams-statamic-archive#53,
 			layout/navigation/main/mobile.antlers.html); wired by
