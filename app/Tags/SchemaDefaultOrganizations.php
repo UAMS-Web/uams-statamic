@@ -13,6 +13,7 @@ use Statamic\Tags\Context;
 use Statamic\Tags\Parameters;
 use Statamic\Tags\Tags;
 use UAMSWeb\Aether\Enums\SchemaType;
+use UAMSWeb\Aether\Schema\Templates\SchemaOutput\EffectiveSchemaResolver;
 use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 use UAMSWeb\Aether\Schema\Templates\SchemaTemplateEmitContextRuntimeStack;
 use UAMSWeb\Aether\Schema\Templates\SchemaTemplatesCascadeService;
@@ -67,17 +68,10 @@ class SchemaDefaultOrganizations extends Tags
         $setting = $this->params->get('setting');
         $setting = \is_string($setting) ? $setting : '';
 
-        $organizations = $this->organizations($setting);
-
-        // Print what stands between the tags when the setting names no organization
-        if ($organizations === []) {
-            return $this->isPair ? (string) $this->parse() : '';
-        }
-
         // Collect one node per organization, in the order chosen
         $nodes = [];
 
-        foreach ($organizations as $organization) {
+        foreach ($this->organizations($setting) as $organization) {
             $node = $this->node($organization);
 
             if ($node !== null) {
@@ -87,8 +81,12 @@ class SchemaDefaultOrganizations extends Tags
 
         $json = json_encode($nodes, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 
-        // Leave the property out when the nodes cannot be encoded
-        return $nodes === [] || $json === false ? '' : $json;
+        // Print what stands between the tags when the setting gives no node
+        if ($nodes === [] || $json === false) {
+            return $this->isPair ? (string) $this->parse() : '';
+        }
+
+        return $json;
     }
 
     /**
@@ -162,7 +160,8 @@ class SchemaDefaultOrganizations extends Tags
     }
 
     /**
-     * Whether the organization's schema object has a type that is a place.
+     * Whether the organization's schema object has a type that is a place, its own or the one it
+     * takes from its parent.
      *
      * @param  EntryInstance  $organization  Organization entry
      */
@@ -175,8 +174,8 @@ class SchemaDefaultOrganizations extends Tags
             return false;
         }
 
-        $schema = $schemaObject->value('schema');
-        $types = Arr::wrap(\is_array($schema) ? ($schema['type'] ?? null) : null);
+        $schema = app(EffectiveSchemaResolver::class)->getEffectiveSchema($schemaObject);
+        $types = Arr::wrap($schema['type'] ?? null);
 
         $places = ['Place', ...SchemaType::descendantsOf('Place')];
 

@@ -253,7 +253,7 @@ schema:
         -
           value:
             code: |-
-              {{ if geographic_location }}{{ schema_thing_refs mode="linked_entries" field="geographic_location" linked_entries_field="schema_object" }}{{ elseif clinical_role_query }}{{ schema_default_organizations setting="locationcreated" }}{{ /if }}
+              {{ if clinical_role_query }}{{ if geographic_location }}{{ schema_thing_refs mode="linked_entries" field="geographic_location" linked_entries_field="schema_object" }}{{ else }}{{ schema_default_organizations setting="locationcreated" }}{{ /if }}{{ /if }}
             mode: html
           _id: ppl2668location
           type: antlers

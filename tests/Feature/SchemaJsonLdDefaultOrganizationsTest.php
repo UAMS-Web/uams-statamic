@@ -15,7 +15,10 @@ use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
 use Statamic\Globals\Variables;
+use Statamic\Structures\CollectionStructure;
+use Statamic\Structures\CollectionTree;
 use Tests\Support\SchemaFixtureStacheTestCase;
+use UAMSWeb\Aether\Schema\Templates\SchemaJsonLdOutputCache;
 use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
 
 /**
@@ -105,6 +108,34 @@ function defaultOrgLdEntry(string $collection, string $slug, array $data, bool $
 }
 
 /**
+ * Save a schema object whose id is its handle, under a parent when one is given.
+ *
+ * @param  array<string, mixed>  $schema
+ */
+function defaultOrgLdSchemaObject(string $handle, array $schema, ?string $parent = null): void
+{
+    /** @var EntryInstance $entry */
+    $entry = Entry::make();
+    $entry->collection('schema_objects');
+    $entry->id($handle);
+    $entry->slug($handle);
+    $entry->published(true);
+    $entry->data(['title' => $handle, 'schema' => [...$schema, 'properties' => []]]);
+    $entry->saveQuietly();
+
+    /** @var Statamic\Entries\Collection $collection */
+    $collection = Collection::findByHandle('schema_objects');
+
+    /** @var CollectionStructure $structure */
+    $structure = $collection->structure();
+
+    /** @var CollectionTree $tree */
+    $tree = $structure->in('default');
+    $parent === null ? $tree->append($entry) : $tree->appendTo($parent, $entry);
+    $tree->save();
+}
+
+/**
  * Store the settings, keyed by the last part of their handles.
  *
  * @param  array<string, mixed>  $settings
@@ -164,6 +195,9 @@ function defaultOrgLdLocation(string $template, array $data = []): array
  */
 function defaultOrgLdNode(string $template, EntryInstance $entry): array
 {
+    // An entry's template values are kept for the whole request, so each render needs its own
+    app()->instance('request', Request::create('http://uams-statamic.test/', 'GET'));
+
     $node = app(SchemaOutputService::class)->buildStandaloneSchemaObjectNode($template, $entry);
     Assert::assertIsArray($node, 'Expected a node from the template.');
     expect($node)->toHaveKey('@type');
@@ -260,7 +294,7 @@ it('keeps a brand set on the location', function (): void {
     expect(defaultOrgLdNames($node, 'brand'))->toBe(['Vulcan Science Academy']);
 });
 
-it('keeps a provider\'s own memberships as the affiliations', function (): void {
+it("keeps a provider's own memberships as the affiliations", function (): void {
     /** @var Statamic\Taxonomies\Term $term */
     $term = Term::make('trade-guild');
     $term->taxonomy('membership_organizations');
@@ -296,7 +330,7 @@ it('leaves a person without a clinical role as they were', function (): void {
         ->toBe($before);
 });
 
-it('keeps the site\'s own values when the settings are empty', function (array $settings): void {
+it("keeps the site's own values when the settings are empty", function (array $settings): void {
     // A person without a clinical role never reads the settings
     $person = ['clinical_role_query' => false];
     $affiliation = defaultOrgLdProvider(DEFAULT_ORG_LD_PERSON, $person)['affiliation'];
@@ -334,6 +368,44 @@ it('passes over an organization that is not published', function (): void {
         ->toContain('Vulcan Science Academy')
         ->not->toContain('Section 31');
     expect(defaultOrgLdTag('{{ schema_default_organizations setting="clinical" }}'))->toBe('');
+});
+
+it('falls back when an organization builds no node', function (): void {
+    defaultOrgLdSchemaObject('without-type', ['type' => null]);
+    defaultOrgLdEntry('organizations', 'nameless', ['title' => 'Nameless', 'schema_object' => ['without-type']]);
+    defaultOrgLdSettings(['credit' => ['nameless']]);
+
+    expect(defaultOrgLdTag('{{ schema_default_organizations setting="credit" }}own{{ /schema_default_organizations }}'))->toBe('own');
+    expect(defaultOrgLdTag('{{ schema_default_organizations setting="credit" }}'))->toBe('');
+});
+
+it('reads a place type that the schema object takes from its parent', function (): void {
+    defaultOrgLdSchemaObject('outpost', ['type' => 'Hospital']);
+    defaultOrgLdSchemaObject('outpost-ward', ['type' => null], parent: 'outpost');
+    defaultOrgLdEntry('organizations', 'ward', ['title' => 'Ward', 'schema_object' => ['outpost-ward']]);
+    defaultOrgLdSettings(['locationcreated' => ['ward']]);
+
+    expect(defaultOrgLdTag('{{ schema_default_organizations setting="locationcreated" }}'))->toContain('Hospital');
+});
+
+it('prints where a page was created from the entry only for a clinical person', function (): void {
+    $place = defaultOrgLdEntry('organizations', 'deep-space-nine', ['title' => 'Station', 'schema_object' => [DEFAULT_ORG_LD_UAMS]]);
+    $data = ['geographic_location' => [$place->id()]];
+
+    expect(defaultOrgLdProvider(DEFAULT_ORG_LD_PERSON_PAGE, [...$data, 'clinical_role_query' => false]))->not->toHaveKey('locationCreated');
+    expect(json_encode(defaultOrgLdProvider(DEFAULT_ORG_LD_PERSON_PAGE, $data)['locationCreated'] ?? null))->toContain(DEFAULT_ORG_LD_UAMS);
+});
+
+it('builds the JSON-LD again after an organization is saved', function (): void {
+    $cache = app(SchemaJsonLdOutputCache::class);
+    $before = $cache->currentBust();
+
+    /** @var EntryInstance $organization */
+    $organization = Entry::find('starfleet-medical');
+    $organization->set('name', 'Starfleet Medical Command');
+    $organization->save();
+
+    expect($cache->currentBust())->not->toBe($before);
 });
 
 it('prints the content of a tag pair only when the setting gives nothing', function (): void {

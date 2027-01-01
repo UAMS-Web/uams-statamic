@@ -193,6 +193,8 @@ return [
             'people',
             'schema_objects',
             'pages',
+            // Default brand organizations of the Find-a-Doc settings, and a location's own brand
+            'organizations',
         ],
 
         /**
