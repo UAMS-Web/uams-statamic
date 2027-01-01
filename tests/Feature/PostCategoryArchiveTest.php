@@ -10,6 +10,7 @@ use Statamic\Structures\CollectionStructure;
 use Statamic\Structures\Page;
 use Statamic\Structures\Pages;
 use Statamic\Structures\Tree;
+use Tests\Support\AntlersSource;
 use Tests\Support\StacheIsolatedTestCase;
 
 uses(StacheIsolatedTestCase::class);
@@ -166,7 +167,7 @@ it('preserves the shared empty state when a category has no posts', function () 
 });
 
 it('wires the archive to the collection sources and the hierarchical surface', function () {
-    $show = File::get(servedResourcePath('views/post_categories/show.antlers.html'));
+    $show = AntlersSource::withoutComments(servedResourcePath('views/post_categories/show.antlers.html'));
 
     expect($show)
         ->toContain('partial:taxonomies/term_archive')       // #1145 shell + descriptive heading + empty state

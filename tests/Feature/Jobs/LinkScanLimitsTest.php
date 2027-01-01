@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Jobs\ScanLinkAnchors;
 use App\Jobs\ScanLinkHealth;
+use Illuminate\Bus\UniqueLock;
 use Illuminate\Queue\SyncQueue;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -66,6 +68,8 @@ it('goes to the default connection unless one is set', function (string $job, st
 ]);
 
 it('queues a scan someone asks for on the connection that is set', function (): void {
+    // The scan is unique: a lock an earlier test left would drop this dispatch (#2824)
+    new UniqueLock(Cache::driver())->release(new ScanLinkHealth);
     Queue::fake();
     config(['link_health.queue_connection' => 'link-scans']);
 

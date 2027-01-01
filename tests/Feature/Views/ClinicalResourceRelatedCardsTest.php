@@ -289,8 +289,8 @@ it('titles each related card one level below its section heading', function (): 
         'clinical_resources' => relatedResources(1),
     ]);
 
-    expect($html)->toContain('<h3 class="card-title h5" itemprop="https://schema.org/name">UAMS Medical Center</h3>')
-        ->and($html)->toContain('<h3 class="card-title h5"><span itemprop="name">Cardiology</span></h3>')
+    expect($html)->toContain('<h3 class="card-title h5"><a href="/location/medical-center" itemprop="https://schema.org/name">UAMS Medical Center</a></h3>')
+        ->and($html)->toContain('<h3 class="card-title h5"><a href="/expertise/cardiology" itemprop="name">Cardiology</a></h3>')
         ->and($html)->toContain('<h3 class="card-title h5" itemprop="https://schema.org/name">Resource 1</h3>')
         ->and($html)->not->toContain('<h2 class="card-title');
 });
@@ -301,8 +301,8 @@ it('keeps an archive card titled h2 when no heading level is passed', function (
     expect($html)->toContain($heading);
 })->with([
     'resource card' => ['clinical_resources/card', 'Resource 1', '<h2 class="card-title h5" itemprop="https://schema.org/name">Resource 1</h2>'],
-    'location card' => ['clinical_locations/card', 'UAMS Medical Center', '<h2 class="card-title h5" itemprop="https://schema.org/name">UAMS Medical Center</h2>'],
-    'expertise card' => ['clinical_expertise/card', 'Cardiology', '<h2 class="card-title h5"><span itemprop="name">Cardiology</span></h2>'],
+    'location card' => ['clinical_locations/card', 'UAMS Medical Center', '<h2 class="card-title h5"><a href="/card" itemprop="https://schema.org/name">UAMS Medical Center</a></h2>'],
+    'expertise card' => ['clinical_expertise/card', 'Cardiology', '<h2 class="card-title h5"><a href="/card" itemprop="name">Cardiology</a></h2>'],
 ]);
 
 it('gives the related provider cards their own item scope', function (): void {

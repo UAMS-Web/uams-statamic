@@ -22,6 +22,7 @@ import { isIP } from 'node:net'
 import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
+import { isMainModule } from './gate-process.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 
@@ -185,6 +186,6 @@ async function main() {
     return runCheck(url, secrets)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
     process.exitCode = await main()
 }
