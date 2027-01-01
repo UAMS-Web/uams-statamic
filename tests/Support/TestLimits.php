@@ -19,12 +19,15 @@ final class TestLimits
     private static ?string $memory = null;
 
     /**
-     * Allow one gigabyte and one minute, which is several times what a test of images takes.
+     * Allow one gigabyte more than is held, and one minute, several times what a test of images takes.
+     *
+     * The limit counts from the memory in use: a worker can hold more than a gigabyte of earlier
+     * tests when a file starts, and PHP refuses a limit below that (#2841).
      */
     public static function apply(): void
     {
         self::$memory ??= (string) ini_get('memory_limit');
-        ini_set('memory_limit', '1G');
+        ini_set('memory_limit', (string) (memory_get_usage(true) + 1024 ** 3));
         set_time_limit(60);
     }
 

@@ -1,7 +1,7 @@
 <header class="entry-header entry-header--default">
 	{{# Begin Page Title #}}
 	<hgroup class="entry-title">
-		<h1>{{ title | widont }}</h1>
+		<h1>{{ if heading_supertitle }}{{ partial:layout/page-header/heading_supertitle }}{{ /if }}{{ title | widont }}{{ if heading_parent_name }} {{ partial:layout/page-header/heading_parent }}{{ /if }}</h1>
 		{{ if excerpt && excerpt_display_query == true }}
 			<p class="entry-summary">{{ excerpt | widont }}</p>
 		{{ /if }}

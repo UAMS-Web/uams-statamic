@@ -4,21 +4,27 @@ declare(strict_types=1);
 
 use App\Services\PublishDependencies\PublishDependencyResolver;
 use App\Services\PublishDependencies\PublishDependencyResult;
+use Illuminate\Support\Collection as SupportCollection;
 use Statamic\Entries\Collection;
 use Statamic\Entries\Entry;
 use Statamic\Facades\Blink;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry as EntryFacade;
+use Statamic\Facades\Stache;
+use Statamic\Stache\Query\EntryQueryBuilder;
+use Statamic\Stache\Stores\CollectionEntriesStore;
+use Statamic\Stache\Stores\EntriesStore;
 use Tests\Support\StacheIsolatedTestCase;
+use UAMSWeb\Aether\Clinical\Support\ListIndexes;
 
 /**
- * Which entries `PublishDependencyResolver::suppressedEntryIds()` loads (#2540).
+ * Which ids `PublishDependencyResolver::suppressedEntryIds()` gives, and that it builds no
+ * entry to find them (#2540, #2816).
  *
- * The public clinical resources list asks for these ids on every view, so an entry that
- * names no source must be left out by the index and not by reading it. Real entries in an
- * isolated Stache, because `PublishDependencyResolverTest` uses doubles and cannot show
- * what the index answers.
+ * The public clinical resources list asks for these ids on every view, so they come from the
+ * Stache's indexes. Real entries in an isolated Stache, because
+ * `PublishDependencyResolverTest` uses doubles and cannot show what the index answers.
  *
  * @command php artisan test --compact tests/Feature/Services/PublishDependencies/SuppressedDependentsQueryTest.php
  */
@@ -44,50 +50,59 @@ function saveSuppressionEntry(string $collection, string $id, array $data = [], 
 }
 
 /**
- * The hidden ids and the ids of the entries read to find them, each sorted, as a new request sees them.
+ * The hidden ids, sorted, as a new request sees them. The answer must be the one
+ * `resolve()` gives for each entry, which the redirect uses.
  *
- * @return array{hidden: list<string>, read: list<string>}
+ * @return list<string>
  */
-function suppressionListing(): array
+function suppressedIds(): array
 {
     Blink::flush();
-
-    // A resolver that records the id of each entry the listing query hands to it
-    $resolver = new class extends PublishDependencyResolver
-    {
-        /** @var list<string> */
-        public array $read = [];
-
-        public function resolve(Entry $entry): ?PublishDependencyResult
-        {
-            $id = $entry->id();
-            if (is_string($id)) {
-                $this->read[] = $id;
-            }
-
-            return parent::resolve($entry);
-        }
-    };
-    $hidden = $resolver->suppressedEntryIds();
-    $read = $resolver->read;
+    $hidden = (new PublishDependencyResolver)->suppressedEntryIds();
     sort($hidden);
-    sort($read);
 
-    return ['hidden' => $hidden, 'read' => $read];
+    /** @var EntryQueryBuilder $query */
+    $query = EntryFacade::query();
+    $query->whereIn('collection', ['mission_logs', 'shuttle_logs']);
+    /** @var SupportCollection<int, Entry> $entries */
+    $entries = $query->get();
+
+    $resolved = [];
+    foreach ($entries as $entry) {
+        if ((new PublishDependencyResolver)->resolve($entry) instanceof PublishDependencyResult) {
+            $resolved[] = $entry->id();
+        }
+    }
+    sort($resolved);
+    expect($hidden)->toBe($resolved);
+
+    return $hidden;
+}
+
+/**
+ * Save a blueprint for a collection, with a source field unless `$policy` is false.
+ */
+function saveSuppressionBlueprint(string $collection, string $handle, string|false|null $policy = null): void
+{
+    $tether = ['type' => 'entries', 'collections' => ['crew'], 'select_across_sites' => true];
+    /** @var Statamic\Fields\Blueprint $blueprint */
+    $blueprint = Blueprint::makeFromFields([
+        'title' => ['type' => 'text'],
+        ...($policy === false ? [] : ['publish_depends_on' => array_filter([...$tether, 'suppression_policy' => $policy])]),
+    ]);
+    $blueprint->setHandle($handle);
+    $blueprint->setNamespace("collections.{$collection}");
+    $blueprint->save();
 }
 
 beforeEach(function (): void {
     // Before the collections, so none of them is first seen with a default blueprint
-    /** @var Statamic\Fields\Blueprint $blueprint */
-    $blueprint = Blueprint::makeFromFields([
-        'title' => ['type' => 'text'],
-        'publish_depends_on' => ['type' => 'entries', 'collections' => ['crew'], 'select_across_sites' => true],
-    ]);
-    $blueprint->setHandle('mission_log');
-    $blueprint->setNamespace('collections.mission_logs');
-    $blueprint->save();
+    saveSuppressionBlueprint('mission_logs', 'mission_log');
+    saveSuppressionBlueprint('mission_logs', 'urgent', 'any');
+    saveSuppressionBlueprint('mission_logs', 'note', false);
+    saveSuppressionBlueprint('shuttle_logs', 'shuttle_log');
 
-    foreach (['crew', 'mission_logs'] as $handle) {
+    foreach (['crew', 'mission_logs', 'shuttle_logs'] as $handle) {
         /** @var Collection $collection */
         $collection = CollectionFacade::make($handle);
         $collection->sites(['default', 'health']);
@@ -98,29 +113,122 @@ beforeEach(function (): void {
     saveSuppressionEntry('crew', 'spock');
 });
 
-it('reads only the entries that name a source', function (): void {
+it('builds no entry once the indexes are built', function (): void {
     saveSuppressionEntry('mission_logs', 'down', ['publish_depends_on' => ['kirk']]);
     saveSuppressionEntry('mission_logs', 'live', ['publish_depends_on' => ['spock']]);
+    saveSuppressionEntry('mission_logs', 'untied');
+    expect(suppressedIds())->toBe(['down']);
+
+    // A new request with an empty item cache has to read the file of each entry it builds
+    Blink::flush();
+    /** @var EntriesStore $entries */
+    $entries = Stache::store('entries');
+    /** @var SupportCollection<string, CollectionEntriesStore> $stores */
+    $stores = $entries->stores();
+    $built = [];
+    foreach (['crew', 'mission_logs'] as $handle) {
+        $store = Mockery::mock($entries->store($handle));
+        $store->shouldReceive('getItem')->andReturnUsing(function (string $id) use (&$built): mixed {
+            $built[] = $id;
+
+            return null;
+        });
+        $stores->put($handle, $store);
+    }
+
+    expect((new PublishDependencyResolver)->suppressedEntryIds())->toBe(['down'])
+        ->and($built)->toBe([]);
+
+    // The control: the same stores record an entry that is built
+    /** @var EntryQueryBuilder $query */
+    $query = EntryFacade::query();
+    $query->where('collection', 'crew');
+    $query->where('id', 'spock');
+    $query->get();
+    expect($built)->toBe(['spock']);
+});
+
+it('hides an entry when all of its sources are down', function (): void {
     saveSuppressionEntry('mission_logs', 'deleted', ['publish_depends_on' => ['sulu']]);
+    saveSuppressionEntry('mission_logs', 'both', ['publish_depends_on' => ['kirk', 'sulu']]);
+    saveSuppressionEntry('mission_logs', 'mixed', ['publish_depends_on' => ['kirk', 'spock']]);
+    saveSuppressionEntry('mission_logs', 'single', ['publish_depends_on' => 'kirk']);
     saveSuppressionEntry('mission_logs', 'emptied', ['publish_depends_on' => []]);
     saveSuppressionEntry('mission_logs', 'untied');
 
-    expect(suppressionListing())->toBe([
-        'hidden' => ['deleted', 'down'],
-        'read' => ['deleted', 'down', 'live'],
-    ]);
+    expect(suppressedIds())->toBe(['both', 'deleted', 'single']);
+});
+
+it('hides an entry when the only source any entry names is deleted', function (): void {
+    saveSuppressionEntry('mission_logs', 'deleted', ['publish_depends_on' => ['sulu']]);
+
+    expect(suppressedIds())->toBe(['deleted']);
+});
+
+it('hides nothing when no entry names a source', function (): void {
+    saveSuppressionEntry('mission_logs', 'untied');
+
+    expect(suppressedIds())->toBe([]);
+});
+
+it('uses the policy of the entry\'s own blueprint', function (): void {
+    $sources = ['publish_depends_on' => ['kirk', 'spock']];
+    saveSuppressionEntry('mission_logs', 'any-mixed', [...$sources, 'blueprint' => 'urgent']);
+    saveSuppressionEntry('mission_logs', 'any-live', ['publish_depends_on' => ['spock'], 'blueprint' => 'urgent']);
+    saveSuppressionEntry('mission_logs', 'all-mixed', $sources);
+    saveSuppressionEntry('mission_logs', 'no-field', ['publish_depends_on' => ['kirk'], 'blueprint' => 'note']);
+
+    expect(suppressedIds())->toBe(['any-mixed']);
+});
+
+it('counts a scheduled source as down', function (): void {
+    /** @var Collection $crew */
+    $crew = CollectionFacade::make('visitors');
+    $crew->sites(['default']);
+    $crew->dated(true);
+    $crew->futureDateBehavior('private');
+    $crew->pastDateBehavior('public');
+    $crew->save();
+    foreach (['later' => now()->addWeek(), 'earlier' => now()->subWeek()] as $id => $date) {
+        /** @var Entry $entry */
+        $entry = EntryFacade::make();
+        $entry->collection('visitors');
+        $entry->id($id);
+        $entry->slug($id);
+        $entry->date($date);
+        $entry->saveQuietly();
+    }
+    saveSuppressionEntry('mission_logs', 'waiting', ['publish_depends_on' => ['later']]);
+    saveSuppressionEntry('mission_logs', 'arrived', ['publish_depends_on' => ['earlier']]);
+
+    expect(suppressedIds())->toBe(['waiting']);
+});
+
+it('looks in every collection with the field except a disabled one', function (): void {
+    saveSuppressionEntry('mission_logs', 'mission', ['publish_depends_on' => ['kirk']]);
+    saveSuppressionEntry('shuttle_logs', 'shuttle', ['publish_depends_on' => ['kirk']]);
+
+    expect(suppressedIds())->toBe(['mission', 'shuttle']);
+
+    config()->set('publish_dependencies.disabled_collections', ['mission_logs']);
+
+    expect(suppressedIds())->toBe(['shuttle']);
+});
+
+it('reads indexes that a Stache warm builds for the clinical resources', function (): void {
+    expect(ListIndexes::names()['clinical_resources'])->toContain('publish_depends_on', 'blueprint');
 });
 
 it('follows a source that is added or removed after the index was built', function (): void {
     saveSuppressionEntry('mission_logs', 'first', ['publish_depends_on' => ['kirk']]);
     saveSuppressionEntry('mission_logs', 'second');
 
-    expect(suppressionListing()['hidden'])->toBe(['first']);
+    expect(suppressedIds())->toBe(['first']);
 
     saveSuppressionEntry('mission_logs', 'first');
     saveSuppressionEntry('mission_logs', 'second', ['publish_depends_on' => ['kirk']]);
 
-    expect(suppressionListing())->toBe(['hidden' => ['second'], 'read' => ['second']]);
+    expect(suppressedIds())->toBe(['second']);
 });
 
 it('hides a localized entry that takes its source from its origin', function (): void {
@@ -133,11 +241,11 @@ it('hides a localized entry that takes its source from its origin', function ():
     $localization->id('localized');
     $localization->saveQuietly();
 
-    expect(suppressionListing()['hidden'])->toBe(['localized', 'origin']);
+    expect(suppressedIds())->toBe(['localized', 'origin']);
 
     // Saving the origin saves its localizations, so the index follows the inherited value
     $origin->set('publish_depends_on', ['spock']);
     $origin->saveQuietly();
 
-    expect(suppressionListing()['hidden'])->toBe([]);
+    expect(suppressedIds())->toBe([]);
 });

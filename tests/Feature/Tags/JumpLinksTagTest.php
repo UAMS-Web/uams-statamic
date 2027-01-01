@@ -40,8 +40,8 @@ function renderJumpLinks(string $content, string $params = '', array $scope = []
  */
 function jumpLinkTargets(string $html): array
 {
-    preg_match('~<nav class="jump-links".*?</nav>~s', $html, $nav);
-    preg_match_all('~<a href="#([^"]+)">([^<]*)</a>~', $nav[0] ?? '', $links, PREG_SET_ORDER);
+    preg_match('~<nav [^>]*id="jump-links".*?</nav>~s', $html, $nav);
+    preg_match_all('~<a class="nav-link" href="#([^"]+)">([^<]*)</a>~', $nav[0] ?? '', $links, PREG_SET_ORDER);
 
     $targets = [];
     foreach ($links as $link) {
@@ -64,9 +64,17 @@ function expectedJumpLinksNav(array $links): string
 it('shows the nav, named by its On this page heading, once two sections render', function (): void {
     $html = renderJumpLinks('<h2 id="hours" data-jump-link="">Hours</h2><p>x</p><h2 id="parking" data-jump-link="Parking Information">Parking and Directions</h2>');
 
-    expect($html)->toContain('<nav class="jump-links" id="jump-links" aria-labelledby="jump-links-title">')
+    expect($html)->toContain('<nav class="uams-module less-padding navbar navbar-dark navbar-expand-xs jump-links" id="jump-links" aria-labelledby="jump-links-title">')
         ->and($html)->toContain('<h2 id="jump-links-title">On this page</h2>')
         ->and(jumpLinkTargets($html))->toBe(['hours' => 'Hours', 'parking' => 'Parking Information']);
+});
+
+it('prints the elements and classes Find-a-Doc styles, with a button that opens the links', function (): void {
+    $html = expectedJumpLinksNav([['id' => 'a', 'label' => 'A'], ['id' => 'b', 'label' => 'B']]);
+
+    expect(preg_replace('~>\s+<~', '><', $html))
+        ->toContain('<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#jump-link-nav" aria-controls="jump-link-nav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>')
+        ->toContain('<div class="collapse navbar-collapse inner-container" id="jump-link-nav"><ul class="nav navbar-nav"><li class="nav-item"><a class="nav-link" href="#a">A</a></li><li class="nav-item"><a class="nav-link" href="#b">B</a></li></ul></div></nav>');
 });
 
 it('shows no nav with fewer than two sections', function (string $content): void {
@@ -109,7 +117,7 @@ it('takes an empty label from the heading text, and escapes labels', function ()
     $html = renderJumpLinks('<h2 id="a" data-jump-link=""><span class="title">Areas Within <b>Heart</b></span></h2><h2 id="b" data-jump-link="Treatments &amp; Procedures">T</h2>');
 
     expect(jumpLinkTargets($html))->toBe(['a' => 'Areas Within Heart', 'b' => 'Treatments & Procedures'])
-        ->and($html)->toContain('<a href="#b">Treatments &amp; Procedures</a>');
+        ->and($html)->toContain('<a class="nav-link" href="#b">Treatments &amp; Procedures</a>');
 });
 
 it('places the nav at the marker, or before the content without one', function (): void {
