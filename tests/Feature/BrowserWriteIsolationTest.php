@@ -158,6 +158,10 @@ it('still resolves real collections and blueprints while isolated', function ():
     $realCollections = Collection::handles()->all();
     $realBlueprintCount = \count(File::allFiles(base_path('resources/blueprints')));
 
+    // The fields of the site's forms are in the forms submodule, which a public clone lacks (#2890)
+    $formFields = base_path('resources/forms/blueprints');
+    $realBlueprintCount += File::isDirectory($formFields) ? \count(File::allFiles($formFields)) : 0;
+
     expect($realCollections)->not->toBeEmpty()
         ->and($realBlueprintCount)->toBeGreaterThan(0);
 
