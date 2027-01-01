@@ -286,19 +286,21 @@ it('links a location brand to the resolved organization node', function (): void
     expect($node['brand']['name'])->toBe('UAMS Health');
 });
 
-it('omits location brand when the brand-organization query is off', function (): void {
+it('leaves out the stored location brand when the brand-organization query is off', function (): void {
     // The blueprint hides but does not clear brand_organization when the toggle
-    // flips off; the emitted node must honor the gate.
-    $org = orgFixture(['id' => 'org-uams-health', 'title' => 'UAMS Health', 'name' => 'UAMS Health']);
-    Entry::partialMock()->shouldReceive('find')->with('org-uams-health')->andReturn($org);
+    // flips off; the emitted node must honor the gate. The default brand organization
+    // of the Find-a-Doc settings may stand there instead (UAMS-Web/uams-statamic#2668).
+    $org = orgFixture(['id' => 'org-starfleet', 'title' => 'Starfleet Medical', 'name' => 'Starfleet Medical']);
+    Entry::partialMock()->shouldReceive('find')->with('org-starfleet')->andReturn($org);
 
     $node = buildOrgFacLocationNode([
         'title' => 'UAMS Family Medical Center',
         'brand_organization_query' => false,
-        'brand_organization' => ['org-uams-health'],
+        'brand_organization' => ['org-starfleet'],
     ]);
 
-    expect($node)->not->toHaveKey('brand');
+    expect($node)->not->toBeNull();
+    expect(json_encode($node))->not->toContain('Starfleet Medical');
 });
 
 it('links a location containedInPlace to the resolved facility node', function (): void {

@@ -6,6 +6,9 @@ use App\Tags\JumpLinks;
 use Illuminate\Support\Facades\File;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Cascade;
+use Statamic\Facades\GlobalSet;
+use Statamic\Globals\GlobalSet as GlobalSetItem;
+use Statamic\Globals\Variables;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -13,7 +16,7 @@ uses(TestCase::class);
 covers(JumpLinks::class);
 
 /**
- * Coverage for the "On this page" jump-links nav (UAMS-Web/uams-statamic#1575): the
+ * Coverage for the jump-links nav (UAMS-Web/uams-statamic#1575): the
  * `jump_links` tag ({@see JumpLinks}), its `partials/jump_links` markup, and the
  * three Find-a-Doc profile views that use it.
  *
@@ -80,12 +83,38 @@ function expectedJumpLinksNav(array $links): string
     return (string) Antlers::parse('{{ partial:jump_links :links="links" }}', ['links' => $links]);
 }
 
-it('shows the nav, named by its On this page heading, once two sections render', function (): void {
+it('shows the nav, named by its Contents heading, once two sections render', function (): void {
     $html = renderJumpLinks('<h2 id="hours" data-jump-link="">Hours</h2><p>x</p><h2 id="parking" data-jump-link="Parking Information">Parking and Directions</h2>');
 
     expect($html)->toContain('<nav class="uams-module less-padding navbar navbar-dark navbar-expand-xs jump-links" id="jump-links" aria-labelledby="jump-links-title">')
-        ->and($html)->toContain('<h2 id="jump-links-title">On this page</h2>')
+        ->and($html)->toContain('<h2 id="jump-links-title">Contents</h2>')
         ->and(jumpLinkTargets($html))->toBe(['hours' => 'Hours', 'parking' => 'Parking Information']);
+});
+
+it('takes the heading from the Find-a-Doc settings, escaped, and falls back when it is empty', function (?string $title, string $heading): void {
+    $html = renderJumpLinks(
+        '<h2 id="hours" data-jump-link="">Hours</h2>',
+        ' min="1"',
+        ['uams_fad_settings' => ['fad_jump_links_title' => $title]]
+    );
+
+    // The heading keeps the id that names the nav
+    expect($html)->toContain('aria-labelledby="jump-links-title"')
+        ->and($html)->toContain('<h2 id="jump-links-title">'.$heading.'</h2>');
+})->with([
+    'a title' => ['Ship Directory', 'Ship Directory'],
+    'markup in a title' => ['Sickbay <b>&</b> Bridge', 'Sickbay &lt;b&gt;&amp;&lt;/b&gt; Bridge'],
+    'an empty title' => ['', 'Contents'],
+    'no title' => [null, 'Contents'],
+]);
+
+it('reads the heading from the settings global as a page holds it', function (): void {
+    $set = mustBe(GlobalSetItem::class, GlobalSet::make('uams_fad_settings'), 'a global set');
+    $variables = mustBe(Variables::class, $set->makeLocalization('default'), 'its values');
+    $variables->data(['fad_jump_links_title' => 'Ship Directory']);
+
+    expect(renderJumpLinks('<h2 id="hours" data-jump-link="">Hours</h2>', ' min="1"', ['uams_fad_settings' => $variables]))
+        ->toContain('<h2 id="jump-links-title">Ship Directory</h2>');
 });
 
 it('prints the elements and classes Find-a-Doc styles, with a button that opens the links', function (): void {
