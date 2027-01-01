@@ -297,8 +297,16 @@ trait CreatesApplication
      */
     private function releaseFreedMemory(): void
     {
-        if (getenv('WORKER_MEMORY_FIX') === '1' && memory_get_usage(true) - memory_get_usage() >= 128 * 1024 * 1024) {
-            gc_mem_caches();
+        static $calls = 0, $ms = 0.0, $freed = 0, $class = '';
+        $mode = getenv('WORKER_MEMORY_FIX');
+        $new = $class !== static::class;
+        $class = static::class;
+        if (($mode === 'test' || ($mode === 'class' && $new)) && memory_get_usage(true) - memory_get_usage() >= 128 * 1024 * 1024) {
+            $start = hrtime(true);
+            $freed += gc_mem_caches();
+            $ms += (hrtime(true) - $start) / 1e6;
+            $calls++;
+            file_put_contents(getenv('WORKER_MEMORY_DIR').'/'.getmypid().'.tsv', sprintf("R\t%d\t%d\t%.0f\t%d\n", getmypid(), $calls, $ms, $freed >> 20), FILE_APPEND);
         }
     }
 

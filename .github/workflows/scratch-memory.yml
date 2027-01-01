@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         shard: [2, 3, 4]
-        fix: ['0', '1']
+        fix: [test, class]
     env:
       SHARD_TOTAL: 4
       WORKER_MEMORY_DIR: /tmp/worker-memory
@@ -334,7 +334,7 @@ jobs:
         if: always()
         run: |
           cd "$WORKER_MEMORY_DIR"; free -m; ls -l
-          for f in *.tsv; do echo "== worker $f"; cat "$f"; done
+          for f in *.tsv; do echo "== worker $f"; grep -v '^R' "$f"; grep '^R' "$f" | tail -1; done
 
       # Every test process holds the content mirror band lock shared, and a child a
       # test spawns inherits that descriptor, so the lock can outlive both bands and
