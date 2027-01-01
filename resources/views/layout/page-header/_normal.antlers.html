@@ -1,11 +1,17 @@
 <header class="entry-header entry-header--default">
 	{{# Begin Page Title #}}
-	<hgroup class="entry-title">
-		<h1>{{ if heading_supertitle }}{{ partial:layout/page-header/heading_supertitle }}{{ /if }}{{ title | widont }}{{ if heading_parent_name }} {{ partial:layout/page-header/heading_parent }}{{ /if }}</h1>
-		{{ if excerpt && excerpt_display_query == true }}
-			<p class="entry-summary">{{ excerpt | widont }}</p>
-		{{ /if }}
-	</hgroup>
+	{{# The health sites put the title directly in the header, as WordPress does, unless
+		there is an excerpt to group with it #}}
+	{{ if wp_health && !( excerpt && excerpt_display_query == true ) }}
+		<h1 class="entry-title" itemprop="headline">{{ if heading_supertitle }}{{ partial:layout/page-header/heading_supertitle }}{{ /if }}{{ title | widont }}{{ if heading_parent_name }} {{ partial:layout/page-header/heading_parent }}{{ /if }}</h1>
+	{{ else }}
+		<hgroup class="entry-title">
+			<h1>{{ if heading_supertitle }}{{ partial:layout/page-header/heading_supertitle }}{{ /if }}{{ title | widont }}{{ if heading_parent_name }} {{ partial:layout/page-header/heading_parent }}{{ /if }}</h1>
+			{{ if excerpt && excerpt_display_query == true }}
+				<p class="entry-summary">{{ excerpt | widont }}</p>
+			{{ /if }}
+		</hgroup>
+	{{ /if }}
 	{{# End Page Title #}}
 
 	{{ partial:layout/page-header/cover-image }}
