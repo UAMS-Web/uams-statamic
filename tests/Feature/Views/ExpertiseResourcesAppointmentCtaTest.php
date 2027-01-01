@@ -16,9 +16,9 @@ uses(TestCase::class);
  * The appointment call to action on Area of Expertise and clinical resource pages
  * (UAMS-Web/uams-statamic#1584).
  *
- * An Area of Expertise always renders the default "Make an Appointment" band,
- * unless `cta_inherit_disabled` is on. Its own authored `cta` bar(s) render apart
- * from the band, after the page's text (UAMS-Web/aether-clinical#544). A clinical resource always renders the default
+ * An Area of Expertise always renders the default "Make an Appointment" band. Its own
+ * authored `cta` bar(s) render apart from the band, after the page's text
+ * (UAMS-Web/aether-clinical#544). A clinical resource always renders the default
  * band, except a Provider Spotlight, which carries its own call to action.
  *
  * The expertise cases render `clinical_expertise/_appointment` from an entry
@@ -101,7 +101,7 @@ function renderResourceShowForAppointment(string $blueprint, array $data = []): 
 }
 
 it('shows the default appointment band on an area of expertise with no authored call to action', function (): void {
-    $out = renderExpertiseAppointment(['cta' => null, 'cta_inherit_disabled' => false]);
+    $out = renderExpertiseAppointment(['cta' => null]);
 
     expect(substr_count($out, 'id="appointment-info"'))->toBe(1)
         ->and($out)->toContain('Make an Appointment')
@@ -128,16 +128,16 @@ it('renders the clinic wording as plain text when there are no related locations
 });
 
 it('shows the default band on an area of expertise that has its own call to action too', function (): void {
-    $out = renderExpertiseAppointment(['cta' => [authoredExpertiseCtaBar()], 'cta_inherit_disabled' => false]);
+    $out = renderExpertiseAppointment(['cta' => [authoredExpertiseCtaBar()]]);
 
     expect(substr_count($out, 'id="appointment-info"'))->toBe(1)
         ->and($out)->not->toContain('Call the Cardiology');
 });
 
-it('shows the authored call to action through its own partial, whatever cta_inherit_disabled says', function (bool $disabled): void {
+it('shows the authored call to action through its own partial', function (): void {
     $out = (string) Antlers::parse(
         '{{ partial:clinical_expertise/cta }}',
-        ['cta' => [authoredExpertiseCtaBar()], 'cta_inherit_disabled' => $disabled],
+        ['cta' => [authoredExpertiseCtaBar()]],
         true,
     );
 
@@ -145,12 +145,6 @@ it('shows the authored call to action through its own partial, whatever cta_inhe
     expect($out)->toContain('Call the Cardiology&nbsp;Clinic')
         ->and($out)->toContain('Our cardiologists see new patients on&nbsp;weekdays.')
         ->and($out)->not->toContain('id="appointment-info"');
-})->with([false, true]);
-
-it('shows no default band when cta_inherit_disabled is on', function (): void {
-    $out = renderExpertiseAppointment(['cta' => null, 'cta_inherit_disabled' => true]);
-
-    expect(trim($out))->toBe('');
 });
 
 it('renders the area of expertise show template through both partials', function (): void {
