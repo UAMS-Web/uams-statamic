@@ -193,9 +193,14 @@ section.archive-description .entry-content {
     }
 
     // A card's own left alignment (UAMS-Web/uams-statamic#1604), set by a card partial's
-    // `card_align="left"`. Its specificity (0,3,0) is that of the list-keyed rule it
-    // replaced, so it wins and loses against every other rule exactly as that rule did.
+    // `card_align="left"`.
     .card.card-align-left {
+        text-align: left;
+    }
+
+    // The WordPress class for the same alignment, set on the list. The page builder's stacked
+    // block prints it since 0.12.1 (UAMS-Web/aether-page-builder#257). Same specificity (0,3,0).
+    &.card-list-left .card {
         text-align: left;
     }
 }

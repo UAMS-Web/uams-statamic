@@ -149,7 +149,7 @@ it('gives a new start point a code, and lists that code with the id of its place
         ->assertJsonPath('anchors', [['code' => $code, 'place' => 'sickbay']]);
 })->coversNothing();
 
-it('serves the add-on\'s fields for a start point', function (): void {
+it("serves the add-on's fields for a start point", function (): void {
     $blueprint = mustBe(Blueprint::class, campusWayfindingStartPoint('sickbay')->blueprint(), 'the start point blueprint');
     $fields = mustBe(IlluminateCollection::class, $blueprint->fields()->all(), 'the blueprint fields');
 
@@ -173,7 +173,7 @@ it('names the place on the page a code in use opens, inside the site layout', fu
     $html = campusWayfindingCodePage(mustBeString(campusWayfindingStartPoint('ten-forward')->get('code'), 'the code'));
 
     // The site's header and footer surround one heading, which prints the name as text
-    expect($html)->toMatch('#<header.*id="main-content".*<h1>You are at Bar &amp; &lt;em&gt;Grill&lt;/em&gt;</h1>.*<footer#s')
+    expect($html)->toMatch('#<header.*id="genesis-content".*<h1>You are at Bar &amp; &lt;em&gt;Grill&lt;/em&gt;</h1>.*<footer#s')
         ->and(substr_count($html, '<h1'))->toBe(1)
         ->and($html)->toMatch('#<title>\s*You are at Bar#')
         // There are no walkways to route over, so the page promises no route

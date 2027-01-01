@@ -5,7 +5,7 @@
 	{{ $breadcrumbs_item_name = ( nav_alt_name ?? title ) | strip_tags | entities }}
 {{ /if }}
 {{ if $breadcrumbs_count == 1 }}
-	<span itemprop="https://schema.org/name"><span class="fas fa-home"></span><span class="sr-only">{{ $breadcrumbs_item_name }}</span></span>
+	<span itemprop="name"><span class="fas fa-home"></span><span class="sr-only">{{ $breadcrumbs_item_name }}</span></span>
 {{ else }}
-	<span itemprop="https://schema.org/name">{{ $breadcrumbs_item_name }}</span>
+	<span itemprop="name">{{ $breadcrumbs_item_name }}</span>
 {{ /if }}
