@@ -12,7 +12,8 @@ covers(BardContentSanitizer::class);
  *
  * - `sanitize()` and the private methods under it, which take a Bard node list and quote
  *   text nodes that are, start with or end with a YAML separator (`...`, `---`).
- *   `UAMS-Web/aether-wordpress-importer` calls it from `ContentProcessor`.
+ *   Nothing calls it since `UAMS-Web/aether-wordpress-importer` 0.60.2, whose imported
+ *   text reaches Statamic as it is (UAMS-Web/aether-wordpress-importer#1344).
  * - The three raw-file methods, which find and quote unquoted separators and `\_` text
  *   values in a YAML file's text. `SanitizeBardContent` and
  *   `BardContentSanitizerServiceProvider` call them.
