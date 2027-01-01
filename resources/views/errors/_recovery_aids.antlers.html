@@ -48,10 +48,10 @@
 	<h2 id="error-links-heading" class="h4">Popular pages</h2>
 	<ul class="list-inline">
 		{{ nav :handle="$navigation_main_handle" hide_from_menu:isnt="true" password_protected:isnt="true" }}
-			{{# Re-apply the exclusion on any nav source (the query params are inert
-			    on a manual nav); "Editors Only" entries stay hidden from an anonymous
-			    visitor, matching the primary nav (UAMS-Web/uams-statamic-archive#1151 / UAMS-Web/uams-statamic-archive#1152). #}}
-			{{ unless hide_from_menu || password_protected || ( editors_only && !{can_view_private_entry :id="entry_id"} ) }}
+			{{# The same guard as the primary nav: it reads the item's own entry, keeps a
+			    hand-listed item hidden from menus, and leaves out password-protected and
+			    "Editors Only" entries for an anonymous visitor (UAMS-Web/uams-statamic#2850). #}}
+			{{ unless {nav_item_excluded :id="entry_id" :handle="$navigation_main_handle"} }}
 				{{# A child_site_link item links to its child site (UAMS-Web/uams-statamic-archive#219); a
 				    posts_category_link item links to its category archive (UAMS-Web/uams-statamic-archive#220);
 				    every other item uses its own URL. #}}

@@ -16,6 +16,9 @@ parent_url: null
 		<a class="parent" title="{{ $parent_name_str }}" href="{{ parent_url }}">{{ $parent_name_str }}</a><span class="sr-only">: </span>
 		<a class="title" title="{{ subsection_name ?? site:name }}" href="{{ subsection_url ?? site:url }}">{{ subsection_name ?? site:name }}</a>
 
+	{{ elseif subsection_name }}
+		<a class="title" title="{{ subsection_name }}" href="{{ subsection_url }}">{{ subsection_name }}</a>
+
 	{{ elseif ( site:attributes:name_descriptor && site:attributes:name_function ) }}
 		<a class="title-split" title="{{ site:name }}" href="{{ site:url }}"><span class="title-descriptor">{{ site:attributes:name_descriptor }}</span> <span class="title-function">{{ site:attributes:name_function }}</span></a>
 

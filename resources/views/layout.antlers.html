@@ -190,17 +190,15 @@
 	{{ $is_listing = ( $rendered_template && ( $rendered_template | ends_with('/index') ) ) }}
 	{{ $is_singular = ( ( collection || taxonomy ) && !$is_listing ) }}
 
-	{{# Marketing-landing nav suppression (UAMS-Web/uams-statamic-archive#1173). On a marketing-landing entry,
-		editors can opt in to hiding the primary and/or resource navigation for a
-		distraction-free campaign layout. Both toggles default off, so every other
-		page type — and an untouched marketing-landing page — renders the full
-		chrome unchanged. `title_options` and the toggle fields (nested in the
-		`header_marketing_landing_page` group) ride the entry cascade, so they read
-		here and in the header partial below. Computed once here as the single
-		source of truth so the skip link (below) and the header partial stay in
-		lockstep. #}}
+	{{# Navigation suppression (UAMS-Web/uams-statamic-archive#1173). `hide_primary_nav`
+		drops the primary nav, its skip link and the breadcrumbs under any title option, as
+		the WordPress marketing template does (UAMS-Web/uams-statamic#2851).
+		`hide_resource_nav` applies to marketing-landing entries only. Both default off.
+		The fields ride the entry cascade in the `header_marketing_landing_page` group, so
+		they read here and in the header partial below. Computed once here so the skip
+		link and the header stay in step. #}}
 	{{ $is_marketing_landing = ( title_options == 'marketing-landing-page' ) }}
-	{{ $hide_primary_nav = ( $is_marketing_landing && header_marketing_landing_page:hide_primary_nav ) }}
+	{{ $hide_primary_nav = ( header_marketing_landing_page:hide_primary_nav ) }}
 	{{ $hide_resource_nav = ( $is_marketing_landing && header_marketing_landing_page:hide_resource_nav ) }}
 
 	<body
@@ -226,21 +224,21 @@
 		<div id="site-container-outer">
 			<div class="site-container">
 				<nav aria-label="Skip links">
-					<ul class="statamic-skip-link">
+					<ul class="genesis-skip-link">
 						{{# Suppress the primary-nav skip link when the primary nav is hidden
-							(UAMS-Web/uams-statamic-archive#1173), so the skip target (`#site-nav-primary`) never dangles. #}}
+							(UAMS-Web/uams-statamic-archive#1173), so the skip target (`#genesis-nav-primary`) never dangles. #}}
 						{{ unless $hide_primary_nav }}
 						{{# The desktop nav is hidden below `sm`, where the menu button opens the
 							primary nav instead, so each width gets the link whose target is there. #}}
-						<li class="d-none d-sm-block"><a href="#site-nav-primary" class="screen-reader-shortcut btn btn-outline-primary">Skip to primary navigation</a></li>
-						<li class="d-sm-none"><a href="#mobile-nav-toggler" class="screen-reader-shortcut btn btn-outline-primary">Skip to primary navigation</a></li>
+						<li class="d-none d-sm-block"><a href="#genesis-nav-primary" class="screen-reader-shortcut">Skip to primary navigation</a></li>
+						<li class="d-sm-none"><a href="#mobile-nav-toggler" class="screen-reader-shortcut">Skip to primary navigation</a></li>
 						{{ /unless }}
-						<li><a href="#main-content" class="screen-reader-shortcut btn btn-outline-primary">Skip to main content</a></li>
+						<li><a href="#genesis-content" class="screen-reader-shortcut">Skip to main content</a></li>
 					</ul>
 				</nav>
 				{{ partial:layout/header/header }}
 				<div class="content-sidebar-wrap row">
-					<main class="content col-sm-12" id="main-content">
+					<main class="content col-sm-12" id="genesis-content">
 						{{ template_content }}
 					</main>
 				</div>

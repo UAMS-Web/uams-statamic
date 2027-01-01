@@ -11,12 +11,13 @@
 <nav class="site-nav-mobile d-sm-none" aria-label="Primary (mobile)" data-mobile-nav>
 	<div class="site-nav-mobile-panel" id="mobile-nav-primary" data-mobile-nav-panel hidden>
 		<ul class="mobile-nav-list">
-			{{# Within an Area-of-Expertise subsite, replace the global primary nav with
+			{{# With `navigation.aoe_section_menu` on (UAMS-Web/uams-statamic#2863), within
+				an Area-of-Expertise subsite, replace the global primary nav with
 				the AoE section nav (kept in sync with desktop.antlers.html, UAMS-Web/uams-statamic-archive#1057).
 				Gated on `is_within_aoe` so an AoE page never reaches the global nav's
 				`collection::pages` subsection scoping below — an AoE URI is not a node
 				in the pages structure tree and fatals TreeBuilder (would 500 the page). #}}
-			{{ if is_within_aoe }}
+			{{ if is_within_aoe && {aoe_section_menu} }}
 				{{ aoe_section_nav }}
 					<li class="mobile-nav-item">
 						<a class="mobile-nav-link" href="{{ url }}">{{ label }}</a>
@@ -31,24 +32,22 @@
 				{{ $navigation_main_handle = {nav handle="primary_navigation"} ? 'primary_navigation' : void }}
 			{{ /if }}
 			{{ $navigation_main_from = void }}
+			{{# An area of expertise page is not a node in the pages tree, so the main
+				menu is never scoped to it (UAMS-Web/uams-statamic#2863). #}}
+			{{ unless is_within_aoe }}
 			{{ subsection }}
 				{{ if active }}
 					{{ $navigation_main_handle = 'collection::pages' }}
 					{{ $navigation_main_from = uri }}
 				{{ /if }}
 			{{ /subsection }}
-			{{# Same non-public exclusion as desktop.antlers.html (kept in sync, UAMS-Web/uams-statamic-archive#223,
-				UAMS-Web/uams-statamic-archive#1151, UAMS-Web/uams-statamic-archive#1152). The `hide_from_menu` / `password_protected` `:isnt` params
-				filter the default `collection::pages` path at the query; the `{{ unless }}`
-				guard re-applies the exclusion on EVERY nav source (a manual
-				`primary_navigation` nav ignores tag conditions — UAMS-Web/uams-statamic-archive#1151). `editors_only` is
-				guarded only in the template — not at the query — so a super user, or a
-				user who can publish the collection, still sees it (UAMS-Web/uams-statamic-archive#1152), matching
-				UAMSWeb\Aether\Publishing\Http\Middleware\ProtectEntry. #}}
+			{{ /unless }}
+			{{# Same exclusion as desktop.antlers.html (kept in sync): the `:isnt` params
+				filter the `collection::pages` path at the query, and the guard below decides
+				for every source. #}}
 			{{ nav :handle="$navigation_main_handle" :from="$navigation_main_from" hide_from_menu:isnt="true" password_protected:isnt="true" }}
-				{{# Re-apply the exclusion on any nav source; an "Editors Only" entry is still
-					shown to a user who may view it. #}}
-				{{ unless hide_from_menu || password_protected || ( editors_only && !{can_view_private_entry :id="entry_id"} ) }}
+				{{# See desktop.antlers.html (UAMS-Web/uams-statamic#2849, UAMS-Web/uams-statamic#2850). #}}
+				{{ unless {nav_item_excluded :id="entry_id" :handle="$navigation_main_handle"} }}
 				{{# A child_site_link item links to its selected child site (UAMS-Web/uams-statamic-archive#219); a
 					posts_category_link item links to its selected post category's archive
 					(UAMS-Web/uams-statamic-archive#220); every other item uses its own URL. #}}
