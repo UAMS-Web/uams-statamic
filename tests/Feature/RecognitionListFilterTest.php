@@ -103,9 +103,9 @@ it('wires the recognition_list_membership scope into the provider block query', 
 
     // The block composes the recognition filter with the block's choice filters (picked
     // providers, locations, regions and expertise) as a pipe-listed second scope, passing
-    // the block's selected ids.
+    // the lists the block stores.
     expect($partial)->toContain('fad_block_choices|recognition_list_membership');
-    expect($partial)->toContain("recognition_lists=\"{{ recognition_lists | pluck:'id' | implode:',' }}\"");
+    expect($partial)->toContain('recognition_lists="{fad_chosen:recognition_lists}"');
 });
 
 it('narrows to a category member when filtering by that category', function () {
