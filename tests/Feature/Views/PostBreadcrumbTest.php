@@ -138,7 +138,7 @@ it('shows the posts page of a site that names one, and not the category', functi
     expect(breadcrumbSteps($html))->toBe([BREADCRUMB_HOME, [$page['title'], $page['url']]])
         // The same step in the `BreadcrumbList` markup, second after the home page
         ->and($html)->toContain('itemid="'.$page['url'].'"')
-        ->and($html)->toContain('<meta itemprop="https://schema.org/position" content="2" />')
+        ->and($html)->toContain('<meta itemprop="position" content="2" />')
         ->and($html)->not->toContain('content="3"');
 })->coversNothing();
 
