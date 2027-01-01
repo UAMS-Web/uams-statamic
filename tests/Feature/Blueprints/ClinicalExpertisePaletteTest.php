@@ -36,11 +36,9 @@ it('exposes the marketing page-builder palette (a Replicator), not the Bard-only
         ->and($pageBuilder->fieldtype())->toBeInstanceOf(Replicator::class);
 });
 
-it('keeps the authored CTA field and adds a per-entry inheritance opt-out toggle', function () {
+it('keeps the authored CTA field, with no switch for inheriting one', function () {
     /** @var Collection<string, Field> $fields */
     $fields = $this->fields;
-    expect($fields->get('cta'))->not->toBeNull();
-
-    $optOut = mustBe(Field::class, $fields->get('cta_inherit_disabled'), 'opt out');
-    expect($optOut->config()['display'] ?? '')->toContain('inherit');
+    expect($fields->get('cta'))->not->toBeNull()
+        ->and($fields->get('cta_inherit_disabled'))->toBeNull();
 });
