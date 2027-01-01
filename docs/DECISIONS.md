@@ -4714,3 +4714,11 @@ The edit form shows the switch on another title option only while it is on, so a
 **Why.** The WordPress marketing template removes all of them, and not every page that uses it has the marketing landing title.
 
 **Rejected.** *Keeping the UAMS-Web/uams-statamic-archive#1173 title-option gate for the primary nav*: those pages would keep a menu WordPress does not show.
+
+## 2026-12-31 — The header brand is named by the site, and a root site has no sub-brand (#2855)
+
+**Decision.** The logo link is named by the brand's site name, not the logo asset's computed `alt`. A site whose subject is `root` shows the logo with no site-name line, whatever `global_header_site_name` says, and a subsection there shows its own title alone.
+
+**Why.** The WordPress header does both. The computed text reads "Logo of UAMS Health".
+
+**Rejected.** *Changing the computed `alt` format*: it also names logos outside the header. *Turning the toggle off in each root site's content*: a new root site would repeat the name again.

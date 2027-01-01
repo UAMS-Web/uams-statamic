@@ -8,7 +8,7 @@
 	layout.antlers.html (UAMS-Web/uams-statamic-archive#1173) and cascade into this partial. They are truthy
 	only on a marketing-landing entry whose editor opted in; every other page
 	renders the full chrome unchanged. #}}
-<header id="site-header" class="site-header navbar navbar-expand-sm" aria-label="Site Header">
+<header id="site-header" class="site-header navbar navbar-expand-sm" aria-label="Site Header" itemscope itemtype="https://schema.org/WPHeader">
 	{{ partial:layout/header/navbar/brand }}
 	{{# Render the resource-nav bar unless BOTH its content and the mobile hamburger
 		are hidden. The partial hides its own content on `hide_resource_nav` and its
