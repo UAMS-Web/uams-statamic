@@ -286,6 +286,23 @@ trait CreatesApplication
     }
 
     /**
+     * Give the memory the previous tests freed back to the system (#2843).
+     *
+     * A test that renders real content fills hundreds of megabytes with small values. PHP
+     * keeps the pages those values were in, for values of the same size, and returns them
+     * only when asked. A CI worker with 127 MB in use held 752 MB this way, and one that
+     * held more than 1 GB failed every test that lowers `memory_limit` to that.
+     *
+     * Returning them walks the whole heap, so it runs only when at least 128 MB is idle.
+     */
+    private function releaseFreedMemory(): void
+    {
+        if (memory_get_usage(true) - memory_get_usage() >= 128 * 1024 * 1024) {
+            gc_mem_caches();
+        }
+    }
+
+    /**
      * Point the `local` search driver at a directory only this process uses (UAMS-Web/uams-statamic-archive#2536).
      *
      * Statamic's `UpdateItemIndexes` subscriber runs on every entry, term, user and
@@ -325,6 +342,7 @@ trait CreatesApplication
         // previous test's Loupe databases survive the delete below and the next test searches
         // them (#646).
         gc_collect_cycles();
+        $this->releaseFreedMemory();
         (new Filesystem)->deleteDirectory($directory);
 
         if (is_dir($directory)) {
