@@ -15,13 +15,17 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  * "Base (2)", "Base (3)", etc. Collection-agnostic; used by the
  * {{ disambiguate_title }} tag and any collection-specific listeners
  * (e.g., DisambiguateEntryTitle).
+ *
+ * Only published entries repeat a title: an unpublished one neither takes a number
+ * nor gives one to another entry (#2806). A number an unpublished entry already
+ * holds is still skipped, so publishing that entry does not number it a second time.
  */
 class TitleDisambiguator
 {
     /**
      * Return the suffix to append to the base title: "" or " (2)", " (3)", etc.
-     * If no other entry in the same collection/site has the exact same title,
-     * returns "" so the title stays as-is.
+     * If no other published entry in the same collection/site has the exact same
+     * title, or the entry itself is not published, returns "" so the title stays as-is.
      *
      * @param  Entry  $entry  The entry (must have a collection)
      * @param  string  $baseTitle  The base title (e.g., from title_format without the tag)
@@ -33,12 +37,17 @@ class TitleDisambiguator
             return '';
         }
 
+        // An unpublished entry keeps its title until it is published
+        if (! $entry->published()) {
+            return '';
+        }
+
         $baseTitle = trim($baseTitle);
         if ($baseTitle === '') {
             return '';
         }
 
-        // Only disambiguate when another entry has the exact same title
+        // Only disambiguate when another published entry has the exact same title
         $othersWithExactTitle = $this->entriesWithExactTitle($entry, $baseTitle);
         if ($othersWithExactTitle->isEmpty()) {
             return '';
@@ -71,7 +80,7 @@ class TitleDisambiguator
             return '';
         }
 
-        // Count existing entries with exact title (no current entry to exclude)
+        // Count published entries with the exact title (no current entry to exclude)
         $othersWithExactTitle = $this->entriesWithExactTitleInCollection(
             $collectionHandle,
             $siteHandle,
@@ -94,8 +103,8 @@ class TitleDisambiguator
     }
 
     /**
-     * Get entries in the given collection/site whose title is exactly the
-     * given title, optionally excluding an entry by id.
+     * Get published entries in the given collection/site whose title is exactly
+     * the given title, optionally excluding an entry by id.
      *
      * @param  string  $title  The exact title to match
      * @param  string|null  $excludeEntryId  Entry id to exclude, or null
@@ -121,6 +130,10 @@ class TitleDisambiguator
         $candidates = $entryQuery->get();
 
         return $candidates->filter(function (Entry $other) use ($title, $excludeEntryId, $siteHandle): bool {
+            if (! $other->published()) {
+                return false;
+            }
+
             /** @var Site|null $otherSite */
             $otherSite = $other->site();
             if ($siteHandle !== null && $otherSite?->handle() !== $siteHandle) {
@@ -138,8 +151,8 @@ class TitleDisambiguator
     }
 
     /**
-     * Get entries in the given collection/site whose title is the base or
-     * "base (n)", optionally excluding an entry by id.
+     * Get entries in the given collection/site, published or not, whose title is
+     * the base or "base (n)", optionally excluding an entry by id.
      *
      * @return Collection<int, Entry>
      */
@@ -204,8 +217,8 @@ class TitleDisambiguator
     }
 
     /**
-     * Get entries in the same collection/site whose title is exactly the given
-     * title, excluding the given entry.
+     * Get published entries in the same collection/site whose title is exactly
+     * the given title, excluding the given entry.
      *
      * @param  Entry  $entry  The entry we are disambiguating
      * @param  string  $title  The exact title to match
@@ -235,6 +248,10 @@ class TitleDisambiguator
         $candidates = $entryQuery->get();
 
         return $candidates->filter(function (Entry $other) use ($title, $entryId, $siteHandle): bool {
+            if (! $other->published()) {
+                return false;
+            }
+
             /** @var Site|null $otherSite */
             $otherSite = $other->site();
             if ($siteHandle !== null && $otherSite?->handle() !== $siteHandle) {
@@ -252,8 +269,8 @@ class TitleDisambiguator
     }
 
     /**
-     * Get entries in the same collection/site whose title is exactly the base
-     * or "base (n)", excluding the given entry.
+     * Get entries in the same collection/site, published or not, whose title is
+     * exactly the base or "base (n)", excluding the given entry.
      *
      * @param  Entry  $entry  The entry we are disambiguating
      * @param  string  $baseTitle  The base title to match

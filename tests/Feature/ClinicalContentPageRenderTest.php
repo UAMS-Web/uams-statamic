@@ -274,13 +274,13 @@ it('announces on a location page that the location opens later, and only then (#
     $html = (string) $test->get(clinicalContentPageUrl($entry))->assertOk()->assertSee('ZZ Clinical Location')->getContent();
 
     if ($appointments === null) {
-        expect($html)->not->toContain('location-opening')->not->toContain('not open yet');
+        expect($html)->not->toContain('aria-label="Opening date"')->not->toContain('not open yet');
 
         return;
     }
 
     expect((string) preg_replace('/\s+/', ' ', $html))
-        ->toContain('location-opening-banner')
+        ->toContain('aria-label="Opening date"')
         ->toContain('It is scheduled to open on '.$opens->format('F j, Y').'.')
         ->toContain($appointments);
 })->with([

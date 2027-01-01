@@ -447,7 +447,7 @@ it('keeps an apostrophe inside the rendered quote (#2757)', function (): void {
         'speaker_name' => 'Michael Miller',
     ])]);
 
-    expect(renderedFigure($html))->toContain("<p>“We didn't&nbsp;stop.”</p>");
+    expect(renderedFigure($html))->toContain('<p>“We '.e("didn't").'&nbsp;stop.”</p>');
 });
 
 it('renders the quote, citation and button for blockquote_with_citation_and_link (#2757)', function (): void {

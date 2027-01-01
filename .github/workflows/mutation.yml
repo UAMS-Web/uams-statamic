@@ -1,0 +1,61 @@
+name: Mutation
+
+# Mutates the PHP files under `app` that a pull request changes (#639). It is a workflow of its own
+# (#2795) because `CI` needs every job of the chain that `ci.yml` calls: while these jobs were
+# among them, `CI` could not report until the last one ended, though their score never counted.
+# Nothing here is a required check, so a merge does not wait for it.
+#
+# The weekly full pass and the manual run of all of `app` stay in `ci.yml`. The settings that both
+# workflows give the chain have to agree, which `scripts/ci-local.chain.test.mjs` checks. The
+# comments in `ci.yml` say why each of those has its value.
+
+on:
+  pull_request:
+
+# A new push to a pull request cancels that pull request's older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Running the whole suite first, to find the tests that cover the changed files, used the job's
+  # whole time limit before one mutant was made (#1241), so `mutate-changed-coverage-command` runs
+  # only the tests that the latest full pass on `main` shows reaching those files, plus every test
+  # file changed since that pass. GitHub drops that pass's report when no run reads it for seven days.
+  #
+  # `mutate-changed-report-uncovered: true` (#2191) keeps a job from falling back to the whole
+  # suite. A changed file with no test to run, such as a class that no test's `covers()` names, is
+  # not mutated: the job lists it in its summary and in a warning, with the reason, and passes. With
+  # no report to read, or when the chosen tests fail or time out, that is every changed file of the
+  # shard, so a passing check can mean that nothing was mutated. The `pest` jobs in `ci.yml` are what
+  # report a failing test (UAMS-Web/uams-ci-workflows#196).
+  #
+  # `mutate-advisory: true` keeps a surviving mutant, or a run out of time, from failing this
+  # workflow's run. The job still shows red on its own check.
+  #
+  # The chain's two audits of the `@pest-mutate-ignore` annotations run here as well. The
+  # `encoding-guard` job in `ci.yml` runs both too, and that one is required.
+  mutation:
+    name: Changed files
+    # Budget kill-switch (see the RUN_REMOTE_CI note in ci.yml).
+    if: vars.RUN_REMOTE_CI != 'false'
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/mutate.yml@v0.39.6
+    with:
+      mutate-paths: app
+      mutate-advisory: true
+      mutate-shards: 60
+      # Each job is held to this many minutes (the chain's default is 45). `LinkExtractor.php` needs
+      # a mutation phase of 3,264 s to 4,201 s (runs 50824022629 and 50836753371), which the default
+      # cannot hold, and 6,822 s for 260 of its 270 mutants on #2367 (run 51685521586), about 118
+      # minutes for all of them before setup, which 120 cannot hold either (#2269).
+      mutate-timeout-minutes: 180
+      mutate-parallel: true
+      mutate-php-ini-values: zend.assertions=1, pcre.jit=0, memory_limit=3G
+      mutate-changed-coverage-command: vendor/bin/pest --do-not-fail-on-warning --do-not-fail-on-phpunit-warning --display-warnings --coverage-php="$MUTATE_COVERAGE_OUT"
+      mutate-changed-report-uncovered: true
+      mutate-submodules: 'content users resources/forms'
+    secrets:
+      mutate-submodules-token: ${{ secrets.COMPOSER_AUTH_TOKEN }}

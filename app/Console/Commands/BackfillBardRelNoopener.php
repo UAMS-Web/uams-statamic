@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\SavesRepairedEntries;
 use App\Modifiers\RelNoopener;
 use App\Support\BardRelNoopenerBackfill;
 use Illuminate\Console\Attributes\Description;
@@ -27,6 +28,8 @@ use Statamic\Facades\Entry;
 #[Signature('content:backfill-bard-rel {--dry-run : Report the changes without saving}')]
 class BackfillBardRelNoopener extends Command
 {
+    use SavesRepairedEntries;
+
     /**
      * Walk every entry, rewriting new-window Bard links that lack a rel.
      */
@@ -67,20 +70,23 @@ class BackfillBardRelNoopener extends Command
                 continue;
             }
 
-            $linksFixed += $count;
-            $entriesFixed++;
-
-            if (! $dryRun) {
-                $entry->data($data);
-                $entry->save();
-            }
-
             $id = $entry->id();
 
             // An entry id is always a string, so the cast and the empty fallback are
             // never what decides the printed label.
             // @pest-mutate-ignore: RemoveStringCast, EmptyStringToNotEmpty
             $label = \is_scalar($id) ? (string) $id : '';
+
+            if (! $dryRun) {
+                $entry->data($data);
+
+                if (! $this->saveRepaired($entry, $label)) {
+                    continue;
+                }
+            }
+
+            $linksFixed += $count;
+            $entriesFixed++;
 
             $this->line(sprintf(
                 '%s %s (%d link%s)',
@@ -99,6 +105,6 @@ class BackfillBardRelNoopener extends Command
             $entriesFixed === 1 ? 'entry' : 'entries'
         ));
 
-        return self::SUCCESS;
+        return $this->finishRepair();
     }
 }

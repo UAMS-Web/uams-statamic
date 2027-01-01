@@ -61,7 +61,7 @@ it('renders a CTA bar whose background-image toggle is off, without a background
     $html = renderCtaBar(ctaBarScope(['background_image_query' => false]));
 
     expect($html)
-        ->toContain('<h2>Visit&nbsp;Us</h2>')
+        ->toMatch('#<h2 id="module-\d+-title">Visit&nbsp;Us</h2>#')
         ->toContain('cta-bar')
         ->not->toContain('<style');
 })->coversNothing();
@@ -79,7 +79,7 @@ it('renders a CTA bar whose toggle is on and has an image, with its background s
     ]));
 
     expect($html)
-        ->toContain('<h2>Visit&nbsp;Us</h2>')
+        ->toMatch('#<h2 id="module-\d+-title">Visit&nbsp;Us</h2>#')
         ->toContain('<style')
         ->toContain('--bg-xxs:');
 })->coversNothing();

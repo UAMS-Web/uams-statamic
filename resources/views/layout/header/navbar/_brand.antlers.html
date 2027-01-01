@@ -26,10 +26,10 @@
 
 		{{ $logo_asset_group = uams_multisite_settings:global_header_logo }}
 
-		{{# Logo accessible name from the asset meta (issue UAMS-Web/uams-statamic-archive#49): computed `alt`,
-			else the site-name label. The img is decorative (empty alt) because the
+		{{# The link is named by the brand's own name, as WordPress names it
+			(UAMS-Web/uams-statamic#2855). The img is decorative (empty alt) because the
 			adjacent sr-only span carries the link's single accessible name. #}}
-		{{ $logo_link_text = {partial:layout/logo_alt_text :alt="$logo_asset_group:horizontal:dark:alt" :fallback="$logo_text"} | trim }}
+		{{ $logo_link_text = $logo_text }}
 
 	{{# Navbar Sub-Brand #}}
 
@@ -39,7 +39,10 @@
 
 				{{# Editor-controlled per site via the `global_header_site_name` toggle
 						(uams_multisite_settings), default on — show unless explicitly disabled. #}}
-					{{ $site_name_query = uams_multisite_settings:global_header_site_name != false }}
+					{{# A root site is named by its logo, so it has no site-name line
+						(UAMS-Web/uams-statamic#2855). #}}
+					{{ $site_is_root = uams_multisite_settings:subject == 'root' }}
+					{{ $site_name_query = !$site_is_root && uams_multisite_settings:global_header_site_name != false }}
 
 			{{# Parent Site Information #}}
 
@@ -145,7 +148,9 @@
 		</a>
 		{{ if $subbrand_query }}
 			{{ if $subsection_query }}
-				{{ partial:layout/header/navbar/subbrand :parent_name="site:name" :parent_url="site:url" :subsection_name="$subsection_site_name_self" :subsection_url="$subsection_site_url_self" }}
+				{{# On a root site the subsection stands alone: the logo is its parent #}}
+				{{ $subsection_parent_name = $site_is_root ? null : site:name }}
+				{{ partial:layout/header/navbar/subbrand :parent_name="$subsection_parent_name" :parent_url="site:url" :subsection_name="$subsection_site_name_self" :subsection_url="$subsection_site_url_self" }}
 
 			{{ else }}
 				{{ partial:layout/header/navbar/subbrand :parent_name="$site_name_parent" :parent_url="$site_url_parent" }}

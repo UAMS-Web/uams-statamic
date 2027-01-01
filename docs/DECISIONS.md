@@ -4651,3 +4651,83 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Keeping `/health/providers`, `/health/locations` and `/health/resources`*: the directory and the profiles then sit under two different paths, and every WordPress link needs a rename as well as the prefix.
 
 **Companion.** #2768, #2769 and the content repository's landing pages. **Residual.** The redirects from `/provider/{slug}` and from the three WordPress list addresses are #2774.
+
+## 2026-12-31: A repeated title is numbered only against published entries (#2806)
+
+**Decision.** A published entry gets ` (2)`, ` (3)` and so on only when another published entry in the same collection and site has its title. An unpublished entry keeps its title when it is saved and is numbered when it is published. The same rule applies to the composed page title of provider and location profiles, which narrows the 2026-07-08 decision (UAMS-Web/uams-statamic-archive#1330).
+
+**Why.** The number is there for a visitor who would otherwise see two pages with one name. An unpublished entry has no page, so a number taken from it, such as "ALS Clinic (2)", points at nothing.
+
+**Rejected.** *Reusing a number that an unpublished entry holds*: two entries would then have the title "Clinic (2)", and publishing the second would name it "Clinic (2) (2)", so the next number still skips every number in use. *Renaming entries already numbered*: the next import writes their plain titles again.
+
+**Companion.** #2806 and #2802. **Residual.** Unpublishing or deleting an entry does not take the number off the one that was numbered because of it.
+
+## 2026-12-31: Old provider addresses lead to the clinical profile, by a rule written before the migration redirects (#2774)
+
+**Decision.** `content:generate-clinical-address-redirects` writes a `301` from `/provider/{slug}` to the person's page on the health site, for each person whose clinical profile a visitor can open, and from `/provider`, `/location` and `/clinical-resource` to the page each collection is mounted on. It runs before `content:generate-migration-redirects`, which sends the remaining provider addresses to `/people/{slug}`. The list rules target the page's entry. The provider rules store the address, because a clinical profile is not an entry of its own.
+
+**Why.** Both commands leave an address that has a rule alone, so the order decides which of the two plans a provider address. The profile's address comes from the people lens that serves it, and a person qualifies by the same checks the page makes, so a rule never leads to a missing page on the day it is written.
+
+**Rejected.** *Changing `aether-wordpress-migration-redirects`*: the clinical profile is a UAMS page, and that add-on is meant for any site. *An absolute target address*: the rule would send a visitor back to the same page if the profile were later withdrawn. *Rewriting a stored `/people/{slug}` rule*: it cannot be told from one an editor chose.
+
+**Companion.** #2774, #2768, #159 and [`input_redirects.md`](input_redirects.md). **Residual.** A rule is not rewritten when a person gains or loses a clinical profile later. Delete the rule and run the commands again.
+
+## 2026-12-31: A clinical provider profile describes a person and an individual physician (#2749)
+
+**Decision.** The structured data of a person's clinical provider profile (`/health/provider/{slug}`) carries the types `Person` and `IndividualPhysician`, whatever the person's profession. The person's other pages do not carry `IndividualPhysician`. The layout names the types for that one page. This narrows the 2026-07-09 entry (UAMS-Web/uams-statamic-archive#1067), which rejected giving the physician type to every person.
+
+**Why.** schema.org describes `IndividualPhysician` as "An individual medical practitioner", so it is not limited to an M.D. or D.O. WordPress prints a physician type for every provider, and schema.org defines `hospitalAffiliation` for physicians and not for `Person`.
+
+**Rejected.** *Selecting by degree or specialization code*: the type covers other practitioners. *`Physician`, as WordPress prints*: it describes a practice. *`Person` alone*: `hospitalAffiliation` is not defined for it.
+
+**Companion.** #2749 and #2670. The people and schema add-ons supply the page's lens, its address and the type parameter.
+
+## 2026-12-31: A hand-listed menu item prints though its page is hidden from menus (#2850)
+
+**Decision.** `hide_from_menu` keeps a page out of automatic lists (the page-tree navigation) only. An entry an editor places in `primary_navigation` prints, as WordPress prints a custom menu item. Password-protected and editors-only entries are left out of both, as before. The flags are read from the item's own entry (`{{ nav_item_excluded }}`), so a typed URL no longer takes the viewed page's values (#2849).
+
+**Why.** The health site is to match WordPress, whose menu shows "Appointments" for a page hidden from automatic lists.
+
+**Rejected.** *Keeping the UAMS-Web/uams-statamic-archive#1151 exclusion for manual navigations*: this reverses that part only, on the parity direction. *Clearing `hide_from_menu` on the page*: it would also add the page to automatic lists.
+
+## 2026-12-31: Area of expertise pages show the main menu until launch (#2863)
+
+**Decision.** `navigation.aoe_section_menu` (`AOE_SECTION_MENU`) is off: an area of expertise page prints the main site menu. Switched on, it prints the area's section menu, the UAMS-Web/uams-statamic-archive#1057 behavior. The header sub-brand and breadcrumbs are unchanged.
+
+**Why.** The health site is to match WordPress at launch. The section menu returns afterwards (#2864).
+
+**Rejected.** *Removing the section menu code*: it is wanted after launch. *A toggle in the multisite settings*: that blueprint belongs to an add-on, and a temporary switch does not warrant a release of it.
+
+## 2026-12-31: The health site header drops "Log in" and the visible "ER" label (#2862)
+
+**Decision.** On every site served under `/health/`, the header offers a guest no "Log in" link and the emergency room link shows its glyph alone, named "Emergency Room" by its stored label. The search link stays, a signed-in member still sees the account links, and other sites are unchanged.
+
+**Why.** The health site is to match WordPress, whose header shows neither.
+
+**Rejected.** *A multisite setting*: its blueprint belongs to an add-on. *Removing them everywhere*: UAMS-Web/uams-statamic-archive#96 and #1222 still hold on other sites.
+
+## 2026-12-31: `hide_primary_nav` applies under any title option and drops the breadcrumbs (#2851)
+
+**Decision.** A page with `hide_primary_nav` set prints no primary navigation, skip link to it or breadcrumbs, whatever its title option. `hide_resource_nav` stays a marketing-landing setting, and `hide_child_menu` still controls the child page list.
+
+The edit form shows the switch on another title option only while it is on, so an imported or left-over value can be seen and changed (#2866).
+
+**Why.** The WordPress marketing template removes all of them, and not every page that uses it has the marketing landing title.
+
+**Rejected.** *Keeping the UAMS-Web/uams-statamic-archive#1173 title-option gate for the primary nav*: those pages would keep a menu WordPress does not show.
+
+## 2026-12-31: The header brand is named by the site, and a root site has no sub-brand (#2855)
+
+**Decision.** The logo link is named by the brand's site name, not the logo asset's computed `alt`. A site whose subject is `root` shows the logo with no site-name line, whatever `global_header_site_name` says, and a subsection there shows its own title alone.
+
+**Why.** The WordPress header does both. The computed text reads "Logo of UAMS Health".
+
+**Rejected.** *Changing the computed `alt` format*: it also names logos outside the header. *Turning the toggle off in each root site's content*: a new root site would repeat the name again.
+
+## 2026-12-31: Skip links and content wrappers use the WordPress ids, with one more link for phones (#2856)
+
+**Decision.** The skip list is `genesis-skip-link`, its targets are `#genesis-nav-primary` and `#genesis-content`, and the entry content wrapper has `itemprop="text"` and no `id`. Below the `sm` width the primary navigation link still targets the menu button, as a second list item.
+
+**Why.** The ids and classes match the WordPress site. Its primary navigation target is hidden at phone width, where a skip link has to land on a visible control (#2534).
+
+**Rejected.** *One link to `#genesis-nav-primary` at every width*: it lands on nothing at phone width.
