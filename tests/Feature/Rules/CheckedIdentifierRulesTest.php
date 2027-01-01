@@ -9,6 +9,8 @@ use App\Rules\Luhn;
 use App\Rules\Name;
 use App\Rules\Pmid;
 use App\Services\PubMed\PubMedEsummaryService;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 use UAMSWeb\Aether\Shared\Rules\BaseValidationRule;
 
@@ -269,6 +271,40 @@ it('accepts an initial without a period, alone or after a name', function (strin
     'after a name' => ['Daniel R'],
 ]);
 
+it('accepts two initials with periods as a nickname', function (string $attribute, string $value): void {
+    expect(Validator::make(Arr::undot([$attribute => $value]), [$attribute => 'name'])->errors()->all())->toBe([]);
+})->with([
+    'the nickname field' => ['nickname.text'],
+    'the nickname part of a name field' => ['alternate_name.nickname.text'],
+    'a nickname in a row' => ['people.0.nickname.text'],
+])->with([
+    'no space' => ['J.J.'],
+    'a space' => ['J. J.'],
+    'accented' => ['É.J.'],
+]);
+
+it('rejects two initials with periods in every other part of a name', function (string $attribute): void {
+    expect(Validator::make(Arr::undot([$attribute => 'J.J.']), [$attribute => 'name'])->errors()->all())->toBe([__('statamic::validation.name')]);
+})->with([
+    'first name' => ['person_name.first_name.text'],
+    'middle name' => ['person_name.middle_name.text'],
+    'last name' => ['person_name.last_name.text'],
+    'a field whose name ends in nickname' => ['no_nickname.text'],
+    'another part of a nickname' => ['nickname.text.other'],
+]);
+
+it('rejects any other use of periods in a nickname', function (string $value): void {
+    expect(Validator::make(['nickname' => ['text' => $value]], ['nickname.text' => 'name'])->errors()->all())
+        ->toBe([__('statamic::validation.name')]);
+})->with([
+    'one initial' => ['J.'],
+    'three initials' => ['J.J.J.'],
+    'two spaces' => ['J.  J.'],
+    'a word before' => ['Ann J.J.'],
+    'two letters before a period' => ['Jo.J.'],
+    'trailing newline' => ["J.J.\n"],
+]);
+
 it('rejects a period that is not part of an opening initial or an opening St.', function (string $value): void {
     expect(checkedIdentifierMessages(new Name, $value))->toBe([__('statamic::validation.name')]);
 })->with([
@@ -307,7 +343,7 @@ it('rejects a comma, a quoted nickname and a misplaced apostrophe', function (st
 ]);
 
 it('names the forms a name may take in its message', function (): void {
-    expect(__('statamic::validation.name'))->toContain("'J.R. Smith'", "'St. James'", "'Daniel R'", 'apostrophes');
+    expect(__('statamic::validation.name'))->toContain("'J.R. Smith'", "'St. James'", "'Daniel R'", "'J.J.'", "'J. J.'", 'apostrophes');
 });
 
 it('rejects a name with a digit, an outer space or a doubled separator', function (string $value): void {
