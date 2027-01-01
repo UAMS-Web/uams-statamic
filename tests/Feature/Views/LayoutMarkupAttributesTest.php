@@ -18,7 +18,7 @@ uses(TestCase::class);
  *    classes (template / collection-or-taxonomy / singular-vs-listing) while
  *    keeping the load-bearing `page-template-default` / `page-template-page_landing`
  *    classes the theme SCSS keys off, and renames the placeholder `main` id
- *    `statamic-content` -> the semantic `main-content`, wired to the skip link and
+ *    `statamic-content` -> the semantic `genesis-content`, wired to the skip link and
  *    the gravity-forms styles.
  *
  * The article is rendered from the real partial. The body-class logic mirrors the
@@ -129,18 +129,18 @@ it('builds context-aware body classes while keeping the load-bearing page-templa
         ->and($noEntity)->not->toContain('listing');
 });
 
-it('renames the placeholder main id to a semantic main-content wired to the skip link and gravity-forms', function () {
+it('gives the main element the WordPress id, wired to the skip link and gravity-forms', function () {
     $layout = file_get_contents(resource_path('views/layout.antlers.html'));
     expect($layout)
-        ->toContain('id="main-content"')
-        ->toContain('href="#main-content"')
+        ->toContain('id="genesis-content"')
+        ->toContain('href="#genesis-content"')
         ->and($layout)->not->toContain('statamic-content');
 
     $gravityForms = file_get_contents(
         resource_path('scss/bootstrap/uams_2020/uams-supporting/plugins/gravity-forms.scss')
     );
     expect($gravityForms)
-        ->toContain('#main-content .gform_wrapper')
+        ->toContain('#genesis-content .gform_wrapper')
         ->and($gravityForms)->not->toContain('statamic-content');
 });
 
@@ -173,4 +173,21 @@ it('wires the context-aware body class helpers in the real layout (and removes t
     ] as $landingTemplate) {
         expect($layout)->toContain("'{$landingTemplate}'");
     }
+});
+
+it('lists the skip links under the WordPress class, with no button styling', function () {
+    $layout = file_get_contents(resource_path('views/layout.antlers.html'));
+
+    expect($layout)
+        ->toContain('<ul class="genesis-skip-link">')
+        ->toContain('<a href="#genesis-nav-primary" class="screen-reader-shortcut">')
+        ->toContain('<a href="#genesis-content" class="screen-reader-shortcut">')
+        ->and(file_get_contents(resource_path('views/layout/navigation/main/desktop.antlers.html')))
+        ->toContain('id="genesis-nav-primary"');
+});
+
+it('wraps entry content with the text property and no id', function () {
+    $out = (string) Antlers::parse('{{ partial:layout/entry-content }}Body{{ /partial:layout/entry-content }}', [], true);
+
+    expect($out)->toContain('itemprop="text"')->not->toContain(' id=');
 });

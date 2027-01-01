@@ -4681,3 +4681,11 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Selecting by degree or specialization code*: the type covers other practitioners. *`Physician`, as WordPress prints*: it describes a practice. *`Person` alone*: `hospitalAffiliation` is not defined for it.
 
 **Companion.** #2749 and #2670. The people and schema add-ons supply the page's lens, its address and the type parameter.
+
+## 2026-12-31 — Skip links and content wrappers use the WordPress ids, with one more link for phones (#2856)
+
+**Decision.** The skip list is `genesis-skip-link`, its targets are `#genesis-nav-primary` and `#genesis-content`, and the entry content wrapper has `itemprop="text"` and no `id`. Below the `sm` width the primary navigation link still targets the menu button, as a second list item.
+
+**Why.** The ids and classes match the WordPress site. Its primary navigation target is hidden at phone width, where a skip link has to land on a visible control (#2534).
+
+**Rejected.** *One link to `#genesis-nav-primary` at every width*: it lands on nothing at phone width.

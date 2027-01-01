@@ -114,7 +114,7 @@ it('shows a sent campaign inside the site layout, between its header and footer'
     // The site's own chrome surrounds the frozen email, in document order
     $order = array_map(static fn (string $marker): int|false => strpos($html, $marker), [
         '<header',
-        'id="main-content"',
+        'id="genesis-content"',
         '<article class="aeb-archive">',
         'All decks report ready',
         '<footer',
