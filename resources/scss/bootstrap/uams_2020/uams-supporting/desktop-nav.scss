@@ -1,0 +1,13 @@
+//
+// Desktop primary navigation flyouts
+//
+// A flyout is as wide as its longest item, between 10em and 20em, as the
+// WordPress theme's menu script sizes it (UAMS-Web/uams-statamic#2869). An item
+// longer than that still wraps.
+//
+
+#menu-dropdowns .dropdown-menu {
+    width: max-content;
+    min-width: 10em;
+    max-width: 20em;
+}

@@ -31,6 +31,11 @@ beforeEach(function (): void {
     $collection->dated(true);
     $collection->save();
 
+    // The list reads which spotlight providers have a public profile from this collection
+    $people = CollectionFacade::make('people');
+    $people->title('People');
+    $people->save();
+
     // Per-subtype blueprints so the `article` and `video` types resolve on the
     // entry's blueprint handle (a bare collection gives every entry the default
     // handle, so the type filter could not tell them apart).

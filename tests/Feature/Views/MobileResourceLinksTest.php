@@ -7,6 +7,11 @@ use Tests\TestCase;
 
 uses(TestCase::class);
 
+// The area section menu path renders the mobile menu without a navigation.
+beforeEach(function (): void {
+    config(['navigation.aoe_section_menu' => true]);
+});
+
 /**
  * Coverage for the mobile menu's resource links (#2452). The header hides its text
  * resource links below `sm`, so the ones whose `show_in_mobile_menu` toggle is on are
@@ -118,7 +123,7 @@ it('keeps every text link in the header, whatever its toggle says', function ():
     expect($html)->toContain('UAMS.edu', 'MyChart', 'Giving');
 })->coversNothing();
 
-it('passes the page\'s own setting from the header to the mobile menu', function (): void {
+it("passes the page's own setting from the header to the mobile menu", function (): void {
     expect((string) file_get_contents(resource_path('views/layout/header/_header.antlers.html')))
         ->toContain('{{ partial:layout/navigation/main/mobile :hide_resource_nav="$hide_resource_nav" }}');
 })->coversNothing();

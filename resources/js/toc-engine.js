@@ -45,7 +45,7 @@ import { registerAlpineEngine } from '../../vendor/uams-web/aether-fieldtypes/re
 export const TOC_SELECTOR = '[data-toc]';
 
 /** Where the headings are looked for when the block does not name a root. */
-export const DEFAULT_CONTENT_SELECTOR = '#entry-content';
+export const DEFAULT_CONTENT_SELECTOR = '#genesis-content .entry-content';
 
 /** The heading levels a table of contents lists, outermost first. */
 export const TOC_HEADING_LEVELS = ['H2', 'H3'];
