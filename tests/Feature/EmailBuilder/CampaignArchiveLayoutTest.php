@@ -162,6 +162,7 @@ it('keeps the site-wide noindex on an archive page', function (): void {
     $set->title('Robots');
     $set->sites(['kirk' => null]);
     $set->save();
+
     $variables = $set->makeLocalization('kirk');
     if (! $variables instanceof Variables) {
         throw new RuntimeException('makeLocalization() did not return variables.');
@@ -169,6 +170,7 @@ it('keeps the site-wide noindex on an archive page', function (): void {
 
     $variables->data(['discourage_indexing' => true]);
     $variables->save();
+
     $url = campaignArchiveSend('kirk', 'Bridge report');
 
     // Control: with the setting's global not named, the page has no robots tag

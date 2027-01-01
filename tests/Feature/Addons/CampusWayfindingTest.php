@@ -149,7 +149,7 @@ it('gives a new start point a code, and lists that code with the id of its place
         ->assertJsonPath('anchors', [['code' => $code, 'place' => 'sickbay']]);
 })->coversNothing();
 
-it('serves the add-on\'s fields for a start point', function (): void {
+it("serves the add-on's fields for a start point", function (): void {
     $blueprint = mustBe(Blueprint::class, campusWayfindingStartPoint('sickbay')->blueprint(), 'the start point blueprint');
     $fields = mustBe(IlluminateCollection::class, $blueprint->fields()->all(), 'the blueprint fields');
 

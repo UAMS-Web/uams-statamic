@@ -72,7 +72,7 @@ ANT;
     return trim((string) Antlers::parse($tpl, $data, true));
 }
 
-it('emits article type classes from the collection (or taxonomy), not a hardcoded page type', function () {
+it('emits article type classes from the collection (or taxonomy), not a hardcoded page type', function (): void {
     $cr = renderArticle(['collection' => 'clinical_resources', 'published' => true]);
     expect($cr)
         ->toContain('clinical_resources')
@@ -93,7 +93,7 @@ it('emits article type classes from the collection (or taxonomy), not a hardcode
     expect($fallback)->toContain('page')->toContain('type-page')->toContain('status-draft');
 });
 
-it('builds context-aware body classes while keeping the load-bearing page-template-* classes', function () {
+it('builds context-aware body classes while keeping the load-bearing page-template-* classes', function (): void {
     // A single entry on the default layout.
     expect(renderBodyClasses(['template' => 'clinical_resources/show', 'collection' => 'clinical_resources']))
         ->toContain('page-template-default')
@@ -129,7 +129,7 @@ it('builds context-aware body classes while keeping the load-bearing page-templa
         ->and($noEntity)->not->toContain('listing');
 });
 
-it('gives the main element the WordPress id, wired to the skip link and gravity-forms', function () {
+it('gives the main element the WordPress id, wired to the skip link and gravity-forms', function (): void {
     $layout = file_get_contents(resource_path('views/layout.antlers.html'));
     expect($layout)
         ->toContain('id="genesis-content"')
@@ -144,7 +144,7 @@ it('gives the main element the WordPress id, wired to the skip link and gravity-
         ->and($gravityForms)->not->toContain('statamic-content');
 });
 
-it('wires the context-aware body class helpers in the real layout (and removes the resolved to-do block)', function () {
+it('wires the context-aware body class helpers in the real layout (and removes the resolved to-do block)', function (): void {
     $layout = file_get_contents(resource_path('views/layout.antlers.html'));
     expect($layout)
         // The bare class-array elements (comma-suffixed) — distinct from the
@@ -175,7 +175,7 @@ it('wires the context-aware body class helpers in the real layout (and removes t
     }
 });
 
-it('lists the skip links under the WordPress class, with no button styling', function () {
+it('lists the skip links under the WordPress class, with no button styling', function (): void {
     $layout = file_get_contents(resource_path('views/layout.antlers.html'));
 
     expect($layout)
@@ -186,7 +186,7 @@ it('lists the skip links under the WordPress class, with no button styling', fun
         ->toContain('id="genesis-nav-primary"');
 });
 
-it('wraps entry content with the text property and no id', function () {
+it('wraps entry content with the text property and no id', function (): void {
     $out = (string) Antlers::parse('{{ partial:layout/entry-content }}Body{{ /partial:layout/entry-content }}', [], true);
 
     expect($out)->toContain('itemprop="text"')->not->toContain(' id=');

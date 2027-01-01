@@ -90,7 +90,7 @@ function navHiddenPageLinks(string $view, array $page): array
 }
 
 it('prints typed-URL and hidden hand-listed items, whatever the viewed page sets', function (string $view, array $page): void {
-    expect(navHiddenPageLinks($view, $page))->toBe(['Pub', 'Hide', 'Typed']);
+    expect(navHiddenPageLinks($view, mustBeStringKeyed($page, 'the page values')))->toBe(['Pub', 'Hide', 'Typed']);
 })->with(['desktop', 'mobile'])->with([
     'a plain page' => [[]],
     'a page hidden from menus' => [['hide_from_menu' => true]],
