@@ -7,7 +7,9 @@
 	      section headings it links to. Find-a-Doc labels the block "Contents".
 	      The elements and classes are Find-a-Doc's, which `jump-links.scss` styles; the toggle
 	      is wired by `resources/js/uams_2020/source/jump-links.js` (#2827).
-	@param links  A list of `{id, label}`: the heading id each link reaches and its text.
+	@param links  A list of `{id, label, children}`: the heading id each link reaches, its text,
+	              and the `{id, label}` links listed under it (#2831). An item with links
+	              under it takes Find-a-Doc's dropdown markup, which `jump-links.js` opens.
 #}}
 <nav class="uams-module less-padding navbar navbar-dark navbar-expand-xs jump-links" id="jump-links" aria-labelledby="jump-links-title">
 	<h2 id="jump-links-title">On this page</h2>
@@ -17,7 +19,7 @@
 	<div class="collapse navbar-collapse inner-container" id="jump-link-nav">
 		<ul class="nav navbar-nav">
 			{{ links }}
-				<li class="nav-item"><a class="nav-link" href="#{{ id | sanitize }}">{{ label | sanitize }}</a></li>
+				<li class="nav-item{{ if children }} dropdown{{ /if }}"><a class="nav-link" href="#{{ id | sanitize }}">{{ label | sanitize }}</a>{{ if children }}<ul class="dropdown-menu">{{ children }}<li class="nav-item"><a class="nav-link" href="#{{ id | sanitize }}">{{ label | sanitize }}</a></li>{{ /children }}</ul>{{ /if }}</li>
 			{{ /links }}
 		</ul>
 	</div>
