@@ -297,7 +297,7 @@ trait CreatesApplication
      */
     private function releaseFreedMemory(): void
     {
-        if (memory_get_usage(true) - memory_get_usage() >= 128 * 1024 * 1024) {
+        if (getenv('WORKER_MEMORY_FIX') === '1' && memory_get_usage(true) - memory_get_usage() >= 128 * 1024 * 1024) {
             gc_mem_caches();
         }
     }

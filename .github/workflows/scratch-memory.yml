@@ -10,23 +10,19 @@ defaults:
     shell: bash
 jobs:
   measure:
-    name: Shard ${{ matrix.shard }}, copy ${{ matrix.copy }}
+    name: Shard ${{ matrix.shard }}, fix ${{ matrix.fix }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {shard: 4, gc: '0', copy: 1}
-          - {shard: 4, gc: '0', copy: 2}
-          - {shard: 4, gc: '0', copy: 3}
-          - {shard: 1, gc: '0', copy: 1}
-          - {shard: 2, gc: '0', copy: 1}
-          - {shard: 3, gc: '0', copy: 1}
+        shard: [2, 3, 4]
+        fix: ['0', '1']
     env:
       SHARD_TOTAL: 4
       WORKER_MEMORY_DIR: /tmp/worker-memory
-      WORKER_MEMORY_GC: ${{ matrix.gc }}
+      WORKER_MEMORY_GC: '0'
+      WORKER_MEMORY_FIX: ${{ matrix.fix }}
     steps:
       - run: mkdir -p /tmp/worker-memory
       - uses: actions/checkout@v7
