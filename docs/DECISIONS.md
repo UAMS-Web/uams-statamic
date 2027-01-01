@@ -4681,3 +4681,10 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Selecting by degree or specialization code*: the type covers other practitioners. *`Physician`, as WordPress prints*: it describes a practice. *`Person` alone*: `hospitalAffiliation` is not defined for it.
 
 **Companion.** #2749 and #2670. The people and schema add-ons supply the page's lens, its address and the type parameter.
+## 2026-12-31 — A hand-listed menu item prints though its page is hidden from menus (#2850)
+
+**Decision.** `hide_from_menu` keeps a page out of automatic lists (the page-tree navigation) only. An entry an editor places in `primary_navigation` prints, as WordPress prints a custom menu item. Password-protected and editors-only entries are left out of both, as before. The flags are read from the item's own entry (`{{ nav_item_excluded }}`), so a typed URL no longer takes the viewed page's values (#2849).
+
+**Why.** The health site is to match WordPress, whose menu shows "Appointments" for a page hidden from automatic lists.
+
+**Rejected.** *Keeping the UAMS-Web/uams-statamic-archive#1151 exclusion for manual navigations*: this reverses that part only, on the parity direction. *Clearing `hide_from_menu` on the page*: it would also add the page to automatic lists.

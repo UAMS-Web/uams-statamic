@@ -44,21 +44,18 @@
 					{{ $navigation_main_from = uri }}
 				{{ /if }}
 			{{ /subsection }}
-			{{# Exclude non-public entries from the primary nav. "Editors Only"
-				(`editors_only`) and `password_protected` entries stay `published`, so they
-				need an explicit filter (unpublished entries fall out on their own,
-				UAMS-Web/uams-statamic-archive#223, #2037). The `hide_from_menu` / `password_protected` `:isnt`
-				params filter the default `collection::pages` path at the query, but
-				Statamic's queryForNav ignores tag conditions on a manual
-				`primary_navigation` nav, so the `{{ unless }}` guard below re-applies
-				the exclusion on EVERY nav source (UAMS-Web/uams-statamic-archive#1151). `editors_only` is guarded only in
-				the template — not at the query — so a super user, or a user who can
-				publish the collection, still sees it (UAMS-Web/uams-statamic-archive#1152), matching
-				UAMSWeb\Aether\Publishing\Http\Middleware\ProtectEntry's front-end access rule. #}}
+			{{# Exclude entries from the primary nav. The `hide_from_menu` /
+				`password_protected` `:isnt` params filter the `collection::pages` path at the
+				query; Statamic's queryForNav ignores tag conditions on a manual
+				`primary_navigation` nav, so the `{{ unless }}` guard below decides for every
+				source (UAMS-Web/uams-statamic-archive#1151). `editors_only` is decided only in
+				the guard, so a super user, or a user who can publish the collection, still
+				sees the item (UAMS-Web/uams-statamic-archive#1152). #}}
 			{{ nav :handle="$navigation_main_handle" :from="$navigation_main_from" hide_from_menu:isnt="true" password_protected:isnt="true" }}
-				{{# Re-apply the exclusion on any nav source (the query params are inert
-					on a manual nav). An "Editors Only" entry is still shown to a user who may view it. #}}
-				{{ unless hide_from_menu || password_protected || ( editors_only && !{can_view_private_entry :id="entry_id"} ) }}
+				{{# The guard reads the item's own entry, so a typed URL never takes the viewed
+					page's values (UAMS-Web/uams-statamic#2849). `hide_from_menu` does not drop a
+					hand-listed item (UAMS-Web/uams-statamic#2850). #}}
+				{{ unless {nav_item_excluded :id="entry_id" :handle="$navigation_main_handle"} }}
 				{{# A child_site_link item links to its selected child site (UAMS-Web/uams-statamic-archive#219); a
 					posts_category_link item links to its selected post category's archive
 					(UAMS-Web/uams-statamic-archive#220); every other item uses its own URL. #}}
