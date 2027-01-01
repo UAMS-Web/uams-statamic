@@ -134,10 +134,10 @@ it('puts the canonical link and OpenGraph tags in the head once, in place of the
 
     // Each tag is the archive page's own, and nothing in the head or body repeats it
     foreach ([
-        '<link rel="canonical"' => '<link rel="canonical" href="'.$url.'">',
+        '<link rel="canonical"' => '<link rel="canonical" href="'.$url.'/">',
         '<meta name="description"' => '<meta name="description" content="Status of the refit">',
         '<meta property="og:title"' => '<meta property="og:title" content="Bridge &amp; &lt;engine&gt; report">',
-        '<meta property="og:url"' => '<meta property="og:url" content="'.$url.'">',
+        '<meta property="og:url"' => '<meta property="og:url" content="'.$url.'/">',
         '<meta property="og:type"' => '<meta property="og:type" content="article">',
         '<meta property="og:site_name"' => '<meta property="og:site_name" content="'.$name.'">',
     ] as $tag => $expected) {
