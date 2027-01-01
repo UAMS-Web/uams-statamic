@@ -109,7 +109,14 @@
 					{{ $body = body ?? 'This is where the description goes' }}
 					{{ $button_text = button_text ?? null }}
 					{{ $button_target = button_target ? ' target="_blank" rel="noopener noreferrer"' : null }}
-					{{ $button_link_description = button_link_description ?? ( $button_text + ', ' + $heading ) }}
+					{{# The button's accessible name starts with its visible text (WCAG 2.5.3):
+						the text, a colon, then the description, else the heading, as WordPress
+						prints it. A description that already starts with the text stands alone
+						(UAMS-Web/uams-statamic#2853). #}}
+					{{ $button_text_lower = $button_text | lower | trim }}
+					{{ $button_name_detail = button_link_description ?? $heading }}
+					{{ $button_detail_lower = $button_name_detail | lower | trim }}
+					{{ $button_link_description = ( $button_detail_lower | starts_with($button_text_lower) ) ? $button_name_detail : ( $button_text + ': ' + $button_name_detail ) }}
 					{{# The button carries an aria-label (which overrides inner text), so the
 						WCAG 3.2.5 cue must live in the accessible name here (UAMS-Web/uams-statamic-archive#702). #}}
 					{{ if button_target }}{{ $button_link_description = $button_link_description + ', opens in new window' }}{{ /if }}
@@ -178,7 +185,7 @@
 						<h2>{{ $heading | widont }}</h2>
 						<p>{{ $body | widont }}</p>
 						{{ if ( $button_text && button_url ) }}
-						<a class="btn btn-white" href="{{ button_url }}" aria-label="{{ $button_link_description }}"{{ $button_target }} data-itemtitle="{{ $heading }}">{{ $button_text }}{{ if button_target }}{{ partial:components/new_window_indicator }}{{ /if }}</a>
+						<a class="btn btn-white" href="{{ button_url }}" aria-label="{{ $button_link_description | entities }}"{{ $button_target }} data-itemtitle="{{ $heading }}">{{ $button_text }}{{ if button_target }}{{ partial:components/new_window_indicator }}{{ /if }}</a>
 						{{ /if }}
 					</div>
 				</div>
