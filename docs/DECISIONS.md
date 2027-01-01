@@ -4650,7 +4650,7 @@ Access is by site, not by collection. A user who may open a site sees the addres
 
 **Rejected.** *Blocking every save until all are answered*: it invites a guessed date, which is worse than none. *Answering every imported portrait first*: many dates may not be known, and it can still be done later. *Keeping the place required* (editors would guess) and *filling in Little Rock for all* (wrong for portraits taken elsewhere). *Changing the blueprint for each portrait*: a container's assets share one blueprint object, so a change for one reaches the next.
 
-**Companion.** #2557 (the questions stay required) and #2672 (the report of portraits without answers). **Residual.** The form no longer marks these fields as required; their instructions say when an answer is needed. `digital_source_type` stays required: it does not stop the save of an imported portrait.
+**Companion.** #2557 (the questions stay required) and #2672 (the report of portraits without answers). **Residual.** The form no longer marks these fields as required; their instructions say when an answer is needed. A new file put in the place of an imported portrait, by overwriting it or by replacing it with its details copied, keeps the exemption. The answer about a white background is dropped with a change to "not taken in a studio", since it no longer applies. `digital_source_type` stays required: it does not stop the save of an imported portrait.
 
 ## 2026-12-30: The provider, location and clinical resource pages use their WordPress addresses (#2768)
 

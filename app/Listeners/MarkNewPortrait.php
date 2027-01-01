@@ -12,7 +12,8 @@ use Statamic\Events\AssetUploaded;
  * Mark an uploaded portrait as one whose questions have to be answered (UAMS-Web/uams-statamic#2745).
  *
  * An imported portrait is uploaded too. Its old address, which the importer stores afterward, is
- * what exempts it.
+ * what exempts it. An upload that keeps both files when the name is taken starts with the details of
+ * the portrait already there, so an address held at this point belongs to that one and is dropped.
  */
 class MarkNewPortrait
 {
@@ -31,6 +32,7 @@ class MarkNewPortrait
         $asset = $event->asset;
 
         if ($asset instanceof Asset && \in_array($asset->containerHandle(), self::CONTAINERS, true)) {
+            $asset->remove('original_wordpress_url');
             $asset->set(PortraitAnswer::NEW_UPLOAD, true);
             $asset->save();
         }

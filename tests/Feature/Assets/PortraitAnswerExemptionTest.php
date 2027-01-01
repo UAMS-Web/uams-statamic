@@ -24,6 +24,7 @@ use Tests\TestCase;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\patchJson;
+use function Pest\Laravel\postJson;
 
 uses(TestCase::class);
 
@@ -181,6 +182,33 @@ it('applies the same rule where a selected portrait is checked', function (): vo
 
 it('asks every question where it cannot tell which portrait it is', function (): void {
     expect(refusedOfNoValues())->toBe(['date_taken', 'studio_query', 'direction_query', 'geographic_location']);
+});
+
+it('asks the questions of an upload that takes the name of an imported portrait', function (string $handle): void {
+    $imported = uploadedPortrait($handle, ['original_wordpress_url' => 'https://example.test/person.jpg']);
+
+    $id = postJson(mustBeString(cp_route('assets.store'), 'the upload route'), [
+        'container' => $handle,
+        'folder' => '/',
+        'option' => 'timestamp',
+        'file' => UploadedFile::fake()->image($imported->basename(), 1200, 1600),
+    ])->assertSuccessful()->json('data.id');
+
+    $uploaded = mustBe(Asset::class, AssetFacade::find(mustBeString($id, 'the new asset ID')), 'the new portrait');
+    $kept = mustBe(Asset::class, AssetFacade::find(mustBeString($imported->id(), 'the asset ID')), 'the imported portrait');
+
+    expect($uploaded->path())->not->toBe($kept->path())
+        ->and(refusedQuestions($uploaded))->toBe(['date_taken', 'studio_query', 'direction_query', 'geographic_location'])
+        ->and($kept->get('original_wordpress_url'))->toBe('https://example.test/person.jpg')
+        ->and(refusedQuestions($kept))->toBe([]);
+})->with(['portraits', 'portraits_wide']);
+
+it('says nothing about portraits on the form of another image', function (): void {
+    $instructions = static fn (string $name): mixed => mustBe(StatamicBlueprint::class, Blueprint::find('assets.'.$name), 'the blueprint')
+        ->field('date_taken')?->get('instructions');
+
+    expect($instructions('images'))->toBeNull()
+        ->and($instructions('portraits'))->toContain('imported portrait');
 });
 
 it('marks no upload outside the portrait containers', function (): void {
