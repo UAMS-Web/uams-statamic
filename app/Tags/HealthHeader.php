@@ -24,6 +24,6 @@ class HealthHeader extends Tags
         /** @var string $url */
         $url = $site->url();
 
-        return str_starts_with(rtrim((string) parse_url($url, PHP_URL_PATH), '/').'/', '/health/');
+        return str_starts_with(parse_url($url, PHP_URL_PATH).'/', '/health/');
     }
 }

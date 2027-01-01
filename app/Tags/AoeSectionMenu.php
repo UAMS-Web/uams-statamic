@@ -16,6 +16,6 @@ class AoeSectionMenu extends Tags
     /** Whether the section menu is switched on. */
     public function index(): bool
     {
-        return (bool) config('navigation.aoe_section_menu');
+        return config()->boolean('navigation.aoe_section_menu');
     }
 }
