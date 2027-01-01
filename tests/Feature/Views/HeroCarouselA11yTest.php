@@ -146,3 +146,17 @@ it('defines a dual-tone keyboard focus ring overlay on the hero root', function 
         ->toContain('inset 0 0 0 6px rgba(0, 0, 0, 0.7)')
         ->toContain('pointer-events: none');
 });
+
+it('names a slide button by its visible text, then the description or heading', function (array $fields, string $name): void {
+    $out = renderHero([[...heroSlide(1), ...$fields]]);
+
+    preg_match('/<a class="btn btn-white"[^>]*aria-label="([^"]*)"/', $out, $label);
+
+    expect($label[1] ?? null)->toBe($name);
+})->with([
+    'no description' => [[], 'Learn more: Slide 1'],
+    'a description' => [['button_link_description' => 'Trusted by athletes'], 'Learn more: Trusted by athletes'],
+    'a description that starts with the text' => [['button_link_description' => 'learn More about care'], 'learn More about care'],
+    'a new window, noted last' => [['button_link_description' => 'Trusted by athletes', 'button_target' => true], 'Learn more: Trusted by athletes, opens in new window'],
+    'a quotation mark' => [['button_link_description' => 'The "best" care'], 'Learn more: The &quot;best&quot; care'],
+]);
