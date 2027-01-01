@@ -10,19 +10,10 @@ tabs:
               type: text
               display: 'Jump Links Title'
               instructions: "When a page has a list of jump links (a.k.a. anchor links), this title defines the text used in the list's heading."
-              placeholder: Content
-              default: Content
+              placeholder: Contents
+              default: Contents
               validate:
                 - required
-              localizable: false
-      -
-        display: 'API Keys'
-        fields:
-          -
-            handle: fad_google_key
-            field:
-              type: text
-              display: 'Google Maps API Key'
               localizable: false
       -
         display: 'Brand Organizations'
@@ -32,7 +23,7 @@ tabs:
             field:
               type: entries
               display: 'Default Clinical UAMS Brand Organization'
-              instructions: 'Select the most specific UAMS brand organization to associate with every provider and location in schema data properties relevant to clinical practice by default.'
+              instructions: 'Select the most specific UAMS brand organization to use in the schema data as the brand of every provider, and of every location that has no brand organization of its own.'
               max_items: 1
               create: false
               collections:
@@ -47,7 +38,7 @@ tabs:
             field:
               type: entries
               display: 'Default UAMS Brand Organizations as Affiliations'
-              instructions: 'Select the most specific UAMS brand organizations to list in the affiliations for every provider and location in schema data properties by default.'
+              instructions: 'Select the most specific UAMS brand organizations to use in the schema data as the affiliations of every provider who has no memberships of their own. Locations have no affiliations in schema data.'
               create: false
               collections:
                 - organizations
@@ -61,7 +52,7 @@ tabs:
             field:
               type: entries
               display: 'Default UAMS Brand Organizations to Credit'
-              instructions: 'Select the UAMS brand organizations to credit as the creator for all creative works on the website by default. In order to'
+              instructions: 'Select the UAMS brand organizations to credit in the schema data as the creator of provider and location pages.'
               create: false
               collections:
                 - organizations
@@ -75,7 +66,7 @@ tabs:
             field:
               type: entries
               display: 'Default UAMS Brand Organizations as the Locations Where the Website and Its Contents Were Created'
-              instructions: 'Select the UAMS brand organization(s) to credit as the default location(s) where all creative works on the website were created. In order to generate valid schema data, the schema type or subtype of the selected organization(s) must also be a subtype of Location.'
+              instructions: 'Select the UAMS brand organizations to use in the schema data as the place where provider and location pages were created. An organization is used only when the type of its schema object is a kind of Place.'
               create: false
               collections:
                 - organizations
@@ -89,7 +80,7 @@ tabs:
             field:
               type: entries
               display: 'Default UAMS Brand Organizations as Copyright Holder'
-              instructions: 'Select the UAMS brand organizations to indicate as the default copyright holder for all creative works on the website.'
+              instructions: 'Select the UAMS brand organization to use in the schema data as the copyright holder of provider and location pages.'
               max_items: 1
               create: false
               collections:
@@ -3528,72 +3519,17 @@ tabs:
     display: 'UAMS Health Talk Podcast'
     sections:
       -
-        display: 'Podcast Embed Configuration'
+        display: 'Podcast Section'
         fields:
           -
             handle: health_talk_query
             field: aether-shared::uamsweb_common.true_false
             config:
-              display: 'Show the UAMS Health Talk podcast section on provider profiles?'
-              instructions: 'When enabled, a provider whose profile carries a podcast guest name gets a section listing their UAMS Health Talk episodes. Turning this off removes the section and its third-party script from every profile.'
+              display: 'Show the UAMS Health Talk podcast section on provider profiles and area of expertise pages?'
+              instructions: 'When enabled, a provider profile or an area of expertise page with UAMS Health Talk episodes gets a section that lists them. Turning this off removes the section from all of these pages.'
               default: true
               validate:
                 - required
-              localizable: false
-          -
-            handle: health_talk_script_url
-            field:
-              type: text
-              display: 'Widget Script URL'
-              instructions: 'The RadioMD widget script the embed loads. Changing the host also requires a matching `script-src` / `frame-src` allowance in the site''s Content Security Policy.'
-              placeholder: 'e.g., https://radiomd.com/widget/easyXDM.js'
-              default: 'https://radiomd.com/widget/easyXDM.js'
-              if:
-                health_talk_query: 'equals true'
-              validate:
-                - required
-                - sometimes
-                - url
-              localizable: false
-          -
-            handle: health_talk_client
-            field:
-              type: text
-              display: 'Client Slug'
-              instructions: 'The RadioMD client identifier for UAMS. Issued by RadioMD — not something to guess.'
-              placeholder: 'e.g., uams'
-              default: uams
-              if:
-                health_talk_query: 'equals true'
-              validate:
-                - required
-                - sometimes
-              localizable: false
-          -
-            handle: health_talk_station_id
-            field:
-              type: integer
-              display: 'Station ID'
-              instructions: 'The RadioMD station identifier. Issued by RadioMD — not derivable, and nothing validates it: a wrong value fails silently, showing an empty or wrong episode list rather than an error.'
-              default: 303
-              if:
-                health_talk_query: 'equals true'
-              validate:
-                - required
-                - sometimes
-              localizable: false
-          -
-            handle: health_talk_program_id
-            field:
-              type: integer
-              display: 'Program ID'
-              instructions: 'The RadioMD program identifier. Issued by RadioMD — not derivable, and, like the station ID, a wrong value fails silently rather than erroring.'
-              default: 1837
-              if:
-                health_talk_query: 'equals true'
-              validate:
-                - required
-                - sometimes
               localizable: false
           -
             handle: health_talk_more_url

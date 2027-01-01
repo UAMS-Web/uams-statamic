@@ -1,7 +1,7 @@
 import { closeItem, enhanceItem, wireItem } from './desktop-nav.js';
 
 /**
- * The menu button and submenus of the "On this page" nav (`partials/_jump_links.antlers.html`).
+ * The menu button and submenus of the jump-links nav (`partials/_jump_links.antlers.html`).
  *
  * Replaces the part of Bootstrap 4's collapse plugin the nav used on WordPress: the
  * button toggles `.show` on the list of links, which the theme's compiled Bootstrap
