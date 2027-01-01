@@ -8,6 +8,7 @@ use Statamic\Fields\Blueprint;
 use Statamic\Fields\Field;
 use Statamic\Fields\Fields;
 use Statamic\Fields\Validator as FieldsValidator;
+use Tests\Support\FormsSubmodule;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -16,12 +17,17 @@ uses(TestCase::class);
  * The question about a previous proclamation on the proclamation request form
  * (#2520). The public form leaves a hidden question out of what it sends, so an
  * absent value stands for a question the visitor was not shown. The subject is a
- * YAML file and has no class to cover, so each test declares `coversNothing()`.
+ * YAML file and has no class to cover, so each test declares `coversNothing()`. The file is
+ * in the private forms submodule (#2890), so the tests skip in a checkout without it.
  *
  * @command  php artisan test --compact tests/Feature/Blueprints/ProclamationRequestBlueprintTest.php
  */
 const PREVIOUS_PROCLAMATION_QUERY = 'have_you_requested_a_proclamation_from_our_office_before';
 const PREVIOUS_PROCLAMATION_DATE = 'date_of_previous_proclamation';
+
+beforeEach(function (): void {
+    FormsSubmodule::skipUnlessInitialized();
+});
 
 /**
  * Load the form's blueprint.

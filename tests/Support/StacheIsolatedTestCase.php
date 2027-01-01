@@ -76,11 +76,6 @@ abstract class StacheIsolatedTestCase extends TestCase
      */
     protected string $fakeBlueprintDirectory;
 
-    /**
-     * The real blueprint directory, restored in tearDown.
-     */
-    private string $originalBlueprintDirectory;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -129,10 +124,10 @@ abstract class StacheIsolatedTestCase extends TestCase
 
         $this->preventSavingStacheItemsToDisk();
 
-        // Isolate blueprint saves: capture the real directory, repoint at a
-        // throwaway one, and start it clean. Restored in tearDown so a later
-        // (non-isolated) test still sees production blueprints.
-        $this->originalBlueprintDirectory = Blueprint::directory();
+        // Isolate blueprint saves: repoint at a throwaway directory and start it
+        // clean. One directory for everything, so a form's fields, which the site
+        // keeps in the forms submodule (#2890), are saved inside it too. Restored in
+        // tearDown so a later (non-isolated) test still sees production blueprints.
         $this->fakeBlueprintDirectory = storage_path('framework/testing/blueprints/'.ThrowawayRoot::segment());
         $this->clearThrowawayDirectory($this->fakeBlueprintDirectory);
         Blueprint::setDirectory($this->fakeBlueprintDirectory);
@@ -202,8 +197,8 @@ abstract class StacheIsolatedTestCase extends TestCase
     {
         $this->deleteFakeStacheDirectory();
 
-        // Restore the real blueprint directory and remove any fixture blueprints.
-        Blueprint::setDirectory($this->originalBlueprintDirectory);
+        // Restore the real blueprint directories and remove any fixture blueprints.
+        Blueprint::setDirectories(config()->array('statamic.system.blueprints_path'));
         $this->clearThrowawayDirectory($this->fakeBlueprintDirectory);
 
         // Leave no cached index behind for the next (possibly non-isolated) test.
