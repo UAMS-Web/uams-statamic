@@ -122,6 +122,14 @@ describe('gate-pint.mjs', () => {
         expect(result.stderr).toContain('Could not diff against no-such-base')
     })
 
+    it('checks a modified and an untracked PHP file that are not committed (#2603)', () => {
+        writeFileSync(join(tree, 'a.php'), '<?php\n\n')
+        writeFileSync(join(tree, 'b.php'), '<?php\n')
+
+        expect(runStep('gate-pint.mjs', ['--base', 'topic']).status).toBe(0)
+        expect(callOf('vendor/bin/pint').call.args.slice(-2)).toEqual(['a.php', 'b.php'])
+    })
+
     it('applies a relative --tree once', () => {
         const result = spawnSync(process.execPath, [join(scripts, 'gate-pint.mjs'), '--tree', 'tree'], { cwd: root, encoding: 'utf8', env })
 
@@ -296,6 +304,26 @@ describe('gate-pest.mjs', () => {
 
         expect(callOf('--group=serial').index).toBeGreaterThan(-1)
         expect(callOf('route:clear').index).toBeGreaterThan(-1)
+    })
+
+    it.each([
+        ['fails in the runner slot', true, 1],
+        ['only warns outside it', false, 0],
+    ])('%s on a gate submodule that arrived dirty (#2601)', (_label, slot, status) => {
+        const content = join(tree, 'content')
+
+        mkdirSync(content)
+        spawnSync('git', ['-C', content, 'init', '-q'])
+        writeFileSync(join(content, 'left.yaml'), 'a: 1\n')
+
+        if (slot) {
+            writeFileSync(join(tree, '.git', 'local-ci-slot'), '')
+        }
+
+        const result = runStep('gate-pest.mjs', ['--no-reset'])
+
+        expect(result.status).toBe(status)
+        expect(result.stderr).toContain('left.yaml')
     })
 
     it('fails on a tracked file the suite changed in a gate submodule', () => {

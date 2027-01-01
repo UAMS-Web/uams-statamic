@@ -31,7 +31,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { isMainModule } from './gate-process.mjs'
 
 /** The Lighthouse release the #1738 runs used. */
 export const DEFAULT_LIGHTHOUSE_VERSION = '13.6.0'
@@ -328,7 +328,7 @@ async function main(options) {
     return scored.length === runs.length && probeSucceeded(before) && probeSucceeded(after) ? 0 : 1
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMainModule(import.meta.url)) {
     let options
     try {
         options = parseArgs(process.argv.slice(2))

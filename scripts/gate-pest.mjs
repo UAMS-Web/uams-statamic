@@ -23,6 +23,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { capture, captureResult, isMainModule, PHP_MEMORY_LIMIT, phpRunner, red, resolveGit, resolvePhp, run, runCli, step, warn } from './gate-process.mjs'
 import { GATE_SUBMODULES } from './gate-slot.mjs'
+import { isRunnerSlot } from './prepare-dependencies.mjs'
 import { bandFromJunit, bandLine } from './local-ci-bands.mjs'
 
 export const KNOWN_CONTENT_LITTER = []
@@ -472,6 +473,17 @@ export function gatePest({ tree, php, git, repoRoot = tree, reset = true }) {
             warn(`${name}/ arrived dirty (${preexisting.length} path${preexisting.length > 1 ? 's' : ''}); not attributed to this run:`)
             for (const entry of preexisting) {
                 console.error(`  ${entry.status} ${entry.path}`)
+            }
+
+            // Nothing restores a submodule in the runner's slot, so what an earlier run left
+            // there would otherwise pass every run after the one that wrote it.
+            const leftover = preexisting.filter((entry) => ! KNOWN_CONTENT_LITTER.some((prefix) => entry.path.startsWith(prefix)))
+
+            if (leftover.length > 0 && isRunnerSlot(tree, git)) {
+                litterCode = 1
+                console.error(red(`This is the runner's slot, so a dirty ${name}/ fails the run. Restore it, then re-run:`))
+                console.error(`  git -C ${join(tree, name)} checkout -- .`)
+                console.error(`  git -C ${join(tree, name)} clean -fd`)
             }
         }
 

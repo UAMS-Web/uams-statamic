@@ -115,3 +115,20 @@ it('loads the remnant before the uams_2020 theme bundle so the button restyle st
             ->and($remnantPos)->toBeLessThan($themePos, "$template must load the remnant before app.scss");
     }
 });
+
+/**
+ * UAMS-Web/uams-statamic#2828: styles of the `uams-2020` theme that the provider spotlight's
+ * WordPress markup needs. Their values are compared with the theme's; compilation is verified by
+ * `npm run build`.
+ */
+it('carries the content rule, flow root and floated image heading styles of the theme', function (): void {
+    $type = File::get(resource_path('scss/bootstrap/uams_2020/uams-supporting/type.scss'));
+    $utilities = File::get(resource_path('scss/bootstrap/uams_2020/uams-supporting/utilities.scss'));
+
+    expect($type)->toContain(".rule-top-lg {\n    @include content-rule(top, \$uams-module-padding-mobile);")
+        ->toContain('.rule-top {')
+        ->toContain('.rule-bottom {')
+        ->toContain('.rule-bottom-lg {')
+        ->toContain('figure.alignright:first-child {')
+        ->and($utilities)->toContain(".d-flow-root {\n    display: flow-root !important;");
+});
