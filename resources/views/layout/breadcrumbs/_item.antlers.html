@@ -7,7 +7,7 @@
 			'active' => ( is_current || $breadcrumbs_is_root_homepage )
 		] | classes | collapse_whitespace
 	}}"
-	itemprop="https://schema.org/itemListElement"
+	itemprop="itemListElement"
 	itemscope
 	itemtype="https://schema.org/ListItem"
 	{{ ( ( is_current || $breadcrumbs_is_root_homepage ) ? 'page' : '' ) | attribute:aria-current }}
