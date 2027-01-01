@@ -173,7 +173,7 @@ function submenuLinks(submenu) {
  * @param {boolean} [options.tapOpens]  Whether a tap opens the submenu before the
  *                                      link is followed.
  */
-function wireItem(item, { hoverCapable, tapOpens = true }) {
+export function wireItem(item, { hoverCapable, tapOpens = true }) {
     const link = linkOf(item);
     const submenu = submenuOf(item);
 
