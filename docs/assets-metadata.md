@@ -107,7 +107,7 @@ After updating the `content/` tree (including `content/models/assets/*.yml`), ru
 php artisan assets:sync-from-yaml
 ```
 
-so each environment’s SQLite file reflects committed YAML. Consider adding this to deploy scripts **after** `git pull` / submodule update if metadata is edited in Git.
+so each environment’s SQLite file reflects committed YAML. The deploy scripts already run it after the submodule update; see [Deploying](wiki/Deploying.md). On a local copy, run it by hand after each update of `content/`.
 
 If the CP shows stale or missing field values after a pull, confirm:
 

@@ -10,6 +10,7 @@ use Statamic\Facades\Entry;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Support\Str;
 use Tests\Feature\Views\ConfigurableNewsItemsTag;
+use Tests\Support\ContentSubmodule;
 use Tests\TestCase;
 use UAMSWebAetherPosts\Tags\UamsNews;
 
@@ -279,11 +280,7 @@ it('still renders the card category label when the relation resolves to a real c
     // it never exercises the gate against a real one.
     // Narrowed by control flow rather than an inline `@var`: `Entry::query()` and `id()`
     // are both declared against contracts that do not carry what is called on them.
-    $query = Entry::query();
-
-    if (! $query instanceof EntryQueryBuilder) {
-        $this->markTestSkipped('Entry::query() did not return '.EntryQueryBuilder::class.'.');
-    }
+    $query = mustBe(EntryQueryBuilder::class, Entry::query(), 'the entry query');
 
     // Unchained: `where()` is declared to return `mixed`, so `->first()` off it is
     // uncheckable no matter how the builder itself is narrowed.
@@ -291,20 +288,11 @@ it('still renders the card category label when the relation resolves to a real c
     $category = $query->first();
 
     if (! $category instanceof StatamicEntry) {
-        $this->markTestSkipped('Requires at least one entry in the post_categories collection.');
+        ContentSubmodule::reportMissing('an entry in post_categories');
     }
 
-    $categoryId = $category->id();
-
-    if (! is_string($categoryId)) {
-        $this->markTestSkipped('The post_categories entry has no string id.');
-    }
-
-    $categoryLocale = $category->locale();
-
-    if (! is_string($categoryLocale)) {
-        $this->markTestSkipped('The post_categories entry has no string locale.');
-    }
+    $categoryId = mustBeString($category->id(), 'the category id');
+    $categoryLocale = mustBeString($category->locale(), 'the category locale');
 
     $entry = newsBlockRealPostEntry('UAMS Health Talk Episode 12', [$categoryId], $categoryLocale);
 

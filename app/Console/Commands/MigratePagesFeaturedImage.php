@@ -98,6 +98,11 @@ class MigratePagesFeaturedImage extends Command
             $dropped === 1 ? '' : 's'
         ));
 
+        // The files were written past the Stache, which does not watch them in production
+        if (! $dryRun && $moved + $dropped > 0) {
+            $this->warn('Run `php artisan statamic:stache:clear` now. Until then the site reads its stored copy, and a save in the Control Panel can write the old text back.');
+        }
+
         if ($needsReview > 0) {
             $this->warn(sprintf(
                 '%d %s left untouched — migrate by hand.',

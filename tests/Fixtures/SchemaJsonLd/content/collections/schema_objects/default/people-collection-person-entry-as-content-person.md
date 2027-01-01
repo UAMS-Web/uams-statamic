@@ -168,6 +168,16 @@ schema:
     honorificSuffix:
       mode: inherit
       value: {  }
+    hospitalAffiliation:
+      mode: custom
+      value:
+        -
+          value:
+            code: '{{ if clinical_role_query }}{{ schema_hospital_affiliations :hospitals="clinical_hospital_affiliation" }}{{ /if }}'
+            mode: html
+          _id: ppl2670hospitalaffil
+          type: antlers
+          enabled: true
     identifier:
       mode: inherit
       value: {  }

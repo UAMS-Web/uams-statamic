@@ -6,15 +6,22 @@
 	      a `<nav>` landmark named by its visible `<h2>`, at the level of the section headings
 	      it links to. The heading is the "Jump Links Title" of the Find-a-Doc settings, or
 	      "Contents", as on Find-a-Doc, when that is empty (UAMS-Web/uams-statamic#2669).
+	      The elements and classes are Find-a-Doc's, which `jump-links.scss` styles; the toggle
+	      is wired by `resources/js/uams_2020/source/jump-links.js` (#2827).
 	@param links              A list of `{id, label}`: the heading id each link reaches and its text.
 	@param uams_fad_settings  The Find-a-Doc settings, for `fad_jump_links_title`.
 #}}
 {{ $jump_links_title = uams_fad_settings:fad_jump_links_title ? uams_fad_settings:fad_jump_links_title : 'Contents' }}
-<nav class="jump-links" id="jump-links" aria-labelledby="jump-links-title">
+<nav class="uams-module less-padding navbar navbar-dark navbar-expand-xs jump-links" id="jump-links" aria-labelledby="jump-links-title">
 	<h2 id="jump-links-title">{{ $jump_links_title | sanitize }}</h2>
-	<ul class="jump-links-list">
-		{{ links }}
-			<li class="jump-links-item"><a href="#{{ id | sanitize }}">{{ label | sanitize }}</a></li>
-		{{ /links }}
-	</ul>
+	<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#jump-link-nav" aria-controls="jump-link-nav" aria-expanded="false" aria-label="Toggle navigation">
+		<span class="navbar-toggler-icon"></span>
+	</button>
+	<div class="collapse navbar-collapse inner-container" id="jump-link-nav">
+		<ul class="nav navbar-nav">
+			{{ links }}
+				<li class="nav-item"><a class="nav-link" href="#{{ id | sanitize }}">{{ label | sanitize }}</a></li>
+			{{ /links }}
+		</ul>
+	</div>
 </nav>

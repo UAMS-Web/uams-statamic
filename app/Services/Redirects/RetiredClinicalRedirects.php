@@ -46,9 +46,13 @@ class RetiredClinicalRedirects
     private const string WORDPRESS_HOST = 'uamshealth.com';
 
     /**
-     * @param  MarketingRedirectStore  $store  Reads the stored rules and appends the planned ones.
+     * @param  MarketingRedirectStore  $store  Appends the planned rules.
+     * @param  StoredRedirectSources  $sources  Names the addresses that already have a rule.
      */
-    public function __construct(private readonly MarketingRedirectStore $store) {}
+    public function __construct(
+        private readonly MarketingRedirectStore $store,
+        private readonly StoredRedirectSources $sources,
+    ) {}
 
     /**
      * Plan the rules, writing nothing.
@@ -63,7 +67,7 @@ class RetiredClinicalRedirects
     public function plan(): array
     {
         $index = $this->expertiseIndexId();
-        $taken = $this->storedSourceKeys();
+        $taken = $this->sources->keys();
         $rows = [];
         $existing = 0;
         $withoutArea = [];
@@ -247,27 +251,5 @@ class RetiredClinicalRedirects
         $entries = $query->get();
 
         return $entries;
-    }
-
-    /**
-     * The comparison keys of the literal sources that already have a rule, keyed by themselves.
-     *
-     * @return array<string, string>
-     */
-    private function storedSourceKeys(): array
-    {
-        $keys = [];
-
-        foreach ($this->store->all() as $row) {
-            $source = $row['source'] ?? null;
-
-            // A pattern is not an address, and a literal rule is matched before any pattern
-            if (\is_string($source) && ! ($row['use_regex'] ?? false)) {
-                $key = RedirectSource::collisionKey($source);
-                $keys[$key] = $key;
-            }
-        }
-
-        return $keys;
     }
 }

@@ -56,9 +56,6 @@ function nonFormAlpineSurfaces(): array
             'vendor/uams-web/aether-clinical/resources/views/page_builder/components/_fad_location_table.antlers.html',
             'vendor/uams-web/aether-clinical/resources/views/page_builder/components/_fad_provider_table.antlers.html',
         ],
-        'fadProviderDirectory' => [
-            'vendor/uams-web/aether-clinical/resources/views/people/provider/_listing.antlers.html',
-        ],
     ];
 }
 
@@ -299,7 +296,12 @@ it('declares no inline x-data object literal anywhere in the view tree', functio
 
     foreach (viewsServedByThisApplication() as $file) {
         /** @var SplFileInfo $file */
-        if (preg_match('/x-data\s*=\s*([\'"])\s*\{/', $file->getContents()) === 1) {
+        // A literal of plain values parses under the CSP build (3.15 and later); one with a
+        // method does not. The list layout's filter toggle is the one literal allowed, spelled
+        // out so that any change to it is looked at again (UAMS-Web/uams-statamic#2777).
+        $source = str_replace('x-data="{ filtersOpen: false }"', '', $file->getContents());
+
+        if (preg_match('/x-data\s*=\s*([\'"])\s*\{/', $source) === 1) {
             // Normalized to forward slashes: `allFiles()` yields mixed separators on
             // Windows, so a platform-shaped literal below would pass on one OS only.
             $offenders[] = str_replace(
