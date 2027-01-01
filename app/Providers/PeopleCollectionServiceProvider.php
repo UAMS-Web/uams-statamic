@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Services\People\BlueprintPublishingReadiness;
 use App\Services\PubMed\PubMedEsummaryService;
 use App\Services\Seo\DocumentTitle;
 use App\Support\Collections\CollectionExtensions;
@@ -13,6 +14,7 @@ use Statamic\Entries\Entry;
 use UAMSWeb\Aether\People\Contracts\EntryReferenceRepointer as EntryReferenceRepointerContract;
 use UAMSWeb\Aether\People\Contracts\MergeRedirectWriter;
 use UAMSWeb\Aether\People\Contracts\PublicationCitations;
+use UAMSWeb\Aether\People\Contracts\PublishingReadiness;
 use UAMSWeb\Aether\People\Entries\PersonEntry;
 use UAMSWeb\Aether\People\Merge\RedirectsGlobalWriter;
 use UAMSWeb\Aether\People\Support\PeopleCollection;
@@ -42,6 +44,8 @@ use UAMSWeb\Aether\Seo\Sitemaps\SitemapInclusionRules;
  *   did before the move (UAMS-Web/aether-people#101).
  * - **`PublicationCitations`:** {@see PubMedEsummaryService}, which reads the PubMed
  *   E-summary cache the site warms.
+ * - **`PublishingReadiness`:** {@see BlueprintPublishingReadiness}, which checks a person against
+ *   the blueprint with `aether-incomplete-entries`' validator (#2489).
  *
  * The add-on binds its two organization contracts, `DepartmentHubRoster` and
  * `OrganizationDisplayName`, to its own classes, since it carries `organizations`
@@ -71,6 +75,7 @@ final class PeopleCollectionServiceProvider extends ServiceProvider
         EntryReferenceRepointerContract::class => EntryReferenceRepointer::class,
         MergeRedirectWriter::class => RedirectsGlobalWriter::class,
         PublicationCitations::class => PubMedEsummaryService::class,
+        PublishingReadiness::class => BlueprintPublishingReadiness::class,
     ];
 
     /**
