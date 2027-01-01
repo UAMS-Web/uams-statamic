@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\PrintTrailingSlashes;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use PHPUnit\Framework\Assert;
 use Statamic\Facades\URL;
 use Tests\TestCase;
@@ -69,6 +72,19 @@ it('turns the setting off again, so routes and stored addresses are unchanged', 
     Assert::assertFalse(URL::isEnforcingTrailingSlashes());
     $test->get('/health/search?q=kirk')->assertOk();
 });
+
+it('sends a redirect to the slash form and leaves files and other sites alone', function (string $to, string $expected): void {
+    $response = (new PrintTrailingSlashes)->handle(Request::create('/old'), fn (): RedirectResponse => redirect()->to($to));
+
+    $location = (string) $response->headers->get('Location');
+
+    Assert::assertTrue(str_ends_with($location, $expected), $location);
+})->with([
+    'a page' => ['/health/location', '/health/location/'],
+    'a query string and an anchor' => ['/health/location?page=2#list', '/health/location/?page=2#list'],
+    'a file' => ['/health/sitemap.xml', '/health/sitemap.xml'],
+    'another site' => ['https://example.org/somewhere', 'https://example.org/somewhere'],
+]);
 
 it('leaves the web server rule that stripped the slash out', function (): void {
     Assert::assertStringNotContainsString('Redirect Trailing Slashes', (string) file_get_contents(public_path('.htaccess')));

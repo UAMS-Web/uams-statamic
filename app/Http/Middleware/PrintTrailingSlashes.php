@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use Closure;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Statamic\Facades\URL;
 use Statamic\Statamic;
@@ -19,6 +20,8 @@ use Symfony\Component\HttpFoundation\Response;
  * register their routes (a sub-site prefix becomes `/health//search`), what
  * the control panel and console commands store, and what form posts compare.
  * Files, query strings, anchors and external links are left as they are.
+ * A redirect's destination gets the slash back here, since Laravel's
+ * `redirect()->to()` trims it.
  */
 final class PrintTrailingSlashes
 {
@@ -36,7 +39,13 @@ final class PrintTrailingSlashes
         URL::enforceTrailingSlashes();
 
         try {
-            return $next($request);
+            $response = $next($request);
+
+            if ($response instanceof RedirectResponse) {
+                $response->setTargetUrl(URL::tidy($response->getTargetUrl()));
+            }
+
+            return $response;
         } finally {
             URL::enforceTrailingSlashes($before);
         }
