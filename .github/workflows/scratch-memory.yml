@@ -334,7 +334,7 @@ jobs:
         if: always()
         run: |
           cd "$WORKER_MEMORY_DIR"; free -m; ls -l
-          for f in *.tsv; do echo "== worker $f"; grep -v '^R' "$f"; grep '^R' "$f" | tail -1; done
+          for f in *.tsv; do echo "== worker $f"; awk '/^R/{r=$0;next}{print}END{if(r)print r}' "$f"; done
 
       # Every test process holds the content mirror band lock shared, and a child a
       # test spawns inherits that descriptor, so the lock can outlive both bands and
