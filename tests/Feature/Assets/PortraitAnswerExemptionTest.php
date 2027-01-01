@@ -17,6 +17,7 @@ use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\User;
 use Statamic\Fields\Blueprint as StatamicBlueprint;
+use Statamic\Fields\Field;
 use Statamic\Fields\Fields;
 use Statamic\Fields\Validator as FieldsValidator;
 use Tests\TestCase;
@@ -204,8 +205,11 @@ it('asks the questions of an upload that takes the name of an imported portrait'
 })->with(['portraits', 'portraits_wide']);
 
 it('says nothing about portraits on the form of another image', function (): void {
-    $instructions = static fn (string $name): mixed => mustBe(StatamicBlueprint::class, Blueprint::find('assets.'.$name), 'the blueprint')
-        ->field('date_taken')?->get('instructions');
+    $instructions = static function (string $name): mixed {
+        $blueprint = mustBe(StatamicBlueprint::class, Blueprint::find('assets.'.$name), 'the blueprint');
+
+        return mustBe(Field::class, $blueprint->field('date_taken'), 'the date field')->get('instructions');
+    };
 
     expect($instructions('images'))->toBeNull()
         ->and($instructions('portraits'))->toContain('imported portrait');
