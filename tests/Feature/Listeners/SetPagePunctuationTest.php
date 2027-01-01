@@ -48,10 +48,13 @@ it('sets the punctuation where WordPress does', function (string $html): void {
     'the location of a provider' => '<div class="card provider-card"><li><span class="location-name">%s</span></li></div>',
     'a row of a location table' => '<section class="uams-module"><table class="table location-table"><tbody><tr><th><a>%s</a></th></tr></tbody></table></section>',
     'the heading of the areas within an area' => '<section class="uams-module aoe-areas-within"><h2 class="module-title"><span>%s</span></h2></section>',
-    'the heading of a related list' => '<div class="aoe-related"><section class="aoe-related-providers"><h2 class="aoe-related-title">%s</h2></section></div>',
-    'a related location' => '<div class="aoe-related"><section class="aoe-related-locations"><ul><li><a>%s</a></li></ul></section></div>',
-    'a related area of expertise' => '<div class="aoe-related"><section class="aoe-related-expertise"><h3 class="h5"><a>%s</a></h3></section></div>',
-    'the line below the related resources' => '<div class="aoe-related"><section class="aoe-related-resources"><div class="more"><p class="lead">%s</p></div></section></div>',
+    'the heading of a related resource' => '<section class="uams-module stacked-image-text" id="related-resources"><div class="card"><h3 class="card-title h5">%s</h3></div></section>',
+    'a related resource in a list' => '<section class="uams-module link-list" id="related-resources"><h3 class="h5"><a>%s</a></h3></section>',
+    'a location card' => '<section class="uams-module location-list"><div class="card"><h3 class="card-title h5"><a>%s</a></h3></div></section>',
+    'a location of a provider' => '<section class="uams-module profile-locations" id="locations"><div class="card"><h3 class="card-title h5"><a>%s</a></h3></div></section>',
+    'a related area of expertise' => '<section class="uams-module link-list" id="related-expertise"><h3 class="h5"><a>%s</a></h3></section>',
+    'a related news story' => '<section class="uams-module link-list" id="related-news"><h3 class="h5"><a>%s</a></h3></section>',
+    'the line below the related resources' => '<section class="uams-module" id="related-resources"><div class="more"><p class="lead">%s</p></div></section>',
 ]);
 
 it('leaves the quotes of a text field as WordPress does', function (string $html): void {
@@ -66,9 +69,9 @@ it('leaves the quotes of a text field as WordPress does', function (string $html
     'the summary of a linked page' => "<section class=\"uams-module link-list\"><div class=\"text-container\"><p>It's</p></div></section>",
     'the name of a provider' => '<div class="card provider-card"><h3 class="card-title h6"><span class="name">Example "Ex" Person</span></h3></div>',
     'the summary of a card' => "<div class=\"card\"><p class=\"card-text\">It's</p></div>",
-    'a related provider' => "<div class=\"aoe-related\"><section class=\"aoe-related-providers\"><ul><li><a>O'Example</a></li></ul></section></div>",
-    'the summary of a related area of expertise' => "<div class=\"aoe-related\"><section class=\"aoe-related-expertise\"><p>It's</p></section></div>",
-    'a related condition' => "<div class=\"aoe-related\"><section class=\"aoe-related-conditions\"><ul><li><a>It's</a></li></ul></section></div>",
+    'the title of a stacked card' => "<section class=\"uams-module stacked-image-text\"><div class=\"card\"><h3 class=\"card-title h5\">It's</h3></div></section>",
+    'the summary of a related area of expertise' => "<section class=\"uams-module link-list\" id=\"related-expertise\"><p>It's</p></section>",
+    'a related condition' => "<section class=\"uams-module\" id=\"conditions\"><a class=\"btn btn-outline-primary\">It's</a></section>",
 ]);
 
 it('reads a page with its character set named', function (): void {

@@ -32,7 +32,7 @@ class PagePunctuation
     private array $places = [];
 
     /**
-     * @param  array<string, bool>  $places  Each place, as `tag.class` steps with spaces between, and whether its text is set; where an element is in two, the later one decides
+     * @param  array<string, bool>  $places  Each place, as `tag.class` or `tag.#id` steps with spaces between, and whether its text is set; where an element is in two, the later one decides
      */
     public function __construct(array $places)
     {
@@ -110,18 +110,29 @@ class PagePunctuation
     }
 
     /**
-     * Read the classes of a start tag.
+     * Read the classes of a start tag, and its id as a class that starts with `#`.
      *
      * @param  string  $piece  The start tag
      * @return list<string> Its classes
      */
     private function classes(string $piece): array
     {
-        if (preg_match('~\sclass\s*=\s*(?|"([^"]*)"|\'([^\']*)\'|([^\s>]+))~i', $piece, $matches) !== 1) {
-            return [];
-        }
+        $classes = preg_split('~\s+~', $this->attribute('class', $piece), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $id = $this->attribute('id', $piece);
 
-        return preg_split('~\s+~', $matches[1], -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        return $id === '' ? $classes : [...$classes, '#'.$id];
+    }
+
+    /**
+     * Read an attribute of a start tag.
+     *
+     * @param  string  $name  The attribute
+     * @param  string  $piece  The start tag
+     * @return string Its value, or an empty string when the tag does not have it
+     */
+    private function attribute(string $name, string $piece): string
+    {
+        return preg_match("~\\s{$name}\\s*=\\s*(?|\"([^\"]*)\"|'([^']*)'|([^\\s>]+))~i", $piece, $matches) === 1 ? $matches[1] : '';
     }
 
     /**

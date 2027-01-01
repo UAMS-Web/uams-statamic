@@ -14,6 +14,7 @@ it('sets only the text of the places in its list', function (string $html, strin
         'div.block.rich' => true,
         '.list .item a' => true,
         'a.raw' => false,
+        '.#news h3' => true,
     ]);
 
     expect($quotes->set($html))->toBe($printed);
@@ -36,6 +37,9 @@ it('sets only the text of the places in its list', function (string $html, strin
     'the elements it names in another order' => ["<li class=\"item\"><ul class=\"list\"><a>It's</a></ul></li>", "<li class=\"item\"><ul class=\"list\"><a>It's</a></ul></li>"],
     'an element in two places' => ["<div class=\"list\"><div class=\"item\"><a class=\"raw\">It's</a></div></div>", "<div class=\"list\"><div class=\"item\"><a class=\"raw\">It's</a></div></div>"],
     'an element in two places, by class' => ["<div class=\"block body\">It's</div>", "<div class=\"block body\">It's</div>"],
+    'an element inside an id' => ["<div class=\"x\" id=\"news\"><h3>It's</h3> it's</div>", "<div class=\"x\" id=\"news\"><h3>It’s</h3> it's</div>"],
+    'an id that is only a class' => ["<div class=\"news\"><h3>It's</h3></div>", "<div class=\"news\"><h3>It's</h3></div>"],
+    'an id in the name of another attribute' => ["<div data-id=\"news\"><h3>It's</h3></div>", "<div data-id=\"news\"><h3>It's</h3></div>"],
     'an element with no end tag' => ["<div class=\"body\">It's<br>it's<img src=\"a\" alt=\"It's\"> it's</div>it's", "<div class=\"body\">It’s<br>it’s<img src=\"a\" alt=\"It's\"> it’s</div>it's"],
     'an end tag left out' => ["<div class=\"body\"><p>It's</div>it's", "<div class=\"body\"><p>It’s</div>it's"],
     'an end tag with no start' => ["<div class=\"body\"></p>It's</div>", '<div class="body"></p>It’s</div>'],

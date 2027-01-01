@@ -13,10 +13,10 @@ return [
     | curled quotes and apostrophes, dashes, and an ellipsis. It does so for the
     | title of a post and its content, and prints a text field as it was typed.
     |
-    | A place is an element, as `tag.class`, or an element inside others, with
-    | spaces between them. `true` sets its text and `false` leaves it. An element
-    | in no place follows the element around it. Where an element is in two places,
-    | the later one decides.
+    | A place is an element, as `tag.class` or `tag.#id`, or an element inside
+    | others, with spaces between them. `true` sets its text and `false` leaves
+    | it. An element in no place follows the element around it. Where an element
+    | is in two places, the later one decides.
     |
     */
 
@@ -33,7 +33,6 @@ return [
         // Content, without the blocks and lists inside it
         '.entry-content' => true,
         '.uams-module' => false,
-        '.aoe-related' => false,
         '.card' => false,
 
         // The rich text of a block
@@ -52,10 +51,12 @@ return [
         '.location-name' => true,
         '.location-table th' => true,
         '.aoe-areas-within .module-title' => true,
-        '.aoe-related-title' => true,
-        '.aoe-related-locations a' => true,
-        '.aoe-related-expertise h3' => true,
-        '.aoe-related-resources .more .lead' => true,
+        '.location-list h3.card-title' => true,
+        '.profile-locations h3.card-title' => true,
+        '.#related-resources h3' => true,
+        '.#related-resources .more .lead' => true,
+        '.#related-expertise h3' => true,
+        '.#related-news h3' => true,
 
     ],
 
