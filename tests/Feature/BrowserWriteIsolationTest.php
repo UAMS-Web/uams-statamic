@@ -126,7 +126,7 @@ function trackedBrowserSmokePaths(string $email): array
     ];
 }
 
-it('keeps a smoke\'s collection, blueprint and user out of every tracked tree', function (): void {
+it("keeps a smoke's collection, blueprint and user out of every tracked tree", function (): void {
     BrowserWriteIsolation::begin();
 
     try {
