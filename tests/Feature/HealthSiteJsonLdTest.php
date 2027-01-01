@@ -8,6 +8,7 @@ use Statamic\Entries\Entry;
 use Statamic\Facades\Entry as EntryFacade;
 use Statamic\Facades\Site;
 use Statamic\Sites\Site as CmsSite;
+use Statamic\Structures\Page;
 use Symfony\Component\Yaml\Yaml;
 use Tests\TestCase;
 
@@ -15,9 +16,10 @@ use Tests\TestCase;
  * The health sites print their own structured data
  * (UAMS-Web/uams-statamic#2852).
  *
- * Every site under `/health/` needs schema site defaults, and the health home
- * page describes UAMS Health with its address, appointments contact point and
- * the site's search action.
+ * Every site under `/health/` needs schema site defaults. As on WordPress, only
+ * a front page prints them: the defaults are off, and the front page's entry
+ * turns output on. The health home page describes UAMS Health with its address,
+ * appointments contact point and the site's search action.
  *
  * @command  php artisan test --compact tests/Feature/HealthSiteJsonLdTest.php
  */
@@ -32,7 +34,7 @@ beforeEach(function (): void {
  */
 const HEALTH_HOME_ENTRY_ID = 'caae3df2-1f38-465f-b6e7-2a4d5b4f812f';
 
-it('gives every site under /health/ schema defaults that point at real entries', function (): void {
+it('gives every site under /health/ defaults with real entries, off until a page asks', function (): void {
     /** @var array{site_defaults: array<string, array{enabled?: bool, subject_entry?: string, website_entry?: string, webpage_entry?: string}>} $config */
     $config = Yaml::parseFile(resource_path('addons/schema-templates.yaml'));
     $defaults = $config['site_defaults'];
@@ -52,7 +54,8 @@ it('gives every site under /health/ schema defaults that point at real entries',
     Assert::assertGreaterThan(1, count($healthSites));
 
     foreach ($healthSites as $handle) {
-        Assert::assertTrue($defaults[$handle]['enabled'] ?? false, "No enabled schema defaults for {$handle}.");
+        Assert::assertArrayHasKey($handle, $defaults, "No schema defaults for {$handle}.");
+        Assert::assertFalse($defaults[$handle]['enabled'] ?? true, "{$handle} prints structured data on every page.");
 
         foreach (['subject_entry', 'website_entry', 'webpage_entry'] as $slot) {
             Assert::assertNotNull(EntryFacade::find($defaults[$handle][$slot] ?? ''), "{$handle} {$slot} is not an entry.");
@@ -92,4 +95,17 @@ it('describes UAMS Health and the website on the health home page', function ():
 
     // The breadcrumb list stays with the breadcrumb template's microdata
     Assert::assertStringNotContainsString('BreadcrumbList', $jsonLd);
+});
+
+it('prints no structured data on a health page that is not a front page', function (): void {
+    // The Clinical Locations page
+    $page = EntryFacade::findByUri('/location', 'health');
+    Assert::assertInstanceOf(Page::class, $page);
+    $url = $page->absoluteUrl();
+    Assert::assertIsString($url);
+
+    $html = (string) $this->get($url)->assertOk()->getContent();
+
+    Assert::assertStringNotContainsString('"MedicalOrganization"', $html);
+    Assert::assertStringNotContainsString('"WebSite"', $html);
 });
