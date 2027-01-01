@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
@@ -14,6 +15,7 @@ use Statamic\Events\FormSubmitted;
 use Statamic\Facades\Form as FormFacade;
 use Statamic\Facades\Site as SiteFacade;
 use Statamic\Facades\Stache;
+use Statamic\Fields\Blueprint;
 use Statamic\Fields\Field;
 use Statamic\Forms\Form;
 use Statamic\Forms\Submission;
@@ -74,6 +76,7 @@ afterEach(function () use (&$storedFormSubsDir): void {
  */
 function storedFormFieldValue(Field $field): mixed
 {
+    $handle = mustBeString($field->handle(), 'field handle');
     $options = $field->get('options');
 
     // Choose the first option, which is either a key and a label or the key alone
@@ -89,18 +92,18 @@ function storedFormFieldValue(Field $field): mixed
         $field->type() === 'integer' => '100',
         $field->get('input_type') === 'date' => '2027-03-04',
         $field->get('input_type') === 'time' => '10:30',
-        str_contains($field->handle(), 'email') => 'visitor@example.com',
-        str_contains($field->handle(), 'phone') => '+15016867000',
-        str_contains($field->handle(), 'zip') => '72205',
+        str_contains($handle, 'email') => 'visitor@example.com',
+        str_contains($handle, 'phone') => '+15016867000',
+        str_contains($handle, 'zip') => '72205',
         default => 'Sample',
     };
 }
 
 it('takes a submission of every stored form', function (): void {
-    /** @var list<Submission> $submitted */
-    $submitted = [];
-    Event::listen(FormSubmitted::class, function (FormSubmitted $event) use (&$submitted): void {
-        $submitted[] = $event->submission;
+    /** @var Collection<int, Submission> $submitted */
+    $submitted = new Collection;
+    Event::listen(FormSubmitted::class, function (FormSubmitted $event) use ($submitted): void {
+        $submitted->push(mustBe(Submission::class, $event->submission, 'submission'));
     });
 
     $forms = FormFacade::all();
@@ -113,7 +116,7 @@ it('takes a submission of every stored form', function (): void {
         withServerVariables(['REMOTE_ADDR' => '198.51.'.random_int(0, 255).'.'.random_int(1, 254)]);
 
         // Leave nothing of the form before
-        $submitted = [];
+        $submitted->forget($submitted->keys()->all());
         session()->flush();
 
         $form = mustBe(Form::class, $form, 'stored form');
@@ -122,18 +125,23 @@ it('takes a submission of every stored form', function (): void {
         // Submit from a page of the form's own site, since another site's page is refused
         $sites = mustBeArray($form->get('sites'), "the sites of {$handle}");
         $site = mustBe(Site::class, SiteFacade::get(mustBeString($sites[0] ?? null, "the site of {$handle}")), 'site');
-        from($site->absoluteUrl());
+        from(mustBeString($site->absoluteUrl(), 'site address'));
 
         // Fill in each field the form always requires. A `sometimes` field is asked for on a condition
-        $values = $form->blueprint()->fields()->all()
-            ->filter(fn (Field $field): bool => $field->isRequired() && ! in_array('sometimes', Arr::wrap($field->get('validate')), true))
-            ->map(fn (Field $field): mixed => storedFormFieldValue($field))
-            ->all();
+        $values = [];
+        foreach (mustBe(Blueprint::class, $form->blueprint(), "the fields of {$handle}")->fields()->all() as $field) {
+            $field = mustBe(Field::class, $field, 'field');
+
+            if ($field->isRequired() && ! in_array('sometimes', Arr::wrap($field->get('validate')), true)) {
+                $values[mustBeString($field->handle(), 'field handle')] = storedFormFieldValue($field);
+            }
+        }
+
         expect($values)->not->toBeEmpty("[{$handle}] requires nothing.");
 
         // Refuse the form with nothing filled in, naming each required field
         post('/!/forms/'.$handle)->assertSessionHasErrors(array_keys($values), null, 'form.'.$handle);
-        expect($submitted)->toBe([]);
+        expect($submitted)->toBeEmpty();
 
         // Fill them in
         $response = post('/!/forms/'.$handle, $values);
@@ -141,7 +149,7 @@ it('takes a submission of every stored form', function (): void {
         // The video form's upload rule refuses every video, until #2667 asks for a link instead
         if ($handle === 'innovation_video_assessment_upload_form') {
             $errors = mustBe(ViewErrorBag::class, session('errors'), 'errors')->getBag('form.'.$handle);
-            expect($errors->keys())->toBe(['files_field'])->and($submitted)->toBe([]);
+            expect($errors->keys())->toBe(['files_field'])->and($submitted)->toBeEmpty();
 
             continue;
         }
@@ -149,6 +157,6 @@ it('takes a submission of every stored form', function (): void {
         // Expect the form to take it, with each value under its field
         $response->assertSessionHasNoErrors();
         expect($submitted)->toHaveCount(1, "[{$handle}] was not submitted.")
-            ->and(array_keys($submitted[0]->data()->all()))->toContain(...array_keys($values));
+            ->and(array_keys(mustBeArray($submitted->firstOrFail()->data()->all(), 'submitted values')))->toContain(...array_keys($values));
     }
 })->coversNothing();
