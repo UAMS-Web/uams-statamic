@@ -19,9 +19,9 @@ use Statamic\Tags\Tags;
  * heading with no `id` gets one derived from that label, made unique within the content, so
  * every link reaches its heading. An `<h3>` carrying `data-jump-link-under="<label>"` is
  * listed in a submenu of the link with that label, and left out when there is none
- * (UAMS-Web/uams-statamic#2831). Submenu links do not count toward the threshold. The nav markup is the shared `partials/jump_links` partial,
- * placed where the content holds the `<!--jump-links-->` marker, or before the content when it
- * holds none.
+ * (UAMS-Web/uams-statamic#2831). Submenu links do not count toward the threshold. The nav
+ * markup is the shared `partials/jump_links` partial, placed where the content holds the
+ * `<!--jump-links-->` marker, or before the content when it holds none.
  *
  * Usage: `{{ jump_links }} ... <!--jump-links--> ... {{ /jump_links }}`, with an optional
  * `min` parameter for the threshold (default 2).
