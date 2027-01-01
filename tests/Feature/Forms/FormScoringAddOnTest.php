@@ -49,8 +49,9 @@ afterEach(function () use (&$formScoringFormsDir): void {
  *
  * @param  array<string, array<string, mixed>>  $fields  The form's fields, by handle.
  * @param  string  $message  The confirmation message.
+ * @param  list<array<string, mixed>>  $additional  The additional confirmations.
  */
-function saveFormScoringForm(string $handle, array $fields, string $message = ''): void
+function saveFormScoringForm(string $handle, array $fields, string $message = '', array $additional = []): void
 {
     app(BlueprintRepository::class)->setFallback('forms.'.$handle, fn () => Blueprint::makeFromFields($fields));
 
@@ -62,6 +63,7 @@ function saveFormScoringForm(string $handle, array $fields, string $message = ''
         'confirmation_type' => 'message',
         'confirmation_message' => $message,
     ]);
+    $form->set('confirmation_additional', $additional);
     $form->save();
 }
 
@@ -170,4 +172,77 @@ it('renders the quiz and likert_scale fieldtypes on a public form', function ():
     expect($html)->toContain('name="q2"')
         ->and($html)->toContain('Very Satisfied')
         ->and(substr_count($html, 'type="radio"'))->toBe(7);
+});
+
+/**
+ * Submit a nine-question screening form, 0 to 3 points a question, and return its message.
+ *
+ * The form holds one message per score range, as an imported screener does, and a default one.
+ *
+ * @param  array<string, string>  $answers  The submitted answers, by question handle.
+ */
+function submitFormScoringScreener(array $answers): string
+{
+    $handle = 'screener_'.str_replace('.', '', uniqid('', true));
+    $question = [
+        'type' => 'quiz',
+        'display' => 'How often?',
+        'question_fieldtype' => 'radio',
+        'weighted_score_query' => true,
+        'options' => [
+            ['label' => 'Never', 'weighted_score' => 0],
+            ['label' => 'Some days', 'weighted_score' => 1],
+            ['label' => 'Most days', 'weighted_score' => 2],
+            ['label' => 'Every day', 'weighted_score' => 3],
+        ],
+    ];
+    $fields = [];
+
+    foreach (range(1, 9) as $number) {
+        $fields['q'.$number] = $question;
+    }
+
+    $confirmation = fn (array $conditions, string $message): array => [
+        'conditional_logic' => ['if' => ['quiz_score' => $conditions]],
+        'confirmation_settings' => ['confirmation_type' => 'message', 'confirmation_message' => $message],
+    ];
+
+    saveFormScoringForm($handle, $fields, 'Thank you', [
+        $confirmation(['< 5'], 'Range 1'),
+        $confirmation(['> 4', '< 10'], 'Range 2'),
+        $confirmation(['> 9', '< 15'], 'Range 3'),
+        $confirmation(['> 14', '< 20'], 'Range 4'),
+        $confirmation(['> 19'], 'Range 5'),
+    ]);
+
+    post('/!/forms/'.$handle, $answers)->assertSessionHasNoErrors();
+
+    return mustBeString(session('form.'.$handle.'.success'), 'confirmation message');
+}
+
+it('shows a screening form\'s message for the score', function (int $score, string $message): void {
+    $answers = [];
+
+    // Spread the score over the questions, three points at most on each
+    foreach (range(0, 8) as $index) {
+        $points = max(0, min(3, $score - 3 * $index));
+        $answers['q'.($index + 1)] = ['Never', 'Some days', 'Most days', 'Every day'][$points];
+    }
+
+    expect(submitFormScoringScreener($answers))->toBe($message);
+})->with([
+    'lowest of range 1' => [0, 'Range 1'],
+    'highest of range 1' => [4, 'Range 1'],
+    'lowest of range 2' => [5, 'Range 2'],
+    'highest of range 2' => [9, 'Range 2'],
+    'lowest of range 3' => [10, 'Range 3'],
+    'highest of range 3' => [14, 'Range 3'],
+    'lowest of range 4' => [15, 'Range 4'],
+    'highest of range 4' => [19, 'Range 4'],
+    'lowest of range 5' => [20, 'Range 5'],
+    'highest of range 5' => [27, 'Range 5'],
+]);
+
+it('shows the default message for a screening form without an answer', function (): void {
+    expect(submitFormScoringScreener([]))->toBe('Thank you');
 });
