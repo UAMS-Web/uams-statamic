@@ -42,7 +42,7 @@ it('renders the mobile nav region wired to the hamburger toggle', function (): v
         ->toContain('id="mobile-nav-primary"')
         // The hamburger now drives the mobile nav (no Bootstrap collapse target).
         ->toContain('data-mobile-nav-toggler')
-        ->and($html)->not->toContain('data-target="#site-nav-primary"');
+        ->and($html)->not->toContain('data-target="#genesis-nav-primary"');
 });
 
 it('gates the desktop nav to the desktop breakpoint', function (): void {
@@ -66,7 +66,7 @@ it('points the skip link at the navigation each breakpoint shows', function (): 
     $html = $test->get('/about')->assertOk()->getContent();
 
     expect($html)
-        ->toContain('<li class="d-none d-sm-block"><a href="#site-nav-primary"')
+        ->toContain('<li class="d-none d-sm-block"><a href="#genesis-nav-primary"')
         ->toContain('<li class="d-sm-none"><a href="#mobile-nav-toggler"')
         ->toMatch('/<button\b[^>]*\bid="mobile-nav-toggler"[^>]*\bdata-mobile-nav-toggler\b/');
     expect(substr_count($html, 'id="mobile-nav-toggler"'))->toBe(1);

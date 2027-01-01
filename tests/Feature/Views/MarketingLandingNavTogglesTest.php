@@ -184,10 +184,10 @@ it('wires the flag computation and skip-link guard into the real layout.antlers.
     // guard is caught).
     $guardOpen = strpos($layout, '{{ unless $hide_primary_nav }}');
     /** @var int<0, max> $primarySkip */
-    $primarySkip = strpos($layout, 'href="#site-nav-primary"');
+    $primarySkip = strpos($layout, 'href="#genesis-nav-primary"');
     $guardClose = $guardOpen === false ? false : strpos($layout, '{{ /unless }}', $guardOpen);
     /** @var int<0, max> $mainSkip */
-    $mainSkip = strpos($layout, 'href="#main-content"');
+    $mainSkip = strpos($layout, 'href="#genesis-content"');
 
     expect($guardOpen)->not->toBeFalse()
         ->and($primarySkip)->not->toBeFalse()

@@ -4722,3 +4722,11 @@ The edit form shows the switch on another title option only while it is on, so a
 **Why.** The WordPress header does both. The computed text reads "Logo of UAMS Health".
 
 **Rejected.** *Changing the computed `alt` format*: it also names logos outside the header. *Turning the toggle off in each root site's content*: a new root site would repeat the name again.
+
+## 2026-12-31 — Skip links and content wrappers use the WordPress ids, with one more link for phones (#2856)
+
+**Decision.** The skip list is `genesis-skip-link`, its targets are `#genesis-nav-primary` and `#genesis-content`, and the entry content wrapper has `itemprop="text"` and no `id`. Below the `sm` width the primary navigation link still targets the menu button, as a second list item.
+
+**Why.** The ids and classes match the WordPress site. Its primary navigation target is hidden at phone width, where a skip link has to land on a visible control (#2534).
+
+**Rejected.** *One link to `#genesis-nav-primary` at every width*: it lands on nothing at phone width.
