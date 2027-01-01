@@ -55,10 +55,10 @@ function renderLandingChrome(array $data): array
 {
     $tpl = <<<'ANT'
 {{ $is_marketing_landing = ( title_options == 'marketing-landing-page' ) }}
-{{ $hide_primary_nav = ( $is_marketing_landing && header_marketing_landing_page:hide_primary_nav ) }}
+{{ $hide_primary_nav = ( header_marketing_landing_page:hide_primary_nav ) }}
 {{ $hide_resource_nav = ( $is_marketing_landing && header_marketing_landing_page:hide_resource_nav ) }}
 {{ unless ( $hide_resource_nav && $hide_primary_nav ) }}[RESBAR{{ unless $hide_resource_nav }}+CONTENT{{ /unless }}{{ unless $hide_primary_nav }}+HAMBURGER{{ /unless }}]{{ /unless }}
-{{ unless $hide_primary_nav }}[PRIMARY]{{ /unless }}
+{{ unless $hide_primary_nav }}[PRIMARY][CRUMBS]{{ /unless }}
 {{ unless $hide_primary_nav }}[SKIP_PRIMARY]{{ /unless }}[SKIP_MAIN]
 ANT;
 
@@ -71,6 +71,7 @@ ANT;
         'primary' => str_contains($out, '[PRIMARY]'),
         'skip_primary' => str_contains($out, '[SKIP_PRIMARY]'),
         'skip_main' => str_contains($out, '[SKIP_MAIN]'),
+        'breadcrumbs' => str_contains($out, '[CRUMBS]'),
     ];
 }
 
@@ -88,27 +89,33 @@ it('renders full chrome on a default marketing-landing page (no editor action)',
         'primary' => true,
         'skip_primary' => true,
         'skip_main' => true,
+        'breadcrumbs' => true,
     ]);
 });
 
-it('leaves non-marketing-landing pages untouched even when the toggle data is set', function () {
-    // A page whose header style is not marketing-landing carries no such fields,
-    // but even if the group data leaked in, the `$is_marketing_landing` gate keeps
-    // every region on — the toggles are out of scope off the landing surface.
+it('hides the primary nav and breadcrumbs under any title option, but not the resource links', function (string $titleOption) {
     $chrome = renderLandingChrome([
-        'title_options' => 'graphic',
+        'title_options' => $titleOption,
         'header_marketing_landing_page' => ['hide_primary_nav' => true, 'hide_resource_nav' => true],
     ]);
 
+    // UAMS-Web/uams-statamic#2851. Hiding the resource links stays a marketing-landing setting.
     expect($chrome)->toBe([
         'resource_bar' => true,
         'resource_content' => true,
-        'hamburger' => true,
-        'primary' => true,
-        'skip_primary' => true,
+        'hamburger' => false,
+        'primary' => false,
+        'skip_primary' => false,
         'skip_main' => true,
+        'breadcrumbs' => false,
     ]);
-});
+})->with(['graphic', 'hero', 'hidden']);
+
+it('leaves a page without the setting unchanged', function (string $titleOption) {
+    $chrome = renderLandingChrome(['title_options' => $titleOption]);
+
+    expect($chrome)->not->toContain(false);
+})->with(['graphic', 'hero', 'hidden', 'marketing-landing-page']);
 
 it('hides the primary nav (and its skip link + mobile hamburger) when hide_primary_nav is on', function () {
     $chrome = renderLandingChrome([
@@ -155,6 +162,7 @@ it('drops the whole resource bar only when both regions are hidden', function ()
         'primary' => false,
         'skip_primary' => false,
         'skip_main' => true,
+        'breadcrumbs' => false,
     ]);
 });
 
@@ -165,7 +173,7 @@ it('wires the flag computation and skip-link guard into the real layout.antlers.
     // The three flag definitions the mirror above depends on (byte-for-byte).
     expect($layout)
         ->toContain("\$is_marketing_landing = ( title_options == 'marketing-landing-page' )")
-        ->toContain('$hide_primary_nav = ( $is_marketing_landing && header_marketing_landing_page:hide_primary_nav )')
+        ->toContain('$hide_primary_nav = ( header_marketing_landing_page:hide_primary_nav )')
         ->toContain('$hide_resource_nav = ( $is_marketing_landing && header_marketing_landing_page:hide_resource_nav )');
 
     // The primary-nav skip link is enclosed by the `$hide_primary_nav` guard, and
@@ -206,7 +214,11 @@ it('renders the resource bar unless both regions hidden, and guards the primary 
     $mobile = strpos($header, 'partial:layout/navigation/main/mobile');
     $priGuardClose = $priGuardOpen === false ? false : strpos($header, '{{ /unless }}', $priGuardOpen);
 
-    expect($priGuardOpen)->not->toBeFalse()
+    $breadcrumbs = strpos($header, 'partial:layout/breadcrumbs/breadcrumbs');
+
+    expect($breadcrumbs)->toBeGreaterThan($priGuardOpen)
+        ->and($breadcrumbs)->toBeLessThan($priGuardClose)
+        ->and($priGuardOpen)->not->toBeFalse()
         ->and($priGuardOpen)->toBeLessThan($desktop)
         ->and($priGuardClose)->toBeGreaterThan($mobile)   // both includes fall inside the guard
         ->and($desktop)->toBeLessThan($mobile);

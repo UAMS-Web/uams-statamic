@@ -4681,3 +4681,11 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Selecting by degree or specialization code*: the type covers other practitioners. *`Physician`, as WordPress prints*: it describes a practice. *`Person` alone*: `hospitalAffiliation` is not defined for it.
 
 **Companion.** #2749 and #2670. The people and schema add-ons supply the page's lens, its address and the type parameter.
+
+## 2026-12-31 — `hide_primary_nav` applies under any title option and drops the breadcrumbs (#2851)
+
+**Decision.** A page with `hide_primary_nav` set prints no primary navigation, skip link to it or breadcrumbs, whatever its title option. `hide_resource_nav` stays a marketing-landing setting, and `hide_child_menu` still controls the child page list.
+
+**Why.** The WordPress marketing template removes all of them, and not every page that uses it has the marketing landing title.
+
+**Rejected.** *Keeping the UAMS-Web/uams-statamic-archive#1173 title-option gate for the primary nav*: those pages would keep a menu WordPress does not show.
