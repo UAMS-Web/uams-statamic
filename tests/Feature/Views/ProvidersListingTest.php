@@ -300,7 +300,7 @@ it('narrows the list to the providers who match a filter (#570)', function (arra
     'language' => [['language' => ['en']], 'Language: English'],
     'an area of expertise' => [['expertise' => 'cardiology'], 'Area of Expertise: Cardiology'],
     'a condition' => [['conditions' => 'asthma'], 'Condition: Asthma'],
-    'a treatment' => [['treatments' => 'bronchoscopy'], 'Treatment or Procedure: Bronchoscopy'],
+    'a treatment' => [['treatments' => 'bronchoscopy'], 'Treatment/Procedure: Bronchoscopy'],
     'a patient type' => [['patient_types' => ['adults']], 'Patient type: Adults'],
     'a location' => [['location' => 'main-campus'], 'Location: Main Campus'],
 ]);

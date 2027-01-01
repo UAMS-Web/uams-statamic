@@ -115,15 +115,8 @@ it('leaves the other location card callers without a card_class', function (stri
     'location listing' => 'vendor/uams-web/aether-clinical/resources/views/clinical_locations/_list_body.antlers.html',
     'child locations' => 'vendor/uams-web/aether-clinical/resources/views/clinical_locations/_child_locations.antlers.html',
     'search result card' => 'vendor/uams-web/aether-clinical/resources/search-views/cards/_clinical_locations.antlers.html',
+    'provider profile' => 'vendor/uams-web/aether-clinical/resources/views/people/provider/_profile.antlers.html',
 ]);
-
-it('renders the provider profile location cards without a card_class', function (): void {
-    $source = File::get(base_path('vendor/uams-web/aether-clinical/resources/views/people/provider/_profile.antlers.html'));
-
-    // The profile names the card to the add-on's card list, so the scan below does not see it.
-    expect($source)->toContain('card="clinical_locations/card"')
-        ->and($source)->not->toContain('card_class');
-});
 
 it('names every location card caller the site serves', function (): void {
     // The callers above plus the two related-locations sections, which pass the class. A new
@@ -134,6 +127,7 @@ it('names every location card caller the site serves', function (): void {
         'vendor/uams-web/aether-clinical/resources/views/clinical_locations/_child_locations.antlers.html',
         'vendor/uams-web/aether-clinical/resources/views/clinical_locations/_list_body.antlers.html',
         'vendor/uams-web/aether-clinical/resources/views/clinical_resources/_related.antlers.html',
+        'vendor/uams-web/aether-clinical/resources/views/people/provider/_profile.antlers.html',
     ]);
 });
 
