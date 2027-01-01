@@ -4709,6 +4709,8 @@ Access is by site, not by collection. A user who may open a site sees the addres
 
 **Decision.** A page with `hide_primary_nav` set prints no primary navigation, skip link to it or breadcrumbs, whatever its title option. `hide_resource_nav` stays a marketing-landing setting, and `hide_child_menu` still controls the child page list.
 
+The edit form shows the switch on another title option only while it is on, so an imported or left-over value can be seen and changed (#2866).
+
 **Why.** The WordPress marketing template removes all of them, and not every page that uses it has the marketing landing title.
 
 **Rejected.** *Keeping the UAMS-Web/uams-statamic-archive#1173 title-option gate for the primary nav*: those pages would keep a menu WordPress does not show.
