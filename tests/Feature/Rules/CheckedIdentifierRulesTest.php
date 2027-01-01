@@ -247,7 +247,29 @@ it('accepts up to two initials opening a name', function (string $value): void {
     'before a compound name' => ["J.R. O'Connor-Smith"],
 ]);
 
-it('rejects a period that is not part of an opening initial', function (string $value): void {
+it('accepts St. at the start of a name of two or more words', function (string $value): void {
+    expect(checkedIdentifierMessages(new Name, $value))->toBe([]);
+})->with([
+    'two words' => ['St. James'],
+    'three words' => ['St. James Example'],
+    'before a compound name' => ["St. Example-O'Connor"],
+]);
+
+it('accepts one apostrophe at the end of a name', function (string $value): void {
+    expect(checkedIdentifierMessages(new Name, $value))->toBe([]);
+})->with([
+    'one word' => ["Sana'"],
+    'two words' => ["Ann Sana'"],
+]);
+
+it('accepts an initial without a period, alone or after a name', function (string $value): void {
+    expect(checkedIdentifierMessages(new Name, $value))->toBe([]);
+})->with([
+    'alone' => ['L'],
+    'after a name' => ['Daniel R'],
+]);
+
+it('rejects a period that is not part of an opening initial or an opening St.', function (string $value): void {
     expect(checkedIdentifierMessages(new Name, $value))->toBe([__('statamic::validation.name')]);
 })->with([
     'leading period' => ['.Smith'],
@@ -261,7 +283,32 @@ it('rejects a period that is not part of an opening initial', function (string $
     'space before the period' => ['J . Smith'],
     'two spaces after the initial' => ['J.  Smith'],
     'mid name' => ['Smith J. Jones'],
+    'one initial alone' => ['L.'],
+    'initial after a name' => ['Daniel R.'],
+    'St. alone' => ['St.'],
+    'St. and a space alone' => ['St. '],
+    'St. and no space' => ['St.James'],
+    'St. after a name' => ['Ann St. James'],
+    'St. before an initial' => ['St. J. Smith'],
+    'an initial before St.' => ['J. St. James'],
+    'another abbreviation' => ['Dr. Smith'],
 ]);
+
+it('rejects a comma, a quoted nickname and a misplaced apostrophe', function (string $value): void {
+    expect(checkedIdentifierMessages(new Name, $value))->toBe([__('statamic::validation.name')]);
+})->with([
+    'credential after a comma' => ['Smith, MD'],
+    'nickname in double quotes' => ['Robert "Bob" Smith'],
+    'nickname in single quotes' => ["Robert 'Bob' Smith"],
+    'two apostrophes at the end' => ["Sana''"],
+    'apostrophe at the start' => ["'Sana"],
+    'apostrophe alone' => ["'"],
+    'space before the last apostrophe' => ["Sana '"],
+]);
+
+it('names the forms a name may take in its message', function (): void {
+    expect(__('statamic::validation.name'))->toContain("'J.R. Smith'", "'St. James'", "'Daniel R'", 'apostrophes');
+});
 
 it('rejects a name with a digit, an outer space or a doubled separator', function (string $value): void {
     expect(checkedIdentifierMessages(new Name, $value))->toBe([__('statamic::validation.name')]);

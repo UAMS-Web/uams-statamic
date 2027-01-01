@@ -434,7 +434,7 @@ return [
         'check_failed' => 'The value failed Luhn algorithm validation.',
     ],
     'naics_code' => 'The value must be a valid North American Industry Classification System code with two to six digits (e.g., \'12\' or \'123456\').',
-    'name' => 'You can only use English letters (including diacritics like \'é\', \'ü\', \'ç\'), spaces, periods (restricted to initials like \'J.R.\'), and other common punctuation found in names like dashes and apostrophes.',
+    'name' => 'Use English letters (including diacritics like \'é\', \'ü\', \'ç\'), spaces, hyphens and apostrophes. A period is allowed only after one or two initials before a name (\'J.R. Smith\') and in \'St.\' at the start of a name (\'St. James\'). Enter any other initial without a period (\'L\', \'Daniel R\').',
     'npi' => [
         'format' => 'The value must be 10 digits (e.g., \'1234567890\').',
         'invalid' => 'The provided NPI is not valid.',
