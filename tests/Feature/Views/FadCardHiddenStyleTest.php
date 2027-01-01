@@ -20,4 +20,4 @@ it('keeps a filtered-out card hidden over a display utility', function (): void 
 
     expect($scss)->toMatch('/\[data-fad-card\]\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/')
         ->and($theme)->toContain('@import "uams-supporting/fad-card";');
-});
+})->coversNothing();
