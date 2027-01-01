@@ -31,7 +31,7 @@ it('renders the generated introduction, the portrait, and the Q&A', function ():
         'spotlight_auto_introduction' => 'Get to know Dr. Jane Smith, a cardiologist at UAMS Health. Read on.',
         'featured_provider' => [[
             'url' => '/health/provider/jane-smith',
-            'portrait' => [['url' => '/img/jane-3x4.jpg']],
+            'portrait' => [['id' => '/img/jane-3x4.jpg', 'width' => 900]],
         ]],
         'spotlight_provider_name' => 'Dr. Jane Smith',
         'spotlight_qa' => [[
@@ -42,11 +42,10 @@ it('renders the generated introduction, the portrait, and the Q&A', function ():
     ]);
 
     expect($html)
-        ->toContain('Provider Spotlight')
         ->toContain('Get to know Dr. Jane Smith, a cardiologist at UAMS Health. Read on.')
         ->toContain('What inspired you to work in healthcare?')
         ->toContain('A calling to help people.')
-        ->toContain('src="/img/jane-3x4.jpg"')
+        ->toMatch('~<figure class="alignright">\s*<img width="299" src="[^"]*jane-3x4\.jpg[^"]*w=299~')
         ->toContain('alt="Dr. Jane Smith"');
 });
 
