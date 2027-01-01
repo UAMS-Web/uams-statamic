@@ -49,15 +49,17 @@
 	{{ reading_time_enabled = false }}
 {{ /if }}
 
-{{# The footer names the writers. The other credits stay under the title, and where
-	there are none the row there is left out altogether. #}}
+{{# The footer names the writers where they are the only credits. With any other
+	credit, every one stays in the rows under the title, as on other sites. #}}
 {{ if $wp_post }}
 	{{ $wp_other_credits = false }}
 	{{ if hide_creator_query != true }}
-		{{ $wp_authors = [] | merge_array(creator:writer) | merge_array(creator:generic_creator) | normalize_list | filter_empty }}
-		{{ $wp_other_credits = !creator:generic_creator && ( creator:host || creator:guest || creator:editor || creator:sound_recordist || creator:videographer || creator:audio_editor || creator:video_editor || creator:producer ) }}
+		{{ $wp_other_credits = creator:host || creator:guest || creator:editor || creator:sound_recordist || creator:videographer || creator:audio_editor || creator:video_editor || creator:producer }}
 	{{ /if }}
 	{{ if !$wp_other_credits }}
+		{{ if hide_creator_query != true }}
+			{{ $wp_authors = [] | merge_array(creator:writer) | merge_array(creator:generic_creator) | normalize_list | filter_empty | unique('id') }}
+		{{ /if }}
 		{{ hide_creator_query = true }}
 	{{ /if }}
 {{ /if }}

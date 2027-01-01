@@ -135,7 +135,7 @@ it('lists a provider in the directory, at the address it has in WordPress', func
     saveClinicalListEntry('people', 'spock', 'Spock', $provider);
 
     expect(clinicalPageHtml('/health/provider'))->toContain('href="/health/provider/leonard-mccoy/"')
-        ->not->toContain('/spock"')
+        ->not->toContain('/provider/spock')
         ->toContain('<link rel="canonical" href="'.url('/health/provider').'/">')
         ->and(clinicalPageHtml('/health/provider/leonard-mccoy'))->toContain('Leonard McCoy');
 });

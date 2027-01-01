@@ -12,13 +12,13 @@
 		{{ if ( authors | count ) > 0 }}
 			Posted by
 			{{ authors }}
-				<span class="entry-author" itemprop="author" itemscope itemtype="https://schema.org/Person">{{ if permalink }}<a href="{{ permalink }}" class="entry-author-link" rel="author" itemprop="url"><span class="entry-author-name" itemprop="name">{{ title | sanitize }}</span></a>{{ else }}<span class="entry-author-name" itemprop="name">{{ title | sanitize }}</span>{{ /if }}</span>{{ unless last }},{{ /unless }}
+				<span class="entry-author" itemprop="https://schema.org/author" itemscope itemtype="https://schema.org/Person">{{ if permalink }}<a href="{{ permalink }}" class="entry-author-link" rel="author" itemprop="url"><span class="entry-author-name" itemprop="name">{{ title | sanitize }}</span></a>{{ else }}<span class="entry-author-name" itemprop="name">{{ title | sanitize }}</span>{{ /if }}</span>{{ unless last }},{{ /unless }}
 			{{ /authors }}
 			on
 		{{ else }}
 			Posted on
 		{{ /if }}
-		<time class="entry-time" itemprop="datePublished" datetime="{{ date format='c' }}">{{ date format="F j, Y" }}</time>
+		<time class="entry-time" itemprop="https://schema.org/datePublished" datetime="{{ date format='c' }}">{{ date format="F j, Y" }}</time>
 	</p>
 	{{ if ( post_categories | count ) > 0 || ( post_tags | count ) > 0 }}
 		<p class="entry-meta">

@@ -3,7 +3,7 @@
 	{{# The health sites put the title directly in the header, as WordPress does, unless
 		there is an excerpt to group with it #}}
 	{{ if wp_health && !( excerpt && excerpt_display_query == true ) }}
-		<h1 class="entry-title" itemprop="headline">{{ if heading_supertitle }}{{ partial:layout/page-header/heading_supertitle }}{{ /if }}{{ title | widont }}{{ if heading_parent_name }} {{ partial:layout/page-header/heading_parent }}{{ /if }}</h1>
+		<h1 class="entry-title" itemprop="https://schema.org/headline">{{ if heading_supertitle }}{{ partial:layout/page-header/heading_supertitle }}{{ /if }}{{ title | widont }}{{ if heading_parent_name }} {{ partial:layout/page-header/heading_parent }}{{ /if }}</h1>
 	{{ else }}
 		<hgroup class="entry-title">
 			<h1>{{ if heading_supertitle }}{{ partial:layout/page-header/heading_supertitle }}{{ /if }}{{ title | widont }}{{ if heading_parent_name }} {{ partial:layout/page-header/heading_parent }}{{ /if }}</h1>

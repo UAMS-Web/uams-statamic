@@ -73,8 +73,20 @@ final class TrailingSlash
                     : $tag;
             }
 
-            return self::attribute($tag, 'href');
+            return self::link($tag);
         }, $html) ?? $html;
+    }
+
+    /** A breadcrumb link names its target twice: `itemid` follows `href` when they match. */
+    private static function link(string $tag): string
+    {
+        if (preg_match('/\shref\s*=\s*(["\'])(.*?)\1/is', $tag, $href) === 1
+            && preg_match('/\sitemid\s*=\s*(["\'])(.*?)\1/is', $tag, $item) === 1
+            && $href[2] === $item[2]) {
+            $tag = self::attribute($tag, 'itemid');
+        }
+
+        return self::attribute($tag, 'href');
     }
 
     private static function attribute(string $tag, string $attribute): string

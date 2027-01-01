@@ -89,7 +89,7 @@ it('prints a health post as WordPress marks it up', function (): void {
 
     expect($html)->toMatch('/<article\s+class="[^"]*\bpost type-post\b[^"]*"/')
         ->toMatch('/<article\s+class="[^"]*\bformat-standard category-'.HEALTH_POST_PREFIX.'category\b/')
-        ->toMatch('/<header class="entry-header entry-header--default">\s*<h1 class="entry-title" itemprop="headline">Test(&nbsp;| )Post<\/h1>/')
+        ->toMatch('/<header class="entry-header entry-header--default">\s*<h1 class="entry-title" itemprop="https:\/\/schema.org\/headline">Test(&nbsp;| )Post<\/h1>/')
         ->not->toContain('Estimated Reading Time')
         ->not->toContain('Last Modified')
         ->not->toContain('entry-meta-item')
@@ -142,7 +142,7 @@ it('names the authors it is given in the post footer', function (): void {
         'date' => now()->setDate(2026, 1, 2),
     ], true);
 
-    expect($html)->toMatch('/Posted by\s*<span class="entry-author" itemprop="author"/')
+    expect($html)->toMatch('/Posted by\s*<span class="entry-author" itemprop="https:\/\/schema.org\/author"/')
         ->toContain('<a href="/people/first-writer" class="entry-author-link" rel="author" itemprop="url"><span class="entry-author-name" itemprop="name">First Writer</span></a></span>,')
         ->toContain('<span class="entry-author-name" itemprop="name">Second Writer</span></span>')
         ->toContain('January 2, 2026</time>')
@@ -155,6 +155,74 @@ it('marks a health page up as a WordPress page', function (): void {
     $html = healthPostPage($page);
 
     expect($html)->toMatch('/<article\s+class="[^"]*\bpage type-page status-publish entry\b/')
-        ->toMatch('/<h1 class="entry-title" itemprop="headline">/')
+        ->toMatch('/<h1 class="entry-title" itemprop="https:\/\/schema.org\/headline">/')
         ->not->toContain('entry-footer');
+});
+
+/**
+ * The article of a post with the given credits, rendered directly: a credit cannot
+ * be stored on a health post (UAMS-Web/aether-shared#150).
+ *
+ * @param  array<string, list<string>>  $credits  the names credited in each role
+ */
+function healthPostArticle(array $credits, string $siteUrl = 'http://uams-statamic.test/health'): string
+{
+    $creator = [];
+
+    foreach ($credits as $role => $names) {
+        $creator[$role] = array_map(
+            fn (string $name): array => ['id' => $name, 'title' => $name, 'permalink' => null],
+            $names,
+        );
+    }
+
+    return (string) Antlers::parse('{{ partial:layout/article }}Body{{ /partial:layout/article }}', [
+        'site' => ['url' => $siteUrl],
+        'collection' => 'posts',
+        'blueprint' => 'post',
+        'title_options' => 'normal',
+        'title' => 'Test Post',
+        'date' => now()->setDate(2026, 1, 2),
+        'hide_creator_query' => false,
+        'creator' => $creator,
+    ], true);
+}
+
+/** The words of a piece of markup, on one line. */
+function healthPostText(string $html): string
+{
+    return trim((string) preg_replace('/\s+/', ' ', strip_tags($html)));
+}
+
+it('names the writers of a health post in the footer only', function (): void {
+    $text = healthPostText(healthPostArticle(['writer' => ['Ada Writer']]));
+
+    expect($text)->toContain('Posted by Ada Writer on January 2, 2026')
+        ->not->toContain('Writer:')
+        ->and(substr_count($text, 'Ada Writer'))->toBe(1);
+});
+
+it('names a person credited twice once', function (): void {
+    $text = healthPostText(healthPostArticle(['writer' => ['Ada Writer'], 'generic_creator' => ['Ada Writer']]));
+
+    expect(substr_count($text, 'Ada Writer'))->toBe(1);
+});
+
+it('leaves every credit under the title where a post has more than writers', function (array $credits): void {
+    /** @var array<string, list<string>> $credits */
+    $text = healthPostText(healthPostArticle($credits));
+
+    expect($text)->toContain('Posted on January 2, 2026')
+        ->toContain('Eve Editor')
+        ->and(substr_count($text, 'Ada Writer'))->toBe(1)
+        ->and(substr_count($text, 'Eve Editor'))->toBe(1);
+})->with([
+    'a writer and an editor' => [['writer' => ['Ada Writer'], 'editor' => ['Eve Editor']]],
+    'a generic creator as well' => [['writer' => ['Ada Writer'], 'editor' => ['Eve Editor'], 'generic_creator' => ['Gus Creator']]],
+]);
+
+it('does not take the health professions sites for health sites', function (): void {
+    expect(healthPostArticle([], 'http://uams-statamic.test/health-professions'))
+        ->not->toContain('entry-footer')
+        ->toContain('<hgroup class="entry-title">');
 });
