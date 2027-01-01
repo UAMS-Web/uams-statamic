@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Support\Typography;
 
 /**
- * Curls the quotes of a finished page, in the places where WordPress does (#2859).
+ * Sets the punctuation of a finished page, in the places where WordPress does (#2859).
  *
- * WordPress curls a title and a body of content, and prints a text field as it was
+ * WordPress sets a title and a body of content, and prints a text field as it was
  * typed, so the page is read element by element against the list of places in
  * `config/typography.php`. Only text between tags is changed: never an attribute,
  * a comment, a script, a style, a form field's text or code.
  */
-class PageQuotes
+class PagePunctuation
 {
     /**
      * A tag, a comment, or an element whose text is never page text, as one piece.
@@ -27,17 +27,17 @@ class PageQuotes
     /**
      * Each place, split into its steps, by the class or the tag of its last step, then by its position in the list.
      *
-     * @var array<string, array<int, array{steps: list<array{tag: string, classes: list<string>}>, curl: bool}>>
+     * @var array<string, array<int, array{steps: list<array{tag: string, classes: list<string>}>, set: bool}>>
      */
     private array $places = [];
 
     /**
-     * @param  array<string, bool>  $places  Each place, as `tag.class` steps with spaces between, and whether its text curls; where an element is in two, the later one decides
+     * @param  array<string, bool>  $places  Each place, as `tag.class` steps with spaces between, and whether its text is set; where an element is in two, the later one decides
      */
     public function __construct(array $places)
     {
         $position = 0;
-        foreach ($places as $place => $curl) {
+        foreach ($places as $place => $set) {
             $steps = [];
             foreach (explode(' ', $place) as $step) {
                 $classes = explode('.', $step);
@@ -45,17 +45,17 @@ class PageQuotes
             }
 
             $last = $steps[count($steps) - 1];
-            $this->places[$last['classes'] === [] ? $last['tag'] : '.'.$last['classes'][0]][$position++] = ['steps' => $steps, 'curl' => $curl];
+            $this->places[$last['classes'] === [] ? $last['tag'] : '.'.$last['classes'][0]][$position++] = ['steps' => $steps, 'set' => $set];
         }
     }
 
     /**
-     * Curl the quotes of a page.
+     * Set the punctuation of a page.
      *
      * @param  string  $html  The page
      * @return string The page, or as given when it cannot be read
      */
-    public function curl(string $html): string
+    public function set(string $html): string
     {
         $pieces = preg_split(self::PIECES, $html, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_OFFSET_CAPTURE);
         if ($pieces === false) {
@@ -63,7 +63,7 @@ class PageQuotes
         }
 
         $open = [];
-        $curls = false;
+        $sets = false;
         $page = '';
         $end = 0;
 
@@ -76,7 +76,7 @@ class PageQuotes
             $end = $offset + strlen($piece);
 
             if (($piece[0] ?? '') !== '<') {
-                $page .= $curls ? QuoteCurler::curl($piece) : $piece;
+                $page .= $sets ? TextPunctuation::set($piece) : $piece;
 
                 continue;
             }
@@ -98,12 +98,12 @@ class PageQuotes
                     }
                 }
             } elseif (! in_array($tag, self::VOID, true) && preg_match('~</[a-z]+\s*>$~i', $piece) !== 1) {
-                $element = ['tag' => $tag, 'classes' => $this->classes($piece), 'curls' => $curls];
-                $element['curls'] = $this->decide([...$open, $element]) ?? $curls;
+                $element = ['tag' => $tag, 'classes' => $this->classes($piece), 'set' => $sets];
+                $element['set'] = $this->decide([...$open, $element]) ?? $sets;
                 $open[] = $element;
             }
 
-            $curls = $open === [] ? false : $open[count($open) - 1]['curls'];
+            $sets = $open === [] ? false : $open[count($open) - 1]['set'];
         }
 
         return $page;
@@ -125,34 +125,34 @@ class PageQuotes
     }
 
     /**
-     * Decide whether the text of the innermost open element curls.
+     * Decide whether the text of the innermost open element is set.
      *
-     * @param  non-empty-list<array{tag: string, classes: list<string>, curls: bool}>  $open  The open elements, outermost first
+     * @param  non-empty-list<array{tag: string, classes: list<string>, set: bool}>  $open  The open elements, outermost first
      * @return bool|null The decision, or null when the element is in no place of its own
      */
     private function decide(array $open): ?bool
     {
         $element = $open[count($open) - 1];
         $decided = -1;
-        $curl = null;
+        $set = null;
 
         foreach ([$element['tag'], ...array_map(fn (string $class): string => '.'.$class, $element['classes'])] as $name) {
             foreach ($this->places[$name] ?? [] as $position => $place) {
                 if ($position > $decided && $this->matches($place['steps'], $open)) {
                     $decided = $position;
-                    $curl = $place['curl'];
+                    $set = $place['set'];
                 }
             }
         }
 
-        return $curl;
+        return $set;
     }
 
     /**
      * Tell whether the innermost open element is the place these steps name.
      *
      * @param  list<array{tag: string, classes: list<string>}>  $steps  The place's steps
-     * @param  non-empty-list<array{tag: string, classes: list<string>, curls: bool}>  $open  The open elements, outermost first
+     * @param  non-empty-list<array{tag: string, classes: list<string>, set: bool}>  $open  The open elements, outermost first
      * @return bool True when it is
      */
     private function matches(array $steps, array $open): bool

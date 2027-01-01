@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Support\Typography\PageQuotes;
+use App\Support\Typography\PagePunctuation;
 
-covers(PageQuotes::class);
+covers(PagePunctuation::class);
 
-it('curls only the text of the places in its list', function (string $html, string $printed): void {
-    $quotes = new PageQuotes([
+it('sets only the text of the places in its list', function (string $html, string $printed): void {
+    $quotes = new PagePunctuation([
         'h1' => true,
         '.body' => true,
         '.block' => false,
@@ -16,7 +16,7 @@ it('curls only the text of the places in its list', function (string $html, stri
         'a.raw' => false,
     ]);
 
-    expect($quotes->curl($html))->toBe($printed);
+    expect($quotes->set($html))->toBe($printed);
 })->with([
     'an element in no place' => ["<p>It's</p>", "<p>It's</p>"],
     'text outside every element' => ["It's <h1>it's</h1> it's", "It's <h1>it’s</h1> it's"],
@@ -42,9 +42,9 @@ it('curls only the text of the places in its list', function (string $html, stri
 ]);
 
 it('leaves what is not page text', function (string $inside): void {
-    $quotes = new PageQuotes(['.body' => true]);
+    $quotes = new PagePunctuation(['.body' => true]);
 
-    expect($quotes->curl("<div class=\"body\">{$inside} it's</div>"))->toBe("<div class=\"body\">{$inside} it’s</div>");
+    expect($quotes->set("<div class=\"body\">{$inside} it's</div>"))->toBe("<div class=\"body\">{$inside} it’s</div>");
 })->with([
     'an attribute' => ['<a href="/it\'s" title=\'"a" > b\'>x</a>'],
     'a comment' => ["<!-- it's <p> -->"],
@@ -59,7 +59,7 @@ it('leaves what is not page text', function (string $inside): void {
 it('reads the whole page', function (): void {
     $page = "<!doctype html>\n<html><head><title>It's</title></head><body class=\"body\">1 < 2, it's</body></html>\n";
 
-    expect(new PageQuotes(['.body' => true])->curl($page))->toBe(str_replace("2, it's", '2, it’s', $page))
-        ->and(new PageQuotes([])->curl($page))->toBe($page)
-        ->and(new PageQuotes(['h1' => true])->curl(''))->toBe('');
+    expect(new PagePunctuation(['.body' => true])->set($page))->toBe(str_replace("2, it's", '2, it’s', $page))
+        ->and(new PagePunctuation([])->set($page))->toBe($page)
+        ->and(new PagePunctuation(['h1' => true])->set(''))->toBe('');
 });

@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
-use App\Support\Typography\PageQuotes;
+use App\Support\Typography\PagePunctuation;
 use Statamic\Events\ResponseCreated;
 
 /**
- * Prints a page's straight quotes as curled ones, where WordPress does (#2859).
+ * Prints a page's quotes, dashes and ellipses as WordPress does (#2859).
  *
  * `ResponseCreated` fires before the page cache stores the page, so a cached page is
- * read once. The stored content keeps its straight quotes.
+ * read once. The stored content stays as it was typed.
  */
-class CurlPageQuotes
+class SetPagePunctuation
 {
     /**
      * Handle the ResponseCreated event.
@@ -31,8 +31,8 @@ class CurlPageQuotes
         }
 
         /** @var array<string, bool> $places */
-        $places = config('typography.curled_quotes', []);
+        $places = config('typography.punctuation', []);
 
-        $response->setContent(new PageQuotes($places)->curl($content));
+        $response->setContent(new PagePunctuation($places)->set($content));
     }
 }

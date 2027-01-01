@@ -6,25 +6,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Curled Quotes
+    | Punctuation
     |--------------------------------------------------------------------------
     |
-    | The places on a page where a straight quote or apostrophe is printed as a
-    | curled one, as WordPress prints it (#2859). WordPress curls the title of a
-    | post and its content, and prints a text field as it was typed.
+    | The places on a page where WordPress sets the punctuation of a text (#2859):
+    | curled quotes and apostrophes, dashes, and an ellipsis. It does so for the
+    | title of a post and its content, and prints a text field as it was typed.
     |
     | A place is an element, as `tag.class`, or an element inside others, with
-    | spaces between them. `true` curls its text and `false` leaves it. An element
+    | spaces between them. `true` sets its text and `false` leaves it. An element
     | in no place follows the element around it. Where an element is in two places,
     | the later one decides.
     |
     */
 
-    'curled_quotes' => [
+    'punctuation' => [
 
         // Titles
         'ol.breadcrumb' => true,
         'hgroup.entry-title' => true,
+        'header.sr-only h1' => true,
         '.graphic-title-heading' => true,
         'a.nav-link' => true,
         'a.mobile-nav-link' => true,

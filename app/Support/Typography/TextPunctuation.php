@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Support\Typography;
 
 /**
- * Curls the straight quotes and apostrophes of one run of text, with no tags in it.
+ * Sets the punctuation of one run of text, with no tags in it, as WordPress prints it.
  *
  * It decides as WordPress's `wptexturize()` does for a run between two tags, so an
- * imported page prints the same characters on both sites (#2859). Only quotes are
- * changed: WordPress's dashes, ellipses and multiplication signs are left as typed.
+ * imported page prints the same characters on both sites (#2859): curled quotes and
+ * apostrophes, feet and inches, dashes, the ellipsis, and the times and trademark signs.
  */
-class QuoteCurler
+class TextPunctuation
 {
     /**
      * A space as WordPress counts one, for a lookbehind or a lookahead.
@@ -29,24 +29,26 @@ class QuoteCurler
     private const string ELIDED = "tain't|twere|twas|tis|twill|til|bout|nuff|round|cause|em";
 
     /**
-     * Curl the quotes of a run of HTML text.
+     * Set the punctuation of a run of HTML text.
      *
      * @param  string  $text  HTML text with no tags; its quotes may be entities
-     * @return string The text with curled quotes, or as given when it has none
+     * @return string The text as WordPress prints it, or as given when nothing in it changes
      */
-    public static function curl(string $text): string
+    public static function set(string $text): string
     {
         // Read a quote that the template escaped as the quote itself
         $plain = str_replace(['&#039;', '&#39;', '&apos;', '&quot;', '&#034;', '&#34;'], ["'", "'", "'", '"', '"', '"'], $text);
 
-        if (! str_contains($plain, "'") && ! str_contains($plain, '"')) {
+        if (preg_match('/[\'"\-`]|\.{3}|\(tm\)|\dx\d/', $plain) !== 1) {
             return $text;
         }
 
-        // Text that is not valid UTF-8 cannot be read, so it stays as it was
-        $curled = self::curlSingle($plain);
+        // A step that cannot read the text, because it is not valid UTF-8, ends the chain
+        $set = str_replace(['...', '``', "''", ' (tm)'], ['…', '“', '”', ' ™'], $plain);
+        $set = self::curlSingle($set);
+        $set = $set === null ? null : self::curlDouble($set);
 
-        return ($curled === null ? null : self::curlDouble($curled)) ?? $text;
+        return ($set === null ? null : self::setDashes($set)) ?? $text;
     }
 
     /**
@@ -57,7 +59,6 @@ class QuoteCurler
      */
     private static function curlSingle(string $text): ?string
     {
-        $text = str_replace(['``', "''"], ['“', '”'], $text);
         $space = self::SPACE;
 
         $text = preg_replace([
@@ -103,6 +104,27 @@ class QuoteCurler
         ], ['“$1”', '“'], $text);
 
         return $text === null ? null : self::close($text, '"', '“', '”', '″');
+    }
+
+    /**
+     * Set the dashes, and the times sign between two numbers.
+     *
+     * @param  string  $text  The text, with its quotes curled
+     * @return string|null The text, or null when it cannot be read
+     */
+    private static function setDashes(string $text): ?string
+    {
+        $space = self::SPACE;
+
+        return preg_replace([
+            '/---/u',
+            "/(?<=^|{$space})--(?=$|{$space})/u",
+            // Two hyphens, but not those of an encoded domain name
+            '/(?<!xn)--/u',
+            "/(?<=^|{$space})-(?=$|{$space})/u",
+            // A size such as 9x9, but never a hexadecimal number
+            '/\b(\d(?(?<=0)[\d.,]+|[\d.,]*))x(\d[\d.,]*)\b/',
+        ], ['—', '—', '–', '–', '$1×$2'], $text);
     }
 
     /**

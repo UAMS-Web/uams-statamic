@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use App\Listeners\CurlPageQuotes;
+use App\Listeners\SetPagePunctuation;
 use Illuminate\Http\Response;
 use Statamic\Events\ResponseCreated;
 use Tests\TestCase;
 
 uses(TestCase::class);
 
-covers(CurlPageQuotes::class);
+covers(SetPagePunctuation::class);
 
 /**
  * The page a visitor gets for some HTML, after every listener of the page event has run.
@@ -27,7 +27,7 @@ function pageAfterListeners(string $html, array $headers = []): string
     return (string) $response->getContent();
 }
 
-it('curls the quotes where WordPress does', function (string $html): void {
+it('sets the punctuation where WordPress does', function (string $html): void {
     expect(pageAfterListeners(sprintf($html, "Women's")))->toBe(sprintf($html, 'Women’s'));
 })->with([
     'a breadcrumb' => '<ol class="breadcrumb"><li class="breadcrumb-item"><a href="/"><span>%s</span></a></li></ol>',

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Support\Typography\QuoteCurler;
+use App\Support\Typography\TextPunctuation;
 
-covers(QuoteCurler::class);
+covers(TextPunctuation::class);
 
 // Each expected text is what WordPress's own wptexturize() gives for the same input
-it('curls quotes as WordPress does', function (string $typed, string $printed): void {
-    expect(QuoteCurler::curl($typed))->toBe($printed);
+it('sets punctuation as WordPress does', function (string $typed, string $printed): void {
+    expect(TextPunctuation::set($typed))->toBe($printed);
 })->with([
     'an apostrophe in a word' => ["Arkansas Children's Hospital", 'Arkansas Children’s Hospital'],
     'an apostrophe at the end of a word' => ["the patients' rooms", 'the patients’ rooms'],
@@ -34,19 +34,30 @@ it('curls quotes as WordPress does', function (string $typed, string $printed): 
     'inches that close a quotation' => ['"a pipe of 5"', '“a pipe of 5”'],
     'inches inside a quotation' => ['"a 5" pipe" here', '“a 5″ pipe” here'],
     'two measures, the last before a period' => ['"a 5" by 6". Then 7"', '“a 5″ by 6”. Then 7″'],
+    'an ellipsis' => ['Wait... and "see..."', 'Wait… and “see…”'],
+    'a hyphen between spaces' => ['Home Health - Anadarko', 'Home Health – Anadarko'],
+    'a hyphen beside a hard space' => ["a\u{A0}- b&nbsp;-", "a\u{A0}– b&nbsp;–"],
+    'a hyphen that starts the text' => ['- first', '– first'],
+    'two hyphens between spaces' => ['care -- and more --', 'care — and more —'],
+    'two hyphens in a word' => ['3--4 weeks', '3–4 weeks'],
+    'three hyphens' => ['care---more', 'care—more'],
+    'an encoded domain name' => ['xn--abc - x', 'xn--abc – x'],
+    'a size' => ['a 3x5 or 10.5x20 card', 'a 3×5 or 10.5×20 card'],
+    'a trademark' => ['Word (tm)', 'Word ™'],
     'two measures and no period' => ['"a 5" by 6"', '“a 5″ by 6”'],
 ]);
 
-it('leaves text without a quote as it is', function (string $text): void {
-    expect(QuoteCurler::curl($text))->toBe($text);
+it('leaves text with nothing to set as it is', function (string $text): void {
+    expect(TextPunctuation::set($text))->toBe($text);
 })->with([
-    'plain text' => ['Heart & vascular -- care...'],
+    'plain text' => ['Heart & vascular, follow-up. 3 x 5'],
     'quotes that are curled already' => ['“Women’s”'],
+    'a hexadecimal number' => ['0x99'],
     'entities' => ['a &amp; b &lt;c&gt;'],
     'empty text' => [''],
 ]);
 
 it('leaves text that is not valid UTF-8 as it is', function (): void {
-    expect(QuoteCurler::curl("Women's \xB1"))->toBe("Women's \xB1")
-        ->and(QuoteCurler::curl("a \"b\" \xB1"))->toBe("a \"b\" \xB1");
+    expect(TextPunctuation::set("Women's \xB1"))->toBe("Women's \xB1")
+        ->and(TextPunctuation::set("a \"b\" \xB1"))->toBe("a \"b\" \xB1");
 });

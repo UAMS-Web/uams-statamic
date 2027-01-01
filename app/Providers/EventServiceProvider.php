@@ -7,7 +7,6 @@ namespace App\Providers;
 use App\Listeners\AppendOrphanBanner;
 use App\Listeners\AppendPublishDependencyBanner;
 use App\Listeners\CaptureRedirectOnEntryDelete;
-use App\Listeners\CurlPageQuotes;
 use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\HashVisibilityPassword;
@@ -20,6 +19,7 @@ use App\Listeners\RedirectSuppressedDependents;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
+use App\Listeners\SetPagePunctuation;
 use App\Listeners\ValidateClinicalExpertiseEntry;
 use App\Stache\KeepIndexNames;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as BaseServiceProvider;
@@ -108,7 +108,7 @@ class EventServiceProvider extends BaseServiceProvider
             ResponseCreated::class => [
                 RedirectOrphanedDescendants::class,
                 RedirectSuppressedDependents::class,
-                CurlPageQuotes::class,
+                SetPagePunctuation::class,
             ],
 
             // Delete asset metadata YAML file when asset is being deleted
