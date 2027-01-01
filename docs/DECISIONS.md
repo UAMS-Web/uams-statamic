@@ -4671,3 +4671,13 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Changing `aether-wordpress-migration-redirects`*: the clinical profile is a UAMS page, and that add-on is meant for any site. *An absolute target address*: the rule would send a visitor back to the same page if the profile were later withdrawn. *Rewriting a stored `/people/{slug}` rule*: it cannot be told from one an editor chose.
 
 **Companion.** #2774, #2768, #159 and [`input_redirects.md`](input_redirects.md). **Residual.** A rule is not rewritten when a person gains or loses a clinical profile later. Delete the rule and run the commands again.
+
+## 2026-12-31: A clinical provider profile describes a person and an individual physician (#2749)
+
+**Decision.** The structured data of a person's clinical provider profile (`/health/provider/{slug}`) carries the types `Person` and `IndividualPhysician`, whatever the person's profession. The person's other pages do not carry `IndividualPhysician`. The layout names the types for that one page. This narrows the 2026-07-09 entry (UAMS-Web/uams-statamic-archive#1067), which rejected giving the physician type to every person.
+
+**Why.** schema.org describes `IndividualPhysician` as "An individual medical practitioner", so it is not limited to an M.D. or D.O. WordPress prints a physician type for every provider, and schema.org defines `hospitalAffiliation` for physicians and not for `Person`.
+
+**Rejected.** *Selecting by degree or specialization code*: the type covers other practitioners. *`Physician`, as WordPress prints*: it describes a practice. *`Person` alone*: `hospitalAffiliation` is not defined for it.
+
+**Companion.** #2749 and #2670. The people and schema add-ons supply the page's lens, its address and the type parameter.
