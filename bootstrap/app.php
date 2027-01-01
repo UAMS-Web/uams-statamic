@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\AllowWayfindingApp;
+use App\Http\Middleware\NormalizeFormLineBreaks;
 use App\Http\Middleware\ReportPageCacheMode;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustHosts;
@@ -48,6 +49,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Report the page cache mode in an `X-Page-Cache` header (#2142). Prepended so it
         // wraps Statamic's cache middleware, which `statamic.web` gains when Statamic boots.
         $middleware->prependToGroup('statamic.web', ReportPageCacheMode::class);
+
+        // Count a line break in a form answer as one character, as the page does (#2894). The
+        // middleware acts only on Statamic's form route, which is in this group.
+        $middleware->appendToGroup('web', NormalizeFormLineBreaks::class);
 
         // The entry access gate is not registered here: `uams-web/aether-publishing` puts its
         // `ProtectEntry` ahead of Statamic's own middleware in `statamic.web`, after the redirects
