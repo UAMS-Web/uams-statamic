@@ -42,7 +42,6 @@ use App\Rules\ResearcherId;
 use App\Rules\RxCui;
 use App\Rules\ScopusAuthorId;
 use App\Rules\SubfieldsAll;
-use App\Rules\SubfieldsAny;
 use App\Rules\SubfieldsList;
 use App\Rules\TaxpayerIdentificationNumber;
 use App\Rules\TermsSubsetOf;
@@ -68,6 +67,7 @@ use UAMSWeb\Aether\Fieldtypes\Rules\Longitude;
 use UAMSWeb\Aether\Fieldtypes\Rules\NationalPhone;
 use UAMSWeb\Aether\Fieldtypes\Rules\SmsShortCode;
 use UAMSWeb\Aether\Fieldtypes\Rules\ZipCode;
+use UAMSWeb\Aether\Forms\Settings\Rules\SubfieldsAny;
 use UAMSWeb\Aether\People\Rules\OnetSocOccupationCode;
 
 // Boot-wide: a mutant here runs every test that declares no covers(), so the full pass leaves this class out (#1851) until tests name it (#255).

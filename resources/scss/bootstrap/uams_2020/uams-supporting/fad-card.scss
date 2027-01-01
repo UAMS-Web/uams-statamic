@@ -1,0 +1,8 @@
+// A card that the Find-a-Doc filter hides stays hidden.
+//
+// The script sets `hidden`, and some cards also carry Bootstrap's `.d-flex`, whose
+// `display: flex !important` would otherwise keep them on the page (UAMS-Web/uams-statamic#2830).
+// The two attribute selectors outweigh one class, whatever order the stylesheets load in.
+[data-fad-card][hidden] {
+    display: none !important;
+}

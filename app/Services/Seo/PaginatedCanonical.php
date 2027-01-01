@@ -11,6 +11,7 @@ use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use UAMSWeb\Aether\Clinical\Scopes\FadBlockChoices;
+use UAMSWeb\Aether\Clinical\Support\Providers\ProviderListFilter;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalResolver;
 use UAMSWeb\Aether\Seo\Canonical\CanonicalUrl;
 use UAMSWeb\Aether\Shared\Contracts\DepartmentHubOrganizationLookup;
@@ -19,7 +20,7 @@ use UAMSWeb\Aether\Shared\Contracts\DepartmentHubOrganizationLookup;
  * Gives page 2 and later of a paginated listing its own canonical URL (#2591). The add-on
  * builds the canonical from the page's `permalink`, which carries no query string, so
  * without this every later page declares page 1. Registered on the `uams-web/aether-seo`
- * canonical URL after {@see SyndicationCanonical}; a stored override still wins.
+ * canonical URL after the one `aether-clinical` adds for syndicated resources; a stored override still wins.
  */
 final class PaginatedCanonical implements CanonicalResolver
 {
@@ -40,14 +41,16 @@ final class PaginatedCanonical implements CanonicalResolver
     private const array ARCHIVE_FILTERS = [
         'classifieds/index' => [],
         'clinical_expertise/index' => ['q'],
-        'clinical_locations/index' => ['q', 'region', 'type'],
-        'clinical_resources/index' => ['type', 'provider', 'q', 'location', 'expertise'],
+        'clinical_locations/index' => ['q', 'region', 'type', 'expertise'],
+        'clinical_resources/index' => ['type', 'provider', 'q', 'location', 'expertise', 'condition', 'treatment'],
+        'people/provider/index' => ['q', 'alpha', ...ProviderListFilter::KEYS],
     ];
 
     /** The `sort` values that give an archive an order other than its default. */
     private const array REORDERING_SORTS = [
         'clinical_locations/index' => ['title_desc'],
         'clinical_resources/index' => ['oldest', 'title_asc', 'title_desc'],
+        'people/provider/index' => ['name-desc'],
     ];
 
     /** The query parameters that narrow the posts listing to a different set of posts. */
@@ -64,17 +67,22 @@ final class PaginatedCanonical implements CanonicalResolver
     {
         // Only a whole page number above 1 names another page
         $page = request()->query('page');
-        if (! \is_string($page) || ! ctype_digit($page) || (int) $page < 2) {
+        if (! \is_string($page) || ! ctype_digit($page)) {
             return null;
         }
 
-        if (! $this->listsInPages($context) && ! $this->hasDirectoryPage($context, (int) $page)) {
+        $number = (int) $page;
+        if ($number < 2) {
+            return null;
+        }
+
+        if (! $this->listsInPages($context) && ! $this->hasDirectoryPage($context, $number)) {
             return null;
         }
 
         $url = CanonicalUrl::value($context, 'permalink');
 
-        return \is_string($url) && $url !== '' ? $url.'?page='.(int) $page : null;
+        return \is_string($url) && $url !== '' ? $url.'?page='.$number : null;
     }
 
     /**
@@ -172,9 +180,10 @@ final class PaginatedCanonical implements CanonicalResolver
             'fad_expertise' => $block['expertise'] ?? [],
         ]);
 
+        /** @var int $count */
         $count = $query->count();
 
-        return \is_int($count) ? $count : 0;
+        return $count;
     }
 
     /**
@@ -186,7 +195,7 @@ final class PaginatedCanonical implements CanonicalResolver
     {
         return \array_any(
             $filters,
-            static fn (string $filter): bool => ! \in_array(request()->query($filter), [null, ''], true)
+            static fn (string $filter): bool => (request()->query($filter) ?? '') !== ''
         );
     }
 
@@ -197,7 +206,9 @@ final class PaginatedCanonical implements CanonicalResolver
      */
     private function isReordered(string $template): bool
     {
-        return \in_array(request()->query('sort'), self::REORDERING_SORTS[$template] ?? [], true);
+        $sort = request()->query('sort');
+
+        return \array_any(self::REORDERING_SORTS[$template] ?? [], static fn (string $value): bool => $value === $sort);
     }
 
     /**
@@ -210,13 +221,15 @@ final class PaginatedCanonical implements CanonicalResolver
     }
 
     /**
-     * The current site's handle, which the facade leaves untyped. Empty when no site resolves.
+     * The current site's handle, which the facade leaves untyped. Statamic falls back to the default site.
      */
     private function siteHandle(): string
     {
+        /** @var SiteModel $site */
         $site = Site::current();
-        $handle = $site instanceof SiteModel ? $site->handle() : '';
+        /** @var string $handle */
+        $handle = $site->handle();
 
-        return \is_string($handle) ? $handle : '';
+        return $handle;
     }
 }

@@ -6,76 +6,17 @@ use Statamic\Facades\Antlers;
 use Tests\TestCase;
 
 /**
- * The two rendered surfaces of the `?provider=` archive filter (UAMS-Web/uams-statamic-archive#1692): the
- * resource-type control that has to carry an active provider filter across every
- * tab, and the clinical provider lens's "more resources" CTA.
+ * The clinical provider lens's "more resources" CTA, which opens the resource list
+ * filtered to the provider (UAMS-Web/uams-statamic-archive#1692).
  *
- * Plain-array fixtures — the scope's own behavior is covered by
- * `ClinicalResourcesForProviderTest`, and the URL by
- * `ProviderResourcesArchiveUrlResolverTest`. What these pin is the markup.
+ * Plain-array fixtures: the scope's own behavior is covered by
+ * `ClinicalResourcesForProviderTest`, the URL by
+ * `ProviderResourcesArchiveUrlResolverTest`, and the filter on the list itself by
+ * `ClinicalResourcesArchiveFilterTest`. What these pin is the markup.
  *
  * @command php artisan test --compact tests/Feature/Views/ClinicalResourcesProviderFilterViewTest.php
  */
 uses(TestCase::class);
-
-/**
- * Render the resource-type control with the given scope.
- *
- * Named distinctly from `ClinicalResourcesTemplatesTest`'s own
- * `renderResourceTypeFilter()`: two Pest files declaring the same top-level function
- * fatal the whole run with `Cannot redeclare` the moment they land in one worker
- * process, and each file passes when run alone.
- * `scripts/check-parallel-safe-tests.php` is the guard.
- *
- * @param  array<string, mixed>  $scope
- */
-function renderProviderAwareTypeFilter(array $scope = []): string
-{
-    return (string) Antlers::parse('{{ partial:clinical_resources/type_filter }}', $scope + [
-        'current_url' => '/health/clinical-resource',
-    ]);
-}
-
-// --- The type control carries the provider filter -----------------------------
-
-it('leaves every type tab unqualified when no provider filter is active', function (): void {
-    $html = renderProviderAwareTypeFilter();
-
-    expect($html)->toContain('href="/health/clinical-resource"')
-        ->and($html)->toContain('href="/health/clinical-resource?type=article"')
-        ->and($html)->not->toContain('provider=');
-});
-
-it('carries an active provider filter across every type tab', function (): void {
-    // Without this the first type click silently widens the archive from one
-    // provider's resources to the whole site's, which reads as a bug to a reader
-    // who arrived from a provider profile.
-    $html = renderProviderAwareTypeFilter(['filter_provider' => 'mccoy']);
-
-    expect($html)->toContain('href="/health/clinical-resource?provider=mccoy"')
-        ->and($html)->toContain('href="/health/clinical-resource?type=article&amp;provider=mccoy"')
-        ->and($html)->toContain('href="/health/clinical-resource?type=video&amp;provider=mccoy"');
-});
-
-it('keeps the All tab on the provider rather than clearing both filters', function (): void {
-    // "All" clears the TYPE. Clearing the provider too is the job of the notice's
-    // own "Show all clinical resources" link, which is a different affordance.
-    $html = renderProviderAwareTypeFilter(['filter_provider' => 'mccoy', 'filter_type' => 'video']);
-
-    expect($html)->toContain('href="/health/clinical-resource?provider=mccoy"');
-});
-
-it('escapes a provider slug arriving from the query string', function (): void {
-    // The slug is request input rendered into an href, and Antlers is raw by default.
-    $html = renderProviderAwareTypeFilter(['filter_provider' => '" onmouseover=alert(1) x="']);
-
-    // The slug stays in the links, with its quotes encoded so it cannot leave the attribute
-    expect($html)->not->toContain('" onmouseover=alert(1)')
-        ->and($html)->toContain('href="/health/clinical-resource?provider=&quot; onmouseover=alert(1) x=&quot;"')
-        ->and($html)->toContain('href="/health/clinical-resource?type=video&amp;provider=&quot; onmouseover=alert(1) x=&quot;"');
-});
-
-// --- The provider lens CTA -----------------------------------------------------
 
 /**
  * Render the clinical provider lens's resources section with the given scope.

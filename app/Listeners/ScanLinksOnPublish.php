@@ -15,8 +15,8 @@ use Statamic\Events\EntrySaved;
 /**
  * Dispatches a narrow link scan when a published entry is saved (UAMS-Web/uams-statamic-archive#1772).
  *
- * Closes the loop at the moment an editor can still act: a mistyped URL is caught while
- * the entry is in front of them rather than in a report a week later.
+ * Closes the loop soon after the edit: a mistyped URL is caught once the debounce window
+ * ends rather than by the next full scan.
  *
  * Three properties this class exists to guarantee, each of which is a criterion:
  *
@@ -97,6 +97,10 @@ final class ScanLinksOnPublish
             // does not declare strict_types, so an int is coerced to a string with or without
             // it. The cast on $entryId above IS observable and is not annotated, since that
             // value also builds the debounce cache key.
+            // The scan waits out the window, so the one job reads what the last save in it
+            // left rather than the first (#2596). A `sync` connection ignores the delay.
+            $window = Config::integer('link_health.on_publish.debounce_seconds');
+
             ScanEntryLinks::dispatch(
                 $entryId,
                 // Coerced to the same string without the cast, as above
@@ -105,7 +109,7 @@ final class ScanLinksOnPublish
                 // Coerced to the same string without the cast, as above
                 // @pest-mutate-ignore: RemoveStringCast
                 (string) $collection
-            );
+            )->delay($window > 0 ? $window : null);
         } catch (\Throwable $throwable) {
             // Caught at the top level deliberately: this runs inside the save path, so
             // ANY throwable here — including one from reading the entry — would otherwise

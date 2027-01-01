@@ -16,16 +16,16 @@ use UAMSWeb\Aether\People\Support\PeopleCollection;
  * as `{ value, label }` rows for the Find-a-Doc provider directory's Language facet
  * (UAMS-Web/uams-statamic-archive#570).
  *
- * The directory's `language` facet needs a `<select>` of code → display-name options,
+ * The `language` filter needs a `<select>` of code → display-name options,
  * but the `language` fieldtype is an ~8,000-case BCP-47 `select` (no taxonomy to loop)
  * — so rendering the whole registry and pruning it client-side is untenable. This tag
  * instead reads the collection's stored codes and returns only the ones providers actually
  * carry, resolved to their display names via `LanguageBCP47::description()`.
  *
  * Scope is the whole `people` collection, not just clinical-provider-eligible /
- * searchable entries: the `fadProviderDirectory` engine's `pruneOptions()` removes any
- * option no rendered (eligible) card carries, so this only has to be a superset. That
- * keeps the tag from re-deriving the computed eligibility rules the listing owns.
+ * searchable entries: the `fadFilter` engine's `pruneOptions()` removes any option no
+ * rendered card carries, so this only has to be a superset. That keeps the tag from
+ * re-deriving the computed eligibility rules the listing owns.
  *
  * Usage:
  *   {{ provider_language_facet_options }}

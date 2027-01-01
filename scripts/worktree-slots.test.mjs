@@ -2016,3 +2016,14 @@ describe('siteBuildStateOf', () => {
         }
     })
 })
+
+describe('a `git status` that failed (#2614)', () => {
+    it('refuses the release', () => {
+        expect(releaseRefusal(null, [])).toContain('`git status` failed')
+        expect(releaseRefusal('', [])).toBeNull()
+    })
+
+    it('aborts when the second read fails', () => {
+        expect(releaseRaceAbortReason('', null)).toContain('`git status` failed')
+    })
+})

@@ -61,7 +61,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { isMainModule } from './gate-process.mjs'
 
 const OWNER = 'UAMS-Web'
 const OLD = 'uams-statamic'
@@ -396,7 +396,7 @@ function bodies(repo, apply) {
     console.log(`${apply ? 'edited' : 'to edit'}: ${edits}; rewritten by class: ${JSON.stringify(counts)}`)
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
     const [mode, ...rest] = process.argv.slice(2)
     if (mode === 'files') {
         files(rest.includes('--write'))

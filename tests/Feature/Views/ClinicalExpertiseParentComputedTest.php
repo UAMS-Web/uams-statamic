@@ -87,14 +87,18 @@ beforeEach(function (): void {
     $tree->save();
 });
 
-/** Render the AoE listing partial (no active search). */
-function renderExpertiseListingWithParent(): string
+/**
+ * Render the AoE listing partial.
+ *
+ * @param  string  $search  The search term; a child Area is listed only while searching (UAMS-Web/aether-clinical#460).
+ */
+function renderExpertiseListingWithParent(string $search = ''): string
 {
-    return (string) Antlers::parse('{{ partial:clinical_expertise/listing }}', ['get' => []], true);
+    return (string) Antlers::parse('{{ partial:clinical_expertise/listing }}', ['get' => ['q' => $search]], true);
 }
 
 it('renders "Part of {parent}" linking to the parent Area on the child card', function (): void {
-    $out = renderExpertiseListingWithParent();
+    $out = renderExpertiseListingWithParent('cardiology');
     /** @var Statamic\Entries\Entry $parentEntry */
     $parentEntry = Entry::find('aoe-parent');
     /** @var string $parentUrl */
@@ -108,9 +112,17 @@ it('renders "Part of {parent}" linking to the parent Area on the child card', fu
 });
 
 it('renders no "Part of" subtitle for the top-level parent Area', function (): void {
-    $out = renderExpertiseListingWithParent();
+    $out = renderExpertiseListingWithParent('cardiology');
 
     // Both Areas render, but only the child carries a parent subtitle — the
     // top-level Area resolves null parent computeds, so exactly one card-parent.
     expect(substr_count($out, 'card-parent'))->toBe(1);
+});
+
+it('lists only the top-level Area when nothing is searched for', function (): void {
+    $out = renderExpertiseListingWithParent();
+
+    expect($out)->toContain('View Area of Expertise: Cardiology"')
+        ->and($out)->not->toContain('Interventional Cardiology')
+        ->and($out)->not->toContain('card-parent');
 });

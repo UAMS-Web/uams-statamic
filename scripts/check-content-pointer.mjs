@@ -60,7 +60,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import process from 'node:process'
-import { pathToFileURL } from 'node:url'
+import { isMainModule } from './gate-process.mjs'
 
 export const PASS = 0
 export const NOT_ON_BRANCH = 1
@@ -398,7 +398,7 @@ function checkSubmodulePointer({ cwd, base, branch: contentBranch, submodule: SU
     }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (isMainModule(import.meta.url)) {
     let opts
 
     try {

@@ -40,7 +40,7 @@
 // `unsafe-eval` (UAMS-Web/uams-statamic-archive#1859). The constraint is on `x-*` attributes, not on modules.
 import Alpine from '@alpinejs/csp';
 import { registerAlpineEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/alpine-engine.js';
-import { parseFieldValue, formatCalculatedValue } from './lib/calculation.js';
+import { parseFieldValue, formatCalculatedValue } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/calculation.js';
 
 /** Selector matching each split sub-input emitted by `partials/calculator_variable`. */
 const SPLIT_INPUT_SELECTOR = '[data-split-of]';
