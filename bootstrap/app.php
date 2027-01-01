@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\AllowWayfindingApp;
+use App\Http\Middleware\PrintTrailingSlashes;
 use App\Http\Middleware\ReportPageCacheMode;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustHosts;
@@ -23,7 +24,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     // Register listeners only through `EventServiceProvider::$listen`, so each
     // runs once and in the order listed there (UAMS-Web/uams-statamic-archive#3225, UAMS-Web/uams-statamic-archive#3240)
     ->withEvents(discover: false)
-    ->withMiddleware(function (Middleware $middleware) {
+    ->withMiddleware(function (Middleware $middleware): void {
         // Refuse a request for an address the site does not serve (UAMS-Web/uams-statamic-archive#3014), with the
         // app's own guard in place of Laravel's so the allowed list includes the
         // published redirect domains and the refusal happens before anything else
@@ -36,6 +37,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Let the wayfinding app read the campus wayfinding endpoints. Global rather than on their
         // routes, so it also answers a preflight request, which no route takes (#2466)
         $middleware->append(AllowWayfindingApp::class);
+
+        // Print internal addresses with a trailing slash on public responses (#2861). Global
+        // because the sitemap routes are in `web` only, not `statamic.web`.
+        $middleware->append(PrintTrailingSlashes::class);
 
         // The vanity redirect domains' requests (UAMS-Web/uams-statamic-archive#2813) are answered by
         // the `uams-web/aether-redirects` add-on, whose provider pushes its own global
@@ -64,7 +69,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             '!/kb/articles/*',
         ]);
     })
-    ->withExceptions(function (Exceptions $exceptions) {
+    ->withExceptions(function (Exceptions $exceptions): void {
         // Name a torn test content mirror as the cause when a request fails on a YAML parse
         // error (UAMS-Web/uams-statamic-archive#2762). Outside the test env the mirror is content/ itself, so this never fires.
         $exceptions->map(function (ParseException $exception): Throwable {
