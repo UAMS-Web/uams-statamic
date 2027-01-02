@@ -46,7 +46,8 @@ it('renders an Area of Expertise card with a 16:9 image, title, description, and
 
     expect($html)
         ->toContain('Cardiology')
-        ->toContain('Heart and vascular care.')
+        // `widont` joins the last two words of the description
+        ->toContain('Heart and vascular&nbsp;care.')
         ->toContain('<img src="/img/cardiology.jpg"')
         ->toContain('alt="A beating heart"')
         ->toContain('href="/health/expertise/cardiology"')

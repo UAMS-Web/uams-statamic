@@ -8,6 +8,7 @@ use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Taxonomy;
 use Statamic\Facades\Term;
+use Tests\Support\AntlersSource;
 use Tests\Support\ClinicalProviderFixtures;
 use Tests\Support\StacheIsolatedTestCase;
 
@@ -168,7 +169,7 @@ function fadProvidersBlockRender(array $overrides = []): string
         'more_query' => true,
         'more_heading' => 'More',
         'more_button_text' => 'See all providers',
-        'more_button_url' => '/providers',
+        'more_button_url' => '/provider',
         // No editor pre-filter selected (empty entries field) — the block shows every
         // eligible provider via the ontology-overlap scope's pass-through.
         'expertise' => [],
@@ -176,7 +177,7 @@ function fadProvidersBlockRender(array $overrides = []): string
 }
 
 it('wires the block: guard removed, enable_filtering conditional, facet contract, no theme stub', function (): void {
-    $src = file_get_contents(servedResourcePath('views/page_builder/_uamsweb_block_fad_providers.antlers.html'));
+    $src = AntlersSource::withoutComments(servedResourcePath('views/page_builder/_uamsweb_block_fad_providers.antlers.html'));
 
     // The disabled implementation guard is gone — the block renders live now.
     expect($src)->not->toContain('fad_providers_implemented');

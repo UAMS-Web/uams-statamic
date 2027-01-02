@@ -196,3 +196,43 @@ it('keeps the scope and the sub-site path in the pagination links', function ():
     expect(renderScopedResults('*', [], 'q=kirk&scope=all'))
         ->toMatch('#href="/second/search[^"]*[?&]scope=all[^"]*"[^>]*rel="next"#');
 });
+
+it('holds the chosen number of results, or the default for a size not on offer', function (string $size, int $expected): void {
+    $entries = [];
+    foreach (range(1, 21) as $number) {
+        $entries[] = scopedSearchEntry('second', 'ensign-'.$number, 'Ensign '.$number);
+    }
+
+    stubScopedSearchIndex($entries);
+    $page = renderScopedResults('second', [], 'q=kirk'.$size);
+
+    preg_match_all('#href="/second/people/(ensign-\d+)"#', $page, $links);
+    expect(array_unique($links[1]))->toHaveCount($expected);
+
+    // A chosen size stays in the link to the next page, which exists while results are left
+    if ($size === '&per_page=20') {
+        expect($page)->toMatch('#href="/second/search[^"]*[?&]per_page=20[^"]*"[^>]*rel="next"#');
+    }
+})->with([
+    'no choice' => ['', 10],
+    'a size on offer' => ['&per_page=20', 20],
+    'the largest on offer, with every result' => ['&per_page=50', 21],
+    'a number not on offer' => ['&per_page=1000', 10],
+    'not a number' => ['&per_page=all', 10],
+    'a list' => ['&per_page[]=20', 10],
+]);
+
+it('takes the default number of results and the sizes on offer from the site setting', function (): void {
+    expect(config('aether-search.per_page'))->toBe(['default' => 10, 'options' => [10, 20, 50]]);
+
+    config(['aether-search.per_page' => ['default' => 5, 'options' => [5, 15]]]);
+    $entries = [];
+    foreach (range(1, 11) as $number) {
+        $entries[] = scopedSearchEntry('second', 'ensign-'.$number, 'Ensign '.$number);
+    }
+
+    stubScopedSearchIndex($entries);
+
+    preg_match_all('#href="/second/people/(ensign-\d+)"#', renderScopedResults('second'), $links);
+    expect(array_unique($links[1]))->toHaveCount(5);
+});

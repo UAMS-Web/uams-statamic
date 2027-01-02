@@ -359,20 +359,20 @@ it('rejects a cache lock that returns no response', function (): void {
 it('drops both Health home addresses on save and keeps unrelated copies', function (): void {
     $cache = app(Cacher::class);
     config(['app.url' => 'http://localhost']);
-    $paths = ['/health', '/health/', '/health/?view=1', '/health/providers', '/about/'];
+    $paths = ['/health', '/health/', '/health/?view=1', '/health/provider', '/about/'];
     foreach ($paths as $path) {
         homepageCacheRequest(fn (): Response => new Response('Original'), path: $path);
         expect($cache->hasCachedPage(Request::create('http://localhost'.$path)))->toBeTrue();
     }
 
-    $cache->invalidateUrls(['http://localhost/about', 'http://localhost/health/providers/health']);
+    $cache->invalidateUrls(['http://localhost/about', 'http://localhost/health/provider/health']);
     expect($cache->hasCachedPage(Request::create('http://localhost/health/')))->toBeTrue();
 
     $cache->invalidateUrls(['http://localhost/health']);
     expect($cache->hasCachedPage(Request::create('http://localhost/health')))->toBeFalse()
         ->and($cache->hasCachedPage(Request::create('http://localhost/health/')))->toBeFalse()
         ->and($cache->hasCachedPage(Request::create('http://localhost/health/?view=1')))->toBeFalse()
-        ->and($cache->hasCachedPage(Request::create('http://localhost/health/providers')))->toBeTrue()
+        ->and($cache->hasCachedPage(Request::create('http://localhost/health/provider')))->toBeTrue()
         ->and($cache->hasCachedPage(Request::create('http://localhost/about/')))->toBeTrue();
 });
 

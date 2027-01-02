@@ -17,8 +17,46 @@ schema:
       mode: inherit
       value: {  }
     affiliation:
-      mode: inherit
-      value: {  }
+      mode: custom
+      value:
+        -
+          value:
+            code: |-
+              {{# Memberships are the person's own value, so the default affiliations stand in only without them. #}}
+              {{ if clinical_role_query && ! member_of }}{{ schema_default_organizations setting="affiliation" }}{{ if uams_worker_query }}{{ schema_template_node id="58185f50-22a4-48e7-9575-b86a1fdffef9" }}{{ /if }}{{ /schema_default_organizations }}{{ else }}{{ if uams_worker_query }}{{ schema_template_node id="58185f50-22a4-48e7-9575-b86a1fdffef9" }}{{ /if }}{{ /if }}
+            mode: html
+          _id: ppl2668affildefault
+          type: antlers
+          enabled: true
+        -
+          value:
+            code: |-
+              {{ if member_of && ( member_of | is_iterable ) }}
+                  [{{ $member_need_comma = false }}{{ member_of }}
+                      {{# A row whose organization was deleted emits nothing, so the comma cannot key on `index`. #}}
+                      {{ if organization }}
+                      {{ if $member_need_comma }},{{ /if }}{{ $member_need_comma = true }}
+
+                      {{#
+                          Get `schema_object` field value if it exists.
+                          Otherwise, fall back to "Membership Organization Base (Organization)" `schema_objects` collection entry.
+                      #}}
+                      {{# Every level is an affiliation with the organization itself, so no Role here. #}}
+                      {{ organization }}
+                          {{ $member_org_schema = schema_object ? (schema_object | raw) : 'b755acff-0495-4ede-8701-966efa5f68a0' }}
+                          {{
+                              schema_template_node
+                              :id="$member_org_schema"
+                              :instance_index="index"
+                          }}
+                      {{ /organization }}
+                      {{ /if }}
+                  {{ /member_of }}]
+              {{ /if }}
+            mode: html
+          _id: ppl2668affilmembers
+          type: antlers
+          enabled: true
     agentInteractionStatistic:
       mode: inherit
       value: {  }
@@ -38,8 +76,16 @@ schema:
       mode: inherit
       value: {  }
     brand:
-      mode: inherit
-      value: {  }
+      mode: custom
+      value:
+        -
+          value:
+            code: |-
+              {{ if clinical_role_query }}{{ schema_default_organizations setting="clinical" }}{{ /if }}
+            mode: html
+          _id: ppl2668brand
+          type: antlers
+          enabled: true
     callSign:
       mode: inherit
       value: {  }
@@ -122,6 +168,16 @@ schema:
     honorificSuffix:
       mode: inherit
       value: {  }
+    hospitalAffiliation:
+      mode: custom
+      value:
+        -
+          value:
+            code: '{{ if clinical_role_query }}{{ schema_hospital_affiliations :hospitals="clinical_hospital_affiliation" }}{{ /if }}'
+            mode: html
+          _id: ppl2670hospitalaffil
+          type: antlers
+          enabled: true
     identifier:
       mode: inherit
       value: {  }

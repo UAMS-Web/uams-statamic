@@ -170,6 +170,9 @@ function runWatchUpstream(array $files = [], string $row = WATCH_UPSTREAM_MUTATE
 
     // Stage the real loader, row file and lockfile where the script expects them
     copy($root.'/scripts/load-upstream-watches.mjs', $directory.'/scripts/load-upstream-watches.mjs');
+    // The loader's own imports
+    copy($root.'/scripts/gate-process.mjs', $directory.'/scripts/gate-process.mjs');
+    copy($root.'/scripts/spawn-helpers.mjs', $directory.'/scripts/spawn-helpers.mjs');
     copy($root.'/scripts/check-upstream-release.mjs', $directory.'/scripts/check-upstream-release.mjs');
     $source ??= $row === WATCH_UPSTREAM_MUTATE_ROW ? WATCH_UPSTREAM_MUTATE_FIXTURE : $row;
     copy($root.'/'.$source, $directory.'/'.$row);

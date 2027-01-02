@@ -179,7 +179,7 @@ final readonly class DocumentTitle
     }
 
     /**
-     * Append " (2)", " (3)", … only when another entry in the same collection/site
+     * Append " (2)", " (3)", … only when another published entry in the same collection/site
      * renders an identical composed title.
      *
      * @param  callable(Entry): string  $baseFor  Composes a peer's base title (no

@@ -31,8 +31,8 @@ const NON_FORM_CONTROL_SUITE = 'tests/Browser/NonFormAlpineControlsTest.php';
  * it in the browser suite fails the coverage check below.
  *
  * The value is a list rather than a single path because a component is not
- * declared once (UAMS-Web/uams-statamic-archive#2281). `fadFilter` has five declarations across three views —
- * three of them in one file, with three different argument shapes — and a
+ * declared once (UAMS-Web/uams-statamic-archive#2281). `fadFilter` had five declarations across three views,
+ * three of them in one file, with three different argument shapes, and a
  * `component => view` map could express none of that, so four of the five sat
  * outside this guard while it reported them covered.
  *
@@ -44,10 +44,11 @@ function nonFormAlpineSurfaces(): array
         'galleryLightbox' => ['vendor/uams-web/aether-page-builder/resources/views/sets/_gallery.antlers.html'],
         'liteVideo' => ['vendor/uams-web/aether-media-embeds/resources/views/sets/_video.antlers.html'],
         'fadFilter' => [
+            'vendor/uams-web/aether-clinical/resources/views/clinical_expertise/_related.antlers.html',
             'vendor/uams-web/aether-clinical/resources/views/clinical_expertise/section.antlers.html',
-            'vendor/uams-web/aether-clinical/resources/views/page_builder/_uamsweb_block_fad_clinical_resources.antlers.html',
             'vendor/uams-web/aether-clinical/resources/views/page_builder/_uamsweb_block_fad_locations.antlers.html',
             'vendor/uams-web/aether-clinical/resources/views/page_builder/_uamsweb_block_fad_providers.antlers.html',
+            'vendor/uams-web/aether-clinical/resources/views/page_builder/components/_fad_clinical_resource_list.antlers.html',
         ],
         'calculator' => ['vendor/uams-web/aether-page-builder/resources/views/sets/_calculator.antlers.html'],
         'siteSearchTypeahead' => ['vendor/uams-web/aether-search/resources/views/index.antlers.html'],
@@ -55,9 +56,6 @@ function nonFormAlpineSurfaces(): array
         'fadTablePager' => [
             'vendor/uams-web/aether-clinical/resources/views/page_builder/components/_fad_location_table.antlers.html',
             'vendor/uams-web/aether-clinical/resources/views/page_builder/components/_fad_provider_table.antlers.html',
-        ],
-        'fadProviderDirectory' => [
-            'vendor/uams-web/aether-clinical/resources/views/people/provider/_listing.antlers.html',
         ],
     ];
 }
@@ -299,7 +297,12 @@ it('declares no inline x-data object literal anywhere in the view tree', functio
 
     foreach (viewsServedByThisApplication() as $file) {
         /** @var SplFileInfo $file */
-        if (preg_match('/x-data\s*=\s*([\'"])\s*\{/', $file->getContents()) === 1) {
+        // A literal of plain values parses under the CSP build (3.15 and later); one with a
+        // method does not. The list layout's filter toggle is the one literal allowed, spelled
+        // out so that any change to it is looked at again (UAMS-Web/uams-statamic#2777).
+        $source = str_replace('x-data="{ filtersOpen: false }"', '', $file->getContents());
+
+        if (preg_match('/x-data\s*=\s*([\'"])\s*\{/', $source) === 1) {
             // Normalized to forward slashes: `allFiles()` yields mixed separators on
             // Windows, so a platform-shaped literal below would pass on one OS only.
             $offenders[] = str_replace(

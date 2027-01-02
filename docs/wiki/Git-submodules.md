@@ -6,7 +6,7 @@ The site keeps its Statamic content, user accounts, form configurations and asse
 | --- | --- | --- |
 | `UAMS-Web/aether-submodule-content` | `content/` | Statamic collections, taxonomies, globals, navigation and asset container settings |
 | `UAMS-Web/aether-submodule-users` | `users/` | Statamic user accounts. Roles and user groups are in the site repository, in `resources/users/` |
-| `UAMS-Web/aether-submodule-form-definitions` | `resources/forms/` | Statamic form configurations |
+| `UAMS-Web/aether-submodule-form-definitions` | `resources/forms/` | Each form's settings and, in `blueprints/`, its fields |
 | `UAMS-Web/aether-submodule-assets-public` | `public/assets/` | Public asset containers (images, files) |
 | `UAMS-Web/aether-submodule-assets-private` | `app/private/assets/` | Private asset containers (form uploads and table spreadsheets) |
 
@@ -15,6 +15,18 @@ The site keeps its Statamic content, user accounts, form configurations and asse
 - **Clone with the submodules:** `git clone --recurse-submodules <repository-url>`
 - **Fetch them into a clone made without them:** `git submodule update --init --recursive`
 - **Move them to the commits the site repository records:** `git submodule update --init --recursive`. Both [deploy scripts](Deploying.md) run this after `git pull`, so a server stays in step with the site repository.
+
+## Changing what a submodule holds
+
+A change to content, users, forms or assets is a commit in the submodule's own repository. The site repository only records which commit of each submodule belongs to it, so the change needs a second step there.
+
+1. In the submodule's folder, create a branch first. `git submodule update` leaves the folder at a commit and not on a branch, so a commit made there without one is easy to lose.
+2. Commit, push the branch, and merge it to the submodule's `main`.
+3. In the site repository, on a branch, check out that commit in the submodule, `git add` the submodule's path, and open a pull request.
+
+The second step cannot come first: the `content-pointer-guard` job in CI fails a pull request that records a commit which is not on the submodule's `main` ([`scripts/check-content-pointer.mjs`](https://github.com/UAMS-Web/uams-statamic/blob/main/scripts/check-content-pointer.mjs)).
+
+A save in the Control Panel writes into these folders too. With the values in `.env.example`, nothing is committed until someone uses the Git utility in the Control Panel, and nothing is pushed.
 
 ## A clone without access to the submodules
 

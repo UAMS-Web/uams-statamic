@@ -40,7 +40,7 @@
 // `unsafe-eval` (UAMS-Web/uams-statamic-archive#1859). The constraint is on `x-*` attributes, not on modules.
 import Alpine from '@alpinejs/csp';
 import { registerAlpineEngine } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/alpine-engine.js';
-import { parseFieldValue, formatCalculatedValue } from './lib/calculation.js';
+import { parseFieldValue, formatCalculatedValue } from '../../vendor/uams-web/aether-fieldtypes/resources/js/lib/calculation.js';
 
 /** Selector matching each split sub-input emitted by `partials/calculator_variable`. */
 const SPLIT_INPUT_SELECTOR = '[data-split-of]';
@@ -116,11 +116,41 @@ function readSplitConfig(input) {
 }
 
 /**
+ * Whether showing `composite` in parts would round the smaller part up to a
+ * full unit ("5 lb 16 oz"), so that the unit belongs to the whole part.
+ *
+ * Never while one of the parts has focus: that part is not rewritten, so
+ * carrying into the others would contradict what the user typed in it.
+ *
+ * @param {HTMLElement} scopeEl The calculator scope container.
+ * @param {string} compositeHandle
+ * @param {number} composite Parsed numeric composite value.
+ * @returns {boolean}
+ */
+function carriesToWhole(scopeEl, compositeHandle, composite) {
+	const parts = Array.from(scopeEl.querySelectorAll('[data-split-of]')).filter(
+		(part) => part.dataset.splitOf === compositeHandle,
+	);
+	if (parts.includes(document.activeElement)) return false;
+
+	const configs = parts.map(readSplitConfig);
+	if (!configs.some((config) => config.strategy === 'integer')) return false;
+
+	return configs.some(({ strategy, multiplier, decimals }) => {
+		if (strategy !== 'fractional_times' || multiplier <= 0) return false;
+		const shown = formatCalculatedValue(applyStrategy(composite, strategy, multiplier), 'math', decimals);
+
+		return Number(shown) >= multiplier;
+	});
+}
+
+/**
  * Wire one split sub-input. Sets up:
  *   - The forward Alpine.effect that projects the composite into this sub.
  *   - The input listener that recomposes the composite when this sub changes.
  *
  * @param {HTMLElement} input
+ * @returns {(() => void)|undefined} Stops the effect, for an input that has left the page.
  */
 function initSplit(input) {
 	const scopeEl = input.closest(SCOPE_CONTAINER_SELECTOR);
@@ -141,7 +171,13 @@ function initSplit(input) {
 		return;
 	}
 
+	let stopped = false;
+
 	Alpine.effect(() => {
+		// A removed input never has focus, so its effect would overwrite the
+		// input that replaced it. Stopped, it reads nothing and never runs again.
+		if (stopped) return;
+
 		const compositeRaw = scope[compositeHandle];
 		// Empty composite — initial load with no upstream value yet. Don't
 		// project "0" into every sub-input or the calculator looks
@@ -152,7 +188,10 @@ function initSplit(input) {
 		if (document.activeElement === input) return;
 
 		const composite = parseFieldValue(compositeRaw);
-		const projected = applyStrategy(composite, strategy, multiplier);
+		let projected = applyStrategy(composite, strategy, multiplier);
+		if (carriesToWhole(scopeEl, compositeHandle, composite)) {
+			projected = strategy === 'integer' ? projected + 1 : 0;
+		}
 		const formatted = formatCalculatedValue(projected, 'math', decimals);
 		if (scope[subHandle] !== formatted) {
 			scope[subHandle] = formatted;
@@ -182,6 +221,10 @@ function initSplit(input) {
 			scope[compositeHandle] = recomposed;
 		}
 	});
+
+	return () => {
+		stopped = true;
+	};
 }
 
 /**

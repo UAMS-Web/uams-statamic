@@ -11,10 +11,10 @@ use Statamic\Query\Builder;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Stache\Stores\Store;
 use Tests\Support\ContentSubmodule;
-use Tests\TestCase;
+use Tests\Support\EntriesAndTermsIsolatedTestCase;
 use UAMSWeb\Aether\People\Scopes\RecognitionListMembership;
 
-uses(TestCase::class);
+uses(EntriesAndTermsIsolatedTestCase::class);
 
 /**
  * The Find-a-Doc provider-block recognition-list filter (UAMS-Web/uams-statamic-archive#1176): the block control
@@ -23,7 +23,9 @@ uses(TestCase::class);
  * `recognition_lists` relationship.
  *
  * The scope's list→descendant expansion queries the recognition_lists structure, so
- * those cases run against the migrated content and skip when it is absent.
+ * those cases run against the migrated lists and skip when they are absent. The person
+ * filed under one is saved here: the import fills the lists of the stored people, so a
+ * stored person can lose or gain one at any time.
  *
  * @command  php artisan test --compact tests/Feature/RecognitionListFilterTest.php
  */
@@ -51,6 +53,26 @@ function recFilterSkipWithoutContent(): void
     if (! File::exists($collectionsDirectory.'recognition_lists.yaml')) {
         ContentSubmodule::reportMissing('migrated recognition_lists collection');
     }
+}
+
+/** File a person under one category of a list, not under the list itself. */
+function recFilterSaveMember(): void
+{
+    /** @var EntryQueryBuilder $query */
+    $query = Entry::query();
+    $query->where('collection', 'recognition_lists');
+    $query->where('slug', 'best-doctors-in-america-2020-orthopaedic-surgery');
+    /** @var Statamic\Entries\Entry|null $category */
+    $category = $query->first();
+    expect($category)->not->toBeNull();
+
+    /** @var Statamic\Entries\Entry $person */
+    $person = Entry::make();
+    $person->collection('people');
+    $person->locale('default');
+    $person->slug('leonard-mccoy');
+    $person->data(['title' => 'Leonard McCoy', 'recognition_lists' => [$category?->id()]]);
+    $person->saveQuietly();
 }
 
 /**
@@ -81,13 +103,14 @@ it('wires the recognition_list_membership scope into the provider block query', 
 
     // The block composes the recognition filter with the block's choice filters (picked
     // providers, locations, regions and expertise) as a pipe-listed second scope, passing
-    // the block's selected ids.
+    // the lists the block stores.
     expect($partial)->toContain('fad_block_choices|recognition_list_membership');
-    expect($partial)->toContain("recognition_lists=\"{{ recognition_lists | pluck:'id' | implode:',' }}\"");
+    expect($partial)->toContain('recognition_lists="{fad_chosen:recognition_lists}"');
 });
 
 it('narrows to a category member when filtering by that category', function () {
     recFilterSkipWithoutContent();
+    recFilterSaveMember();
 
     /** @var EntryQueryBuilder $categoryQuery */
     $categoryQuery = Entry::query();
@@ -101,13 +124,14 @@ it('narrows to a category member when filtering by that category', function () {
     // A null id would degrade to the scope's blank→pass-through, so the positive
     // assertion below would trivially pass on a dropped fixture — guard it loud.
     expect($categoryId)->not->toBeNull();
-    expect(recFilterMatchedSlugs((string) $categoryId))->toContain('c-lowry-barnes');
+    expect(recFilterMatchedSlugs((string) $categoryId))->toContain('leonard-mccoy');
 });
 
 it('expands a selected list to also match members filed under its categories', function () {
     recFilterSkipWithoutContent();
+    recFilterSaveMember();
 
-    // c-lowry-barnes is filed under the "Orthopaedic Surgery" category of this list,
+    // The person is filed under the "Orthopaedic Surgery" category of this list,
     // NOT the list node directly — so matching by the LIST must expand to descendants.
     /** @var EntryQueryBuilder $listQuery */
     $listQuery = Entry::query();
@@ -119,7 +143,7 @@ it('expands a selected list to also match members filed under its categories', f
     $listId = $list?->id();
 
     expect($listId)->not->toBeNull();
-    expect(recFilterMatchedSlugs((string) $listId))->toContain('c-lowry-barnes');
+    expect(recFilterMatchedSlugs((string) $listId))->toContain('leonard-mccoy');
 });
 
 it('returns the same query builder so it composes in the block scope pipe list', function () {
@@ -145,8 +169,9 @@ it('returns the same query builder so it composes in the block scope pipe list',
 
 it('excludes a provider not on the filtered recognition list', function () {
     recFilterSkipWithoutContent();
+    recFilterSaveMember();
 
-    // c-lowry-barnes is on soiree-top-docs-2022, not 2021.
+    // The person is on a list, and not on this one
     /** @var EntryQueryBuilder $otherListQuery */
     $otherListQuery = Entry::query();
     $otherListQuery->where('collection', 'recognition_lists');
@@ -157,5 +182,5 @@ it('excludes a provider not on the filtered recognition list', function () {
     $otherListId = $otherList?->id();
 
     expect($otherListId)->not->toBeNull();
-    expect(recFilterMatchedSlugs((string) $otherListId))->not->toContain('c-lowry-barnes');
+    expect(recFilterMatchedSlugs((string) $otherListId))->not->toContain('leonard-mccoy');
 });

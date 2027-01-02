@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\File;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Blueprint;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
+use Statamic\Facades\Taxonomy;
 use Statamic\Fields\Field;
-use Tests\Support\ServedResources;
 use Tests\Support\StacheIsolatedTestCase;
 
 /**
- * The related-entity lists on an Area of Expertise page (UAMS-Web/uams-statamic#1601), which
- * `clinical_expertise/_related` renders through the shared `related_list` partial.
+ * The related-entity sections on an Area of Expertise page (UAMS-Web/uams-statamic#1601), which
+ * `clinical_expertise/_related` renders in the markup of the WordPress page
+ * (UAMS-Web/aether-clinical#543).
  *
  * Each relation is a real augmented `entries` value over entries in an isolated Stache, so an
  * empty or all-unpublished relation reaches the view as the query builder it is in production,
@@ -30,6 +30,11 @@ beforeEach(function (): void {
     $collection->title('Related Targets');
     $collection->routes('/targets/{slug}');
     $collection->save();
+
+    // The location filter lists the regions (UAMS-Web/aether-clinical#538)
+    $regions = mustBe(Statamic\Taxonomies\Taxonomy::class, Taxonomy::make('regions'), 'the regions taxonomy');
+    $regions->title('Regions');
+    $regions->save();
 });
 
 /**
@@ -89,7 +94,7 @@ it('renders no section for an empty or all-unpublished relation', function (stri
     expertiseRelatedEntry('draft', 'Draft Entry', published: false);
     expertiseRelatedEntry('shown', 'Shown Entry');
 
-    // Another list is populated, so the wrapper renders and only the gate under test decides.
+    // Another list is populated, so the page has a section and only the gate under test decides.
     $other = $handle === 'clinical_conditions' ? 'clinical_services' : 'clinical_conditions';
     $html = renderExpertiseRelated([$handle => $ids, $other => ['shown']]);
 
@@ -97,23 +102,23 @@ it('renders no section for an empty or all-unpublished relation', function (stri
         ->and($html)->not->toContain('Draft Entry')
         ->and($html)->toContain('Shown Entry');
 })->with([
-    'locations, empty' => ['clinical_locations', 'aoe-related-locations', []],
-    'locations, unpublished' => ['clinical_locations', 'aoe-related-locations', ['draft']],
-    'conditions, empty' => ['clinical_conditions', 'aoe-related-conditions', []],
-    'conditions, unpublished' => ['clinical_conditions', 'aoe-related-conditions', ['draft']],
-    'treatments, empty' => ['clinical_services', 'aoe-related-services', []],
-    'treatments, unpublished' => ['clinical_services', 'aoe-related-services', ['draft']],
+    'locations, empty' => ['clinical_locations', 'id="locations"', []],
+    'locations, unpublished' => ['clinical_locations', 'id="locations"', ['draft']],
+    'conditions, empty' => ['clinical_conditions', 'id="conditions"', []],
+    'conditions, unpublished' => ['clinical_conditions', 'id="conditions"', ['draft']],
+    'treatments, empty' => ['clinical_services', 'id="treatments"', []],
+    'treatments, unpublished' => ['clinical_services', 'id="treatments"', ['draft']],
 ]);
 
-it('renders no wrapper when every relation is empty', function (): void {
+it('renders nothing when every relation is empty', function (): void {
     expertiseRelatedEntry('draft', 'Draft Entry', published: false);
 
     $html = renderExpertiseRelated(['clinical_locations' => ['draft']]);
 
-    expect($html)->not->toContain('aoe-related');
+    expect(trim($html))->toBe('');
 });
 
-it('renders each populated list with its classes, heading and links', function (): void {
+it('renders each populated section with its id, heading and entries', function (): void {
     expertiseRelatedEntry('clinic', 'Heart Clinic');
     expertiseRelatedEntry('afib', 'Atrial Fibrillation');
     expertiseRelatedEntry('ablation', 'Cardiac Ablation');
@@ -124,16 +129,15 @@ it('renders each populated list with its classes, heading and links', function (
         'clinical_services' => ['ablation'],
     ]);
 
-    expect($html)->toContain('<section class="aoe-related-section aoe-related-locations" id="locations">')
-        ->and($html)->toContain('<h2 class="aoe-related-title" data-jump-link="Locations">Related Clinical Locations</h2>')
-        ->and($html)->toContain('<section class="aoe-related-section aoe-related-conditions">')
-        ->and($html)->toContain('<h2 class="aoe-related-title" data-jump-link="Conditions">Related Clinical Conditions</h2>')
-        ->and($html)->toContain('<section class="aoe-related-section aoe-related-services">')
-        ->and($html)->toContain('<h2 class="aoe-related-title" data-jump-link="Treatments &amp; Procedures">Related Treatments and Procedures</h2>')
-        ->and(substr_count($html, '<ul class="aoe-related-list">'))->toBe(3)
-        ->and($html)->toContain('<li><a href="/targets/clinic">Heart Clinic</a></li>')
-        ->and($html)->toContain('<li><a href="/targets/afib">Atrial Fibrillation</a></li>')
-        ->and($html)->toContain('<li><a href="/targets/ablation">Cardiac Ablation</a></li>');
+    expect($html)->toContain('<section class="uams-module location-list bg-auto" id="locations"')
+        ->and($html)->toContain('data-jump-link="Locations"><span class="title">Locations</span></h2>')
+        ->and($html)->toContain('id="conditions"')
+        ->and($html)->toContain('data-jump-link="Conditions"')
+        ->and($html)->toContain('id="treatments"')
+        ->and($html)->toContain('>Heart Clinic</a>')
+        ->and($html)->toContain('href="/targets/clinic"')
+        ->and($html)->toContain('Atrial Fibrillation')
+        ->and($html)->toContain('Cardiac Ablation');
 });
 
 it('escapes a title carrying markup in the expertise lists', function (string $handle): void {
@@ -144,36 +148,3 @@ it('escapes a title carrying markup in the expertise lists', function (string $h
     expect($html)->not->toContain('<img src=x')
         ->and($html)->toContain('&lt;img src=x onerror=alert(1)&gt; Heart &amp; &quot;Lung&quot;');
 })->with(['clinical_locations', 'clinical_conditions', 'clinical_services']);
-
-it('keeps no hand-written copy of the list block in the expertise view', function (): void {
-    $source = File::get(servedResourcePath('views/clinical_expertise/_related.antlers.html'));
-
-    expect(substr_count($source, 'partial:related_list'))->toBe(4)
-        ->and($source)->not->toContain('{{ /clinical_locations }}')
-        ->and($source)->not->toContain('{{ /clinical_conditions }}')
-        ->and($source)->not->toContain('{{ /clinical_services }}')
-        ->and($source)->not->toContain('{{ /eligible_providers }}');
-});
-
-it('leaves no view carrying the unused card-list-expertise class', function (): void {
-    // Every view the site serves, the add-ons' included (UAMS-Web/uams-statamic#1810).
-    $carrying = [];
-    $read = 0;
-    $readInAddons = 0;
-
-    foreach (ServedResources::viewDirectories() as $directory) {
-        foreach (File::allFiles($directory) as $file) {
-            $read++;
-            $readInAddons += ServedResources::isAddon($directory) ? 1 : 0;
-
-            if (str_contains($file->getContents(), 'card-list-expertise')) {
-                $carrying[] = ServedResources::label($file->getPathname());
-            }
-        }
-    }
-
-    // Both floors: the scan read the site's views and the add-ons'.
-    expect($read)->toBeGreaterThan($readInAddons);
-    expect($readInAddons)->toBeGreaterThan(0);
-    expect($carrying)->toBe([]);
-});

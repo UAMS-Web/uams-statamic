@@ -95,9 +95,11 @@ class PublishDependencyResolver
      * collections, for the listing-exclusion query scope
      * ({@see ExcludeSuppressedDependents}). Ids are globally unique,
      * so excluding this set from any collection's listing query is safe. Memoized
-     * once per request; a collection is queried only when at least one of its
-     * blueprints declares the tether field, and only its entries that name a source
-     * are loaded (#2540).
+     * once per request.
+     *
+     * A list asks for these ids on every view, so they are worked out from the
+     * Stache's indexes and no entry is built (#2816). The answer for each entry is
+     * the one {@see self::resolve()} gives.
      *
      * @return list<string>
      */
@@ -105,33 +107,30 @@ class PublishDependencyResolver
     {
         /** @var list<string> $ids */
         $ids = Blink::once('publish_dependency_suppressed_ids', function (): array {
-            $collected = [];
+            $dependents = [];
+            /** @var SupportCollection<int, Collection> $collections */
+            $collections = CollectionFacade::all();
+            foreach ($collections as $collection) {
+                $policies = $this->isEnabledFor($collection) ? $this->policiesByBlueprint($collection) : [];
 
-            foreach ($this->optedInCollectionHandles() as $handle) {
-                /** @var EntryQueryBuilder $query */
-                $query = EntryFacade::query();
-                $query->where('collection', $handle);
-
-                // Read only the entries that name a source. The index holds null for an
-                // empty relationship, so this leaves the others on disk.
-                $query->whereNotNull(self::FIELD_HANDLE);
-
-                /** @var SupportCollection<int, Entry> $entries */
-                $entries = $query->get();
-
-                foreach ($entries as $entry) {
-                    if (! $this->resolve($entry) instanceof PublishDependencyResult) {
-                        continue;
-                    }
-
-                    $id = $entry->id();
-                    if (\is_string($id)) {
-                        $collected[] = $id;
-                    }
+                // No blueprint declares the tether field
+                if ($policies === []) {
+                    continue;
                 }
+
+                $dependents = [...$dependents, ...$this->dependentsIn($collection, $policies)];
             }
 
-            return array_values(array_unique($collected));
+            // Ask for the status of every source at once
+            $published = $this->publishedIds(array_merge(...array_column($dependents, 'sources')));
+
+            $suppressed = array_filter($dependents, function (array $dependent) use ($published): bool {
+                $downCount = \count(array_diff($dependent['sources'], $published));
+
+                return $this->isSuppressed($dependent['requireAll'], $downCount, \count($dependent['sources']));
+            });
+
+            return array_column($suppressed, 'id');
         });
 
         return $ids;
@@ -181,15 +180,8 @@ class PublishDependencyResolver
         }
 
         $requireAll = $this->policyRequiresAll($field);
-        $downCount = \count($downTitles);
 
-        // AND policy: suppressed only when every source is down. OR policy:
-        // suppressed when at least one source is down.
-        $suppressed = $requireAll
-            ? $downCount === \count($ids)
-            : $downCount > 0;
-
-        if (! $suppressed) {
+        if (! $this->isSuppressed($requireAll, \count($downTitles), \count($ids))) {
             return null;
         }
 
@@ -231,57 +223,95 @@ class PublishDependencyResolver
     }
 
     /**
-     * The handles of every enabled collection with at least one blueprint that
-     * declares the tether field. Memoized per request.
-     *
-     * @return list<string>
+     * Whether a dependent with this many sources down is suppressed. The AND policy
+     * needs every source down, and the OR policy needs one.
      */
-    private function optedInCollectionHandles(): array
+    private function isSuppressed(bool $requireAll, int $downCount, int $sourceCount): bool
     {
-        /** @var list<string> $handles */
-        $handles = Blink::once('publish_dependency_opted_in_collections', function (): array {
-            $collected = [];
-
-            foreach (CollectionFacade::all() as $collection) {
-                if (! $collection instanceof Collection) {
-                    continue;
-                }
-
-                if (! $this->isEnabledFor($collection)) {
-                    continue;
-                }
-
-                if (! $this->collectionDeclaresTether($collection)) {
-                    continue;
-                }
-
-                $handle = $collection->handle();
-                if (\is_string($handle)) {
-                    $collected[] = $handle;
-                }
-            }
-
-            return $collected;
-        });
-
-        return $handles;
+        return $requireAll ? $downCount === $sourceCount : $downCount > 0;
     }
 
     /**
-     * Whether any of the collection's entry blueprints declares the tether field.
+     * The collection's entries that name a source, read from the indexes. An entry
+     * whose own blueprint does not declare the tether field is left out.
+     *
+     * @param  array<string, bool>  $policies  The policy of each blueprint that declares the field
+     * @return list<array{id: string, sources: non-empty-list<string>, requireAll: bool}>
      */
-    private function collectionDeclaresTether(Collection $collection): bool
+    private function dependentsIn(Collection $collection, array $policies): array
+    {
+        /** @var EntryQueryBuilder $query */
+        $query = EntryFacade::query();
+        $query->where('collection', $collection->handle());
+
+        /** @var SupportCollection<string, mixed> $sources */
+        $sources = $query->pluck(self::FIELD_HANDLE, 'id');
+        /** @var SupportCollection<string, mixed> $blueprints */
+        $blueprints = $query->pluck('blueprint', 'id');
+
+        $dependents = [];
+        foreach ($sources as $id => $value) {
+            $ids = $this->normalizeIds($value);
+            $blueprint = $blueprints->get($id);
+
+            if ($ids === [] || ! \is_string($blueprint) || ! isset($policies[$blueprint])) {
+                continue;
+            }
+
+            $dependents[] = ['id' => $id, 'sources' => $ids, 'requireAll' => $policies[$blueprint]];
+        }
+
+        return $dependents;
+    }
+
+    /**
+     * Whether each blueprint that declares the tether field requires every source
+     * to be down, by blueprint handle.
+     *
+     * @return array<string, bool>
+     */
+    private function policiesByBlueprint(Collection $collection): array
     {
         /** @var SupportCollection<int, Blueprint> $blueprints */
         $blueprints = $collection->entryBlueprints();
 
+        $policies = [];
         foreach ($blueprints as $blueprint) {
-            if ($blueprint->hasField(self::FIELD_HANDLE)) {
-                return true;
+            $handle = $blueprint->handle();
+            $field = $blueprint->field(self::FIELD_HANDLE);
+
+            if (\is_string($handle) && $field instanceof Field) {
+                $policies[$handle] = $this->policyRequiresAll($field);
             }
         }
 
-        return false;
+        return $policies;
+    }
+
+    /**
+     * Which of these entries are published, read from the indexes. A deleted entry is
+     * in no index, so it is not among them.
+     *
+     * @param  list<string>  $ids
+     * @return array<int, string>
+     */
+    private function publishedIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        /** @var EntryQueryBuilder $query */
+        $query = EntryFacade::query();
+        $query->whereStatus('published');
+        // Keeps the answer short; the caller ignores any other published entry
+        /** @var EntryQueryBuilder $sources */
+        $sources = $query->whereIn('id', $ids);
+
+        /** @var SupportCollection<int, string> $published */
+        $published = $sources->pluck('id');
+
+        return $published->all();
     }
 
     /**

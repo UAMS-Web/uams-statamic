@@ -34,6 +34,11 @@ beforeEach(function (): void {
     $collection->dated(true);
     $collection->save();
 
+    // The list reads which spotlight providers have a public profile from this collection
+    $people = CollectionFacade::make('people');
+    $people->title('People');
+    $people->save();
+
     foreach (['article', 'video'] as $handle) {
         /** @var Statamic\Fields\Blueprint $blueprint */
         $blueprint = Blueprint::make($handle);
@@ -78,7 +83,7 @@ function fadResourcesBlockRender(array $overrides = []): string
         'more_query' => true,
         'more_heading' => 'More',
         'more_button_text' => 'See all resources',
-        'more_button_url' => '/resources',
+        'more_button_url' => '/clinical-resource',
     ], $overrides), true);
 }
 
@@ -114,6 +119,7 @@ it('renders only the editor-curated resources when the picker is set', function 
     $query = Entry::query();
     $query->where('collection', 'clinical_resources');
     $query->where('slug', 'managing-diabetes');
+
     $curated = $query->get();
 
     $out = fadResourcesBlockRender(['clinical_resources' => $curated]);

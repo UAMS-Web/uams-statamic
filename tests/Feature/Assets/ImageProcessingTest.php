@@ -640,14 +640,15 @@ it('does not use a result of equal size', function (): void {
 
 it('stops a program that takes too long, and goes on without it', function (): void {
     processingStandIn($this->directory, 'jpegoptim', 'sleep(3); touch(__DIR__."/ran-on");');
-    Config::set('image_optimization.timeout', 1);
+    Config::set('image_optimization.console_timeout', 1);
     $image = processingImage("{$this->directory}/slow.jpg");
     $before = file_get_contents($image);
     $log = Log::spy();
 
-    app(ImageOptimizer::class)->optimize($image, 85, 'images::slow.jpg');
+    $stopped = app(ImageOptimizer::class)->optimize($image, 85, 'images::slow.jpg');
 
-    expect(file_get_contents($image))->toBe($before);
+    expect($stopped)->toBe(['jpegoptim'])
+        ->and(file_get_contents($image))->toBe($before);
     $log->shouldHaveReceived('warning')->withArgs(
         fn (string $message, array $context): bool => $context['asset'] === 'images::slow.jpg'
             && $context['exit_code'] === null
@@ -659,10 +660,35 @@ it('stops a program that takes too long, and goes on without it', function (): v
     expect("{$this->directory}/ran-on")->not->toBeFile();
 });
 
+it('gives a program more time in a command than while a person waits', function (bool $isConsole, array $expected): void {
+    expect(config('image_optimization.timeout'))->toBe(60)
+        ->and(config('image_optimization.console_timeout'))->toBe(600);
+
+    // The program takes longer than the short limit, and far less than the long one
+    processingStandIn($this->directory, 'jpegoptim', 'sleep(2);');
+    Config::set('image_optimization.timeout', 1);
+    $running = new ReflectionProperty(app(), 'isRunningInConsole');
+    $running->setValue(app(), $isConsole);
+
+    try {
+        $stopped = app(ImageOptimizer::class)->optimize(processingImage("{$this->directory}/limit.jpg"), 85, 'images::limit.jpg');
+    } finally {
+        $running->setValue(app(), null);
+    }
+
+    expect($stopped)->toBe($expected);
+})->with(['command' => [true, []], 'upload' => [false, ['jpegoptim']]]);
+
+it('does not call a missing program stopped', function (): void {
+    processingWithoutPrograms();
+
+    expect(app(ImageOptimizer::class)->optimize(processingImage("{$this->directory}/none.jpg"), 85, 'images::none.jpg'))->toBe([]);
+});
+
 it('logs an image it cannot read instead of throwing', function (): void {
     $log = Log::spy();
 
-    app(ImageOptimizer::class)->optimize("{$this->directory}/nowhere.jpg", 85, 'images::nowhere.jpg');
+    expect(app(ImageOptimizer::class)->optimize("{$this->directory}/nowhere.jpg", 85, 'images::nowhere.jpg'))->toBe([]);
 
     $log->shouldHaveReceived('warning')->withArgs(
         fn (string $message, array $context): bool => str_contains($message, 'could not be optimized')

@@ -22,6 +22,7 @@ The pages are written in [`docs/wiki/`](https://github.com/UAMS-Web/uams-statami
 
 - [Site add-ons](Site-add-ons.md) explains where to find course settings, public email archives, sign-in options and the features that moved into add-ons.
 - [Add-on styles](Add-on-styles.md) shows how an add-on includes shared styles in the site build.
+- [Scheduled tasks](Scheduled-tasks.md) lists what the site does on a timer, when each task runs and how to switch it off.
 - [Web server configuration](Web-server-configuration.md): the NGINX settings that let browsers cache static files.
 - [Page request cost](Page-request-cost.md) covers homepage warmup, guest requests during a rebuild and timings for a page cache miss.
 - [Continuous integration](Continuous-integration.md): running a package's tests inside the site, and reading the result.

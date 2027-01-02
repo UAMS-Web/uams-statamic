@@ -273,4 +273,9 @@
     @include media-breakpoint-up(md) {
         margin-top: 0;
     }
+
+    // The map is a figure, which the theme gives a margin; on WordPress it is a plain element
+    .map-viewer {
+        margin: 0;
+    }
 }

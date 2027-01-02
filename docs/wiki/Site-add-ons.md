@@ -31,6 +31,34 @@ The [admin bar](https://github.com/UAMS-Web/uams-statamic/blob/main/config/stata
 | UAMS Health Talk | `aether-media-embeds` owns the dashboard widget, daily sync and `php artisan podcasts:sync-health-talk`. The widget requires the `run uams health talk sync` permission. The site includes a podcast's host and guest credits from `podcast_credits` in each person's credited content. The site keeps [the feed settings](https://github.com/UAMS-Web/uams-statamic/blob/main/config/uams_health_talk.php). |
 | Clinical data | `php artisan clinical-apis:list` lists the endpoints registered with `aether-clinical-apis`. See [Clinical location editor](Roles.md#clinical-location-editor) for the group settings that limit edits to a clinic. |
 
+## Clinical lists
+
+The health site has four lists. Three of them moved to the addresses they have on `uamshealth.com` ([#2768](https://github.com/UAMS-Web/uams-statamic/issues/2768)).
+
+| List | Address |
+| --- | --- |
+| Providers | `/health/provider` |
+| Locations | `/health/location` |
+| Clinical resources | `/health/clinical-resource` |
+| Areas of expertise | `/health/expertise` |
+
+`aether-clinical` supplies the templates. The server does the searching, filtering and paging, so a list works without JavaScript. What a visitor chose is in the address, such as `?q=` for a search, so a filtered list can be linked to.
+
+An import does not redirect the old addresses by itself. Run the redirect commands afterward, in the order given in [`docs/input_redirects.md`](https://github.com/UAMS-Web/uams-statamic/blob/main/docs/input_redirects.md).
+
 ## Link checks
+
+**Tools, Utilities, Link Health** lists what the last full scan found on every site the user may open. A dashboard widget counts the broken links of the current site. The report is empty until a full scan has finished on this release.
+
+Two permissions control it, and no [role](Roles.md) holds either one. Until a role does, only super users see the report.
+
+| Permission | What it allows |
+| --- | --- |
+| `access link_health utility` | Open the report and see the widget |
+| `dismiss link health findings` | Accept a finding, so it leaves the list after the next scan |
+
+A dismissed finding comes back when its state changes or when the dismissal is withdrawn. The record keeps who accepted it, and why.
+
+A link that works only through a redirect is listed with the address to use instead. A link to a section that the page does not have is found by a separate weekly scan, `php artisan link-health:scan --anchors`. See [Scheduled tasks](Scheduled-tasks.md#the-link-scans-need-a-longer-limit) for what the full scans need from the queue.
 
 The site keeps [link scan history](https://github.com/UAMS-Web/uams-statamic/blob/main/app/Services/LinkHealth/RunStore.php) separately for each site, collection and entry selection. Pass an entry ID with the `--entry` option of `php artisan link-health:scan` to compare one entry with its previous scan under the same filters. Saving entries no longer pushes the latest full scan out of the history.

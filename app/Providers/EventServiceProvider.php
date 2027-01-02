@@ -19,7 +19,9 @@ use App\Listeners\RedirectSuppressedDependents;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
+use App\Listeners\SetPagePunctuation;
 use App\Listeners\ValidateClinicalExpertiseEntry;
+use App\Stache\KeepIndexNames;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as BaseServiceProvider;
 use Statamic\Events\AssetDeleting;
 use Statamic\Events\AssetReuploaded;
@@ -57,6 +59,15 @@ class EventServiceProvider extends BaseServiceProvider
     public function listens(): array
     {
         return [
+            // Keep the names of the Stache indexes in use, so that the warm after a
+            // deploy's `cache:clear` builds them before a visitor needs them (#2766)
+            'cache:clearing' => [
+                KeepIndexNames::class.'@remember',
+            ],
+            'cache:cleared' => [
+                KeepIndexNames::class.'@restore',
+            ],
+
             // Store current entry for {{ disambiguate_title }} when id is null (new entries);
             // validate clinical expertise (Areas of Expertise) entries when saving
             // (parent-blueprint rules; unbounded depth). The people listeners
@@ -97,6 +108,7 @@ class EventServiceProvider extends BaseServiceProvider
             ResponseCreated::class => [
                 RedirectOrphanedDescendants::class,
                 RedirectSuppressedDependents::class,
+                SetPagePunctuation::class,
             ],
 
             // Delete asset metadata YAML file when asset is being deleted

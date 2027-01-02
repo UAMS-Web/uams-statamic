@@ -335,6 +335,16 @@ export function patchDrift(tree) {
  * @return {number}
  */
 export function reportDrift(tree) {
+    // A lock that does not parse reads as a lock with no packages, which would report a match.
+    const broken = ['composer.lock', 'package-lock.json']
+        .filter((lock) => existsSync(join(tree, lock)) && readJson(join(tree, lock)) === null)
+
+    if (broken.length > 0) {
+        console.error(`Not a runner slot, so nothing was installed. Could not parse ${broken.join(' or ')}; check for conflict markers.`)
+
+        return 1
+    }
+
     const composer = composerDrift(readJson(join(tree, 'composer.lock')), readJson(join(tree, 'vendor', 'composer', 'installed.json')))
     const npm = npmDrift(readJson(join(tree, 'package-lock.json')), readJson(join(tree, 'node_modules', '.package-lock.json')))
     const patched = patchDrift(tree)

@@ -32,6 +32,8 @@ return [
         // Render the standard page-header `h1`, so /search has a page title like any
         // ordinary entry.
         'title_options' => 'normal',
+        // Search results are not a page to index; the layout's robots partial reads this (#2590).
+        'robots_index_meta' => true,
     ],
 
     'tabs' => [
@@ -63,6 +65,13 @@ return [
         'clinical_resources' => 'Clinical Resource',
         'knowledge_bases' => 'Knowledge Base',
         'pages' => 'Page',
+    ],
+
+    // The results a page holds: `default` until the reader chooses one of `options`, which
+    // the URL carries as `?per_page=`. Each is a whole number from 1 to 100 (#416).
+    'per_page' => [
+        'default' => 10,
+        'options' => [10, 20, 50],
     ],
 
     'text' => [

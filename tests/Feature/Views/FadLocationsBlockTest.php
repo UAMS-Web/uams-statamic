@@ -65,7 +65,7 @@ function fadLocationsRender(): string
         'more_query' => true,
         'more_heading' => 'More',
         'more_button_text' => 'See all locations',
-        'more_button_url' => '/locations',
+        'more_button_url' => '/location',
     ], true);
 }
 
@@ -83,8 +83,8 @@ it('wires the block to the shared list body, filtering on request, with no ontol
         ->and($src)->toContain('partial:clinical_locations/list_body')
         ->and($src)->toContain('fad_facet="true"');
 
-    // The filter UI renders only when the editor turns filtering on.
-    expect($src)->toContain('{{ if enable_filtering }}')
+    // The filter UI renders only when the editor turns filtering on and there is a list to filter.
+    expect($src)->toContain('{{ if enable_filtering && !no_results }}')
         ->and($src)->toContain("x-data=\"fadFilter(['location_type', 'region'], 'location', 'locations')\"");
 
     // It is bespoke now: it no longer delegates to the shared ontology partial.
@@ -251,7 +251,7 @@ it('renders the "Part of {parent}" subtitle only for a child location, from the 
 it('prints the footer heading and link once when the link switch is on (UAMS-Web/aether-clinical#273)', function (): void {
     $out = fadLocationsRender();
 
-    expect(substr_count($out, 'href="/locations"'))->toBe(1)
+    expect(substr_count($out, 'href="/location"'))->toBe(1)
         ->and($out)->toContain('See all locations')
         ->and(substr_count($out, '<p class="lead">More</p>'))->toBe(1);
 });
@@ -279,7 +279,7 @@ it('suppresses the block entirely when a required field (background_color) is mi
         'more_query' => true,
         'more_heading' => 'More',
         'more_button_text' => 'See all locations',
-        'more_button_url' => '/locations',
+        'more_button_url' => '/location',
     ], true);
 
     expect($out)->not->toContain('location-list')

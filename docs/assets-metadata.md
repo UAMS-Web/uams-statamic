@@ -87,7 +87,7 @@ An image uploaded, replaced or imported into the `images`, `portraits` or `portr
 4. **Optimizing**: `jpegoptim` lowers a JPEG above quality 85 to 85, and stores any other in less room without changing a pixel. `optipng` and `gifsicle` store a PNG and a GIF in less room, also without changing a pixel. A PNG is never reduced to 256 colors. No program runs on WebP, AVIF or SVG.
 5. **Embedded details**: everything is removed except the photographer, copyright notice and owner, usage terms, license links, licensor and supplier names and links, other restrictions, the data mining permission, the digital source type and the color profile. The camera, location, thumbnail, edit history and Content Credentials are among what goes.
 
-- **Settings**: `config/image_reduction.php` holds the size limit and the quality. `config/image_optimization.php` holds the containers, a time limit for each program, and `IMAGE_PROGRAM_DIRECTORY` for a server that does not have the programs on its path.
+- **Settings**: `config/image_reduction.php` holds the size limit and the quality. `config/image_optimization.php` holds the containers, the time each program may take on one image, 60 seconds for an upload and 600 for a command, and `IMAGE_PROGRAM_DIRECTORY` for a server that does not have the programs on its path.
 - **Smaller only**: a file that was only optimized is used when it is smaller. One that was converted, turned or cleaned is used whatever its size.
 - **Animations**: size, color and orientation are left alone. The details are still removed, except from an animated AVIF.
 - **Failures**: an upload never fails because of these steps. A missing program is skipped, a file that cannot be read is kept as it was with its embedded details, and each logs a warning that names the asset.
@@ -97,7 +97,7 @@ The steps use Imagick whatever `IMAGE_MANIPULATION_DRIVER` says, because GD drop
 
 ### Images stored before
 
-`php artisan assets:process-images` prints what these steps would change in the images already stored, and `--write` stores the changes. It first copies the embedded details to asset fields that are empty, and leaves a file alone when that fails. It can be run again at any time; a second run changes nothing. Back up the asset disk first: the original files are replaced.
+`php artisan assets:process-images` prints what these steps would change in the images already stored, and `--write` stores the changes. It first copies the embedded details to asset fields that are empty, and leaves a file alone when that fails. It can be run again at any time; a second run changes nothing. An image whose program was stopped at the time limit is named, and keeps its size. Back up the asset disk first: the original files are replaced.
 
 ## Deploy / local workflow
 
@@ -107,7 +107,7 @@ After updating the `content/` tree (including `content/models/assets/*.yml`), ru
 php artisan assets:sync-from-yaml
 ```
 
-so each environment’s SQLite file reflects committed YAML. Consider adding this to deploy scripts **after** `git pull` / submodule update if metadata is edited in Git.
+so each environment’s SQLite file reflects committed YAML. The deploy scripts already run it after the submodule update; see [Deploying](wiki/Deploying.md). On a local copy, run it by hand after each update of `content/`.
 
 If the CP shows stale or missing field values after a pull, confirm:
 

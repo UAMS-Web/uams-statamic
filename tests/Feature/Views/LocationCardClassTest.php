@@ -47,7 +47,7 @@ function renderLocationCardClass(string $template, array $context): string
  */
 function locationCardClassEntry(): array
 {
-    return ['title' => 'UAMS Medical Center', 'url' => '/locations/medical-center'];
+    return ['title' => 'UAMS Medical Center', 'url' => '/location/medical-center'];
 }
 
 it('renders the card class alone when no card_class is passed', function (): void {
@@ -69,7 +69,7 @@ it('appends a passed card_class to the card, escaped', function (): void {
         ->and($marked)->not->toContain('onclick="alert(1)"');
 });
 
-it('gives the related-location cards on a resource page their own class inside a plain container', function (): void {
+it("gives the related-location cards on a resource page their own class inside the WordPress page's container", function (): void {
     $html = renderLocationCardClass('{{ partial:clinical_resources/related }}', [
         'clinical_providers' => [],
         'clinical_locations' => [locationCardClassEntry()],
@@ -79,9 +79,8 @@ it('gives the related-location cards on a resource page their own class inside a
         'clinical_resources' => [],
     ]);
 
-    expect($html)->toContain('<div class="card-list-container">')
-        ->and($html)->toContain('<div class="card h-100 location-card">')
-        ->and($html)->not->toContain('location-card-list-container');
+    expect($html)->toContain('<div class="card-list-container location-card-list-container">')
+        ->and($html)->toContain('<div class="card h-100 location-card">');
 });
 
 /**
@@ -95,7 +94,7 @@ function locationCardCallers(): array
 
     foreach (ServedResources::viewDirectories() as $directory) {
         foreach (File::allFiles($directory) as $file) {
-            if (str_contains($file->getContents(), 'partial:clinical_locations/card')) {
+            if (preg_match('~(partial:|card=")clinical_locations/card\b~', $file->getContents()) === 1) {
                 $callers[] = ServedResources::label($file->getPathname());
             }
         }
@@ -110,7 +109,7 @@ it('leaves the other location card callers without a card_class', function (stri
     $source = File::get(base_path($view));
 
     // Control: the scan reads the caller it names.
-    expect($source)->toContain('partial:clinical_locations/card')
+    expect($source)->toMatch('~(partial:|card=")clinical_locations/card\b~')
         ->and($source)->not->toContain('card_class');
 })->with([
     'location listing' => 'vendor/uams-web/aether-clinical/resources/views/clinical_locations/_list_body.antlers.html',
@@ -120,10 +119,11 @@ it('leaves the other location card callers without a card_class', function (stri
 ]);
 
 it('names every location card caller the site serves', function (): void {
-    // The callers above plus the related-locations section, which passes the class. A new
+    // The callers above plus the two related-locations sections, which pass the class. A new
     // caller, in the site or in an add-on, fails here until it is added to one of the two.
     expect(locationCardCallers())->toBe([
         'vendor/uams-web/aether-clinical/resources/search-views/cards/_clinical_locations.antlers.html',
+        'vendor/uams-web/aether-clinical/resources/views/clinical_expertise/_related.antlers.html',
         'vendor/uams-web/aether-clinical/resources/views/clinical_locations/_child_locations.antlers.html',
         'vendor/uams-web/aether-clinical/resources/views/clinical_locations/_list_body.antlers.html',
         'vendor/uams-web/aether-clinical/resources/views/clinical_resources/_related.antlers.html',
@@ -135,30 +135,4 @@ it('keys the location card layout rules to the card class', function (): void {
     $scss = File::get(resource_path('scss/bootstrap/uamswp_find_a_doc/_locations-list.scss'));
 
     expect($scss)->toContain(".card-list-container {\n    .card-list {\n        .card.location-card {");
-});
-
-it('leaves no live view or stylesheet referencing the old container class', function (): void {
-    $carrying = [];
-    $readInAddons = 0;
-    $roots = [...array_values(ServedResources::viewDirectories()), resource_path('scss')];
-
-    foreach ($roots as $root) {
-        foreach (File::allFiles($root) as $file) {
-            $readInAddons += ServedResources::isAddon($root) ? 1 : 0;
-            $relative = ServedResources::label($file->getPathname());
-
-            if (! str_starts_with($relative, 'resources/scss/bootstrap/uams_2020/') && str_contains($file->getContents(), 'location-card-list-container')) {
-                $carrying[] = $relative;
-            }
-        }
-    }
-
-    // Floor: the add-ons' views are part of the scan.
-    expect($readInAddons)->toBeGreaterThan(0);
-
-    // Control: the commented-out `uams_2020` copies, left alone, still carry it.
-    $legacy = File::get(resource_path('scss/bootstrap/uams_2020/uams-supporting/find-a-doc/locations-list.scss'));
-
-    expect($carrying)->toBe([])
-        ->and($legacy)->toContain('location-card-list-container');
 });

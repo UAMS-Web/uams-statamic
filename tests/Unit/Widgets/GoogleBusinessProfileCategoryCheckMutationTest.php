@@ -31,7 +31,7 @@ covers(GoogleBusinessProfileCategoryCheck::class);
 beforeEach(function (): void {
     padMutateChildTimeout();
 
-    Cache::forget(CategoryCheckLog::CACHE_KEY);
+    Cache::store('kept')->forget(CategoryCheckLog::CACHE_KEY);
     Carbon::setTestNow(Carbon::parse('2026-10-30 12:00:00', 'UTC'));
 });
 
@@ -41,12 +41,12 @@ beforeEach(function (): void {
 function gbpCategorySeedLatest(?array $latest): void
 {
     if ($latest === null) {
-        Cache::forget(CategoryCheckLog::CACHE_KEY);
+        Cache::store('kept')->forget(CategoryCheckLog::CACHE_KEY);
 
         return;
     }
 
-    Cache::forever(CategoryCheckLog::CACHE_KEY, $latest);
+    Cache::store('kept')->forever(CategoryCheckLog::CACHE_KEY, $latest);
 }
 
 it('returns an empty string when no user is signed in', function (): void {

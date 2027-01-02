@@ -54,7 +54,7 @@ An unset or empty per-site variable fails the submit as described below for any 
 
 Statamic's Git Automation tracks `resource_path('forms')` in [`config/statamic/git.php`](../../config/statamic/git.php) and commits each tracked path to the repository it sits in, so a form edit is committed to `aether-submodule-form-definitions`, not to this repository. When production commits and pushes is not yet decided ([#253](https://github.com/UAMS-Web/uams-statamic/issues/253)).
 
-The field definitions in `resources/blueprints/forms/` stay in this repository: the same split as collection blueprints here and their entries in the `content` submodule.
+A form's fields (its questions, help text and example text) are saved in the same repository, in [`resources/forms/blueprints/`](../../resources/forms/), so a change to them is committed there too. The `forms` entry of `blueprints_path` in [`config/statamic/system.php`](../../config/statamic/system.php) sets that directory. Every other blueprint stays in this repository ([#2890](https://github.com/UAMS-Web/uams-statamic/issues/2890)).
 
 ## Getting the submodule
 

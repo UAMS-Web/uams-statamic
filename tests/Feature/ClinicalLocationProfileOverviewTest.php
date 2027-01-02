@@ -11,13 +11,13 @@ uses(TestCase::class);
 /**
  * Render coverage for the opening blocks of the `clinical_locations` profile
  * (UAMS-Web/uams-statamic#1578), in
- * {@see clinical_locations/_profile_overview.antlers.html}: the photo gallery, and the
- * About section with its video and description sections. The Get Directions and
- * parking links are in {@see clinical_locations/_action_bar.antlers.html}, which the
- * profile renders above the map. Each case is driven hermetically through a fixture scope;
+ * {@see clinical_locations/_profile_overview.antlers.html}: the About section with its
+ * video and description sections. The photos are in
+ * {@see clinical_locations/_photos.antlers.html}, and the Get Directions and parking links
+ * in {@see clinical_locations/_action_bar.antlers.html}. Each case is driven hermetically through a fixture scope;
  * the Find-a-Doc Settings global is passed in that scope as `uams_fad_settings`, the
  * handle the cascade gives it on a page. The gallery is passed as the list of assets
- * `resolved_gallery_image` resolves to, each reduced to the `url` and `alt` it reads.
+ * `resolved_gallery_image` resolves to, each reduced to the values an SVG is read for.
  *
  * @command  php artisan test --compact tests/Feature/ClinicalLocationProfileOverviewTest.php
  */
@@ -29,7 +29,7 @@ uses(TestCase::class);
  */
 function renderLocationOverview(array $location): string
 {
-    return (string) Antlers::parse('{{ partial:clinical_locations/profile_overview }}', ['title' => 'Enterprise Clinic', ...$location]);
+    return (string) Antlers::parse('{{ partial:clinical_locations/profile_overview :name_in_phrase="title" }}', ['title' => 'Enterprise Clinic', ...$location]);
 }
 
 /**
@@ -54,8 +54,6 @@ it('renders nothing for a location with none of the fields', function (): void {
     $html = renderLocationOverview([]);
 
     expect(trim(renderLocationActionBar([])))->toBe('')
-        ->and($html)->not->toContain('location-gallery')
-        ->and($html)->not->toContain('location-about')
         ->and(trim($html))->toBe('');
 });
 
@@ -67,7 +65,7 @@ it('links Get Directions to the same destination the card builds', function (): 
         'resolved_postal_code' => '52327',
     ];
     $profile = renderLocationActionBar($address);
-    $card = (string) Antlers::parse('{{ partial:clinical_locations/card }}', ['title' => 'Enterprise Clinic', 'url' => '/health/locations/enterprise', ...$address]);
+    $card = (string) Antlers::parse('{{ partial:clinical_locations/card }}', ['title' => 'Enterprise Clinic', 'url' => '/health/location/enterprise', ...$address]);
 
     $destination = 'https://www.google.com/maps/dir/?api=1&amp;destination='.rawurlencode('1701 Starfleet Blvd, Riverside, IA 52327');
     expect($profile)->toContain('<a href="'.$destination.'" class="btn btn-outline-primary"')
@@ -84,17 +82,16 @@ it('links to the parking section when parking information exists, and not otherw
 })->with(['resolved_parking_facility_name', 'resolved_parking_instructions', 'resolved_directions_from_parking']);
 
 it('renders each gallery image with the alt text from its asset, escaped', function (): void {
-    $html = renderLocationOverview([
-        'resolved_gallery_image' => [
-            ['url' => '/assets/lobby.jpg', 'alt' => 'The clinic lobby'],
-            ['url' => '/assets/desk.jpg', 'alt' => 'Front desk "check-in"'],
-        ],
+    $photos = static fn (array $gallery): string => (string) Antlers::parse('{{ partial:clinical_locations/photos }}', ['resolved_gallery_image' => $gallery]);
+    $html = $photos([
+        ['url' => '/assets/lobby.svg', 'extension' => 'svg', 'alt' => 'The clinic lobby'],
+        ['url' => '/assets/desk.svg', 'extension' => 'svg', 'alt' => 'Front desk "check-in"'],
     ]);
 
-    expect($html)->toContain('<section class="location-gallery" aria-label="Photos of Enterprise Clinic">')
-        ->and($html)->toContain('<img src="/assets/lobby.jpg" alt="The clinic lobby" loading="lazy">')
-        ->and($html)->toContain('<img src="/assets/desk.jpg" alt="Front desk &quot;check-in&quot;" loading="lazy">')
-        ->and(renderLocationOverview(['resolved_gallery_image' => []]))->not->toContain('location-gallery');
+    expect($html)->toContain('id="location-info-carousel"')
+        ->and($html)->toContain('<img src="/assets/lobby.svg" alt="The clinic lobby">')
+        ->and($html)->toContain('<img src="/assets/desk.svg" alt="Front desk &quot;check-in&quot;">')
+        ->and(trim($photos([])))->toBe('');
 });
 
 it('renders the About section with the lead description, the video and each description section', function (): void {
@@ -107,25 +104,25 @@ it('renders the About section with the lead description, the video and each desc
         ],
     ]);
 
-    expect($html)->toContain('<section class="location-about" id="description">')
-        ->and($html)->toContain('<h2 data-jump-link="About">About Enterprise Clinic</h2>')
+    expect($html)->toContain('<section class="uams-module bg-auto" id="description">')
+        ->and($html)->toContain('<h2 class="module-title" data-jump-link="About"><span class="title">About Enterprise Clinic</span></h2>')
         ->and($html)->toContain('A full-service clinic.')
-        ->and($html)->toContain('location-video')
+        ->and($html)->toContain('dQw4w9WgXcQ')
         ->and($html)->toContain('<h3>Our Team</h3>')
         ->and($html)->toContain('Twelve providers.')
-        ->and($html)->toContain('<h3 id="affiliation">Affiliation</h3>')
+        ->and($html)->toContain('<h3 id="affiliation" data-jump-link-under="About">Affiliation</h3>')
         ->and($html)->toContain('Part of the regional network.');
 });
 
-it('renders the About section for any one of its parts alone', function (array $location, string $text): void {
+it('renders the About section for any one of its parts alone', function (array $location, string $text, string $title): void {
     $html = renderLocationOverview($location);
 
-    expect($html)->toContain('<h2 data-jump-link="About">About Enterprise Clinic</h2>')
+    expect($html)->toContain('<span class="title">'.$title.'</span></h2>')
         ->and($html)->toContain($text);
 })->with([
-    'lead description' => [['about' => '<p>A full-service clinic.</p>'], 'A full-service clinic.'],
-    'video' => [['video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'], 'location-video'],
-    'affiliation' => [['description_sections' => [['type' => 'affiliation', 'body' => '<p>Network member.</p>']]], 'Network member.'],
+    'lead description' => [['about' => '<p>A full-service clinic.</p>'], 'A full-service clinic.', 'About Enterprise Clinic'],
+    'video' => [['video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'], 'dQw4w9WgXcQ', 'About Enterprise Clinic'],
+    'affiliation' => [['description_sections' => [['type' => 'affiliation', 'body' => '<p>Network member.</p>']]], 'Network member.', 'Affiliation'],
 ]);
 
 it('combines the standard Billing and Medical Records copy with the location content', function (string $mode, string $expected): void {
@@ -143,7 +140,7 @@ it('combines the standard Billing and Medical Records copy with the location con
     // Reduce each section body to its words, in order.
     $sections = [];
     foreach (['billing' => 'BILLING', 'medical-records' => 'RECORDS'] as $id => $standard) {
-        preg_match('~<h3 id="'.$id.'">[^<]*</h3>\s*<div class="location-description-section">(.*?)</div>~s', $html, $match);
+        preg_match('~<h3 id="'.$id.'">[^<]*</h3>(.*?)(?=<h3|</div>)~s', $html, $match);
         $sections[] = trim((string) preg_replace('~\s+~', ' ', strip_tags($match[1] ?? '')));
     }
 
