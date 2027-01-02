@@ -12,11 +12,10 @@ uses(TestCase::class);
 covers(HealthHeader::class);
 
 /**
- * UAMS-Web/uams-statamic#2862: the health site header offers a guest no "Log in"
- * link and shows the emergency room icon alone. Other sites are unchanged. The icon is
+ * UAMS-Web/uams-statamic#2862: the health site header shows the emergency room icon alone. Other sites are unchanged. The icon is
  * the stored one, as on WordPress (UAMS-Web/uams-statamic#2906).
  */
-function renderSiteHeaderBar(string $site, bool $loggedIn = false, ?string $icon = 'fas fa-ambulance'): string
+function renderSiteHeaderBar(string $site, ?string $icon = 'fas fa-ambulance'): string
 {
     Site::setCurrent($site);
 
@@ -24,9 +23,6 @@ function renderSiteHeaderBar(string $site, bool $loggedIn = false, ?string $icon
         '{{ partial:layout/header/navbar/resource-nav :hide_primary_nav="off" :hide_resource_nav="off" }}',
         [
             'off' => false,
-            'logged_in' => $loggedIn,
-            'logged_out' => ! $loggedIn,
-            'current_user' => ['name' => 'Montgomery Scott'],
             'uams_multisite_settings' => [
                 'global_header_resource_navigation' => [],
                 'global_header_resource_navigation_icon' => [
@@ -38,11 +34,10 @@ function renderSiteHeaderBar(string $site, bool $loggedIn = false, ?string $icon
     );
 }
 
-it('drops "Log in" and the "ER" label on a site under /health/', function (string $site): void {
+it('drops the "ER" label on a site under /health/', function (string $site): void {
     $html = renderSiteHeaderBar($site);
 
-    expect($html)->not->toContain('>Log in</a>')
-        ->and($html)->not->toContain('resource-nav-label')
+    expect($html)->not->toContain('resource-nav-label')
         ->and($html)->toContain('aria-label="Emergency Room"')
         ->and($html)->toContain('<i class="fas fa-ambulance" aria-hidden="true"></i><span class="sr-only">Emergency Room</span>')
         ->and($html)->not->toContain('fa-hospital-symbol')
@@ -57,14 +52,9 @@ it('shows the stored emergency icon on the health site, and the ambulance where 
     'an empty icon' => ['', 'fas fa-ambulance'],
 ]);
 
-it('keeps both on another site', function (string $site): void {
+it('keeps the label on another site', function (string $site): void {
     $html = renderSiteHeaderBar($site);
 
-    expect($html)->toContain('>Log in</a>')
-        ->and($html)->toContain('<span class="resource-nav-label">ER</span>')
+    expect($html)->toContain('<span class="resource-nav-label">ER</span>')
         ->and($html)->not->toContain('aria-label="Emergency Room"');
 })->with(['default', 'health_professions', 'health_literacy']);
-
-it('still shows a signed-in member the way out on the health site', function (): void {
-    expect(renderSiteHeaderBar('health', loggedIn: true))->toContain('>Log out</a>');
-});

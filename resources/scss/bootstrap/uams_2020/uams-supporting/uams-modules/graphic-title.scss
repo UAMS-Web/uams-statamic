@@ -1,6 +1,14 @@
+@use "sass:color";
+
 .graphic-title {
     background-color: $primary;
     color: $white;
+
+    // The plain header's gray is hard to read here, so use a light tint of the red (#2946)
+    .supertitle,
+    .subtitle {
+        color: color.mix($primary, $white, 9%);
+    }
 
     &:first-child {
         @include media-breakpoint-down(xs) {
@@ -45,6 +53,20 @@
         &.full-color-light {
             --uams-focus-ring: #{$uams-focus-ring};
             color: $body-color;
+
+            .supertitle,
+            .subtitle {
+                color: $bg-gray-color-lightest;
+
+                // Links are white on a red module, which this light picture is not
+                a:not(.btn) {
+                    color: inherit;
+
+                    @include hover-focus() {
+                        color: inherit;
+                    }
+                }
+            }
 
             &:after {
                 background-image: $triangles-black;
