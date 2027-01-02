@@ -108,8 +108,17 @@ class PublishDependencyResolver
         /** @var list<string> $ids */
         $ids = Blink::once('publish_dependency_suppressed_ids', function (): array {
             $dependents = [];
-            foreach ($this->optedInCollections() as $collection) {
-                $dependents = [...$dependents, ...$this->dependentsIn($collection)];
+            /** @var SupportCollection<int, Collection> $collections */
+            $collections = CollectionFacade::all();
+            foreach ($collections as $collection) {
+                $policies = $this->isEnabledFor($collection) ? $this->policiesByBlueprint($collection) : [];
+
+                // No blueprint declares the tether field
+                if ($policies === []) {
+                    continue;
+                }
+
+                $dependents = [...$dependents, ...$this->dependentsIn($collection, $policies)];
             }
 
             // Ask for the status of every source at once
@@ -226,21 +235,18 @@ class PublishDependencyResolver
      * The collection's entries that name a source, read from the indexes. An entry
      * whose own blueprint does not declare the tether field is left out.
      *
+     * @param  array<string, bool>  $policies  The policy of each blueprint that declares the field
      * @return list<array{id: string, sources: non-empty-list<string>, requireAll: bool}>
      */
-    private function dependentsIn(Collection $collection): array
+    private function dependentsIn(Collection $collection, array $policies): array
     {
-        $policies = $this->policiesByBlueprint($collection);
-
         /** @var EntryQueryBuilder $query */
         $query = EntryFacade::query();
         $query->where('collection', $collection->handle());
-        // The index holds null for an empty relationship
-        $query->whereNotNull(self::FIELD_HANDLE);
 
-        /** @var SupportCollection<array-key, mixed> $sources */
+        /** @var SupportCollection<string, mixed> $sources */
         $sources = $query->pluck(self::FIELD_HANDLE, 'id');
-        /** @var SupportCollection<array-key, mixed> $blueprints */
+        /** @var SupportCollection<string, mixed> $blueprints */
         $blueprints = $query->pluck('blueprint', 'id');
 
         $dependents = [];
@@ -252,7 +258,7 @@ class PublishDependencyResolver
                 continue;
             }
 
-            $dependents[] = ['id' => (string) $id, 'sources' => $ids, 'requireAll' => $policies[$blueprint]];
+            $dependents[] = ['id' => $id, 'sources' => $ids, 'requireAll' => $policies[$blueprint]];
         }
 
         return $dependents;
@@ -297,53 +303,15 @@ class PublishDependencyResolver
 
         /** @var EntryQueryBuilder $query */
         $query = EntryFacade::query();
-        $query->whereIn('id', array_values(array_unique($ids)));
         $query->whereStatus('published');
+        // Keeps the answer short; the caller ignores any other published entry
+        /** @var EntryQueryBuilder $sources */
+        $sources = $query->whereIn('id', $ids);
 
         /** @var SupportCollection<int, string> $published */
-        $published = $query->pluck('id');
+        $published = $sources->pluck('id');
 
         return $published->all();
-    }
-
-    /**
-     * Every enabled collection with at least one blueprint that declares the tether
-     * field.
-     *
-     * @return list<Collection>
-     */
-    private function optedInCollections(): array
-    {
-        $collected = [];
-
-        foreach (CollectionFacade::all() as $collection) {
-            if (! $collection instanceof Collection || ! $this->isEnabledFor($collection)) {
-                continue;
-            }
-
-            if ($this->collectionDeclaresTether($collection)) {
-                $collected[] = $collection;
-            }
-        }
-
-        return $collected;
-    }
-
-    /**
-     * Whether any of the collection's entry blueprints declares the tether field.
-     */
-    private function collectionDeclaresTether(Collection $collection): bool
-    {
-        /** @var SupportCollection<int, Blueprint> $blueprints */
-        $blueprints = $collection->entryBlueprints();
-
-        foreach ($blueprints as $blueprint) {
-            if ($blueprint->hasField(self::FIELD_HANDLE)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**
