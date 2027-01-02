@@ -317,6 +317,26 @@ it('keeps a rule an address already has, and adds nothing on a second run', func
         ->and(app(MarketingRedirectStore::class)->all())->toHaveCount(5);
 });
 
+it('keeps its rule when the migration redirects are planned afterward while the entries have pages', function (): void {
+    retiredClinicalArea('eye-care');
+    retiredClinicalEntry('clinical_conditions', 'refractive-error', ['data' => [
+        'original_wordpress_url' => 'https://uamshealth.com/condition/refractive-error/',
+        'clinical_expertise' => ['eye-care'],
+    ]]);
+    /** @var Statamic\Entries\Collection $conditions */
+    $conditions = Collection::findByHandle('clinical_conditions');
+    $conditions->routes('/condition/{slug}');
+    $conditions->save();
+
+    Artisan::call('content:generate-retired-clinical-redirects');
+    Artisan::call('content:generate-migration-redirects');
+
+    // A rule to the page itself would answer the page's address with itself once the route is gone
+    expect(storedRetiredClinicalRules()['/condition/refractive-error'])
+        ->toHaveKey('target_entry', ['eye-care'])
+        ->not->toHaveKey('target_url');
+});
+
 it('writes one rule for an address two entries carry', function (): void {
     foreach (['flu', 'flu-2'] as $id) {
         retiredClinicalEntry('clinical_conditions', $id, ['data' => ['original_wordpress_url' => 'https://uamshealth.com/condition/flu/']]);

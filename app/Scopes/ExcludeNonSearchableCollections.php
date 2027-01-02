@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Scopes;
 
+use Illuminate\Support\Collection as IlluminateCollection;
+use Statamic\Entries\Collection;
 use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Query\Builder;
 use Statamic\Query\Scopes\Scope;
@@ -18,8 +20,10 @@ use Statamic\Query\Scopes\Scope;
  * reusable content blocks, schema.org objects, table data, logo-list items, lookup
  * and recognition lists — plus
  * the content-type collections surfaced through their own directories rather than
- * site search (calculators, clinical conditions and services, points of interest,
- * organizations, post categories).
+ * site search (calculators, points of interest, organizations, post categories).
+ *
+ * Clinical conditions and services have public pages only while their collection has
+ * a route (UAMS-Web/uams-statamic#2995), so they are dropped only while it has none.
  *
  * It also applies the per-entry `searchable` gate (UAMS-Web/uams-statamic-archive#1060/UAMS-Web/uams-statamic-archive#1438) via
  * {@see ExcludeUnsearchableEntries}, so an entry an editor has flagged out of
@@ -42,16 +46,14 @@ final class ExcludeNonSearchableCollections extends Scope
     protected static $handle = 'exclude_non_searchable_collections';
 
     /**
-     * Collection handles kept out of the unified site-search index.
+     * Collection handles always kept out of the unified site-search index.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     public const array EXCLUDED_COLLECTIONS = [
         'calculators',
         'campus_anchors',
-        'clinical_conditions',
         'clinical_specializations',
-        'clinical_services',
         'faq_categories',
         'geographic_locations',
         'knowledge_base_tags',
@@ -74,6 +76,17 @@ final class ExcludeNonSearchableCollections extends Scope
         'subject_matter',
         'tables',
         'tagged_url_requests',
+    ];
+
+    /**
+     * Collection handles kept out only while the collection has no route, because its
+     * entries then have no address for a result to lead to.
+     *
+     * @var list<string>
+     */
+    private const array EXCLUDED_WITHOUT_ROUTE = [
+        'clinical_conditions',
+        'clinical_services',
     ];
 
     /**
@@ -119,7 +132,7 @@ final class ExcludeNonSearchableCollections extends Scope
         } catch (\LogicException) {
             $query->whereNotIn(
                 'collection',
-                self::EXCLUDED_COLLECTIONS
+                self::excludedCollections()
             );
         }
 
@@ -130,21 +143,53 @@ final class ExcludeNonSearchableCollections extends Scope
     }
 
     /**
+     * The collection handles kept out of the index now: the ones always kept out, and
+     * each of {@see self::EXCLUDED_WITHOUT_ROUTE} that has no route on any site.
+     *
+     * @return list<string>
+     */
+    private static function excludedCollections(): array
+    {
+        $excluded = self::EXCLUDED_COLLECTIONS;
+        foreach (self::EXCLUDED_WITHOUT_ROUTE as $handle) {
+            $collection = CollectionFacade::findByHandle($handle);
+
+            if (! $collection instanceof Collection || ! self::hasRoute($collection)) {
+                $excluded[] = $handle;
+            }
+        }
+
+        return $excluded;
+    }
+
+    /**
+     * Whether a collection has a route on at least one of its sites.
+     */
+    private static function hasRoute(Collection $collection): bool
+    {
+        /** @var IlluminateCollection<string, string|null> $routes */
+        $routes = $collection->routes();
+
+        return $routes->filter()->isNotEmpty();
+    }
+
+    /**
      * The reader-facing collection handles indexed by the unified `default` search
-     * index: every collection minus {@see self::EXCLUDED_COLLECTIONS}. Derived from
+     * index: every collection minus {@see self::excludedCollections()}. Derived from
      * the deny-list so that list stays the single source of truth.
      *
      * @return list<string>
      */
     private static function readerFacingCollections(): array
     {
+        $excluded = self::excludedCollections();
         $handles = [];
         foreach (CollectionFacade::handles() as $handle) {
             // Equivalent: the handle is checked to be a string and every listed
             // collection is a non-numeric string, so a loose in_array() matches as
             // the strict one does.
             // @pest-mutate-ignore: TrueToFalse
-            if (\is_string($handle) && ! \in_array($handle, self::EXCLUDED_COLLECTIONS, true)) {
+            if (\is_string($handle) && ! \in_array($handle, $excluded, true)) {
                 $handles[] = $handle;
             }
         }

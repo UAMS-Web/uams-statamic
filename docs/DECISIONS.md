@@ -4815,3 +4815,13 @@ The edit form shows the switch on another title option only while it is on, so a
 The Control Panel's own sign-in is unchanged. Its "send password reset" action mails a link to the public reset page, so while accounts are off that link goes on to the Control Panel's reset page.
 
 **Rejected.** *Keeping accounts on and hiding the links*: the pages and addresses would still answer. *Switching the classifieds site on for launch*: the project owner decided on 2027-01-02 to leave it off for now, so people cannot post their own listings there yet.
+
+## 2027-01-02: Conditions and treatments keep their public pages until after launch (#2995)
+
+**Decision.** Decided by the project owner on 2027-01-02. Conditions and treatments have public pages through the launch, at the addresses WordPress has (`/condition/{slug}` and `/treatment/{slug}` on the health site), and lose them after it. The switch is the route of the `clinical_conditions` and `clinical_services` collections. Nothing else stores the state: links, site search, the sitemap, the structured data and the redirects each read whether an entry has an address. This replaces the 2026-07-06 decision ("Conditions & treatments are NOT published as pages") until after launch.
+
+**Why.** The launch matches WordPress as closely as possible, and uamshealth.com has these pages. One switch cannot disagree with itself, and changing it needs no code change.
+
+**Rejected.** *A config value beside the route*: two settings can disagree, and each change needs a release. *Unpublishing the entries*: that also takes the names off provider and location pages, and edits about 1,400 entries.
+
+**Companion.** #2996 makes this site follow the route, and UAMS-Web/aether-clinical has the page templates. The `searchable` switch on these entries still says only whether an entry surfaces related items, as on WordPress. It does not hide the entry's own page from search.

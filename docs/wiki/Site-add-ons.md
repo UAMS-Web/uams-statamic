@@ -48,6 +48,26 @@ An area of expertise is one page, without a menu, a header name or section pages
 
 An import does not redirect the old addresses by itself. Run the redirect commands afterward, in the order given in [`docs/input_redirects.md`](https://github.com/UAMS-Web/uams-statamic/blob/main/docs/input_redirects.md).
 
+### Turn the condition and treatment pages on or off
+
+Conditions and treatments keep their public pages until after launch ([#2995](https://github.com/UAMS-Web/uams-statamic/issues/2995)). The only switch is the `route` line of each collection in the `content` submodule. No code changes.
+
+| File in `content` | Route while the pages are on |
+| --- | --- |
+| `collections/clinical_conditions.yaml` | `route: '/condition/{slug}'` |
+| `collections/clinical_services.yaml` | `route: '/treatment/{slug}'` |
+
+With the line, an entry has a page, names on other pages link to it, and it is in site search and the sitemap. Without the line, the names print as plain text, and an old address goes to the entry's area of expertise.
+
+After the change is on the server, run these in order:
+
+1. `php artisan statamic:stache:refresh`
+2. `php artisan schema-templates:clear-json-ld-cache`
+3. `php artisan statamic:search:update --all`
+4. `php artisan statamic:static:clear`
+
+**Before turning the pages off**, make sure the redirect commands ran in the order given in [`docs/input_redirects.md`](https://github.com/UAMS-Web/uams-statamic/blob/main/docs/input_redirects.md). In another order, an old address can redirect to itself.
+
 ## Link checks
 
 **Tools, Utilities, Link Health** lists what the last full scan found on every site the user may open. A dashboard widget counts the broken links of the current site. The report is empty until a full scan has finished on this release.

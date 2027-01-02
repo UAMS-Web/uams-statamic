@@ -316,12 +316,15 @@ it('excludes exactly the listed non-searchable collections on the contains() pat
     // The literal list, so a collection dropped from the constant fails here rather
     // than leaving the expectation with it.
     $excluded = [
-        'calculators', 'campus_anchors', 'clinical_conditions', 'clinical_specializations', 'clinical_services',
+        'calculators', 'campus_anchors', 'clinical_specializations',
         'faq_categories', 'geographic_locations', 'knowledge_base_tags',
         'logo_list_items', 'logos_item_categories', 'logos_item_labels', 'lookup_lists', 'lookup_options', 'organizations',
         'patient_types', 'people_groups', 'points_of_interest', 'post_categories', 'post_tags', 'recognition_lists', 'redirect_domains',
         'redirect_hosts', 'reusable_content', 'schema_objects', 'subject_matter', 'tables', 'tagged_url_requests',
     ];
+
+    // These two are left out while they have no route (#2996), and here neither is stored
+    $excluded = [...$excluded, 'clinical_conditions', 'clinical_services'];
 
     // The status guard throws on the positive clause, which sends the scope to the
     // negative one.

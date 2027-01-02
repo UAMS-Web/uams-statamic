@@ -36,7 +36,8 @@ return [
     | `post_categories` (UAMS-Web/uams-statamic-archive#1433) and `post_tags`
     | (UAMS-Web/uams-statamic-archive#2532) structured collections. Three more have
     | a route and are left out: `people_groups`, `logos_item_categories` and
-    | `classifieds`.
+    | `classifieds`. `clinical_conditions` and `clinical_services` are listed whether
+    | or not they have a route: without one, no entry has an address to emit (#2996).
     |
     */
 
@@ -47,6 +48,8 @@ return [
         'clinical_expertise',
         'clinical_locations',
         'clinical_resources',
+        'clinical_conditions',
+        'clinical_services',
         'knowledge_bases',
         'post_categories',
         'post_tags',
