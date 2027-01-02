@@ -191,15 +191,15 @@
 	{{ $is_singular = ( ( collection || taxonomy ) && !$is_listing ) }}
 
 	{{# Navigation suppression (UAMS-Web/uams-statamic-archive#1173). `hide_primary_nav`
-		drops the primary nav, its skip link and the breadcrumbs under any title option, as
-		the WordPress marketing template does (UAMS-Web/uams-statamic#2851).
-		`hide_resource_nav` applies to marketing-landing entries only. Both default off.
+		drops the primary nav, its skip link and the breadcrumbs (UAMS-Web/uams-statamic#2851),
+		and `hide_resource_nav` the header's resource links and icons but not search
+		(UAMS-Web/uams-statamic#3020). Both apply under any title option, as the WordPress
+		marketing template does, and default off.
 		The fields ride the entry cascade in the `header_marketing_landing_page` group, so
 		they read here and in the header partial below. Computed once here so the skip
 		link and the header stay in step. #}}
-	{{ $is_marketing_landing = ( title_options == 'marketing-landing-page' ) }}
 	{{ $hide_primary_nav = ( header_marketing_landing_page:hide_primary_nav ) }}
-	{{ $hide_resource_nav = ( $is_marketing_landing && header_marketing_landing_page:hide_resource_nav ) }}
+	{{ $hide_resource_nav = ( header_marketing_landing_page:hide_resource_nav ) }}
 
 	<body
 		class="{{

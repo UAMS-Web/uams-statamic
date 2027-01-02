@@ -39,11 +39,12 @@ fields:
       type: group
       display: 'Marketing Landing Page Header Options'
       instructions: 'The Marketing Landing Page header option should only be used for marketing landing pages. A marketing landing page is a page that receives paid marketing traffic, such as visitors from an ad, sent by the Office of Communications and Marketing. For any other page, choose a different header option.'
-      # The group also shows, with the switch alone, on another title option that has
-      # `hide_primary_nav` on (an imported page), so an editor can see and change it (#2866).
+      # The group also shows, with the two switches alone, on another title option that has
+      # either one on (an imported page), so an editor can see and change it (#2866, #3020).
       if_any:
         title_options: 'equals marketing-landing-page'
         '$root.header_marketing_landing_page.hide_primary_nav': 'equals true'
+        '$root.header_marketing_landing_page.hide_resource_nav': 'equals true'
       localizable: false
       fields:
         -
@@ -65,7 +66,7 @@ fields:
           field:
             type: toggle
             display: 'Hide Primary Navigation'
-            instructions: "Hide the site's primary navigation menu and the breadcrumbs on this page, for a distraction-free campaign layout. Leave off (the default) to show them. On a page with another header option, this switch appears only while it is on."
+            instructions: "Hide the site's primary navigation menu and the breadcrumbs on this page, for a distraction-free campaign layout. Leave off (the default) to show them. On a page with another header option, this switch appears only while it or Hide Resource Navigation is on."
             default: false
             localizable: false
         -
@@ -73,9 +74,7 @@ fields:
           field:
             type: toggle
             display: 'Hide Resource Navigation'
-            if:
-              '$root.title_options': 'equals marketing-landing-page'
-            instructions: 'Hide the resource navigation (MyChart, utility links, and site search) on this marketing landing page. Leave off (the default) to show it, as on every other page.'
+            instructions: 'Hide the links and icons at the top of the header (such as MyChart and the emergency room) on this page. Site search stays. Leave off (the default) to show them. On a page with another header option, this switch appears only while it or Hide Primary Navigation is on.'
             default: false
             localizable: false
   -
