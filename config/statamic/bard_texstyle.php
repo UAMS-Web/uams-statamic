@@ -14,9 +14,15 @@ $idAttribute = [
 ];
 
 // ---
-// Shared attribute definition for centered text, which the WordPress import sets
+// Looks that the WordPress import sets and the site prints
 // (UAMS-Web/uams-statamic#2962)
+//
+// The attributes panel shows an attribute that names styles only where one of
+// them is active. No style has this name, so editors see no control for these
+// looks, and the text keeps them.
 // ---
+$importedOnly = ['imported_only'];
+
 $centeredAttribute = [
     'type' => 'toggle',
     'display' => 'Center the text',
@@ -25,6 +31,7 @@ $centeredAttribute = [
     'values' => [
         'true' => 'text-center',
     ],
+    'styles' => $importedOnly,
 ];
 
 return [
@@ -225,6 +232,7 @@ return [
                 'values' => [
                     'true' => 'lead',
                 ],
+                'styles' => $importedOnly,
             ],
             'id' => $idAttribute,
         ],
