@@ -88,3 +88,50 @@ it('carries the Legal Notices link in the real health footer content', function 
         ->toContain('href="https://uamshealth.com/legal-notices/"')
         ->toContain('>Legal Notices');
 });
+
+/**
+ * The link texts the footer prints for a site's settings, in order.
+ *
+ * @return list<string>
+ */
+function footerLinkTextsFor(string $site): array
+{
+    $global = GlobalSet::find('uams_multisite_settings');
+
+    if (! $global) {
+        ContentSubmodule::reportMissing('uams_multisite_settings global');
+    }
+
+    /** @var Variables|null $variables */
+    $variables = $global->in($site);
+
+    if (! $variables) {
+        ContentSubmodule::reportMissing($site.' site global');
+    }
+
+    $out = (string) Antlers::parse('{{ partial:layout/footer/navigation/resource }}', [
+        'uams_multisite_settings' => [
+            'global_footer_resource_navigation' => $variables->value('global_footer_resource_navigation') ?? [],
+            'global_footer_supplementary_resource_navigation' => $variables->value('global_footer_supplementary_resource_navigation') ?? [],
+        ],
+    ], true);
+
+    preg_match_all('/class="nav-link"[^>]*>([^<]+)</', $out, $matches);
+
+    return array_map(trim(...), $matches[1]);
+}
+
+it('prints the four links of the shared list on a site that takes the default settings', function (): void {
+    expect(footerLinkTextsFor('default'))->toBe(['Disclaimer', 'Terms of Use', 'Privacy Statement', 'Legal Notices']);
+});
+
+it('prints the six links of the health list, each once, ending with Legal Notices', function (): void {
+    expect(footerLinkTextsFor('health'))->toBe([
+        'Disclaimer',
+        'Terms of Use',
+        'Privacy Statement',
+        'Notice of Privacy Practices',
+        'Price Transparency',
+        'Legal Notices',
+    ]);
+});
