@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "42560bfe52d109b15c287a2aa5c7f9d6",
+    "content-hash": "4106db9631bd174002cb62f8700b9d0b",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -14974,16 +14974,16 @@
         },
         {
             "name": "uams-web/aether-wordpress-importer",
-            "version": "v0.63.1",
+            "version": "v0.63.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-wordpress-importer.git",
-                "reference": "eab1066685fa42d7a14dabe357a84cfd36cb1e64"
+                "reference": "579f06dc7514ec3277057a4d95b2d80f7e882f1b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/eab1066685fa42d7a14dabe357a84cfd36cb1e64",
-                "reference": "eab1066685fa42d7a14dabe357a84cfd36cb1e64",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-wordpress-importer/zipball/579f06dc7514ec3277057a4d95b2d80f7e882f1b",
+                "reference": "579f06dc7514ec3277057a4d95b2d80f7e882f1b",
                 "shasum": ""
             },
             "require": {
@@ -15103,7 +15103,7 @@
                 "issues": "https://github.com/UAMS-Web/aether-wordpress-importer/issues",
                 "source": "https://github.com/UAMS-Web/aether-wordpress-importer"
             },
-            "time": "2027-01-02T03:08:37+00:00"
+            "time": "2027-01-02T05:18:18+00:00"
         },
         {
             "name": "uams-web/aether-wordpress-importer-cleanup",
