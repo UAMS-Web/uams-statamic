@@ -118,6 +118,16 @@ function filtersIn(query) {
 }
 
 /**
+ * What was searched for and filtered in an address, to tell whether a view is the one a form or link asked for.
+ *
+ * It holds the choices and the typed text, so it stays in the page's memory and is never stored.
+ *
+ * @param {string} query  The query string.
+ * @returns {string}
+ */
+const viewOf = (query) => JSON.stringify([new URLSearchParams(query).get('q')?.trim() ?? '', filtersIn(query)]);
+
+/**
  * The range and the total the list prints, such as `11-20 of 57 Providers` or `7 Providers`.
  *
  * @param {Document|HTMLElement} page  Where to look.
@@ -184,9 +194,16 @@ export function trackProviderDirectory(page = document) {
 		return { first, results: { fad_filters: activeFilterNames(form, new URLSearchParams(window.location.search)), fad_results: total } };
 	};
 
+	// The view the last search or filter asked for, while this page waits for it
+	let asked = null;
+
 	// Report the search or the filter that led to the view now shown
 	const report = () => {
-		const opened = takePending();
+		// A page link, a sort or Back can replace a view before it is shown, which then is never reported
+		const replaced = asked !== null && asked !== viewOf(window.location.search);
+		asked = null;
+		const pending = takePending();
+		const opened = replaced ? [] : pending;
 		const { results } = shown();
 		if (opened.includes('fad_search') && new URLSearchParams(window.location.search).get('q')?.trim()) {
 			pushEvent('fad_search', results);
@@ -215,6 +232,10 @@ export function trackProviderDirectory(page = document) {
 			events.push('fad_filter');
 		}
 
+		if (events.length) {
+			asked = viewOf(new URLSearchParams(new FormData(form)).toString());
+		}
+
 		// Without storage, push now: how many were found is not known yet
 		if (events.length && ! keepPending(events)) {
 			events.forEach((event) => pushEvent(event, { fad_filters: names }));
@@ -228,8 +249,11 @@ export function trackProviderDirectory(page = document) {
 		if (link?.closest('.providers-selections') && ! (event.ctrlKey || event.metaKey || event.shiftKey)) {
 			const target = new URL(link.href).searchParams;
 			const names = activeFilterNames(form, target);
-			if (names && filtersIn(target.toString()) !== filtersIn(window.location.search) && ! keepPending(['fad_filter'])) {
-				pushEvent('fad_filter', { fad_filters: names });
+			if (names && filtersIn(target.toString()) !== filtersIn(window.location.search)) {
+				asked = viewOf(target.toString());
+				if (! keepPending(['fad_filter'])) {
+					pushEvent('fad_filter', { fad_filters: names });
+				}
 			}
 		}
 

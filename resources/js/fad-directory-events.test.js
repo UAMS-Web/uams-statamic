@@ -248,6 +248,19 @@ describe('provider directory events (#67, #2788)', () => {
 		expect(window.dataLayer).toEqual([]);
 	});
 
+	it('forgets a search and a filter that another view replaced before they were shown', () => {
+		const list = open('?gender%5B%5D=female', '12 Providers');
+		field('q').value = 'mcc';
+		field('alpha').value = 'M';
+		send();
+
+		// A page link clicked while the list was loading
+		update(list, '?gender%5B%5D=female&page=2', '11-12 of 12 Providers');
+		update(list, '?q=mcc&alpha=M&gender%5B%5D=female', '1 Providers');
+
+		expect(window.dataLayer).toEqual([]);
+	});
+
 	it('gives a result the count, filters and place of the list as now shown', () => {
 		const list = open('', '1-10 of 57 Providers');
 		update(list, '?gender%5B%5D=female&page=2', '11-20 of 31 Providers');
