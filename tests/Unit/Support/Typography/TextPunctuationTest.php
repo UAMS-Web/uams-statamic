@@ -44,6 +44,10 @@ it('sets punctuation as WordPress does', function (string $typed, string $printe
     'an encoded domain name' => ['xn--abc - x', 'xn--abc – x'],
     'a size' => ['a 3x5 or 10.5x20 card', 'a 3×5 or 10.5×20 card'],
     'a trademark' => ['Word (tm)', 'Word ™'],
+    'a double quote inside a word' => ['a"b', 'a”b'],
+    'a quotation, then a measure' => ['"Go" by 5"', '“Go” by 5″'],
+    'a quotation that starts with a measure' => ['("5" by 6")', '(“5″ by 6”)'],
+    'a quotation of nothing, then a measure, in a text that ends in a digit' => ['"" by 5" of 6', '“” by 5″ of 6'],
     'two measures and no period' => ['"a 5" by 6"', '“a 5″ by 6”'],
 ]);
 
