@@ -152,3 +152,44 @@ it('renders the Image set override as the alt text, falling back to the asset al
     'override' => ['Placement alt text', 'alt="Placement alt text."'],
     'no override' => [null, 'alt="Asset alt text."'],
 ]);
+
+it('prints the picture at the width it is given, with the height that keeps its proportions', function (string $path, string $class): void {
+    $html = pictureAltRender(pictureAltFixtureAsset($path), ['width' => 200, 'class' => $class]);
+
+    expect($html)->toContain("\n        width=\"200\"")
+        ->and($html)->toContain("\n        height=\"150\"")
+        ->and($html)->not->toContain('width="40"')
+        ->and($html)->not->toContain('height="30"');
+})->with(['responsive image' => ['photo.jpg', 'a'], 'passthrough image' => ['mark.svg', 'b']]);
+
+it('reads the width from a string of digits', function (): void {
+    $html = pictureAltRender(pictureAltFixtureAsset('photo.jpg'), ['width' => '120']);
+
+    expect($html)->toContain('width="120"')->and($html)->toContain('height="90"');
+});
+
+it('takes the height from the aspect ratio when there is one', function (): void {
+    $html = pictureAltRender(pictureAltFixtureAsset('photo.jpg'), ['width' => 160, 'aspect_ratio' => '16/9']);
+
+    expect($html)->toContain('width="160"')->and($html)->toContain('height="90"');
+});
+
+it('prints the picture as before without a usable width', function (string $path, mixed $width): void {
+    $asset = pictureAltFixtureAsset($path);
+
+    $plain = pictureAltRender($asset);
+    $given = pictureAltRender($asset, ['width' => $width]);
+
+    expect($given)->toBe($plain)
+        ->and($given)->toContain('width="40"');
+})->with(['photo.jpg', 'mark.svg'])->with([
+    'empty' => '',
+    'zero' => 0,
+    'zero text' => '0',
+    'negative' => -5,
+    'negative text' => '-5',
+    'decimal text' => '12.5',
+    'text' => 'wide',
+    'unit' => '200px',
+    'null' => null,
+]);

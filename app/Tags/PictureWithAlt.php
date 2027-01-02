@@ -36,7 +36,7 @@ class PictureWithAlt extends Picture
     #[\Override]
     protected function buildImgTag(Asset $asset): string
     {
-        return $this->withAltOverride($asset, fn (Asset $image): string => parent::buildImgTag($image));
+        return $this->withWidth($asset, $this->withAltOverride($asset, fn (Asset $image): string => parent::buildImgTag($image)));
     }
 
     /**
@@ -48,7 +48,51 @@ class PictureWithAlt extends Picture
     #[\Override]
     protected function buildSimpleImgTag(Asset $asset): string
     {
-        return $this->withAltOverride($asset, fn (Asset $image): string => parent::buildSimpleImgTag($image));
+        return $this->withWidth($asset, $this->withAltOverride($asset, fn (Asset $image): string => parent::buildSimpleImgTag($image)));
+    }
+
+    /**
+     * Print the `<img>` at the `width` parameter, with the height that keeps its proportions.
+     *
+     * The styles of the site already limit a picture to the width of its text and keep its
+     * proportions, so only the two attributes change. The height follows the `aspect_ratio`
+     * parameter when there is one, otherwise the asset's own proportions. A `width` that is
+     * not a whole number above zero leaves the markup as the vendor tag built it
+     * (UAMS-Web/uams-statamic#2978).
+     *
+     * @param  Asset  $asset  The resolved image asset.
+     * @param  string  $html  The markup the vendor builder produced.
+     * @return string The markup with the width and height attributes replaced.
+     */
+    private function withWidth(Asset $asset, string $html): string
+    {
+        // Accept only a whole number of pixels above zero
+        $given = $this->params->get('width');
+        $whole = is_int($given) || (is_string($given) && ctype_digit($given));
+        if (! $whole || (int) $given < 1) {
+            return $html;
+        }
+
+        $width = (int) $given;
+
+        // Follow the aspect ratio parameter, then the asset's own proportions
+        $aspect = $this->params->get('aspect_ratio');
+        $ratio = $this->parseAspectRatio(is_string($aspect) ? $aspect : null);
+        if ($ratio === null && $asset->width() && $asset->height()) {
+            $ratio = $asset->height() / $asset->width();
+        }
+
+        // Without any proportions there is no height to print, so keep the markup
+        if ($ratio === null || $ratio <= 0) {
+            return $html;
+        }
+
+        $height = max(1, (int) round($width * $ratio));
+
+        // Replace the first attribute of each kind: the only `<img>` the builders print
+        $html = (string) preg_replace('/(\n\s*)width="\d+"/', '${1}width="'.$width.'"', $html, 1);
+
+        return (string) preg_replace('/(\n\s*)height="\d+"/', '${1}height="'.$height.'"', $html, 1);
     }
 
     /**
