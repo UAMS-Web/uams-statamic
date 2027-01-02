@@ -8,6 +8,7 @@ use App\Support\TrailingSlash;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Events\ResponsePrepared;
+use Statamic\StaticCaching\Cacher;
 use Statamic\StaticCaching\StaticCacheManager;
 use Tests\TestCase;
 
@@ -38,6 +39,14 @@ it('names a cached page without the trailing slash', function (string $requested
     'without a slash' => ['http://localhost/about', 'http://localhost/about'],
     'the home page' => ['http://localhost/', 'http://localhost/'],
 ]);
+
+it('names it that way from the first time the site asks for a cacher', function (): void {
+    config(['statamic.static_caching.strategy' => 'half']);
+    // Another provider asks while the site boots, before this site's own providers do
+    app()->forgetInstance(StaticCacheManager::class);
+
+    expect(app(Cacher::class)->getUrl(Request::create('http://localhost/about/')))->toBe('http://localhost/about');
+});
 
 it('clears a page that was asked for with a slash', function (string $cleared, bool $batch): void {
     $cacher = slashlessCacher();
