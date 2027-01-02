@@ -80,7 +80,7 @@ Before comparing any timing against a prior baseline, **read the harness that pr
 
 ## Cutting releases
 
-Cut a release each business day at 10:00 Central when `main` carries unreleased work, per [`.claude/rules/cutting-releases.md`](../.claude/rules/cutting-releases.md). A breaking change ships at the next daily cut, and its notes lead with a breaking-change callout. Releases are retrospective `--prerelease` tags on `main` (a changelog checkpoint, not a deploy gate): the *when* is that rule, the *how* (title, notes, `gen_release_notes.py`, `gh`) is the [`writing-release-notes`](../.claude/skills/writing-release-notes/SKILL.md) skill, and the 0.x versioning rationale is in [`docs/DECISIONS.md`](DECISIONS.md).
+Cut a release each business day at 10:00 Central when `main` carries unreleased work, per [`.claude/rules/cutting-releases.md`](../.claude/rules/cutting-releases.md). A breaking change ships at the next daily cut, and its notes lead with a breaking-change callout. Releases are retrospective tags on `main` (a changelog checkpoint, not a deploy gate), published as full releases without `--prerelease`: the *when* is that rule, the *how* (title, notes, `gen_release_notes.py`, `gh`) is the [`writing-release-notes`](../.claude/skills/writing-release-notes/SKILL.md) skill, and the 0.x versioning rationale is in [`docs/DECISIONS.md`](DECISIONS.md).
 
 ## Filing defects across repositories
 

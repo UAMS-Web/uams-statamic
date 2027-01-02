@@ -738,7 +738,7 @@ This order was reversed on 2026-09-05 (UAMS-Web/uams-statamic-archive#2236). It 
 
 ## 2026-07-08 — Release cadence: cut at each iteration close, plus on any breaking change (release process)
 
-**Decision.** Cut a release at every iteration close (a step of [`iteration-end`](../.claude/skills/iteration-end/SKILL.md)), and additionally the moment any breaking change merges. Releases are retrospective `--prerelease` tags on `main`; **minor** bump if the iteration shipped feature/structural work, **patch** if refinement-only.
+**Decision.** Cut a release at every iteration close (a step of [`iteration-end`](../.claude/skills/iteration-end/SKILL.md)), and additionally the moment any breaking change merges. Releases are retrospective tags on `main`, marked `--prerelease` until the 2026-12-31 entry below ended that; **minor** bump if the iteration shipped feature/structural work, **patch** if refinement-only.
 
 **Why.** Trunk-based merges leave "when to tag" undefined, and an undefined cadence decays — the repo sat 15 months / ~250 PRs untagged before this backfill. Anchoring to the iteration boundary matches how work is already batched and makes the cut an owned checklist item; breaking changes get their own release so the breaking-change callout isn't buried among unrelated work.
 
@@ -748,7 +748,7 @@ This order was reversed on 2026-09-05 (UAMS-Web/uams-statamic-archive#2236). It 
 
 ## 2026-07-08 — Versioning: 0.x milestone scheme, releases retroactively backfilled (release process)
 
-**Decision.** Stay in 0.x until Launch (`1.0.0` = Launch); every release is a `--prerelease`. `0.x.0` (minor) marks a feature/structural milestone, `0.x.y` (patch) a refinement. A `U+26A0` flag annotated a change that *would* be a major bump at 1.0+ (framework major, breaking content-model change, structural extraction); the marker is words as of the 2026-09-05 entry below. The v0.8.8–v0.26.0 gap was backfilled retroactively as 19 milestone releases, and all pre-existing releases restyled to one house format.
+**Decision.** Stay in 0.x until Launch (`1.0.0` = Launch); every release is a `--prerelease`, which the 2026-12-31 entry below replaces. `0.x.0` (minor) marks a feature/structural milestone, `0.x.y` (patch) a refinement. A `U+26A0` flag annotated a change that *would* be a major bump at 1.0+ (framework major, breaking content-model change, structural extraction); the marker is words as of the 2026-09-05 entry below. The v0.8.8–v0.26.0 gap was backfilled retroactively as 19 milestone releases, and all pre-existing releases restyled to one house format.
 
 **Why.** This is an app (`uams-web/uams-statamic`, no `version` field, no external consumers), so tags are milestone/changelog markers, not a library API contract. SemVer permits breaking changes in 0.x without a major bump, so pre-launch breaking work (Statamic 6, Laravel 13, the collection renames) stays a minor with a breaking-change heads-up rather than forcing a premature 1.0.
 
@@ -4662,6 +4662,34 @@ Access is by site, not by collection. A user who may open a site sees the addres
 
 **Companion.** #2768, #2769 and the content repository's landing pages. **Residual.** The redirects from `/provider/{slug}` and from the three WordPress list addresses are #2774.
 
+## 2026-12-30: A Family Medical Center page chooses its locations in the providers block (#60)
+
+**Decision.** Decided by the project owner on 2026-12-30 (#2754). An editor selects each Family Medical Center location in the providers block's `clinical_locations` field, and the block lists every provider who practices at any of them. Nothing is built. This replaces the location category of the 2026-07-06 entry for #60. That entry still holds in one part: a provider needs no flag.
+
+**Why.** The field does this today, and few locations are involved. Adding a new one to the block by hand is good enough.
+
+**Rejected.** *A location group from #141*: more work than the need, though #141 still adds groups for its own reasons. *The hidden location category*: a second grouping to keep up, for a list the block can already make.
+
+## 2026-12-30: A store code that is too long is built from IDs, and only locations keep the slug limit (#79)
+
+**Decision.** Decided by the project owner on 2026-12-30 (#2755). A Google Business Profile store code over 64 characters is replaced by one built from IDs, the same as in WordPress. Location slugs keep their limit of 30 characters, and provider slugs get none. The build is UAMS-Web/aether-listings-management#380.
+
+**Why.** No provider page moves and no editor has to shorten a provider's name, and the add-on keeps finding the listings WordPress made.
+
+**Rejected.** *Refusing a long provider slug*: the code no longer needs it. *Shortening slugs automatically*: it moves live pages. *Changing nothing*: a code that is too long would wait for a person each time. *Removing the limit on location slugs*, which was offered with the chosen option.
+
+**Residual.** The three live locations with a longer slug need a shorter one the next time they are saved, which gives each page a new address. Whether Google accepts a code of this form was not tested when WordPress got it.
+
+## 2026-12-30: Providers are filtered by two patient types, with no finer age groups (#76)
+
+**Decision.** Decided by the project owner on 2026-12-30 (#2756). The patient types stay Adults, and Children and Adolescents. This replaces the 2026-07-06 entry for #76.
+
+**Why.** No provider has information about narrower ages. A filter where only some providers are marked would hide the others, and marking everyone from the two types would give the same lists as today.
+
+**Rejected.** *Adding five age groups once clinics supply each provider's ages*: the right form of this feature, but it needs someone to collect and keep up the ages. *Adding them now and marking providers over time*: the lists would be incomplete until every provider is marked.
+
+**Residual.** This can be taken up again if a source of each provider's ages is found.
+
 ## 2026-12-31: A repeated title is numbered only against published entries (#2806)
 
 **Decision.** A published entry gets ` (2)`, ` (3)` and so on only when another published entry in the same collection and site has its title. An unpublished entry keeps its title when it is saved and is numbered when it is published. The same rule applies to the composed page title of provider and location profiles, which narrows the 2026-07-08 decision (UAMS-Web/uams-statamic-archive#1330).
@@ -4741,6 +4769,14 @@ The edit form shows the switch on another title option only while it is on, so a
 **Why.** The ids and classes match the WordPress site. Its primary navigation target is hidden at phone width, where a skip link has to land on a visible control (#2534).
 
 **Rejected.** *One link to `#genesis-nav-primary` at every width*: it lands on nothing at phone width.
+
+## 2026-12-31: Releases are published without the pre-release flag (release process)
+
+**Decision.** Decided by the project owner on 2026-12-31. A release of this repository is published as a full release, without `--prerelease`, before Launch too. This replaces that part of the two 2026-07-08 entries on releases. The version stays in 0.x until Launch, and releases already published keep their flag as it is.
+
+**Why.** It is the project owner's instruction. No further reason was recorded.
+
+**Rejected.** *Marking every release before Launch as a pre-release*, as until now.
 
 ## 2027-01-01: The health site's emergency link shows the ambulance, as WordPress does (#2906)
 
