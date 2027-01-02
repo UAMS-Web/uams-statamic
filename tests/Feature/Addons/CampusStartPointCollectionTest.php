@@ -20,15 +20,13 @@ use UAMSWeb\Aether\CampusWayfinding\Anchors\AnchorDirectory;
 uses(TestCase::class);
 
 it('defines the start point collection on the default site, with the add-on\'s fields', function (): void {
-    if (! ContentSubmodule::isInitialized()) {
-        $this->markTestSkipped('Requires the content/ submodule (the start point collection).');
+    $found = Collection::find(AnchorDirectory::COLLECTION);
+
+    if ($found === null) {
+        ContentSubmodule::reportMissing('the start point collection');
     }
 
-    $collection = mustBe(
-        StatamicCollection::class,
-        Collection::find(AnchorDirectory::COLLECTION),
-        'the start point collection'
-    );
+    $collection = mustBe(StatamicCollection::class, $found, 'the start point collection');
 
     expect(mustBe(SupportCollection::class, $collection->sites(), 'the sites')->all())->toBe(['default']);
 
