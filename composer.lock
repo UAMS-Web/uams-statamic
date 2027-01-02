@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b73d30a725e378ab7f621abae9032539",
+    "content-hash": "67c7d7aee2d67ee9b211380d84b5930f",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -13725,16 +13725,16 @@
         },
         {
             "name": "uams-web/aether-page-builder",
-            "version": "v0.14.0",
+            "version": "v0.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-page-builder.git",
-                "reference": "8e66c522b453ee0da9d23f2779e429aca8023205"
+                "reference": "ce78905ae79c3e72ced3b27c7cba705b5acd3c3f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/8e66c522b453ee0da9d23f2779e429aca8023205",
-                "reference": "8e66c522b453ee0da9d23f2779e429aca8023205",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/ce78905ae79c3e72ced3b27c7cba705b5acd3c3f",
+                "reference": "ce78905ae79c3e72ced3b27c7cba705b5acd3c3f",
                 "shasum": ""
             },
             "require": {
@@ -13797,8 +13797,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-page-builder/issues",
                 "source": "https://github.com/UAMS-Web/aether-page-builder"
             },
-            "time": "2027-01-02T14:16:55+00:00",
-            "published-time": "2027-01-02T14:54:45+00:00"
+            "time": "2027-01-02T16:39:59+00:00",
+            "published-time": "2027-01-02T17:29:22+00:00"
         },
         {
             "name": "uams-web/aether-pages",
@@ -14894,16 +14894,16 @@
         },
         {
             "name": "uams-web/aether-tables",
-            "version": "v0.4.4",
+            "version": "v0.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-tables.git",
-                "reference": "239035483da4059aac4512327192f5447292c99a"
+                "reference": "7aafe00aca2fcbf7ddeae62c0a3838b37205a891"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-tables/zipball/239035483da4059aac4512327192f5447292c99a",
-                "reference": "239035483da4059aac4512327192f5447292c99a",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-tables/zipball/7aafe00aca2fcbf7ddeae62c0a3838b37205a891",
+                "reference": "7aafe00aca2fcbf7ddeae62c0a3838b37205a891",
                 "shasum": ""
             },
             "require": {
@@ -14926,7 +14926,7 @@
                 "phpstan/phpstan-mockery": "^2.0",
                 "rector/rector": "^2.7",
                 "uams-web/patches-orchestra-testbench-core": "^1.2.0",
-                "uams-web/patches-pest-plugin-mutate": "^1.4.1"
+                "uams-web/patches-pest-plugin-mutate": "^1.7.1"
             },
             "type": "statamic-addon",
             "extra": {
@@ -14969,8 +14969,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-tables/issues",
                 "source": "https://github.com/UAMS-Web/aether-tables"
             },
-            "time": "2026-12-25T02:48:00+00:00",
-            "published-time": "2026-12-25T03:57:23+00:00"
+            "time": "2027-01-02T16:26:54+00:00",
+            "published-time": "2027-01-02T17:29:10+00:00"
         },
         {
             "name": "uams-web/aether-wordpress-importer",

@@ -22,8 +22,9 @@ uses(TestCase::class);
  * the shared `typography/media_credit` partial, the Image / Portrait / Portrait-wide
  * Bard sets, the Gallery block's enlarged (modal) figcaption, and the extraction of
  * the credit markup out of the page-header cover-image partial (which now consumes
- * the shared partial). The per-block `display_media_credit` toggle defaults to shown
- * and suppresses only the credit, never the caption.
+ * the shared partial). The credit prints only when the block's
+ * `display_media_credit` is saved as on (UAMS-Web/aether-page-builder#285); the toggle never
+ * touches the caption.
  *
  * Antlers template partials — no mutable PHP surface. Rendered hermetically with the
  * `CoverImagePartialTest` array-asset pattern (assets passed as plain arrays; the
@@ -41,7 +42,7 @@ function normalizeMediaCreditHtml(string $html): string
 /**
  * The Gallery block's modal `<figcaption>` block, extracted verbatim from the real
  * partial (so a regression in the file is caught) with its nested `{{ if }}`s intact.
- * Bounded by the unique opening guard and the first `{{ /if }}` after `</figcaption>`.
+ * Bounded by the line that reads the toggle, just above the opening guard, and the first `{{ /if }}` after `</figcaption>`.
  */
 function galleryModalFigcaptionFragment(): string
 {
@@ -49,7 +50,7 @@ function galleryModalFigcaptionFragment(): string
         (string) realpath(__DIR__.'/../../../vendor/uams-web/aether-page-builder/resources/views/page_builder/_uamsweb_block_gallery.antlers.html')
     );
 
-    $start = strpos($source, '{{ if caption || ( creator');
+    $start = strpos($source, '{{ $show_credit = (');
     expect($start)->not->toBeFalse('gallery modal figcaption guard not found in the partial');
 
     $figClose = strpos($source, '</figcaption>', (int) $start);
@@ -73,7 +74,7 @@ function creditedImageAsset(string $creator = 'Jane Doe', ?string $organization 
         'alt' => 'Example alt',
         'creator' => $creator,
         'creator_organization' => $organization,
-    ], fn ($value): bool => $value !== null);
+    ], fn (?string $value): bool => $value !== null);
 }
 
 // ---------------------------------------------------------------------------
@@ -157,7 +158,7 @@ it('appends an optional modifier class to the photo-credit span', function (): v
 });
 
 // ---------------------------------------------------------------------------
-// The Image Bard set — sets/image (default-on toggle)
+// The Image Bard set: sets/image (credit only when saved as on)
 // ---------------------------------------------------------------------------
 
 /**
@@ -177,14 +178,14 @@ function renderImageSet(?array $asset, ?string $caption = null, mixed $displayMe
 }
 
 it('renders the credit beside the caption in the Image set', function (): void {
-    $out = renderImageSet(creditedImageAsset(), 'A descriptive caption');
+    $out = renderImageSet(creditedImageAsset(), 'A descriptive caption', true);
 
     expect($out)->toContain('<span class="caption-text">A descriptive&nbsp;caption</span>');
     expect($out)->toContain('<span class="photo-credit"><span class="sr-only">Credit: </span>Jane Doe / ACME Photography</span>');
 });
 
 it('renders the credit in the Image set even when there is no caption', function (): void {
-    $out = renderImageSet(creditedImageAsset(), null);
+    $out = renderImageSet(creditedImageAsset(), null, true);
 
     expect($out)->toContain('<figcaption>');
     expect($out)->toContain('class="photo-credit"');
@@ -199,7 +200,7 @@ it('renders the caption without a credit when the asset has no creator', functio
 });
 
 it('emits no figcaption when the Image set has neither a caption nor a credit', function (): void {
-    $out = renderImageSet(['url' => '/a.jpg', 'alt' => 'Alt'], null);
+    $out = renderImageSet(['url' => '/a.jpg', 'alt' => 'Alt']);
 
     expect($out)->not->toContain('<figcaption>');
     expect($out)->not->toContain('photo-credit');
@@ -212,11 +213,12 @@ it('suppresses the Image-set credit when the toggle is explicitly off, keeping t
     expect($out)->not->toContain('photo-credit');
 });
 
-it('shows the Image-set credit for legacy content where the toggle is unset (default-on)', function (): void {
-    // No `display_media_credit` key at all — the augmentation default / legacy path.
+it('prints no Image-set credit where the toggle was never saved, as on an imported picture', function (): void {
+    // No `display_media_credit` key at all, as the importer leaves it.
     $out = renderImageSet(creditedImageAsset(), 'Caption');
 
-    expect($out)->toContain('photo-credit');
+    expect($out)->toContain('caption-text');
+    expect($out)->not->toContain('photo-credit');
 });
 
 // ---------------------------------------------------------------------------
@@ -228,6 +230,7 @@ it('inherits the credit rendering in the Portrait and Portrait-wide sets via set
         'align' => 'aligncenter',
         'image' => creditedImageAsset(),
         'caption' => 'Portrait caption',
+        'display_media_credit' => true,
     ], true));
 
     expect($out)->toContain('<span class="photo-credit"><span class="sr-only">Credit: </span>Jane Doe / ACME Photography</span>');
@@ -237,7 +240,7 @@ it('inherits the credit rendering in the Portrait and Portrait-wide sets via set
 ]);
 
 it('lets the Portrait and Portrait-wide sets suppress the credit via their own toggle', function (string $partial, string $fieldset): void {
-    // The suppress toggle exists on the portrait fieldsets (default shown, matching Image) …
+    // The toggle exists on the portrait fieldsets (on for a new picture, matching Image) …
     $config = (string) file_get_contents(siteOrPageBuilderResourcePath("fieldsets/$fieldset.yaml"));
     expect($config)->toContain('handle: display_media_credit');
     expect($config)->toMatch('/handle: display_media_credit.*?default: true/s');
@@ -258,7 +261,7 @@ it('lets the Portrait and Portrait-wide sets suppress the credit via their own t
 ]);
 
 // ---------------------------------------------------------------------------
-// Gallery block — the modal figcaption (default-on toggle)
+// Gallery block: the modal figcaption (credit only when saved as on)
 // ---------------------------------------------------------------------------
 
 it('renders the per-image credit in the Gallery block modal figcaption', function (): void {
@@ -266,22 +269,26 @@ it('renders the per-image credit in the Gallery block modal figcaption', functio
         'caption' => 'Modal caption',
         'creator' => 'Jane Doe',
         'creator_organization' => 'ACME Photography',
+        'display_media_credit' => true,
     ], true));
 
     expect($out)->toContain('<span class="caption-text">Modal&nbsp;caption</span>');
     expect($out)->toContain('<span class="photo-credit"><span class="sr-only">Credit: </span>Jane Doe / ACME Photography</span>');
 });
 
-it('suppresses the Gallery credit when the block toggle is off', function (): void {
+it('prints no Gallery credit when the block toggle is off or was never saved', function (array $toggle): void {
     $out = normalizeMediaCreditHtml((string) Antlers::parse(galleryModalFigcaptionFragment(), [
         'caption' => 'Modal caption',
         'creator' => 'Jane Doe',
-        'display_media_credit' => false,
+        ...$toggle,
     ], true));
 
     expect($out)->toContain('caption-text');
     expect($out)->not->toContain('photo-credit');
-});
+})->with([
+    'saved as off' => [['display_media_credit' => false]],
+    'never saved, as on an imported gallery' => [[]],
+]);
 
 it('emits no Gallery figcaption for an uncredited, uncaptioned image', function (): void {
     $out = normalizeMediaCreditHtml((string) Antlers::parse(galleryModalFigcaptionFragment(), [], true));
