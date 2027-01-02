@@ -41,6 +41,27 @@ it('renders a populated table from table_data with the first row promoted to a h
     expect($out)->toContain('Internal Medicine');
 });
 
+it('centers the text of every cell only where the table asks for it', function (array $setting, bool $centered): void {
+    // The setting is the tables add-on's; the page builder prints it (UAMS-Web/aether-page-builder#289).
+    $out = (string) Antlers::parse('{{ partial:sets/table }}', [
+        'create_query' => 'manual',
+        'first_row_headers' => false,
+        'table_data' => [
+            ['cells' => ['Monday', '8 a.m. to 5 p.m.']],
+        ],
+        ...$setting,
+    ], true);
+
+    preg_match('/<table\s+class="([^"]*)"/', $out, $table);
+
+    expect(str_contains($table[1] ?? '', 'text-center'))->toBe($centered)
+        ->and($out)->toContain('Monday');
+})->with([
+    'saved as on' => [['center_cells' => true], true],
+    'saved as off' => [['center_cells' => false], false],
+    'never saved' => [[], false],
+]);
+
 it('renders a cell entry link as the entry URL, never the statamic:// reference (#518)', function (): void {
     // The add-on's `sanitize_table_cell` resolves the reference from v0.2.0
     // (UAMS-Web/aether-tables#53); before that the sanitizer dropped the
