@@ -4818,6 +4818,16 @@ The Control Panel's own sign-in is unchanged. Its "send password reset" action m
 
 **Rejected.** *Keeping accounts on and hiding the links*: the pages and addresses would still answer. *Switching the classifieds site on for launch*: the project owner decided on 2027-01-02 to leave it off for now, so people cannot post their own listings there yet.
 
+## 2027-01-02: Conditions and treatments keep their public pages until after launch (#2995)
+
+**Decision.** Decided by the project owner on 2027-01-02. Conditions and treatments have public pages through the launch, at the addresses WordPress has (`/condition/{slug}` and `/treatment/{slug}` on the health site), and lose them after it. The switch is the route of the `clinical_conditions` and `clinical_services` collections. Nothing else stores the state: links, site search, the sitemap, the structured data and the redirects each read whether an entry has an address. This replaces the 2026-07-06 decision ("Conditions & treatments are NOT published as pages") until after launch.
+
+**Why.** The launch matches WordPress as closely as possible, and uamshealth.com has these pages. One switch cannot disagree with itself, and changing it needs no code change.
+
+**Rejected.** *A config value beside the route*: two settings can disagree, and each change needs a release. *Unpublishing the entries*: that also takes the names off provider and location pages, and edits about 1,400 entries.
+
+**Companion.** #2996 makes this site follow the route, and UAMS-Web/aether-clinical has the page templates. The `searchable` switch on these entries still says only whether an entry surfaces related items, as on WordPress. It does not hide the entry's own page from search.
+
 ## 2027-01-02: A location page lists the conditions and treatments stored on the location (#2989)
 
 **Decision.** Decided by the project owner on 2027-01-02. A location page prints the location's own `conditions` and `treatments`, as WordPress does, and neither list where a "Remove Medical Ontology" rule matches the location. Its structured data and the campus finder follow the same lists. This replaces the location half of the 2026-07-09 entry on computed edges (UAMS-Web/uams-statamic-archive#1063), which worked the lists out from the shared areas of expertise. The worked-out lists stay available for the structured data of providers.

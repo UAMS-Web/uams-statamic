@@ -63,6 +63,8 @@ return [
         'posts' => 'News',
         'clinical_locations' => 'Clinical Location',
         'clinical_resources' => 'Clinical Resource',
+        'clinical_conditions' => 'Condition',
+        'clinical_services' => 'Treatment',
         'knowledge_bases' => 'Knowledge Base',
         'pages' => 'Page',
     ],

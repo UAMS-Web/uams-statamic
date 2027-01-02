@@ -26,8 +26,8 @@ uses(StacheIsolatedTestCase::class);
 /**
  * Condition and treatment entries open and save in the Control Panel (#2225).
  *
- * Neither collection has a route or a front-end profile, so their collection files
- * name no template and no preview target. Each test reads a collection file from
+ * The route of each collection is the switch for its public pages (#2995), so these
+ * cases must pass with it and without it. Each test reads a collection file from
  * the `content` checkout into an isolated Stache, so the entry it saves is written
  * nowhere shared, and drives the edit and update endpoints the way the edit form
  * does. Every other collection file is loaded the same way, because the edit form
@@ -119,13 +119,10 @@ dataset('clinical collections', [
     ], ['schema_imaging_technique', 'schema_procedure_type', 'schema_drug_query']],
 ]);
 
-it('reads a collection with no route, template or preview target of its own', function (string $handle): void {
-    $collection = clinicalEditFormCollection($handle);
-    $file = mustBeArray($collection->fileData(), 'the collection file data');
+it('reads a collection with no route, or with the address WordPress has', function (string $handle): void {
+    $segment = $handle === 'clinical_conditions' ? 'condition' : 'treatment';
 
-    expect(mustBe(Collection::class, $collection->routes(), 'the collection routes')->filter()->all())->toBe([])
-        ->and($file)->not->toHaveKey('template')
-        ->and($file)->not->toHaveKey('preview_targets');
+    expect(clinicalEditFormCollection($handle)->route('health'))->toBeIn([null, "/{$segment}/{slug}"]);
 })->with('clinical collections')->coversNothing();
 
 /**

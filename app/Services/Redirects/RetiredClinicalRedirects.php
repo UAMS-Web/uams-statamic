@@ -21,11 +21,15 @@ use UAMSWeb\Aether\Redirects\Support\RedirectStatus;
  * Plans a `301` from each retired WordPress condition and treatment address to an
  * area of expertise (#159).
  *
- * Conditions and treatments have no page here, so their WordPress addresses would be
- * 404s. Each one goes to the first published area of expertise stored on the entry,
- * and the two archives, with every entry that has no published area, go to the
- * expertise index. The migration redirect generator writes nothing for these entries,
- * because it needs a new URL and these collections have no route.
+ * While the two collections have no route (#2995), conditions and treatments have no
+ * page and their WordPress addresses would be 404s. Each one goes to the first published
+ * area of expertise stored on the entry, and the two archives, with every entry that has
+ * no published area, go to the expertise index.
+ *
+ * Plan these before the migration redirects. While the collections have a route, the
+ * migration redirect generator sends each old address to the entry's own page, and once
+ * the route is gone that rule would answer the page's address with itself. It leaves an
+ * address that has a rule alone.
  *
  * A rule targets the area's entry rather than its URL, so it follows the page when it
  * moves. `aether-redirects` consults the rules only for a request that would otherwise

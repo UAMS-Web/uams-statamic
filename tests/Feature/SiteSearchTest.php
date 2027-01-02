@@ -97,17 +97,17 @@ it('lists exactly the non-reader-facing collections it excludes from the default
     // Hard-coded expectation (not the class constant) so a mutation to the list is
     // actually caught rather than comparing the constant against itself. The scope
     // queries the reader-facing collections *positively* (the universe minus this
-    // list); its real behavior — including the wildcard-index non-collapse when a
-    // flagged AoE is present — is covered by ExcludeUnsearchableEntriesScopeTest.
+    // list); its real behavior, including the wildcard-index non-collapse when a
+    // flagged AoE is present, is covered by ExcludeUnsearchableEntriesScopeTest. The two
+    // collections it leaves out only while they have no route (#2996) are in
+    // ConditionAndTreatmentPagesTest.
     $expected = [
         'calculators',
         // `campus_anchors` holds the posted QR codes (#2467), named for editors by where each hangs.
         'campus_anchors',
-        'clinical_conditions',
         // `clinical_specializations` became a structured collection in UAMS-Web/uams-statamic-archive#2596: NUCC
         // classification names are not reader-facing search hits.
         'clinical_specializations',
-        'clinical_services',
         // `faq_categories` became a structured collection in UAMS-Web/uams-statamic-archive#2535: category names
         // are not reader-facing search hits.
         'faq_categories',

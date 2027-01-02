@@ -38,8 +38,8 @@ return [
             'driver' => 'loupe',
             // Collections only — taxonomy terms and assets are deliberately kept
             // out of the unified site search. The `ExcludeNonSearchableCollections`
-            // scope then removes the infrastructure / non-reader-facing collections
-            // (see its EXCLUDED_COLLECTIONS list) at index-build time, leaving the
+            // scope then removes the infrastructure / non-reader-facing collections (see its
+            // EXCLUDED_COLLECTIONS list, and the two it leaves out without a route) at index-build time, leaving the
             // reader-facing content types (pages, people, posts, clinical_*, …).
             // `clinical_expertise_section:*` folds in the synthetic Area-of-Expertise
             // routed-subpage documents (UAMS-Web/uams-statamic-archive#1527) so "All results" returns them too; that

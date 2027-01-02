@@ -39,7 +39,9 @@ final class ExcludeUnsearchableEntries extends Scope
      * site-search indexes. Only `clinical_expertise` (Areas of Expertise, UAMS-Web/uams-statamic-archive#1438)
      * surfaces in those indexes today; the ontology collections carry the same
      * toggle for the `/expertise` faceted search (UAMS-Web/uams-statamic-archive#1489), which applies its own gate
-     * in {@see ExpertiseByAssociatedOntologySearch}. Extend this if another
+     * in {@see ExpertiseByAssociatedOntologySearch}. On a condition or treatment the
+     * toggle says only whether the entry surfaces related items, as on WordPress, so
+     * those two stay out of this list while they have pages (#2996). Extend this if another
      * searchable-gated collection joins the site-search indexes.
      *
      * @var list<string>
