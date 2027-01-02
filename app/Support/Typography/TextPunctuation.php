@@ -40,6 +40,9 @@ class TextPunctuation
         $plain = str_replace(['&#039;', '&#39;', '&apos;', '&quot;', '&#034;', '&#34;'], ["'", "'", "'", '"', '"', '"'], $text);
 
         if (preg_match('/[\'"\-`]|\.{3}|\(tm\)|\dx\d/', $plain) !== 1) {
+            // Saves the work only: no step below changes a text that holds none of these
+            // owner: @joshdaugherty, review: 2027-01-30
+            // @pest-mutate-ignore: RemoveEarlyReturn
             return $text;
         }
 
@@ -137,7 +140,7 @@ class TextPunctuation
      * @param  non-empty-string  $opening  The opening quote
      * @param  string  $closing  The closing quote
      * @param  string  $prime  The sign for feet or inches
-     * @return string|null The text, or null when it cannot be read
+     * @return string The text, with a part that cannot be read left as it is
      */
     private static function close(
         string $text,
@@ -145,7 +148,7 @@ class TextPunctuation
         string $opening,
         string $closing,
         string $prime
-    ): ?string {
+    ): string {
         $ending = "/{$quote}(?=\\z|[.,:;!?)}\\-\\]]|&gt;|".self::SPACE.')/u';
         $parts = explode($opening, $text);
 
@@ -155,11 +158,7 @@ class TextPunctuation
                 $part = self::closeQuotation($part, $ending, $closing);
             }
 
-            $part = preg_replace(["/(?<=\\d){$quote}/u", $ending], [$prime, $closing], $part);
-            if ($part === null) {
-                return null;
-            }
-
+            $part = preg_replace(["/(?<=\\d){$quote}/u", $ending], [$prime, $closing], $part) ?? $part;
             $parts[$index] = $quote === '"' ? str_replace('"', $closing, $part) : $part;
         }
 
@@ -179,14 +178,14 @@ class TextPunctuation
         preg_match_all($ending, $part, $matches, PREG_OFFSET_CAPTURE);
         $offsets = array_column($matches[0], 1);
 
-        // With several, one that follows no digit closes it, and the digits keep their primes
+        // One that follows no digit closes it, and the digits keep their primes
         $afterDigit = array_filter($offsets, fn (int $offset): bool => $offset > 0 && ctype_digit($part[$offset - 1]));
-        if ($offsets === [] || (count($offsets) > 1 && count($afterDigit) < count($offsets))) {
+        if ($offsets === [] || count($afterDigit) < count($offsets)) {
             return $part;
         }
 
         // Otherwise the last one before a period does, or else the last one
-        $beforePeriod = array_filter($offsets, fn (int $offset): bool => ($part[$offset + 1] ?? '') === '.');
+        $beforePeriod = array_filter($offsets, fn (int $offset): bool => str_starts_with(substr($part, $offset + 1), '.'));
 
         return substr_replace($part, $closing, max($beforePeriod ?: $offsets), 1);
     }

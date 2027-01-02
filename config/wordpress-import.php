@@ -77,6 +77,19 @@ return [
     ),
 
     // ---
+    // Post authors
+    // ---
+
+    // The email addresses of WordPress accounts that several people share, separated
+    // by commas. A post by one hides its creator information and credits no one. Empty
+    // means that no account counts as shared. The importer splits the list, ignores
+    // case and prints how many addresses an import of posts was given.
+    'shared_author_emails' => env(
+        'WORDPRESS_IMPORT_SHARED_AUTHOR_EMAILS',
+        ''
+    ),
+
+    // ---
     // Migration API source
     // ---
 

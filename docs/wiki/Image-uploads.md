@@ -65,3 +65,15 @@ php artisan assets:process-images
 ```
 
 Back up the asset disk, then store the changes with `php artisan assets:process-images --write`. A second run changes nothing. The command names each image whose program took too long.
+
+## Portraits without answers
+
+A portrait asks when it was taken, whether it was taken in a studio, whether a studio portrait has a white background, and which way its subject faces. An imported portrait can lack these answers. To list the portraits that do, in `portraits` and `portraits_wide`, run:
+
+```bash
+php artisan portraits:audit-answers
+```
+
+Each line names a portrait and the fields without an answer. The command changes nothing.
+
+A newly uploaded portrait has to answer the questions that apply, and name the place it was taken, before it saves. An imported portrait, or one uploaded earlier, saves without them. An answer that is given cannot be cleared while its question applies. An imported portrait whose file is overwritten, or replaced with its details copied, still counts as imported.

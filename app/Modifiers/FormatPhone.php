@@ -17,6 +17,7 @@ use UAMSWeb\Aether\Fieldtypes\Services\PhoneUtil;
  *
  * - `{{ telephone | format_phone }}` — national (U.S. → `501-686-8998`)
  * - `{{ telephone | format_phone:international }}` — e.g., `+1 501-686-8998`
+ * - `{{ telephone | format_phone:parenthesized }}`: U.S. as `(501) 686-8998`
  */
 class FormatPhone extends Modifier
 {
@@ -24,7 +25,7 @@ class FormatPhone extends Modifier
      * Format a phone value for Antlers output.
      *
      * @param  mixed  $value  E.164 or other phone string
-     * @param  array<int|string, mixed>  $params  `0` = `national` or `international`
+     * @param  array<int|string, mixed>  $params  `0` = `national`, `international` or `parenthesized`
      * @param  array<int|string, mixed>  $context  Unused
      * @return string Display string, or empty when input is blank
      */
@@ -52,9 +53,16 @@ class FormatPhone extends Modifier
         $format = $mode === 'international' ? 'international' : 'national';
 
         // Delegate to shared phone formatting
-        return PhoneUtil::formatForDisplay(
+        $display = PhoneUtil::formatForDisplay(
             $e164,
             $format
         );
+
+        // The footer writes the area code in parentheses, as the WordPress sites do
+        if ($mode !== 'parenthesized') {
+            return $display;
+        }
+
+        return (string) \preg_replace('/^(\d{3})-(?=\d{3}-\d{4})/', '($1) ', $display);
     }
 }
