@@ -54,7 +54,15 @@ fi
 CI_FILE=".github/workflows/ci.yml"
 SCRIPT_FILE="local-ci.json"
 
-staged=$(git diff --cached --name-only)
+staged=$(git diff --cached --name-only --no-renames)
+
+# A merge stages all that the merged branch changed. A file left as it is there was
+# accepted on that branch, one-sided or not (UAMS-Web/uams-statamic#2840), so only a
+# file that differs from MERGE_HEAD is judged.
+if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+    differs=$(git diff --cached --name-only --no-renames MERGE_HEAD)
+    staged=$(printf '%s\n' "$staged" | grep -xF -e "$differs")
+fi
 
 echo "$staged" | grep -qxF "$CI_FILE"     && ci=1 || ci=0
 # The job list, ci-job.mjs and the gate step scripts are the local side (#295, #296).

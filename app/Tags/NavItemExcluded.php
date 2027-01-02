@@ -47,14 +47,14 @@ class NavItemExcluded extends Tags
             return false;
         }
 
-        if ($params->get('handle') !== self::HAND_LISTED && (bool) $entry->value('hide_from_menu')) {
+        if ($params->get('handle') !== self::HAND_LISTED && $entry->value('hide_from_menu')) {
             return true;
         }
 
-        if ((bool) $entry->value('password_protected')) {
+        if ($entry->value('password_protected')) {
             return true;
         }
 
-        return (bool) $entry->value('editors_only') && ! app(PrivateEntryAccess::class)->canView($entry);
+        return $entry->value('editors_only') && ! app(PrivateEntryAccess::class)->canView($entry);
     }
 }

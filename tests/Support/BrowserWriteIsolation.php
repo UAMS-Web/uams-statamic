@@ -92,9 +92,9 @@ final class BrowserWriteIsolation
     private static string $root = '';
 
     /**
-     * The real blueprint directory, restored by {@see end()}.
+     * Whether the blueprint directories were redirected, so {@see end()} restores them.
      */
-    private static ?string $originalBlueprintDirectory = null;
+    private static bool $blueprintsIsolated = false;
 
     /**
      * Store key => real directory, restored by {@see end()}.
@@ -172,9 +172,9 @@ final class BrowserWriteIsolation
             return;
         }
 
-        if (self::$originalBlueprintDirectory !== null) {
-            Blueprint::setDirectory(self::$originalBlueprintDirectory);
-            self::$originalBlueprintDirectory = null;
+        if (self::$blueprintsIsolated) {
+            Blueprint::setDirectories(config()->array('statamic.system.blueprints_path'));
+            self::$blueprintsIsolated = false;
         }
 
         foreach (self::$originalStoreDirectories as $key => $directory) {
@@ -200,6 +200,9 @@ final class BrowserWriteIsolation
 
     /**
      * Point `Blueprint::save()` at a throwaway seeded with the real blueprints.
+     *
+     * The throwaway is one directory, so the fields of the site's forms, which are kept
+     * in the forms submodule (#2890), are copied to the `forms` folder inside it.
      */
     private static function isolateBlueprints(): void
     {
@@ -210,12 +213,18 @@ final class BrowserWriteIsolation
         // outcome worse than a loud failure here.
         self::assertInsideRepository($original, 'the blueprint repository');
 
-        self::$originalBlueprintDirectory = $original;
-
         $throwaway = self::$root.'/blueprints';
         File::ensureDirectoryExists($throwaway);
         File::copyDirectory($original, $throwaway);
 
+        // The forms submodule is absent from a public clone
+        $formFields = config()->string('statamic.system.blueprints_path.forms');
+
+        if (File::isDirectory($formFields)) {
+            File::copyDirectory($formFields, $throwaway.'/forms');
+        }
+
+        self::$blueprintsIsolated = true;
         Blueprint::setDirectory($throwaway);
     }
 
@@ -300,7 +309,7 @@ final class BrowserWriteIsolation
         // failure this method exists to prevent, so it fails loudly instead.
         if (! $keys instanceof Keys) {
             throw new \RuntimeException(
-                sprintf('The %s store\'s key index is a %s, so it cannot be emptied.', $store->key(), get_debug_type($keys))
+                sprintf("The %s store's key index is a %s, so it cannot be emptied.", $store->key(), get_debug_type($keys))
             );
         }
 
