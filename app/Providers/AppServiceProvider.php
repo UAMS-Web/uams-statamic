@@ -10,7 +10,6 @@ use App\Services\EmailBuilder\SiteBrandResolver;
 use App\Services\LinkHealth\Dismissals\DismissalStore;
 use App\Services\LinkHealth\LinkClassifier;
 use App\Services\Seo\PaginatedCanonical;
-use App\Support\Accounts\FrontEndAccounts;
 use App\Support\Forms\MultisiteSubmissionSite;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable; // Added by studio1902/statamic-peak
@@ -18,7 +17,6 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Statamic\CP\Utilities\Utility as UtilityItem;
 use Statamic\Facades\Entry as EntryFacade;
@@ -155,26 +153,9 @@ class AppServiceProvider extends ServiceProvider
         // endpoint (UAMS-Web/uams-statamic-archive#863)
         $this->bootPermissions();
         $this->bootUtilities();
-        $this->bootAccountPages();
 
         // Page 2 of a listing is its own canonical page (#2591)
         $this->app->make(CanonicalUrl::class)->register(new PaginatedCanonical);
-    }
-
-    /**
-     * Keep the account pages from opening on a site without front-end accounts (#2947).
-     *
-     * An entry chooses one of these templates by name, so its address is not known here.
-     * An editor's live preview still shows the page.
-     */
-    public function bootAccountPages(): void
-    {
-        View::composer(
-            ['pages/account_login', 'pages/account_register', 'pages/account_profile', 'pages/account_forgot_password'],
-            function (): void {
-                abort_unless(FrontEndAccounts::onCurrentSite() || request()->isLivePreview(), 404);
-            }
-        );
     }
 
     /**

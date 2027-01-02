@@ -4768,4 +4768,4 @@ The edit form shows the switch on another title option only while it is on, so a
 
 The Control Panel's own sign-in is unchanged. Its "send password reset" action mails a link to the public reset page, so while accounts are off that link goes on to the Control Panel's reset page.
 
-**Rejected.** *Keeping accounts on and hiding the links*: the pages and addresses would still answer. *Switching the classifieds site on now*: whether it needs accounts at launch is for the project owner to confirm.
+**Rejected.** *Keeping accounts on and hiding the links*: the pages and addresses would still answer. *Switching the classifieds site on for launch*: the project owner decided on 2027-01-02 to leave it off for now, so people cannot post their own listings there yet.
