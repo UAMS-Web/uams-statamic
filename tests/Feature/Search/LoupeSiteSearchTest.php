@@ -280,6 +280,25 @@ it('counts only a site\'s own matches toward the cap in short and long searches 
     'five words, which Loupe searches another way' => 'vulcan science academy exchange officer',
 ]);
 
+it('never returns an entry with an excluded word, however many entries hold that word (#967)', function (string $query): void {
+    config()->set('statamic.search.indexes.default.max_total_hits', 2);
+
+    foreach (range(1, 3) as $number) {
+        loupeSearchPerson('second', 'admiral-'.$number, 'Admiral');
+    }
+
+    loupeSearchPerson('second', 'defector', 'Vulcan science academy exchange officer Admiral');
+    loupeSearchPerson('second', 'officer', 'Vulcan science academy exchange officer');
+
+    $index = builtLoupeSearchIndex('default');
+
+    expect(loupeRawHits($index->search($query), ['second']))->toHaveCount(1)
+        ->and(loupeRawHits($index->search($query)))->toHaveCount(1);
+})->with([
+    'a short search' => 'vulcan -admiral',
+    'a long search' => 'vulcan science academy exchange officer -admiral',
+]);
+
 /**
  * A Loupe release that limits matches in a new place would bring the loss of #967 back there, as
  * 1.1.10 did when it split one limit into two. Read each new place before changing this list.
