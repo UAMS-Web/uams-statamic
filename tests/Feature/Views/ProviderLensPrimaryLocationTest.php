@@ -126,13 +126,25 @@ it('resolves the location contact number by the shared-then-appointment-then-gen
     ])]);
 
     $appointment = renderPrimaryLocation([primaryLocationRow([
+        'appointments_schedule_query' => true,
+        'phone_appointment_query' => true,
+        'phone_appointment_new' => '501-686-8000',
+    ])]);
+
+    // A location that schedules no appointments shows its general number, as its card does
+    $general = renderPrimaryLocation([primaryLocationRow([
+        'phone_appointment_query' => true,
         'phone_appointment_new' => '501-686-8000',
     ])]);
 
     expect($shared)->toContain('tel:501-364-1100')
         ->and($shared)->not->toContain('tel:501-686-8000')
         ->and($appointment)->toContain('tel:501-686-8000')
-        ->and($appointment)->not->toContain('tel:501-686-7000');
+        ->and($appointment)->toContain('<dt>Appointment Phone Number</dt>')
+        ->and($appointment)->not->toContain('tel:501-686-7000')
+        ->and($general)->toContain('<dt>General Information</dt>')
+        ->and($general)->toContain('tel:501-686-7000')
+        ->and($general)->not->toContain('tel:501-686-8000');
 });
 
 it('prefers the clean generic name over the disambiguated entry title', function (): void {
@@ -141,8 +153,9 @@ it('prefers the clean generic name over the disambiguated entry title', function
         'generic_name' => 'Sickbay',
     ])]);
 
-    expect($html)->toContain('Sickbay<')
-        ->and($html)->not->toContain('Deck 7');
+    // The full title stays in the phone link's data attribute, which no visitor reads
+    expect($html)->toContain('<strong class="primary-location-name">Sickbay</strong>')
+        ->and(strip_tags($html))->not->toContain('Deck 7');
 });
 
 it('escapes the editor-controlled location name, parent name, and parent href', function (): void {

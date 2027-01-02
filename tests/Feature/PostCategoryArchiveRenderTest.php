@@ -138,7 +138,11 @@ it('renders the child-category list, breadcrumb parent chain, and collection-sou
     /** @var Statamic\Entries\Entry $post */
     $post = $post->date('2026-01-02');
     /** @var Statamic\Entries\Entry $post */
-    $post = $post->data(['title' => 'Test Category Post', 'post_categories' => [$child->id()]]);
+    $post = $post->data([
+        'title' => 'Test Category Post',
+        'post_categories' => [$child->id()],
+        'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => str_repeat('Words of a post. ', 20)]]]],
+    ]);
     $post->save();
 
     // The parent archive surfaces its child category (the `:parent:is` query).
@@ -168,7 +172,9 @@ it('renders the child-category list, breadcrumb parent chain, and collection-sou
     $childUrl = $child->url();
     /** @var string $childHtml */
     $childHtml = $test->get($childUrl)->assertOk()->getContent();
-    expect($childHtml)->toContain('Test Category Post');
+    expect($childHtml)->toContain('Test Category Post')
+        // A post that stores no excerpt prints the start of its text (#2949)
+        ->toContain('<div class="entry-content clearfix"><p>'.trim(str_repeat('Words of a post. ', 9)).' Words</p></div>');
 
     // The parent chain the layout's `nav:breadcrumbs` walks: it resolves each URL
     // segment with `Data::findByUri`, so proving the parent resolves by its own URI
