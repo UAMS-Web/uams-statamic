@@ -13,6 +13,20 @@ $idAttribute = [
     'rendered' => true,
 ];
 
+// ---
+// Shared attribute definition for centered text, which the WordPress import sets
+// (UAMS-Web/uams-statamic#2962)
+// ---
+$centeredAttribute = [
+    'type' => 'toggle',
+    'display' => 'Center the text',
+    'default' => null,
+    'rendered' => 'class',
+    'values' => [
+        'true' => 'text-center',
+    ],
+];
+
 return [
 
     /*
@@ -173,6 +187,7 @@ return [
                     'true' => 'clearboth',
                 ],
             ],
+            'centered' => $centeredAttribute,
             'id' => $idAttribute,
         ],
 
@@ -201,6 +216,16 @@ return [
         // ],
 
         'paragraph' => [
+            'centered' => $centeredAttribute,
+            'lead' => [
+                'type' => 'toggle',
+                'display' => 'Larger lead text',
+                'default' => null,
+                'rendered' => 'class',
+                'values' => [
+                    'true' => 'lead',
+                ],
+            ],
             'id' => $idAttribute,
         ],
 
