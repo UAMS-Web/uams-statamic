@@ -55,7 +55,7 @@
 				<meta content="{{ email_address_group:email_address }}" />
 
 			{{ elseif type == 'text_link' }}
-				<a href="{{ text_link_group:url | sanitize_url }}"{{ text_link_group:new_window ?= ' target="_blank" rel="noopener noreferrer"' }}>{{ text_link_group:text | sanitize }}{{ if text_link_group:new_window }}{{ partial:components/new_window_indicator }}{{ /if }}</a>
+				<a href="{{ text_link_group:url | sanitize_url }}"{{ text_link_group:new_window ?= ' target="_blank" rel="noopener noreferrer"' }}>{{ text_link_group:text | sanitize }}{{ if text_link_group:new_window }}{{ partial:components/new_window_indicator hide_icon="true" }}{{ /if }}</a>
 
 			{{ /if }}
 
@@ -80,7 +80,7 @@
 		accessible name. #}}
 	{{ if uams_multisite_settings:footer_action_link:url && uams_multisite_settings:footer_action_link:text }}
 		<div class="schema-action-link">
-			<a href="{{ uams_multisite_settings:footer_action_link:url | sanitize_url }}"{{ if uams_multisite_settings:footer_action_link:new_window }} target="_blank" rel="noopener noreferrer"{{ /if }}>{{ uams_multisite_settings:footer_action_link:text | sanitize }}{{ if uams_multisite_settings:footer_action_link:new_window }}{{ partial:components/new_window_indicator }}{{ /if }}</a>
+			<a href="{{ uams_multisite_settings:footer_action_link:url | sanitize_url }}"{{ if uams_multisite_settings:footer_action_link:new_window }} target="_blank" rel="noopener noreferrer"{{ /if }}>{{ uams_multisite_settings:footer_action_link:text | sanitize }}{{ if uams_multisite_settings:footer_action_link:new_window }}{{ partial:components/new_window_indicator hide_icon="true" }}{{ /if }}</a>
 		</div>
 	{{ /if }}
 
