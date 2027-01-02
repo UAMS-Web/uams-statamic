@@ -36,8 +36,7 @@ class PagePunctuation
      */
     public function __construct(array $places)
     {
-        $position = 0;
-        foreach ($places as $place => $set) {
+        foreach (array_keys($places) as $position => $place) {
             $steps = [];
             foreach (explode(' ', $place) as $step) {
                 $classes = explode('.', $step);
@@ -45,7 +44,7 @@ class PagePunctuation
             }
 
             $last = $steps[count($steps) - 1];
-            $this->places[$last['classes'] === [] ? $last['tag'] : '.'.$last['classes'][0]][$position++] = ['steps' => $steps, 'set' => $set];
+            $this->places[$last['classes'] === [] ? $last['tag'] : '.'.$last['classes'][0]][$position] = ['steps' => $steps, 'set' => $places[$place]];
         }
     }
 
@@ -57,7 +56,7 @@ class PagePunctuation
      */
     public function set(string $html): string
     {
-        $pieces = preg_split(self::PIECES, $html, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_OFFSET_CAPTURE);
+        $pieces = preg_split(self::PIECES, $html, flags: PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_OFFSET_CAPTURE);
         if ($pieces === false) {
             return $html;
         }
@@ -65,6 +64,9 @@ class PagePunctuation
         $open = [];
         $sets = false;
         $page = '';
+        // No piece starts before the page does, so a lower number here skips nothing either
+        // owner: @joshdaugherty, review: 2027-01-30
+        // @pest-mutate-ignore: DecrementInteger
         $end = 0;
 
         foreach ($pieces as [$piece, $offset]) {
@@ -75,7 +77,7 @@ class PagePunctuation
 
             $end = $offset + strlen($piece);
 
-            if (($piece[0] ?? '') !== '<') {
+            if (! str_starts_with($piece, '<')) {
                 $page .= $sets ? TextPunctuation::set($piece) : $piece;
 
                 continue;
@@ -91,16 +93,15 @@ class PagePunctuation
 
             if ($matches[1] === '/') {
                 // Close the nearest open element of that name, and what was left open in it
-                for ($index = count($open) - 1; $index >= 0; $index--) {
-                    if ($open[$index]['tag'] === $tag) {
+                foreach (array_reverse($open, true) as $index => $element) {
+                    if ($element['tag'] === $tag) {
                         $open = array_slice($open, 0, $index);
                         break;
                     }
                 }
             } elseif (! in_array($tag, self::VOID, true) && preg_match('~</[a-z]+\s*>$~i', $piece) !== 1) {
-                $element = ['tag' => $tag, 'classes' => $this->classes($piece), 'set' => $sets];
-                $element['set'] = $this->decide([...$open, $element]) ?? $sets;
-                $open[] = $element;
+                $element = ['tag' => $tag, 'classes' => $this->classes($piece)];
+                $open[] = [...$element, 'set' => $this->decide([...$open, $element]) ?? $sets];
             }
 
             $sets = $open === [] ? false : $open[count($open) - 1]['set'];
@@ -117,10 +118,10 @@ class PagePunctuation
      */
     private function classes(string $piece): array
     {
-        $classes = preg_split('~\s+~', $this->attribute('class', $piece), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $classes = preg_split('~\s+~', (string) $this->attribute('class', $piece), flags: PREG_SPLIT_NO_EMPTY) ?: [];
         $id = $this->attribute('id', $piece);
 
-        return $id === '' ? $classes : [...$classes, '#'.$id];
+        return $id === null ? $classes : [...$classes, '#'.$id];
     }
 
     /**
@@ -128,42 +129,41 @@ class PagePunctuation
      *
      * @param  string  $name  The attribute
      * @param  string  $piece  The start tag
-     * @return string Its value, or an empty string when the tag does not have it
+     * @return string|null Its value, or null when the tag does not have it
      */
-    private function attribute(string $name, string $piece): string
+    private function attribute(string $name, string $piece): ?string
     {
-        return preg_match("~\\s{$name}\\s*=\\s*(?|\"([^\"]*)\"|'([^']*)'|([^\\s>]+))~i", $piece, $matches) === 1 ? $matches[1] : '';
+        return preg_match("~\\s{$name}\\s*=\\s*(?|\"([^\"]*)\"|'([^']*)'|([^\\s>]+))~i", $piece, $matches) === 1 ? $matches[1] : null;
     }
 
     /**
      * Decide whether the text of the innermost open element is set.
      *
-     * @param  non-empty-list<array{tag: string, classes: list<string>, set: bool}>  $open  The open elements, outermost first
+     * @param  non-empty-list<array{tag: string, classes: list<string>, set?: bool}>  $open  The open elements, outermost first
      * @return bool|null The decision, or null when the element is in no place of its own
      */
     private function decide(array $open): ?bool
     {
         $element = $open[count($open) - 1];
-        $decided = -1;
-        $set = null;
+        $sets = [];
 
         foreach ([$element['tag'], ...array_map(fn (string $class): string => '.'.$class, $element['classes'])] as $name) {
             foreach ($this->places[$name] ?? [] as $position => $place) {
-                if ($position > $decided && $this->matches($place['steps'], $open)) {
-                    $decided = $position;
-                    $set = $place['set'];
+                if ($this->matches($place['steps'], $open)) {
+                    $sets[$position] = $place['set'];
                 }
             }
         }
 
-        return $set;
+        // The later place in the list decides
+        return $sets === [] ? null : $sets[max(array_keys($sets))];
     }
 
     /**
      * Tell whether the innermost open element is the place these steps name.
      *
      * @param  list<array{tag: string, classes: list<string>}>  $steps  The place's steps
-     * @param  non-empty-list<array{tag: string, classes: list<string>, set: bool}>  $open  The open elements, outermost first
+     * @param  non-empty-list<array{tag: string, classes: list<string>, set?: bool}>  $open  The open elements, outermost first
      * @return bool True when it is
      */
     private function matches(array $steps, array $open): bool
