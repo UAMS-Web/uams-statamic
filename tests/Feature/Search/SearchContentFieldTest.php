@@ -5,11 +5,14 @@ declare(strict_types=1);
 use App\Search\Loupe\SiteFilteredLoupeIndex;
 use App\SearchTransformers\PageContentTransformer;
 use Illuminate\Support\Collection as SupportCollection;
+use Statamic\Contracts\Search\Searchable;
 use Statamic\Entries\Entry as StatamicEntry;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Search;
+use Statamic\Facades\Term;
 use Statamic\Search\PlainResult;
+use Statamic\Taxonomies\Term as StatamicTerm;
 use Tests\Support\StacheIsolatedTestCase;
 
 uses(StacheIsolatedTestCase::class);
@@ -101,4 +104,20 @@ it('keeps finding an article of another collection by its title only', function 
 
     expect(searchContentHits('shingles'))->toBe([])
         ->and(searchContentHits('sickbay'))->toBe([searchContentReference($article)]);
+});
+
+it('adds nothing for an item that is not an entry', function (): void {
+    /** @var StatamicTerm $term */
+    $term = Term::make('sickbay');
+    $term->taxonomy('pages');
+
+    expect((new PageContentTransformer)->handle('Vulcan shingles clinic', 'content', mustBe(Searchable::class, $term->in('default'), 'the term')))->toBe(['content' => null]);
+});
+
+it('matches the collection strictly, so a handle only loosely equal to a listed one adds nothing', function (): void {
+    // `true == 'pages'` holds under loose comparison
+    $entry = Mockery::mock(StatamicEntry::class);
+    $entry->shouldReceive('collectionHandle')->andReturn(true);
+
+    expect((new PageContentTransformer)->handle('Vulcan shingles clinic', 'content', $entry))->toBe(['content' => null]);
 });

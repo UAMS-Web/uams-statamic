@@ -18,6 +18,9 @@
  * It exits non-zero when any stage fails, or 2 for a wrong flag or a missing tool.
  */
 
+// Intended difference from ci.yml (#2840): a runner slot with a dirty submodule fails here.
+// ci.yml checks out afresh, so it has no earlier run's files to find.
+
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
