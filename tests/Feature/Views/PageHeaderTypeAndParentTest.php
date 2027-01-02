@@ -41,13 +41,18 @@ dataset('page headers', ['normal', 'graphic']);
 it('prints the kind of page and the linked parent', function (string $titleOptions): void {
     expect(pageHeading($titleOptions, ['kind' => 'Area of Expertise', 'parent' => 'Cancer Care', 'parent_url' => '/expertise/cancer-care']))
         ->toBe('<h1><span class="supertitle">Area of Expertise</span><span class="sr-only">:</span> Cancer'
-            .' <span class="subtitle"><span class="sr-only">(</span>Part of <a href="/expertise/cancer-care">Cancer Care</a><span class="sr-only">)</span></span></h1>');
+            .' <span class="subtitle"><span class="sr-only">(</span>Part of <a href="/expertise/cancer-care" aria-label="Go to Area of Expertise page for Cancer Care">Cancer Care</a><span class="sr-only">)</span></span></h1>');
 })->with('page headers')->coversNothing();
 
 it('prints the kind of page alone', function (string $titleOptions): void {
     expect(pageHeading($titleOptions, ['kind' => 'Clinical Resource']))
         ->toBe('<h1><span class="supertitle">Clinical Resource</span><span class="sr-only">:</span> Cancer</h1>');
 })->with('page headers')->coversNothing();
+
+it('gives the parent link no label without a kind of page', function (): void {
+    expect(pageHeading('normal', ['parent' => 'Cancer Care', 'parent_url' => '/expertise/cancer-care']))
+        ->toContain('Part of <a href="/expertise/cancer-care">Cancer Care</a>');
+})->coversNothing();
 
 it('prints a parent that has no address without a link', function (): void {
     expect(pageHeading('normal', ['parent' => 'Cancer Care']))
@@ -63,6 +68,7 @@ it('escapes the three values', function (): void {
         ->toContain('&lt;b&gt;Kind')
         ->toContain('&lt;i&gt;Parent')
         ->toContain('href="/a&quot;onclick=&quot;b"')
+        ->toContain('aria-label="Go to &lt;b&gt;Kind&lt;/b&gt; page for &lt;i&gt;Parent&lt;/i&gt;"')
         ->not->toContain('<b>')
         ->not->toContain('<i>');
 })->coversNothing();
