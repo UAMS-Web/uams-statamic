@@ -655,7 +655,6 @@ tests/Unit/Http/Controllers/KnowledgeBase/ArticleViewControllerMutationTest.php
 tests/Unit/Imports/SpreadsheetImportTest.php
 tests/Unit/Models/ArticleEngagementCountMutationTest.php
 tests/Unit/Modifiers/Base64EncodeTest.php
-tests/Unit/Modifiers/DigitalSourceTypeValueSchemaTest.php
 tests/Unit/Modifiers/DigitalSourceTypeValueTest.php
 tests/Unit/Modifiers/IsBooleanTest.php
 tests/Unit/Modifiers/UniqueValuesTest.php
