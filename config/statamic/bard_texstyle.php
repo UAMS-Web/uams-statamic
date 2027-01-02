@@ -195,6 +195,33 @@ return [
                 ],
             ],
             'centered' => $centeredAttribute,
+            // The size of another level, which the WordPress import brings.
+            // `classes` maps the stored value to the printed class, so any
+            // other value prints none (UAMS-Web/uams-statamic#2977)
+            'size' => [
+                'type' => 'select',
+                'display' => 'Text size',
+                'default' => null,
+                'rendered' => 'class',
+                'options' => [
+                    'h1' => 'Size of a level 1 heading',
+                    'h2' => 'Size of a level 2 heading',
+                    'h3' => 'Size of a level 3 heading',
+                    'h4' => 'Size of a level 4 heading',
+                    'h5' => 'Size of a level 5 heading',
+                    'h6' => 'Size of a level 6 heading',
+                ],
+                'classes' => [
+                    'h1' => 'h1',
+                    'h2' => 'h2',
+                    'h3' => 'h3',
+                    'h4' => 'h4',
+                    'h5' => 'h5',
+                    'h6' => 'h6',
+                ],
+                'clearable' => true,
+                'styles' => $importedOnly,
+            ],
             'id' => $idAttribute,
         ],
 
