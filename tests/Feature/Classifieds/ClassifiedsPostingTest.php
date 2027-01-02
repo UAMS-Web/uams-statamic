@@ -257,7 +257,8 @@ it('sends a visitor who is not signed in to the login page', function (string $m
 
     $response = $test->call($method, $path, $method === 'GET' ? [] : listingForm());
 
-    $response->assertRedirect('/login');
+    // A page request's redirect carries the trailing slash, as links do (UAMS-Web/uams-statamic#2861).
+    $response->assertRedirect($method === 'GET' ? url('/login').'/' : '/login');
 
     // The page asked for is kept as the intended URL, which Statamic's login returns to.
     if ($method === 'GET') {
@@ -275,7 +276,7 @@ it('returns a visitor to the posting form once they sign in', function (): void 
 
     /** @var TestCase $test */
     $test = $this;
-    $test->get(MY_LISTINGS.'/new')->assertRedirect('/login');
+    $test->get(MY_LISTINGS.'/new')->assertRedirect(url('/login').'/');
 
     $test->post(route('statamic.login'), ['email' => POSTING_TEST_EMAILS[0], 'password' => 'a-long-test-password'])
         ->assertRedirect(url(MY_LISTINGS.'/new'));
