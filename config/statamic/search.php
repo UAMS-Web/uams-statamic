@@ -60,10 +60,10 @@ return [
             // ranking, so a word matching more can lose some of its best results. 1000, Loupe's
             // own default, keeps a lookup at a 313 to 329ms p95 at the launch size of 46,777
             // documents, under the 400ms gate, and changes the first page of 6 of 32 measured
-            // queries (#511, decided on #646). The cap applies before the site filter, so a
-            // site-scoped search can also lose the site's matches that fall past it. Loupe's own
-            // ranking rules order the hits; the Comb `match_weights` this index carried do not
-            // apply to it.
+            // queries (#511, decided on #646). A search limited to one site counts only that
+            // site's documents, through the patch in `uams-web/patches-loupe-php-loupe` (#967).
+            // Loupe's own ranking rules order the hits; the Comb `match_weights` this index
+            // carried do not apply to it.
             'max_total_hits' => 1000,
         ],
 

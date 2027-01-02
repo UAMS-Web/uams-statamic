@@ -21,10 +21,10 @@ use Statamic\Contracts\Search\Searchable;
  * stored site is also what Statamic's own `site` filter reads on a hit returned without its
  * entry ({@see ContainsQueryableValues::getQueryableValue()}), so the two filters agree.
  *
- * Handing the filter to Loupe does not get past `max_total_hits`. Loupe limits each search
- * word's matching documents to the cap before it applies the filter, so a site-scoped search
- * for a word that matches more documents across all sites than the cap shows only those of the
- * site's matches that survived the cap (#511).
+ * Stock Loupe limits each search word's matching documents to `max_total_hits` before it applies
+ * the filter, so a site-scoped search loses the site's matches once other sites' matches fill the
+ * limit (#511). The patch in `uams-web/patches-loupe-php-loupe` counts only the documents the
+ * filter allows, so handing the site down also gives each site the whole limit (#967).
  *
  * The site is stored under {@see SITE_ATTRIBUTE} rather than as a searchable field, so a query
  * never matches a site handle.

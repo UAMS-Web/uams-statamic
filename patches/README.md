@@ -9,9 +9,12 @@ The lifecycle those patches move through (write it, report it upstream, offer th
 | Upstream package | Patch package | Required in | Registered by |
 | --- | --- | --- | --- |
 | `statamic/cms` | [`uams-web/patches-statamic-cms`](https://github.com/UAMS-Web/patches-statamic-cms) | `require` | the package's own `extra.patches` |
+| `loupe/loupe` | [`uams-web/patches-loupe-php-loupe`](https://github.com/UAMS-Web/patches-loupe-php-loupe) | `require` | the package's own `extra.patches` |
 | `pestphp/pest-plugin-mutate` | [`uams-web/patches-pest-plugin-mutate`](https://github.com/UAMS-Web/patches-pest-plugin-mutate) | `require-dev` | the root `extra.patches` in [`composer.json`](../composer.json) |
 
-**Run `composer patches-relock` and `composer patches-repatch` on a dev install.** An install from the committed lock, which is what a deploy runs, applies the `statamic/cms` patches with or without `--no-dev`. The `pest-plugin-mutate` patches apply only on a dev install, because a `--no-dev` install has neither that package nor its patches (#1797). A release that adds or drops one also changes the list in `composer.json`.
+**Run `composer patches-relock` and `composer patches-repatch` on a dev install.** An install from the committed lock, which is what a deploy runs, applies the `statamic/cms` and `loupe/loupe` patches with or without `--no-dev`. The `pest-plugin-mutate` patches apply only on a dev install, because a `--no-dev` install has neither that package nor its patches (#1797). A release that adds or drops one also changes the list in `composer.json`.
+
+`loupe/loupe` moves only together with its patch package, which pins one exact release. A search limited to one site loses matches without the patch (#967).
 
 Each package's `README.md` lists its patches in application order and names the ticket that tracks each upstream fix.
 
@@ -21,6 +24,7 @@ The guard tests stay in this repository and read the vendored source, so each go
 
 | Patch | Tracked by | Guard test |
 | --- | --- | --- |
+| `loupe-count-filtered-documents.patch` | `UAMS-Web/patches-loupe-php-loupe#5` | `tests/Feature/Search/LoupeSiteSearchTest.php` |
 | `pest-plugin-mutate-mutant-process-launch.patch` | `UAMS-Web/uams-statamic-archive#2322` | `tests/Feature/Config/MutantProcessLaunchPatchTest.php` |
 | `pest-plugin-mutate-annotation-parsing.patch` | `UAMS-Web/uams-statamic-archive#2327` | `tests/Feature/Config/MutateIgnorePatchTest.php` |
 | `pest-plugin-mutate-windows-mutant-child.patch` | `UAMS-Web/uams-statamic-archive#2524` | `tests/Feature/Config/MutantWindowsChildPatchTest.php` |
