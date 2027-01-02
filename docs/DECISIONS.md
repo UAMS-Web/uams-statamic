@@ -4837,3 +4837,13 @@ The Control Panel's own sign-in is unchanged. Its "send password reset" action m
 **Rejected.** *Keeping the worked-out lists*: they name care a clinic does not give. *The stored list, with the worked-out one where it is empty*: it fills lists that WordPress leaves out, and the page cannot say which kind it shows. *Leaving the structured data and the finder on the worked-out lists*: both would name treatments that the page does not.
 
 **Companion.** UAMS-Web/aether-clinical#643 builds the page and the finder, and #2992 the structured data. UAMS-Web/aether-clinical#644 offers the worked-out names to editors as suggestions after launch.
+
+## 2027-01-02: `hide_resource_nav` applies under any title option and keeps search (#3020)
+
+**Decision.** A page with `hide_resource_nav` set prints no resource links and no emergency icon in the header or the mobile menu, whatever its title option. The search button stays, so the header bar always renders. Keeping search was decided by the project owner on 2027-01-02. This replaces the sentence of the #2851 entry that kept `hide_resource_nav` a marketing-landing setting.
+
+The edit form shows both switches on another title option while either one is on.
+
+**Why.** The WordPress marketing template leaves the links and the icon out and keeps search. Two of the 34 imported marketing pages have the hero title.
+
+**Rejected.** *Keeping the title-option gate*: those two pages would show links WordPress does not. *A separate switch for search*: no page needs search hidden.

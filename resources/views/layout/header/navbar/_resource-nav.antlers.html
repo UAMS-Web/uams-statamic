@@ -6,10 +6,10 @@
 #}}
 	<nav class="header-nav" aria-label="Resource Navigation">
 
-		{{# The resource-nav content (utility links, MyChart, search) is hidden when
-			`hide_resource_nav` is on; the mobile hamburger below is gated separately
-			on `hide_primary_nav`, so it survives when only the resource content is
-			hidden and the primary nav it toggles is still shown (UAMS-Web/uams-statamic-archive#1173). #}}
+		{{# `hide_resource_nav` hides the utility links here and the icon links below, and
+			keeps search, as the WordPress marketing template does (UAMS-Web/uams-statamic#3020).
+			The mobile hamburger is gated separately on `hide_primary_nav`, so it survives
+			while the primary nav it toggles is shown (UAMS-Web/uams-statamic-archive#1173). #}}
 		{{ unless hide_resource_nav }}
 
 		{{# Text Navigation #}}
@@ -33,11 +33,14 @@
 		</div>
 		{{ /uams_multisite_settings:global_header_resource_navigation }}
 
+		{{ /unless }}
+
 		{{# Icon Navigation #}}
 
 		{{# Icon links use `uamsweb_common_link.icon_link_group`, whose handles are `link`
 		    and `link_text`, not the `url` and `text` of the text links above (#1209). #}}
 		<ul class="nav resource-nav" id="nav-resource">
+			{{ unless hide_resource_nav }}
 			{{ uams_multisite_settings:global_header_resource_navigation_icon }}
 			{{ $target = ( link_group:new_window ) ? '_blank' : null }}
 			{{ $rel = ( link_group:new_window ) ? 'noopener noreferrer' : null }}
@@ -71,6 +74,7 @@
 				>{{ if $labels_er }}<i class="fas fa-hospital-symbol" aria-hidden="true"></i><span class="resource-nav-label">ER</span><span class="sr-only">, {{ link_group:link_text | entities }}</span>{{ elseif $is_emergency }}<i{{ $health_icon | attribute:class }} aria-hidden="true"></i><span class="sr-only">{{ link_group:link_text | entities }}</span>{{ else }}<i {{ link_group:icon | attribute:class }}></i><span class="sr-only">{{ link_group:link_text | entities }}</span>{{ /if }}</a>
 			</li>
 			{{ /uams_multisite_settings:global_header_resource_navigation_icon }}
+			{{ /unless }}
 			{{# Search entry point: a link to the standalone /search page (UAMS-Web/uams-statamic-archive#890 / UAMS-Web/uams-statamic-archive#815).
 			    Was a tray-toggle button; the empty header tray is removed in this PR. #}}
 			<li class="nav-item">
@@ -80,7 +84,6 @@
 				</a>
 			</li>
 		</ul>
-		{{ /unless }}
 
 		{{# The account links share this bar's row rather than a slot of their own: below `lg` (1200px)
 			the bar is absolutely positioned at the header's right edge, so a sibling placed

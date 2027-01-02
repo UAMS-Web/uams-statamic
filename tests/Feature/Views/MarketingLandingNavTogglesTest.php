@@ -15,13 +15,12 @@ uses(TestCase::class);
  * UAMS-Web/uams-statamic-archive#1173 — marketing-landing nav toggles (Option B: chrome-on by default, opt-in
  * hide toggles).
  *
- * On a marketing-landing entry an editor may hide the primary and/or resource
- * navigation for a distraction-free campaign layout. Both toggles default off,
- * so every other page type — and an untouched marketing-landing page — renders
- * the full chrome unchanged. The two toggles are independent: hiding only the
- * resource content must NOT remove the mobile primary-nav hamburger (its sole
- * toggler lives in the resource-nav bar), or the primary nav — kept on — would be
- * unreachable on mobile.
+ * A landing page may hide the primary navigation and/or the header's resource links for
+ * a distraction-free campaign layout, under any title option. Both toggles default off,
+ * so every other page renders the full chrome unchanged. The two toggles are independent:
+ * hiding only the resource links must NOT remove the mobile primary-nav hamburger (its
+ * sole toggler lives in the resource-nav bar), or the primary nav, kept on, would be
+ * unreachable on mobile. Search stays whatever a page hides (UAMS-Web/uams-statamic#3020).
  *
  * The full layout/header pulls in globals, the `{{ nav }}` tag, and a Stache
  * warm that cannot render headlessly (the same constraint documented in
@@ -43,10 +42,9 @@ function landingNavView(string $relative): string
 /**
  * Render the full marketing-landing chrome-suppression chain from a template that
  * mirrors, in order: the `$hide_*` flag computation (layout.antlers.html), the
- * resource-nav bar wrapping its content (gated on `$hide_resource_nav`) and the
- * mobile hamburger (gated separately on `$hide_primary_nav`) — the bar itself
- * rendering unless BOTH are hidden (_header + _resource-nav), the primary-nav
- * guard (_header), and the primary-nav skip-link guard (layout.antlers.html).
+ * resource-nav bar with its links (gated on `$hide_resource_nav`), its search link (never
+ * gated) and the mobile hamburger (gated separately on `$hide_primary_nav`), the
+ * primary-nav guard (_header), and the primary-nav skip-link guard (layout.antlers.html).
  * Sub-partials are replaced by sentinels; the guard expressions are byte-for-byte
  * the real ones.
  *
@@ -57,10 +55,9 @@ function landingNavView(string $relative): string
 function renderLandingChrome(array $data): array
 {
     $tpl = <<<'ANT'
-{{ $is_marketing_landing = ( title_options == 'marketing-landing-page' ) }}
 {{ $hide_primary_nav = ( header_marketing_landing_page:hide_primary_nav ) }}
-{{ $hide_resource_nav = ( $is_marketing_landing && header_marketing_landing_page:hide_resource_nav ) }}
-{{ unless ( $hide_resource_nav && $hide_primary_nav ) }}[RESBAR{{ unless $hide_resource_nav }}+CONTENT{{ /unless }}{{ unless $hide_primary_nav }}+HAMBURGER{{ /unless }}]{{ /unless }}
+{{ $hide_resource_nav = ( header_marketing_landing_page:hide_resource_nav ) }}
+[RESBAR{{ unless $hide_resource_nav }}+LINKS{{ /unless }}+SEARCH{{ unless $hide_primary_nav }}+HAMBURGER{{ /unless }}]
 {{ unless $hide_primary_nav }}[PRIMARY][CRUMBS]{{ /unless }}
 {{ unless $hide_primary_nav }}[SKIP_PRIMARY]{{ /unless }}[SKIP_MAIN]
 ANT;
@@ -69,7 +66,8 @@ ANT;
 
     return [
         'resource_bar' => str_contains($out, '[RESBAR'),
-        'resource_content' => str_contains($out, '+CONTENT'),
+        'resource_links' => str_contains($out, '+LINKS'),
+        'search' => str_contains($out, '+SEARCH'),
         'hamburger' => str_contains($out, '+HAMBURGER'),
         'primary' => str_contains($out, '[PRIMARY]'),
         'skip_primary' => str_contains($out, '[SKIP_PRIMARY]'),
@@ -87,7 +85,8 @@ it('renders full chrome on a default marketing-landing page (no editor action)',
     // Identical to today: every region shows.
     expect($chrome)->toBe([
         'resource_bar' => true,
-        'resource_content' => true,
+        'resource_links' => true,
+        'search' => true,
         'hamburger' => true,
         'primary' => true,
         'skip_primary' => true,
@@ -96,23 +95,24 @@ it('renders full chrome on a default marketing-landing page (no editor action)',
     ]);
 });
 
-it('hides the primary nav and breadcrumbs under any title option, but not the resource links', function (string $titleOption): void {
+it('hides the primary nav, breadcrumbs and resource links under any title option, and keeps search', function (string $titleOption): void {
     $chrome = renderLandingChrome([
         'title_options' => $titleOption,
         'header_marketing_landing_page' => ['hide_primary_nav' => true, 'hide_resource_nav' => true],
     ]);
 
-    // UAMS-Web/uams-statamic#2851. Hiding the resource links stays a marketing-landing setting.
+    // UAMS-Web/uams-statamic#2851 and #3020
     expect($chrome)->toBe([
         'resource_bar' => true,
-        'resource_content' => true,
+        'resource_links' => false,
+        'search' => true,
         'hamburger' => false,
         'primary' => false,
         'skip_primary' => false,
         'skip_main' => true,
         'breadcrumbs' => false,
     ]);
-})->with(['graphic', 'hero', 'hidden']);
+})->with(['graphic', 'hero', 'hidden', 'marketing-landing-page']);
 
 it('leaves a page without the setting unchanged', function (string $titleOption): void {
     $chrome = renderLandingChrome(['title_options' => $titleOption]);
@@ -130,20 +130,21 @@ it('hides the primary nav (and its skip link + mobile hamburger) when hide_prima
     expect($chrome['primary'])->toBeFalse()
         ->and($chrome['skip_primary'])->toBeFalse()
         ->and($chrome['hamburger'])->toBeFalse()
-        // ...but the resource bar and its content stay, and the main skip link is intact.
+        // ...but the resource bar and its links stay, and the main skip link is intact.
         ->and($chrome['resource_bar'])->toBeTrue()
-        ->and($chrome['resource_content'])->toBeTrue()
+        ->and($chrome['resource_links'])->toBeTrue()
         ->and($chrome['skip_main'])->toBeTrue();
 });
 
-it('hides the resource content but KEEPS the mobile hamburger and primary nav when hide_resource_nav is on', function (): void {
+it('hides the resource links but KEEPS search, the mobile hamburger and the primary nav when hide_resource_nav is on', function (): void {
     $chrome = renderLandingChrome([
         'title_options' => 'marketing-landing-page',
         'header_marketing_landing_page' => ['hide_resource_nav' => true],
     ]);
 
-    // Resource content (MyChart, utility links, search) gone...
-    expect($chrome['resource_content'])->toBeFalse()
+    // Resource links (MyChart, utility links, icons) gone...
+    expect($chrome['resource_links'])->toBeFalse()
+        ->and($chrome['search'])->toBeTrue()
         // ...but the bar survives to carry the hamburger, which stays so the still-shown
         // primary nav remains reachable on mobile (the fix for the independent-toggle break).
         ->and($chrome['resource_bar'])->toBeTrue()
@@ -152,32 +153,53 @@ it('hides the resource content but KEEPS the mobile hamburger and primary nav wh
         ->and($chrome['skip_primary'])->toBeTrue();
 });
 
-it('drops the whole resource bar only when both regions are hidden', function (): void {
-    $chrome = renderLandingChrome([
-        'title_options' => 'marketing-landing-page',
-        'header_marketing_landing_page' => ['hide_primary_nav' => true, 'hide_resource_nav' => true],
-    ]);
+it('prints the resource links and icons of the real bar by the switch, and search always', function (?array $header, bool $links, bool $hamburger): void {
+    // The flags come from the real layout, the bar from the real header
+    $layout = (string) file_get_contents(landingNavView('layout.antlers.html'));
+    preg_match_all('/^\s*(\{\{ \$hide_(?:primary|resource)_nav = .+? \}\})$/m', $layout, $flags);
+    expect($flags[1])->toHaveCount(2);
 
-    expect($chrome)->toBe([
-        'resource_bar' => false,
-        'resource_content' => false,
-        'hamburger' => false,
-        'primary' => false,
-        'skip_primary' => false,
-        'skip_main' => true,
-        'breadcrumbs' => false,
-    ]);
-});
+    $headerView = (string) file_get_contents(landingNavView('layout/header/_header.antlers.html'));
+    preg_match('/\{\{ partial:layout\/header\/navbar\/resource-nav .+? \}\}/', $headerView, $bar);
+    expect($bar)->toHaveCount(1);
+
+    foreach (['hero', 'marketing-landing-page'] as $titleOption) {
+        $html = (string) Antlers::parse(implode("\n", [...$flags[1], ...$bar]), [
+            'title_options' => $titleOption,
+            'header_marketing_landing_page' => $header,
+            'logged_in' => false,
+            'logged_out' => true,
+            'uams_multisite_settings' => [
+                'global_header_resource_navigation' => [
+                    ['link_group' => ['url' => 'https://mychart.uamshealth.com/', 'text' => 'MyChart', 'new_window' => false]],
+                ],
+                'global_header_resource_navigation_icon' => [
+                    ['link_group' => ['link' => '/emergency/', 'link_text' => 'Emergency Room', 'icon' => 'fas fa-ambulance', 'new_window' => false, 'link_class' => 'emergency-link']],
+                ],
+            ],
+        ], true);
+
+        expect(str_contains($html, '>MyChart</a>'))->toBe($links)
+            ->and(str_contains($html, 'emergency-link'))->toBe($links)
+            ->and(substr_count($html, 'class="search-toggler"'))->toBe(1)
+            ->and(str_contains($html, 'data-mobile-nav-toggler'))->toBe($hamburger);
+    }
+})->with([
+    'no header values' => [null, true, true],
+    'both off' => [['hide_primary_nav' => false, 'hide_resource_nav' => false], true, true],
+    'resource links hidden' => [['hide_resource_nav' => true], false, true],
+    'primary nav hidden' => [['hide_primary_nav' => true], true, false],
+    'both hidden' => [['hide_primary_nav' => true, 'hide_resource_nav' => true], false, false],
+]);
 
 it('wires the flag computation and skip-link guard into the real layout.antlers.html', function (): void {
     /** @var string $layout */
     $layout = file_get_contents(landingNavView('layout.antlers.html'));
 
-    // The three flag definitions the mirror above depends on (byte-for-byte).
+    // The two flag definitions the mirror above depends on (byte-for-byte).
     expect($layout)
-        ->toContain("\$is_marketing_landing = ( title_options == 'marketing-landing-page' )")
         ->toContain('$hide_primary_nav = ( header_marketing_landing_page:hide_primary_nav )')
-        ->toContain('$hide_resource_nav = ( $is_marketing_landing && header_marketing_landing_page:hide_resource_nav )');
+        ->toContain('$hide_resource_nav = ( header_marketing_landing_page:hide_resource_nav )');
 
     // The primary-nav skip link is enclosed by the `$hide_primary_nav` guard, and
     // the main-content skip link is NOT (positional, so a mis-scoped or deleted
@@ -197,19 +219,19 @@ it('wires the flag computation and skip-link guard into the real layout.antlers.
         ->and($guardClose)->toBeLessThan($mainSkip);       // ...but before the main skip link
 });
 
-it('renders the resource bar unless both regions hidden, and guards the primary nav, in real _header.antlers.html', function (): void {
+it('always renders the resource bar, and guards the primary nav, in real _header.antlers.html', function (): void {
     /** @var string $header */
     $header = file_get_contents(landingNavView('layout/header/_header.antlers.html'));
 
-    // The resource bar renders unless BOTH regions are hidden, and both flags are
-    // passed into the partial so it can gate content and hamburger independently.
+    // The resource bar always renders, and both flags are passed into the partial so it
+    // can gate its links and the hamburger independently.
     expect($header)
-        ->toContain('{{ unless ( $hide_resource_nav && $hide_primary_nav ) }}')
+        ->not->toContain('$hide_resource_nav && $hide_primary_nav')
         ->toContain(':hide_primary_nav="$hide_primary_nav"')
         ->toContain(':hide_resource_nav="$hide_resource_nav"');
 
     // Both primary-nav includes (desktop + mobile) are enclosed by one standalone
-    // `$hide_primary_nav` guard (distinct from the combined resource-bar guard above).
+    // `$hide_primary_nav` guard (distinct from the guards inside the bar).
     $priGuardOpen = strpos($header, '{{ unless $hide_primary_nav }}');
     /** @var int<0, max> $desktop */
     $desktop = strpos($header, 'partial:layout/navigation/main/desktop');
@@ -230,35 +252,27 @@ it('renders the resource bar unless both regions hidden, and guards the primary 
         ->and($desktop)->toBeLessThan($mobile);
 });
 
-it('gates resource content on hide_resource_nav and the hamburger on hide_primary_nav in real _resource-nav.antlers.html', function (): void {
-    /** @var string $src */
-    $src = file_get_contents(landingNavView('layout/header/navbar/_resource-nav.antlers.html'));
+it('gates the resource links on hide_resource_nav and the hamburger on hide_primary_nav in real _resource-nav.antlers.html', function (): void {
+    $src = (string) file_get_contents(landingNavView('layout/header/navbar/_resource-nav.antlers.html'));
 
-    // The resource CONTENT (utility links + search link) is enclosed by the
-    // hide_resource_nav guard, which CLOSES before the hamburger. The search
-    // control is a link to /search (UAMS-Web/uams-statamic-archive#890), no longer a tray toggle.
-    $contentGuardOpen = strpos($src, '{{ unless hide_resource_nav }}');
-    /** @var int<0, max> $searchToggle */
-    $searchToggle = strpos($src, 'href="{{ aether_search:path }}"');
-    /** @var int<0, max> $contentGuardClose */
-    $contentGuardClose = $contentGuardOpen === false ? false : strpos($src, '{{ /unless }}', $contentGuardOpen);
+    // The text links and the icon links each have a guard, and search follows the second
+    // one, outside both. The hamburger has its own later guard.
+    $parts = [
+        '{{ unless hide_resource_nav }}', 'id="nav-secondary"', '{{ /unless }}',
+        'id="nav-resource"', '{{ unless hide_resource_nav }}', 'global_header_resource_navigation_icon', '{{ /unless }}',
+        'href="{{ aether_search:path }}"',
+        '{{ unless hide_primary_nav }}', 'data-mobile-nav-toggler', '{{ /unless }}',
+    ];
 
-    // The mobile hamburger is enclosed by the SEPARATE hide_primary_nav guard, which
-    // opens after the content guard closes — so hiding only resource content keeps it.
-    $hamburgerGuardOpen = strpos($src, '{{ unless hide_primary_nav }}');
-    /** @var int<0, max> $toggler */
-    $toggler = strpos($src, 'data-mobile-nav-toggler');
-    $hamburgerGuardClose = $hamburgerGuardOpen === false ? false : strpos($src, '{{ /unless }}', $hamburgerGuardOpen);
+    $offset = 0;
 
-    expect($contentGuardOpen)->not->toBeFalse()
-        ->and($searchToggle)->not->toBeFalse()
-        ->and($toggler)->not->toBeFalse()
-        ->and($contentGuardOpen)->toBeLessThan($searchToggle)
-        ->and($contentGuardClose)->toBeGreaterThan($searchToggle)
-        ->and($contentGuardClose)->toBeLessThan($toggler)               // content guard closes before the hamburger
-        ->and($hamburgerGuardOpen)->toBeGreaterThan($contentGuardClose) // a distinct, later guard
-        ->and($hamburgerGuardOpen)->toBeLessThan($toggler)
-        ->and($hamburgerGuardClose)->toBeGreaterThan($toggler);
+    foreach ($parts as $part) {
+        $found = strpos($src, $part, $offset);
+        expect($found)->not->toBeFalse("expected {$part} in this order");
+        $offset = (int) $found + strlen($part);
+    }
+
+    expect(substr_count($src, '{{ unless '))->toBe(3);
 });
 
 it('adds both toggle fields, defaulting off, inside the marketing-landing header group', function (): void {
@@ -274,12 +288,13 @@ it('adds both toggle fields, defaulting off, inside the marketing-landing header
     $group = collect($fieldsetFields)
         ->firstWhere('handle', 'header_marketing_landing_page');
 
-    // The group shows on the marketing-landing header style, and on any other while the
-    // primary-nav switch is on, so a stored value is never hidden (UAMS-Web/uams-statamic#2866).
+    // The group shows on the marketing-landing header style, and on any other while either
+    // switch is on, so a stored value is never hidden (UAMS-Web/uams-statamic#2866, #3020).
     expect($group)->not->toBeNull()
         ->and($group['field']['if_any'])->toBe([
             'title_options' => 'equals marketing-landing-page',
             '$root.header_marketing_landing_page.hide_primary_nav' => 'equals true',
+            '$root.header_marketing_landing_page.hide_resource_nav' => 'equals true',
         ]);
 
     // Both toggle fields live in that group, are toggles, and default off.
@@ -312,6 +327,6 @@ it('asks for every other landing field on the marketing-landing title option onl
         'image_mobile' => $landingOnly,
         'display_media_credit' => $landingOnly,
         'hide_primary_nav' => null,
-        'hide_resource_nav' => $landingOnly,
+        'hide_resource_nav' => null,
     ]);
 });
