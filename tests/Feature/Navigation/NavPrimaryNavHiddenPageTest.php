@@ -134,3 +134,17 @@ it('prints the main menu on an area of expertise page until the section menu is 
 
     expect(navHiddenPageLinks($view, $page))->toBe(['Providers']);
 })->with(['desktop', 'mobile']);
+
+it('keeps an item whose id is neither a string nor an integer', function (): void {
+    $out = (string) Antlers::parse('{{ if {nav_item_excluded :id="bad"} }}out{{ else }}in{{ /if }}', ['bad' => ['nh-hide']], true);
+
+    expect($out)->toBe('in');
+});
+
+it('looks an integer id up as a string', function (): void {
+    Entry::shouldReceive('find')->once()->with(Mockery::on(fn (mixed $id): bool => $id === '5'))->andReturn(null);
+
+    $out = (string) Antlers::parse('{{ if {nav_item_excluded :id="number"} }}out{{ else }}in{{ /if }}', ['number' => 5], true);
+
+    expect($out)->toBe('in');
+});

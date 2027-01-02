@@ -103,8 +103,16 @@ schema:
       mode: inherit
       value: {  }
     copyrightHolder:
-      mode: inherit
-      value: {  }
+      mode: custom
+      value:
+        -
+          value:
+            code: |-
+              {{ if clinical_role_query }}{{ schema_default_organizations setting="copyright" }}{{ schema_thing_refs mode="global" global="uams_multisite_settings" field="copyright_holder_schema_object" :site="source_site" }}{{ /schema_default_organizations }}{{ else }}{{ schema_thing_refs mode="global" global="uams_multisite_settings" field="copyright_holder_schema_object" :site="source_site" }}{{ /if }}
+            mode: html
+          _id: ppl2668copyright
+          type: antlers
+          enabled: true
     copyrightNotice:
       mode: inherit
       value: {  }
@@ -121,8 +129,16 @@ schema:
       mode: inherit
       value: {  }
     creator:
-      mode: inherit
-      value: {  }
+      mode: custom
+      value:
+        -
+          value:
+            code: |-
+              {{ if clinical_role_query }}{{ schema_default_organizations setting="credit" }}{{ schema_template_node id="58185f50-22a4-48e7-9575-b86a1fdffef9" }}{{ /schema_default_organizations }}{{ else }}{{ schema_template_node id="58185f50-22a4-48e7-9575-b86a1fdffef9" }}{{ /if }}
+            mode: html
+          _id: ppl2668creator
+          type: antlers
+          enabled: true
     creditText:
       mode: inherit
       value: {  }
@@ -232,8 +248,16 @@ schema:
       mode: inherit
       value: {  }
     locationCreated:
-      mode: inherit
-      value: {  }
+      mode: custom
+      value:
+        -
+          value:
+            code: |-
+              {{ if clinical_role_query }}{{ if geographic_location }}{{ schema_thing_refs mode="linked_entries" field="geographic_location" linked_entries_field="schema_object" }}{{ else }}{{ schema_default_organizations setting="locationcreated" }}{{ /if }}{{ /if }}
+            mode: html
+          _id: ppl2668location
+          type: antlers
+          enabled: true
     mainContentOfPage:
       mode: inherit
       value: {  }

@@ -111,7 +111,11 @@ it('resolves every add-on field reference the site makes', function (): void {
     // drops out of the blueprint. `aether-clinical` v0.6.0 removed `uamsweb_common_fad.clinical_locations`,
     // which the hospital affiliation term blueprint still named through `aether-clinical::`.
     $references = [];
-    $finder = Finder::create()->files()->name('*.yaml')->in([resource_path('blueprints'), resource_path('fieldsets')]);
+    $finder = Finder::create()->files()->name('*.yaml')->in(array_filter(
+        // The fields of the site's forms are in the private forms submodule (#2890)
+        [resource_path('blueprints'), resource_path('fieldsets'), resource_path('forms/blueprints')],
+        is_dir(...),
+    ));
     foreach ($finder as $file) {
         foreach (explode("\n", $file->getContents()) as $index => $line) {
             if (preg_match('~^\s*field:\s*[\'"]?([\w-]+::\w+)\.(\w+)[\'"]?\s*$~', $line, $match) === 1) {
