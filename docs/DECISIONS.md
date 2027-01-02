@@ -4759,3 +4759,23 @@ The edit form shows the switch on another title option only while it is on, so a
 **Rejected.** *Keeping the fields here*: each imported form then needs a check for private text and a pull request of its own.
 
 **Companion.** #2890, UAMS-Web/uams-operations#464 and UAMS-Web/aether-wordpress-importer#1375. **Residual.** In Statamic 6.43.2 `Blueprint::in('forms')` still reads the old directory. Nothing in the Control Panel calls it for forms. The old files stay in this repository's history.
+
+## 2027-01-01: An area of expertise is one page until after launch (#2945)
+
+**Decision.** Decided by the project owner on 2027-01-01. The area of expertise subsection stays in the code and is off until after launch. `navigation.aoe_section_menu` (`AOE_SECTION_MENU`) now switches all of it: the section menu, the area's name under the logo and, through `aether-clinical.expertise_section_pages`, the section pages. A page an editor marked as the start of a subsection still starts one. This extends the 2026-12-31 decision (#2863), which left the sub-brand on.
+
+**Why.** On the WordPress site an area of expertise is a single page with no sub-brand.
+
+**Rejected.** *A second switch for the sub-brand*: the parts belong together, and separate switches can leave half of them on.
+
+**Companion.** UAMS-Web/aether-clinical#590 adds the section page setting.
+
+## 2027-01-01: Front-end accounts are off unless a site is switched on (#2947)
+
+**Decision.** Decided by the project owner on 2027-01-01. A site has front-end accounts only when `front_end_accounts.sites` names it, and no site is named yet. Anywhere else the header prints no account links, signed in or not, and the account pages and the classifieds posting pages answer "not found". While no site is named, Statamic's shared sign-in, registration, profile and password addresses are closed as well. This replaces the part of #2862 that kept the account links for a signed-in member on the health site.
+
+**Why.** The WordPress sites offer no visitor accounts, with very few exceptions.
+
+The Control Panel's own sign-in is unchanged. Its "send password reset" action mails a link to the public reset page, so while accounts are off that link goes on to the Control Panel's reset page.
+
+**Rejected.** *Keeping accounts on and hiding the links*: the pages and addresses would still answer. *Switching the classifieds site on for launch*: the project owner decided on 2027-01-02 to leave it off for now, so people cannot post their own listings there yet.
