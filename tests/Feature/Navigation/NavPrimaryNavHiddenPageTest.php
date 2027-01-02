@@ -84,7 +84,7 @@ function navHiddenPageLinks(string $view, array $page): array
         'hide_resource_nav' => true,
     ], true);
 
-    preg_match_all('/<a\b[^>]*>\s*([^<]*?)\s*<\/a>/', $html, $matches);
+    preg_match_all('/<a\b[^>]*>\s*(?:<span\b[^>]*>)?\s*([^<]*?)\s*(?:<\/span>)?\s*<\/a>/', $html, $matches);
 
     return $matches[1];
 }

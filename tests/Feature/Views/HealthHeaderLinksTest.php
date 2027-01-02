@@ -35,7 +35,7 @@ it('opens each health header link in the same tab', function (string $address): 
     expect($found)->toBe(1)
         ->and($link[0] ?? '')->not->toContain('target=');
 })->with([
-    'UAMS.edu' => 'https://uams.edu/',
+    'UAMS.edu' => 'https://www.uams.edu/',
     'MyChart' => 'https://mychart.uamshealth.com/',
     'Giving' => 'https://giving.uams.edu/',
     'the emergency room' => 'https://uamshealth.com/location/uams-emergency-room/',
