@@ -70,7 +70,7 @@ it('links Get Directions to the same destination the card builds', function (): 
     $destination = 'https://www.google.com/maps/dir/?api=1&amp;destination='.rawurlencode('1701 Starfleet Blvd, Riverside, IA 52327');
     expect($profile)->toContain('<a href="'.$destination.'" class="btn btn-outline-primary"')
         ->and($profile)->toContain('aria-label="Get directions to Enterprise Clinic">Get Directions</a>')
-        ->and($card)->toContain('<a href="'.$destination.'" class="btn btn-outline-primary"')
+        ->and($card)->toContain('<a href="'.$destination.'" data-categorytitle="Get Directions" data-itemtitle="Enterprise Clinic" class="btn btn-outline-primary"')
         ->and($profile)->not->toContain('#parking-info');
 });
 

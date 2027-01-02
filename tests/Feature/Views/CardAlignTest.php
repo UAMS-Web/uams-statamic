@@ -69,7 +69,7 @@ it('passes the alignment from every list that used to carry the list class', fun
 })->with([
     'classifieds listing' => ['classifieds/_listing.antlers.html', '{{ partial:classifieds/card card_align="left" }}', 1],
     'child locations' => ['clinical_locations/_child_locations.antlers.html', '{{ partial:clinical_locations/card card_align="left" }}', 1],
-    'location listing' => ['clinical_locations/_list_body.antlers.html', '{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" :distance_data="distance_data" :card_align="$align" :block_card="block_card" :card_heading_level="card_heading_level" }}', 1],
+    'location listing' => ['clinical_locations/_list_body.antlers.html', '{{ partial:clinical_locations/card :fad_facet="fad_facet" :fad_filterable="fad_filterable" :distance_data="distance_data" :card_align="$align" :card_heading_level="card_heading_level" }}', 1],
     'department hub' => ['pages/department_hub.antlers.html', '{{ partial:posts/card show_primary_category="true" card_align="left" }}', 2],
     'news home' => ['pages/news_home.antlers.html', '{{ partial:posts/card show_primary_category="true" card_align="left" }}', 2],
     'post listing' => ['posts/_listing.antlers.html', '{{ partial:posts/card card_align="left" }}', 1],

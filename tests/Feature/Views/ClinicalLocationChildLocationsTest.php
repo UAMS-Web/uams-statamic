@@ -111,7 +111,7 @@ it('lists the published location children as cards in title order', function ():
     expect($html)->toContain('<section class="uams-module location-list bg-auto" id="sub-clinics"')
         ->and($html)->toContain('<h2 class="module-title" id="sub-location-title" data-jump-link="Clinics Within This Location"><span class="title">Additional Clinics Within Main Campus</span></h2>')
         ->and($matches[1])->toBe(['Cardiology Clinic', 'Radiology Clinic'])
-        ->and($html)->toContain('aria-label="View location: Radiology Clinic"');
+        ->and($html)->toContain('aria-label="View location page for Radiology Clinic"');
 });
 
 it('leaves out a hidden child, an unpublished child and a non-location page', function (): void {

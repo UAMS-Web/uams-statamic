@@ -108,7 +108,7 @@ it('renders "Part of {parent}" linking to the parent Area on the child card', fu
         ->toContain('Interventional Cardiology')
         ->toContain('Part of')
         // The parent name resolves to the parent entry's title, linked to its URL.
-        ->toContain('<a href="'.$parentUrl.'">Cardiology</a>');
+        ->toContain('<a href="'.$parentUrl.'" aria-label="Go to Area of Expertise page for Cardiology" data-categorytitle="Parent Name" data-itemtitle="Interventional Cardiology">Cardiology</a>');
 });
 
 it('renders no "Part of" subtitle for the top-level parent Area', function (): void {
@@ -122,7 +122,7 @@ it('renders no "Part of" subtitle for the top-level parent Area', function (): v
 it('lists only the top-level Area when nothing is searched for', function (): void {
     $out = renderExpertiseListingWithParent();
 
-    expect($out)->toContain('View Area of Expertise: Cardiology"')
+    expect($out)->toContain('View Area of Expertise page for Cardiology"')
         ->and($out)->not->toContain('Interventional Cardiology')
         ->and($out)->not->toContain('card-parent');
 });
