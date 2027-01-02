@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
@@ -10,7 +9,6 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\ViewErrorBag;
 use Statamic\Events\FormSubmitted;
 use Statamic\Facades\Form as FormFacade;
 use Statamic\Facades\Site as SiteFacade;
@@ -88,10 +86,10 @@ function storedFormFieldValue(Field $field): mixed
     }
 
     return match (true) {
-        $field->type() === 'files' => [UploadedFile::fake()->create('assessment.mp4', 10, 'video/mp4')],
         $field->type() === 'integer' => '100',
         $field->get('input_type') === 'date' => '2027-03-04',
         $field->get('input_type') === 'time' => '10:30',
+        $field->get('input_type') === 'url' => 'https://example.com/video',
         str_contains($handle, 'email') => 'visitor@example.com',
         str_contains($handle, 'phone') => '+15016867000',
         str_contains($handle, 'zip') => '72205',
@@ -145,14 +143,6 @@ it('takes a submission of every stored form', function (): void {
 
         // Fill them in
         $response = post('/!/forms/'.$handle, $values);
-
-        // The video form's upload rule refuses every video, until #2667 asks for a link instead
-        if ($handle === 'innovation_video_assessment_upload_form') {
-            $errors = mustBe(ViewErrorBag::class, session('errors'), 'errors')->getBag('form.'.$handle);
-            expect($errors->keys())->toBe(['files_field'])->and($submitted)->toBeEmpty();
-
-            continue;
-        }
 
         // Expect the form to take it, with each value under its field
         $response->assertSessionHasNoErrors();
