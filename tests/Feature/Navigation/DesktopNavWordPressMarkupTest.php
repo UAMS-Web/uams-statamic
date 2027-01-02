@@ -41,10 +41,12 @@ function desktopNavMarkup(): string
     $nav = Nav::make('primary_navigation');
     $nav->title('DN Manual');
     $nav->save();
-    $nav->makeTree('default', [
+    /** @var Statamic\Structures\NavTree $tree */
+    $tree = $nav->makeTree('default', [
         ['entry' => 'dn-leaf'],
         ['entry' => 'dn-parent', 'children' => [['entry' => 'dn-child']]],
-    ])->save();
+    ]);
+    $tree->save();
 
     return (string) Antlers::parse(
         '{{ partial:layout/navigation/main/desktop }}',
@@ -74,6 +76,7 @@ it('wraps each link text in the schema name span', function (): void {
 it('puts an id on a link only when it owns a submenu, and the submenu names it', function (): void {
     $html = desktopNavMarkup();
 
+    expect($html)->toMatch('/<a\s[^>]*\bid="menu-link-[^"]+"/');
     expect(preg_match_all('/<a\s[^>]*\bid="(menu-link-[^"]+)"/', $html, $ids))->toBe(1);
     expect($html)->toContain('aria-labelledby="'.$ids[1][0].'"');
     // The leaf and the child links carry no id.
