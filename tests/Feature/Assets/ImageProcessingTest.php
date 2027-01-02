@@ -639,7 +639,12 @@ it('does not use a result of equal size', function (): void {
 });
 
 it('stops a program that takes too long, and goes on without it', function (): void {
-    processingStandIn($this->directory, 'jpegoptim', 'sleep(3); touch(__DIR__."/ran-on");');
+    // The program holds a lock for as long as it runs, and runs far longer than stopping it takes
+    processingStandIn(
+        $this->directory,
+        'jpegoptim',
+        '$running = fopen(__DIR__."/running", "c"); flock($running, LOCK_EX); sleep(60);'
+    );
     Config::set('image_optimization.console_timeout', 1);
     $image = processingImage("{$this->directory}/slow.jpg");
     $before = file_get_contents($image);
@@ -655,9 +660,15 @@ it('stops a program that takes too long, and goes on without it', function (): v
             && str_contains(mustBeString($context['error'], 'the error'), 'exceeded the timeout of 1 second')
     )->once();
 
-    // Give a program that was not really stopped the time to finish
-    sleep(3);
-    expect("{$this->directory}/ran-on")->not->toBeFile();
+    // The lock is free once the program has ended, however late a busy computer stopped it
+    $running = new SplFileObject("{$this->directory}/running", 'c');
+    $deadline = microtime(true) + 20;
+
+    while (! ($hasEnded = $running->flock(LOCK_EX | LOCK_NB)) && microtime(true) < $deadline) {
+        usleep(50_000);
+    }
+
+    expect($hasEnded)->toBeTrue();
 });
 
 it('gives a program more time in a command than while a person waits', function (bool $isConsole, array $expected): void {
