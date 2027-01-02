@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Validator as LaravelValidator;
 use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Auth\File\User as FileStatamicUser;
+use Statamic\Events\AssetUploaded;
 use Statamic\Facades\Asset as AssetFacade;
 use Statamic\Facades\AssetContainer;
 use Statamic\Facades\Blueprint;
@@ -214,6 +215,17 @@ it('says nothing about portraits on the form of another image', function (): voi
     expect($instructions('images'))->toBeNull()
         ->and($instructions('portraits'))->toContain('imported portrait');
 });
+
+it('stores the mark itself, without another save', function (string $handle): void {
+    $container = mustBe(StatamicAssetContainer::class, AssetContainer::find($handle), 'the container');
+    Storage::disk($handle)->put('person.jpg', 'x');
+    $asset = mustBe(Asset::class, $container->makeAsset('person.jpg'), 'the new asset');
+    $asset->saveQuietly();
+
+    new MarkNewPortrait()->handle(new AssetUploaded($asset, 'person.jpg'));
+
+    expect(mustBe(Asset::class, $container->makeAsset('person.jpg'), 'the stored asset')->get(PortraitAnswer::NEW_UPLOAD))->toBeTrue();
+})->with(['portraits', 'portraits_wide']);
 
 it('marks no upload outside the portrait containers', function (): void {
     Storage::fake('images');

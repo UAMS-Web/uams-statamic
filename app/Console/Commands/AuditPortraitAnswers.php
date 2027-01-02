@@ -84,9 +84,10 @@ class AuditPortraitAnswers extends Command
         $disk = $container->diskHandle();
 
         foreach (\is_string($disk) ? Storage::disk($disk)->allFiles() : [] as $path) {
+            /** @var Asset $asset */
             $asset = $container->makeAsset($path);
 
-            if ($asset instanceof Asset && $asset->isImage()) {
+            if ($asset->isImage()) {
                 yield "{$container->handle()}::{$path}" => $asset;
             }
         }
@@ -98,19 +99,17 @@ class AuditPortraitAnswers extends Command
      * The background question is asked only of a studio portrait. A "no" is an answer.
      *
      * @param  Asset  $asset  The portrait.
-     * @return list<string> The field handles, in the order the form asks them.
+     * @return array<int, string> The field handles, in the order the form asks them.
      */
     private function missingAnswers(Asset $asset): array
     {
-        $questions = ['date_taken', 'studio_query', 'background_query', 'direction_query'];
+        $isStudio = filter_var($asset->get('studio_query'), FILTER_VALIDATE_BOOLEAN);
+        $questions = ['date_taken', 'studio_query', ...($isStudio ? ['background_query'] : []), 'direction_query'];
 
-        if (filter_var($asset->get('studio_query'), FILTER_VALIDATE_BOOLEAN) === false) {
-            $questions = ['date_taken', 'studio_query', 'direction_query'];
-        }
-
-        return array_values(array_filter(
+        // A save drops an empty text, but a row copied from a metadata file can hold one
+        return array_filter(
             $questions,
             static fn (string $handle): bool => \in_array($asset->get($handle), [null, ''], true),
-        ));
+        );
     }
 }
