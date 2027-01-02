@@ -272,7 +272,7 @@ it('accepts an initial without a period, alone or after a name', function (strin
 ]);
 
 it('accepts two initials with periods as a nickname', function (string $attribute, string $value): void {
-    expect(Validator::make(Arr::undot([$attribute => $value]), [$attribute => 'name'])->errors()->all())->toBe([]);
+    expect(Validator::make(Arr::add([], $attribute, $value), [$attribute => 'name'])->errors()->all())->toBe([]);
 })->with([
     'the nickname field' => ['nickname.text'],
     'the nickname part of a name field' => ['alternate_name.nickname.text'],
@@ -284,7 +284,7 @@ it('accepts two initials with periods as a nickname', function (string $attribut
 ]);
 
 it('rejects two initials with periods in every other part of a name', function (string $attribute): void {
-    expect(Validator::make(Arr::undot([$attribute => 'J.J.']), [$attribute => 'name'])->errors()->all())->toBe([__('statamic::validation.name')]);
+    expect(Validator::make(Arr::add([], $attribute, 'J.J.'), [$attribute => 'name'])->errors()->all())->toBe([__('statamic::validation.name')]);
 })->with([
     'first name' => ['person_name.first_name.text'],
     'middle name' => ['person_name.middle_name.text'],
