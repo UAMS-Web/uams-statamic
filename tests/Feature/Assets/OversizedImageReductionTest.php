@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 // cspell:ignore ALPHACHANNEL IHDR IMGTYPE LEFTBOTTOM LEFTTOP RIGHTBOTTOM RIGHTTOP
 
+use App\Listeners\MarkNewPortrait;
 use App\Listeners\ProcessImageOnUpload;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Models\Asset as AssetMetadataModel;
@@ -305,10 +306,11 @@ it('keeps transparency', function (string $extension): void {
 
 it('is registered after the step that reads the metadata, for an upload and a replacement', function (): void {
     $listens = (new EventServiceProvider($this->app))->listens();
-    $expected = [SetAssetMetadataFromUpload::class, ProcessImageOnUpload::class];
 
-    expect($listens[AssetUploaded::class])->toBe($expected)
-        ->and($listens[AssetReuploaded::class])->toBe($expected);
+    expect($listens[AssetUploaded::class])
+        ->toBe([SetAssetMetadataFromUpload::class, MarkNewPortrait::class, ProcessImageOnUpload::class])
+        ->and($listens[AssetReuploaded::class])
+        ->toBe([SetAssetMetadataFromUpload::class, ProcessImageOnUpload::class]);
 });
 
 it('keeps the fields read from the embedded metadata, which is read at full size', function (): void {
