@@ -4832,7 +4832,7 @@ The Control Panel's own sign-in is unchanged. Its "send password reset" action m
 
 **Decision.** Decided by the project owner on 2027-01-02. Loupe keeps `max_total_hits` at 1,000, and a search limited to one site counts only that site's documents toward it. Loupe has no setting for this, so `uams-web/patches-loupe-php-loupe` patches it. `loupe/loupe` then moves only together with that package, and the change is offered to Loupe.
 
-**Why.** Loupe applied the limit before the site filter. Of 4,308 searches of one site that had matches, 1,335 found none. With the patch every one finds some.
+**Why.** Loupe applied the limit before the site filter. Of 4,308 searches of one site that had matches, 1,335 found none. With the patch every one finds some. A search of five words or more then takes about half a second on the two largest sites, which the project owner accepted the same day. Shorter searches stay under the 400 ms bound.
 
 **Rejected.** *Leaving it*: about a third of those searches stay empty. *Raising the limit to 5,000*: 130 stay empty. *No limit for a search of one site*: nothing is lost, but the slowest searches of the largest site pass the 400 ms bound. *An index for each site*: the search across all sites would need an index of its own.
 

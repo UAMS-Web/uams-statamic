@@ -1,5 +1,5 @@
 {
-    "_hash": "54ae446b09869c24ba89e0e6e359a5062a58aeb7540f71c3a819a2d82131d55c",
+    "_hash": "6da0b28a7c4c00d9ba9387e2b88f778bc86f1efd21677138123e8467780dfd0a",
     "patches": {
         "pestphp/pest-plugin-mutate": [
             {
@@ -180,6 +180,18 @@
                 "depth": 1,
                 "extra": {
                     "provenance": "root"
+                }
+            }
+        ],
+        "loupe/loupe": [
+            {
+                "package": "loupe/loupe",
+                "description": "Count only the documents a filter allows toward the hit limit (temporary; see UAMS-Web/patches-loupe-php-loupe#5)",
+                "url": "vendor/uams-web/patches-loupe-php-loupe/patches/loupe-count-filtered-documents.patch",
+                "sha256": "158cd9fe1770b1f0b6d1455d355e9073dab7da8bdf8cbf124a9cf9510c673587",
+                "depth": 1,
+                "extra": {
+                    "provenance": "dependency:loupe/loupe"
                 }
             }
         ],
