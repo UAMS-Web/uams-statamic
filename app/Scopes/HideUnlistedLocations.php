@@ -68,7 +68,12 @@ final class HideUnlistedLocations extends Scope
             return;
         }
 
-        $query->whereNotIn('id', $unlisted->map(static fn (Entry $location): mixed => $location->id())->all());
+        $ids = [];
+        foreach ($unlisted as $location) {
+            $ids[] = $location->id();
+        }
+
+        $query->whereNotIn('id', $ids);
     }
 
     /**
