@@ -47,7 +47,7 @@ On Windows, check the response headers for the page in the browser's Network tab
 | --- | --- |
 | `on` | The page cache served this response or the response qualifies for storage. This alone cannot tell whether the page was ready before the visit. |
 | `off` | No page cache strategy is configured. |
-| `bypassed` | The page cache is configured but skipped this response. This can happen for a private page or an editor preview. |
+| `bypassed` | The page cache is configured but skipped this response. This can happen for a private page, an editor preview or a signed-in visitor. |
 
 Under the `full` strategy, a page served directly from disk never reaches the application and carries no such header. For a recently edited page, see [While structured data rebuilds](Page-request-cost.md#while-structured-data-rebuilds).
 
