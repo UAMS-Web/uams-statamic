@@ -5,17 +5,20 @@ declare(strict_types=1);
 namespace App\Search;
 
 use App\Scopes\HidePrivateSearchResults;
+use App\Scopes\HideUnlistedLocations;
 use Statamic\Entries\Entry;
 use UAMSWeb\Aether\Publishing\Http\Middleware\ProtectEntry;
 use UAMSWeb\Aether\Publishing\Support\Entries\PrivateEntryAccess;
 use UAMSWeb\Aether\Search\Contracts\EntryVisibility;
 
 /**
- * The private-entry rule for the type-ahead suggestions.
+ * Which entries the type-ahead suggests to a reader.
  *
  * Applies the rule {@see ProtectEntry} applies to an entry's URL: a `private` entry
  * shows only to a reader who can view it. The `/search` page applies the same rule
- * through {@see HidePrivateSearchResults}, so the two surfaces cannot disagree.
+ * through {@see HidePrivateSearchResults}, so the two surfaces cannot disagree. A location
+ * excluded from the primary location list shows to nobody, as {@see HideUnlistedLocations}
+ * keeps it off that page.
  */
 final class PrivateEntryVisibility implements EntryVisibility
 {
@@ -32,6 +35,10 @@ final class PrivateEntryVisibility implements EntryVisibility
      */
     public function canView(Entry $entry): bool
     {
+        if (HideUnlistedLocations::isUnlisted($entry)) {
+            return false;
+        }
+
         if (! $this->privateEntryAccess->isPrivate($entry)) {
             return true;
         }
