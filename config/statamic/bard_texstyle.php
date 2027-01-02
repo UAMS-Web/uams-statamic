@@ -13,6 +13,27 @@ $idAttribute = [
     'rendered' => true,
 ];
 
+// ---
+// Looks that the WordPress import sets and the site prints
+// (UAMS-Web/uams-statamic#2962)
+//
+// The attributes panel shows an attribute that names styles only where one of
+// them is active. No style has this name, so editors see no control for these
+// looks, and the text keeps them.
+// ---
+$importedOnly = ['imported_only'];
+
+$centeredAttribute = [
+    'type' => 'toggle',
+    'display' => 'Center the text',
+    'default' => null,
+    'rendered' => 'class',
+    'values' => [
+        'true' => 'text-center',
+    ],
+    'styles' => $importedOnly,
+];
+
 return [
 
     /*
@@ -173,6 +194,7 @@ return [
                     'true' => 'clearboth',
                 ],
             ],
+            'centered' => $centeredAttribute,
             'id' => $idAttribute,
         ],
 
@@ -201,6 +223,17 @@ return [
         // ],
 
         'paragraph' => [
+            'centered' => $centeredAttribute,
+            'lead' => [
+                'type' => 'toggle',
+                'display' => 'Larger lead text',
+                'default' => null,
+                'rendered' => 'class',
+                'values' => [
+                    'true' => 'lead',
+                ],
+                'styles' => $importedOnly,
+            ],
             'id' => $idAttribute,
         ],
 
