@@ -252,7 +252,7 @@ Each line below summarizes a standing rule for this repository. Its full text is
 - **[American English, and the dictionary that overrides it](docs/agent-instructions.md#american-english-and-the-dictionary-that-overrides-it)**: first-party prose is American English; a `project-words.txt` entry needs a stated reason.
 - **[Decision log](docs/agent-instructions.md#decision-log)**: consult `docs/DECISIONS.md` before acting, and record a closed decision there and on its issue.
 - **[Measurement parity](docs/agent-instructions.md#measurement-parity)**: reproduce a baseline's whole job, `php artisan route:cache` included, before comparing a timing to it.
-- **[Cutting releases](docs/agent-instructions.md#cutting-releases)**: one `--prerelease` tag a business day at 10:00 Central when there is unreleased work.
+- **[Cutting releases](docs/agent-instructions.md#cutting-releases)**: one tag a business day at 10:00 Central when there is unreleased work, published as a full release without `--prerelease`.
 - **[Filing defects across repositories](docs/agent-instructions.md#filing-defects-across-repositories)**: file a defect in the repository that owns it, and claim it first when a race is likely.
 - **[Claude Code cloud sessions](docs/agent-instructions.md#claude-code-cloud-sessions)**: read `docs/runbooks/claude-code-cloud-sessions.md` before a bootstrap, and never run `composer install --prefer-dist` there.
 
