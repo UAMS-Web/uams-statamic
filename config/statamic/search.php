@@ -305,18 +305,6 @@ return [
             ],
         ],
 
-        'education_types' => [
-            'driver' => 'local',
-            'searchables' => 'taxonomy:education_types',
-            'fields' => [
-                'title',
-                'alternate_name',
-            ],
-            'transformers' => [
-                'alternate_name' => AlternateNameTransformer::class,
-            ],
-        ],
-
         'points_of_interest' => [
             'driver' => 'local',
             'searchables' => 'collection:points_of_interest',

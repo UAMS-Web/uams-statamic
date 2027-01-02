@@ -29,11 +29,14 @@ return [
     | Sitemapamic does not auto-discover collections, and a plain handle selects
     | that collection's entries only, never the terms of a taxonomy attached to
     | it (that would duplicate a term archive, UAMS-Web/uams-statamic-archive#1346).
-    | Every routable, front-end-facing collection is listed: `pages`, `posts`,
+    | The front-end-facing collections are listed: `pages`, `posts`,
     | `people`, `clinical_expertise` (UAMS-Web/uams-statamic-archive#1402),
+    | `clinical_locations` and `clinical_resources` (#2523),
     | `knowledge_bases` (UAMS-Web/uams-statamic-archive#1403), and the
     | `post_categories` (UAMS-Web/uams-statamic-archive#1433) and `post_tags`
-    | (UAMS-Web/uams-statamic-archive#2532) structured collections.
+    | (UAMS-Web/uams-statamic-archive#2532) structured collections. Three more have
+    | a route and are left out: `people_groups`, `logos_item_categories` and
+    | `classifieds`.
     |
     */
 
@@ -42,6 +45,8 @@ return [
         'posts',
         'people',
         'clinical_expertise',
+        'clinical_locations',
+        'clinical_resources',
         'knowledge_bases',
         'post_categories',
         'post_tags',
