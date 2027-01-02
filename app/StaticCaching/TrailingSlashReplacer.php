@@ -17,10 +17,8 @@ final class TrailingSlashReplacer implements Replacer
 {
     public function prepareResponseToCache(Response $response, Response $initial): void
     {
-        $content = (string) $response->getContent();
-
-        if (str_contains((string) $response->headers->get('Content-Type', 'text/html'), 'text/html')) {
-            $response->setContent(TrailingSlash::page($content));
+        if (str_contains($response->headers->get('Content-Type') ?? 'text/html', 'text/html')) {
+            $response->setContent(TrailingSlash::page($response->content()));
         }
     }
 
