@@ -11,16 +11,18 @@ use Statamic\StaticCaching\StaticCacheManager;
 
 class StaticCachingServiceProvider extends ServiceProvider
 {
-    public function boot(): void
+    public function register(): void
     {
         // The application cacher, with the address of a page named without the
-        // trailing slash its visitors use (#2861).
-        $staticCache = $this->app->make(StaticCacheManager::class);
-        $staticCache->extend('application', function ($app, array $config) use ($staticCache): SlashlessApplicationCacher {
-            $store = $staticCache->cacheStore();
-            \assert($store instanceof CacheRepository);
+        // trailing slash its visitors use (#2861). Added as the manager is made,
+        // because other providers ask it for the cacher while they boot.
+        $this->app->resolving(StaticCacheManager::class, function (StaticCacheManager $staticCache): void {
+            $staticCache->extend('application', function ($app, array $config) use ($staticCache): SlashlessApplicationCacher {
+                /** @var CacheRepository $store */
+                $store = $staticCache->cacheStore();
 
-            return new SlashlessApplicationCacher($store, $config);
+                return new SlashlessApplicationCacher($store, $config);
+            });
         });
     }
 }

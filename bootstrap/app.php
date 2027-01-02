@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\AllowWayfindingApp;
+use App\Http\Middleware\CloseFrontEndAccounts;
 use App\Http\Middleware\NormalizeFormLineBreaks;
 use App\Http\Middleware\PrintTrailingSlashes;
 use App\Http\Middleware\ReportPageCacheMode;
@@ -58,6 +59,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Count a line break in a form answer as one character, as the page does (#2894). The
         // middleware acts only on Statamic's form route, which is in this group.
         $middleware->appendToGroup('web', NormalizeFormLineBreaks::class);
+
+        // Close the account addresses where front-end accounts are off (#2947)
+        $middleware->appendToGroup('web', CloseFrontEndAccounts::class);
 
         // The entry access gate is not registered here: `uams-web/aether-publishing` puts its
         // `ProtectEntry` ahead of Statamic's own middleware in `statamic.web`, after the redirects

@@ -22,6 +22,7 @@ use Statamic\Facades\Token;
 use Statamic\Http\Controllers\FrontendController;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\StaticCaching\Cacher;
+use Statamic\StaticCaching\Cachers\FileCacher;
 use Statamic\StaticCaching\Cachers\NullCacher;
 use Statamic\StaticCaching\DefaultUrlExcluder;
 use Statamic\StaticCaching\Middleware\Cache as StaticCacheMiddleware;
@@ -196,7 +197,30 @@ it('gives a signed-in visitor a fresh page before and after the guest cache fill
         ->and($after->headers->get('X-Statamic-Uncacheable'))->toBe('true')
         ->and(homepageCacheRequest($render, path: $path)->getContent())->toContain('Log in')->not->toContain('Signed-in member')
         ->and($count)->toBe(3);
-})->with(['/', '/about', '/about/vision-mission-core-values', '/people/cam-patterson']);
+})->with(['/', '/about', '/about/vision-mission-core-values', '/people/cam-patterson', '/news/story', '/news/story/', '/news?page=2']);
+
+it('never stores a signed-in page with the file cache', function (): void {
+    $cacher = Mockery::mock(FileCacher::class)->shouldIgnoreMissing();
+    $cacher->shouldNotReceive('cachePage');
+    $cacher->shouldNotReceive('getCachedPage');
+
+    app()->instance(Cacher::class, $cacher);
+
+    $response = homepageCacheRequest(fn (): Response => new Response('Member'), new GenericUser(['id' => 123]), '/news/story');
+
+    expect($response->getContent())->toBe('Member')
+        ->and($response->headers->get('X-Statamic-Uncacheable'))->toBe('true');
+});
+
+it('leaves a signed-in page alone when static caching is off', function (): void {
+    app()->instance(Cacher::class, new NullCacher);
+
+    $response = homepageCacheRequest(fn (): Response => new Response('Member'), new GenericUser(['id' => 123]), '/news/story');
+
+    expect($response->getContent())->toBe('Member')
+        ->and($response->headers->has('X-Statamic-Uncacheable'))->toBeFalse()
+        ->and($response->headers->hasCacheControlDirective('no-store'))->toBeFalse();
+});
 
 it('leaves cookie-bearing and query-string guests on their own render paths while metadata is pending', function (string $path): void {
     $count = 0;

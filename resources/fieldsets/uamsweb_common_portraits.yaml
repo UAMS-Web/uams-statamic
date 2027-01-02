@@ -14,24 +14,27 @@ fields:
     field:
       type: date
       display: 'When was this portrait originally taken?'
+      instructions: 'Required for a new upload. An imported portrait can be left without an answer.'
       format: Y-m-d
       validate:
-        - required
+        - 'new App\Rules\PortraitAnswer'
       localizable: false
   -
     handle: studio_query
     field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Was this portrait taken in a studio?'
+      instructions: 'Required for a new upload. An imported portrait can be left without an answer.'
       validate:
-        - required
+        - 'new App\Rules\PortraitAnswer'
   -
     handle: background_query
     field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Does this portrait have a white background?'
+      instructions: 'Required for a new upload. An imported portrait can be left without an answer.'
       validate:
-        - required
+        - 'new App\Rules\PortraitAnswer'
         - sometimes
       if:
         studio_query: 'equals true'
@@ -40,8 +43,9 @@ fields:
     field: aether-shared::uamsweb_common.true_false
     config:
       display: 'Is the subject of the portrait facing either to the right or directly at the center of the image?'
+      instructions: 'Required for a new upload. An imported portrait can be left without an answer.'
       validate:
-        - required
+        - 'new App\Rules\PortraitAnswer'
   -
     handle: creator
     field:

@@ -33,7 +33,8 @@ class SubsectionResolver
     private const string MARKER_FIELD = 'subsection';
 
     /**
-     * Blueprint whose entries are automatically subsection roots without the marker.
+     * Blueprint whose entries are automatically subsection roots without the marker,
+     * while `navigation.aoe_section_menu` is on (UAMS-Web/uams-statamic#2945).
      *
      * An Area-of-Expertise (`clinical_expertise`) entry is its own subsite within
      * the `health` site (UAMS-Web/uams-statamic-archive#1057), so it starts a subsection by blueprint; its
@@ -122,13 +123,14 @@ class SubsectionResolver
 
     /**
      * Determine whether a page starts a subsection: automatically by blueprint
-     * (an Area of Expertise), or explicitly via the editor-set marker.
+     * (an Area of Expertise, once those are switched on), or explicitly via the
+     * editor-set marker.
      */
     private function startsSubsection(Entry $entry): bool
     {
         // An Area-of-Expertise entry is its own subsection root (UAMS-Web/uams-statamic-archive#1057) without
         // the marker; any other page opts in via the marker (UAMS-Web/uams-statamic-archive#52).
-        if ($this->isAutoSubsectionBlueprint($entry)) {
+        if (config()->boolean('navigation.aoe_section_menu') && $this->isAutoSubsectionBlueprint($entry)) {
             return true;
         }
 
