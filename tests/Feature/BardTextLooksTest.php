@@ -15,7 +15,8 @@ use Tests\TestCase;
 uses(TestCase::class);
 
 it('prints the class of each look a node has', function (string $type, array $attributes, string $html): void {
-    $bard = (new Bard)->setField(new Field('content', ['type' => 'bard']));
+    $bard = new Bard;
+    $bard->setField(new Field('content', ['type' => 'bard']));
 
     $printed = $bard->augment([
         ['type' => $type, 'attrs' => $attributes, 'content' => [['type' => 'text', 'text' => 'Welcome aboard']]],
