@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\SavesRepairedEntries;
 use App\Support\LegacyVideoSetConverter;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -23,6 +24,8 @@ use Statamic\Facades\Entry;
 #[Signature('content:convert-legacy-video-sets {--dry-run : Report the changes without saving}')]
 class ConvertLegacyVideoSets extends Command
 {
+    use SavesRepairedEntries;
+
     /**
      * Walk every entry, converting legacy video set blocks in place.
      */
@@ -65,20 +68,23 @@ class ConvertLegacyVideoSets extends Command
                 continue;
             }
 
-            $blocksConverted += $converted;
-            $entriesChanged++;
-
-            if (! $dryRun) {
-                $entry->data($data);
-                $entry->save();
-            }
-
             $id = $entry->id();
 
             // An entry id is always a string, so the cast and the empty fallback are
             // never what decides the printed label.
             // @pest-mutate-ignore: RemoveStringCast, EmptyStringToNotEmpty
             $label = \is_scalar($id) ? (string) $id : '';
+
+            if (! $dryRun) {
+                $entry->data($data);
+
+                if (! $this->saveRepaired($entry, $label)) {
+                    continue;
+                }
+            }
+
+            $blocksConverted += $converted;
+            $entriesChanged++;
 
             $this->line(sprintf(
                 '%s %s (%d block%s)',
@@ -101,6 +107,6 @@ class ConvertLegacyVideoSets extends Command
             $this->warn(sprintf('Skipped %d video block(s) with an unrecognized host — convert these by hand.', $blocksSkipped));
         }
 
-        return self::SUCCESS;
+        return $this->finishRepair();
     }
 }

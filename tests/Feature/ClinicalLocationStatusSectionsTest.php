@@ -6,6 +6,7 @@ use Illuminate\Support\Carbon;
 use Statamic\Facades\Antlers;
 use Statamic\Fields\LabeledValue;
 use Tests\TestCase;
+use UAMSWeb\Aether\Clinical\Locations\AlertWindow;
 
 uses(TestCase::class);
 
@@ -83,16 +84,16 @@ it('renders every status block for a location that sets them all, and none for a
     ]));
 
     expect($full)
-        ->toContain('location-closure-banner')
+        ->toContain('role="alert"')
         ->toContain('Parking Garage Closed')
-        ->toContain('<h2 data-jump-link="">Closing Information</h2>')
+        ->toContain('<h2 class="module-title" data-jump-link=""><span class="title">Closing Information</span></h2>')
         ->toContain('<h2>After Hours</h2>')
-        ->toContain('<h2 data-jump-link="">Telemedicine</h2>');
+        ->toContain('<h2 class="module-title" data-jump-link="Telemedicine"><span class="title">Telemedicine Information</span></h2>');
 
     $empty = renderLocationStatusBanner([]).renderLocationStatusDetails([]);
 
     expect($empty)
-        ->not->toContain('location-closure-banner')
+        ->not->toContain('role="alert"')
         ->and($empty)->not->toContain('location-alert')
         ->and($empty)->not->toContain('Closing Information')
         ->and($empty)->not->toContain('After Hours')
@@ -110,7 +111,6 @@ it('announces a future temporary closure with its reopening date', function (): 
     ]));
 
     expect($html)
-        ->toContain('location-closure-banner-temporary')
         ->toContain('This location will be closing temporarily beginning on August 1, 2026.')
         ->toContain('It is scheduled to reopen on September 1, 2026.')
         ->not->toContain('permanently');
@@ -142,7 +142,6 @@ it('shows a permanent closure differently from a dated temporary one', function 
     ]));
 
     expect($future)
-        ->toContain('location-closure-banner-permanent')
         ->toContain('This location will be closing permanently on August 1, 2026.')
         ->not->toContain('reopen')
         ->not->toContain('further notice')
@@ -177,7 +176,7 @@ it('withdraws the banner once a temporary closure has reopened', function (): vo
         'reopening_date' => Carbon::parse('2026-07-01'),
     ]);
 
-    expect($html)->not->toContain('location-closure-banner');
+    expect(trim($html))->toBe('');
 });
 
 it('links the banner to the closing information and to telemedicine when they apply', function (): void {
@@ -217,7 +216,7 @@ it('renders the system alert from the Find-a-Doc Settings global with its color'
 
     expect($html)
         ->toContain('location-alert-danger')
-        ->toContain('<h2 id="location-alert-heading" data-jump-link="">Masks Required</h2>')
+        ->toContain('<h2 class="module-title" id="location-alert-heading" data-jump-link="">Masks Required</h2>')
         ->toContain('Wear a mask in every clinic.');
 });
 
@@ -228,7 +227,7 @@ it('hides an empty alert heading and defaults the color to warning', function ()
 
     expect($html)
         ->toContain('location-alert-warning')
-        ->toContain('<h2 id="location-alert-heading" data-jump-link="" class="sr-only">Alert</h2>')
+        ->toContain('<h2 class="module-title sr-only" id="location-alert-heading" data-jump-link="">Alert</h2>')
         ->toContain('Flu shots available.');
 });
 
@@ -283,6 +282,73 @@ it('renders no alert when the location suppresses it', function (): void {
 
     expect($html)->not->toContain('location-alert');
 });
+
+/**
+ * The scope both alert windows add to a location's page (UAMS-Web/uams-statamic#75), from
+ * the dates an editor stored, compared with the current time as the add-on compares them.
+ *
+ * @param  array{0?: string|null, 1?: string|null}  $local  The location's start and end.
+ * @param  array{0?: string|null, 1?: string|null}  $system  The system-wide start and end.
+ * @return array{alert_outside_window: bool, system_alert_outside_window: bool}
+ */
+function locationAlertWindows(array $local, array $system): array
+{
+    $window = new AlertWindow;
+
+    return [
+        'alert_outside_window' => $window->isOutside($local[0] ?? null, $local[1] ?? null),
+        'system_alert_outside_window' => $window->isOutside($system[0] ?? null, $system[1] ?? null),
+    ];
+}
+
+it('shows the system alert only inside its window (#75)', function (?string $start, ?string $end, string $now, bool $shows): void {
+    $this->travelTo(Carbon::parse($now));
+
+    $html = renderLocationStatusDetails([
+        'uams_fad_settings' => ['location_alert_heading' => 'Masks Required', 'location_alert_body' => '<p>Wear a mask.</p>'],
+        ...locationAlertWindows([], [$start, $end]),
+    ]);
+
+    expect(str_contains($html, 'id="location-alert"'))->toBe($shows)
+        ->and(str_contains($html, 'Masks Required'))->toBe($shows)
+        ->and(str_contains($html, 'Wear a mask.'))->toBe($shows);
+})->with([
+    'before the start' => ['2026-07-11 08:00', '2026-07-11 17:00', '2026-07-11 07:59:59', false],
+    'in the first minute' => ['2026-07-11 08:00', '2026-07-11 17:00', '2026-07-11 08:00:00', true],
+    'in the last minute' => ['2026-07-11 08:00', '2026-07-11 17:00', '2026-07-11 17:00:59', true],
+    'after the end' => ['2026-07-11 08:00', '2026-07-11 17:00', '2026-07-11 17:01:00', false],
+    'a start alone, before it' => ['2026-07-11 08:00', null, '2026-07-11 07:59:59', false],
+    'a start alone, long after it' => ['2026-07-11 08:00', null, '2027-07-11 09:00:00', true],
+    'an end alone, long before it' => [null, '2026-07-11 17:00', '2025-07-11 09:00:00', true],
+    'an end alone, after it' => [null, '2026-07-11 17:00', '2026-07-11 17:01:00', false],
+    'no window' => [null, null, '2026-07-11 09:00:00', true],
+]);
+
+it('applies a location alert modification only inside its own window (#75)', function (?string $start, ?string $end, bool $applies): void {
+    $alerts = [
+        'alert_modification' => 'override',
+        'alert_heading' => 'Elevator Out',
+        'alert_body' => '<p>Use the east stairs.</p>',
+        'uams_fad_settings' => ['location_alert_heading' => 'Masks Required', 'location_alert_body' => '<p>Wear a mask.</p>'],
+        ...locationAlertWindows([$start, $end], []),
+    ];
+
+    $override = renderLocationStatusDetails($alerts);
+    $suppress = renderLocationStatusDetails([...$alerts, 'alert_modification' => 'suppress']);
+
+    // Outside its window the location falls back to the system alert, as "No modification" does
+    expect($override)
+        ->toContain($applies ? 'Elevator Out' : 'Masks Required')
+        ->toContain($applies ? 'Use the east stairs.' : 'Wear a mask.')
+        ->not->toContain($applies ? 'Masks Required' : 'Elevator Out')
+        ->not->toContain($applies ? 'Wear a mask.' : 'Use the east stairs.')
+        ->and(str_contains($suppress, 'id="location-alert"'))->toBe(! $applies);
+})->with([
+    'before the start' => ['2026-07-11 10:00', '2026-07-11 17:00', false],
+    'inside' => ['2026-07-11 08:00', '2026-07-11 17:00', true],
+    'after the end' => ['2026-07-10 08:00', '2026-07-10 17:00', false],
+    'no window' => [null, null, true],
+]);
 
 it('renders no alert while the location is closed', function (): void {
     $html = renderLocationStatusDetails([
@@ -356,7 +422,7 @@ it('renders the telemedicine section with patients and the number to call', func
         ->toContain('id="telemedicine-info"')
         ->toContain('Visit from home.')
         ->toContain('This service is available to new patients only.')
-        ->toContain('Patients should call <a href="tel:+15016868998">501-686-8998</a> to schedule a telemedicine appointment.');
+        ->toContain('Patients should call <a href="tel:+15016868998" class="icon-phone">501-686-8998</a> to schedule a telemedicine appointment.');
 });
 
 it('renders no telemedicine section when the location offers none', function (): void {

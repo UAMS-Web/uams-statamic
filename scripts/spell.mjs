@@ -26,6 +26,7 @@
 import { spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { needsShell, which, winQuote } from './spawn-helpers.mjs'
+import { isMainModule } from './gate-process.mjs'
 
 /**
  * The globs cspell scans. Kept here rather than in `package.json` so the list and
@@ -86,12 +87,9 @@ export function coverageRefusal(count, minimum = MINIMUM_FILES) {
 }
 
 /* c8 ignore start -- the spawn wrapper; both decision functions above are tested directly */
-// `pathToFileURL`, not a hand-built `file://` string: on Windows the real value is
-// `file:///C:/...` with three slashes, so a hand-built two-slash comparison never
-// matches and the whole block silently does not run — exiting 0 having done
-// nothing, which is the defect this file exists to prevent. Observed here before
-// it was fixed. Same idiom as scripts/worktree-slots.mjs:1557.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// `isMainModule` resolves links before comparing: a block that silently does not run exits 0
+// having done nothing, which is the defect this file exists to prevent.
+if (isMainModule(import.meta.url)) {
     const exe = which('npx') ?? 'npx'
     const args = ['cspell', '--no-progress', '--no-must-find-files', '--dot', ...GLOBS]
     const shell = needsShell(exe)

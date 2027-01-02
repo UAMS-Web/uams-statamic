@@ -156,6 +156,12 @@ import { registerTocEngine } from './toc-engine.js';
 // carries in `data-*` attributes — no request, degrades to the static list without JS.
 import { registerFadFilter } from './fad-filter.js';
 
+// "Load All" under a long related provider list (#2833).
+import { initFadLoadMore } from './fad-load-more.js';
+
+// Provider directory analytics (#67, #2788): Tag Manager events for the list the server filters.
+import { trackProviderDirectory } from './fad-directory-events.js';
+
 // Site-search type-ahead (UAMS-Web/uams-statamic-archive#1506): the suggestions listbox under the /search input.
 import { registerSiteSearchTypeahead } from '../../vendor/uams-web/aether-search/resources/js/site-search-typeahead.js';
 
@@ -192,6 +198,12 @@ registerTocEngine();
 
 // Start Alpine.js
 Alpine.start();
+
+// After Alpine, so a remembered region has already hidden its cards
+initFadLoadMore();
+
+// This bundle is a module, so the page is parsed by now; other pages have no such list
+trackProviderDirectory();
 
 // Import custom field conditions for both frontend and Control Panel
 import './conditions.js';

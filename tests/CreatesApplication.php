@@ -24,6 +24,7 @@ use Tests\Support\TestingWriteRoots;
 use Tests\Support\ThrowawayRoot;
 use Tests\Support\WorkerCacheDirectory;
 use Tests\Support\WorkerFacadeAliasLoader;
+use Tests\Support\WorkerMemory;
 use Throwable;
 
 /**
@@ -325,6 +326,7 @@ trait CreatesApplication
         // previous test's Loupe databases survive the delete below and the next test searches
         // them (#646).
         gc_collect_cycles();
+        WorkerMemory::releaseFor(static::class);
         (new Filesystem)->deleteDirectory($directory);
 
         if (is_dir($directory)) {

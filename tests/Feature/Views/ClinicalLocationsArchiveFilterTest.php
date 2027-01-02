@@ -122,14 +122,26 @@ function renderLocationsArchive(array $get = []): string
 }
 
 /**
+ * The chosen filters as the list names them, one "Label: value" each.
+ *
+ * @return list<string>
+ */
+function renderedLocationSelections(string $html): array
+{
+    preg_match_all('~<span class="facetwp-selection-label">([^<]*)</span> ([^\n<]*?)\s*\n\s*<a href~', $html, $matches, PREG_SET_ORDER);
+
+    return array_map(static fn (array $match): string => $match[1].' '.$match[2], $matches);
+}
+
+/**
  * The location titles in the order the listing renders them.
  *
  * @return list<string>
  */
 function renderedLocationTitles(string $html): array
 {
-    // Read each card's name heading; a child's "Part of" subtitle is not one.
-    preg_match_all('~<h2 class="card-title h5"[^>]*>([^<]*)</h2>~', $html, $matches);
+    // Read each card's linked name heading; a child's "Part of" subtitle is not one.
+    preg_match_all('~<h2 class="card-title h5"[^>]*><a [^>]*>([^<]*)</a></h2>~', $html, $matches);
 
     return $matches[1];
 }
@@ -143,18 +155,23 @@ it('lists every location in title order with the full count and no filter state'
         'Outpatient Pharmacy',
         'UAMS Medical Center',
     ])
-        ->and($out)->toContain('<span class="locations-result-count">4 locations</span>')
+        ->and($out)->toContain('<span class="result-count locations-result-count">4 Locations</span>')
         ->and($out)->not->toContain('locations-selections')
         ->and($out)->toContain('<option value="title_asc" selected>');
 });
 
-it('renders the region and type options from their taxonomies', function (): void {
+it('renders a checkbox with its count for each region and type', function (): void {
     $out = renderLocationsArchive();
 
-    expect($out)->toContain('<option value="central-arkansas">Central Arkansas</option>')
-        ->and($out)->toContain('<option value="northwest-arkansas">Northwest Arkansas</option>')
-        ->and($out)->toContain('<option value="hospital">Hospital</option>')
-        ->and($out)->toContain('<option value="pharmacy">Pharmacy</option>');
+    foreach ([
+        ['region', 'central-arkansas', 'Central Arkansas (3)'],
+        ['region', 'northwest-arkansas', 'Northwest Arkansas (1)'],
+        ['type', 'hospital', 'Hospital (1)'],
+        ['type', 'pharmacy', 'Pharmacy (2)'],
+    ] as [$facet, $slug, $label]) {
+        expect($out)->toContain('name="'.$facet.'[]" value="'.$slug.'">')
+            ->and($out)->toContain('<label class="form-check-label" for="locations-'.$facet.'-'.$slug.'">'.$label.'</label>');
+    }
 });
 
 it('reverses the order for the Z to A sort and ignores an unknown sort key', function (): void {
@@ -177,9 +194,9 @@ it('narrows by a case-insensitive title search and counts the matches', function
     $out = renderLocationsArchive(['q' => 'PHARMACY']);
 
     expect(renderedLocationTitles($out))->toBe(['Medical Center Pharmacy Annex', 'Outpatient Pharmacy'])
-        ->and($out)->toContain('<span class="locations-result-count">2 locations</span>')
+        ->and($out)->toContain('<span class="result-count locations-result-count">2 Locations</span>')
         ->and($out)->toContain('value="PHARMACY"')
-        ->and($out)->toContain('<li class="locations-selection">Search: PHARMACY</li>');
+        ->and(renderedLocationSelections($out))->toBe(['Search: PHARMACY']);
 });
 
 it('narrows by region, including a child that inherits its region', function (): void {
@@ -190,24 +207,25 @@ it('narrows by region, including a child that inherits its region', function ():
         'Outpatient Pharmacy',
         'UAMS Medical Center',
     ])
-        ->and($out)->toContain('<span class="locations-result-count">3 locations</span>')
-        ->and($out)->toContain('<option value="central-arkansas" selected>')
-        ->and($out)->toContain('<li class="locations-selection">Region: Central Arkansas</li>');
+        ->and($out)->toContain('<span class="result-count locations-result-count">3 Locations</span>')
+        ->and($out)->toContain('value="central-arkansas" checked>')
+        ->and(renderedLocationSelections($out))->toBe(['Region: Central Arkansas']);
 });
 
 it('narrows by location type', function (): void {
     $out = renderLocationsArchive(['type' => 'hospital']);
 
     expect(renderedLocationTitles($out))->toBe(['UAMS Medical Center'])
-        ->and($out)->toContain('<span class="locations-result-count">1 location</span>')
-        ->and($out)->toContain('<li class="locations-selection">Location type: Hospital</li>');
+        ->and($out)->toContain('<span class="result-count locations-result-count">1 Location</span>')
+        ->and($out)->toContain('value="hospital" checked>')
+        ->and(renderedLocationSelections($out))->toBe(['Location type: Hospital']);
 });
 
 it('combines a search term with a region and a type', function (): void {
     $out = renderLocationsArchive(['q' => 'pharmacy', 'region' => 'central-arkansas', 'type' => 'pharmacy']);
 
     expect(renderedLocationTitles($out))->toBe(['Medical Center Pharmacy Annex', 'Outpatient Pharmacy'])
-        ->and($out)->toContain('<span class="locations-result-count">2 locations</span>');
+        ->and($out)->toContain('<span class="result-count locations-result-count">2 Locations</span>');
 
     // The same term in another region matches nothing.
     $none = renderLocationsArchive(['q' => 'pharmacy', 'region' => 'northwest-arkansas']);
@@ -218,7 +236,7 @@ it('shows the filtered empty state with a way back to the full list', function (
     $out = renderLocationsArchive(['q' => 'no such location']);
 
     expect(renderedLocationTitles($out))->toBe([])
-        ->and($out)->toContain('<span class="locations-result-count">0 locations</span>')
+        ->and($out)->toContain('<span class="result-count locations-result-count">0 Locations</span>')
         ->and($out)->toContain('No locations match these filters.')
         ->and($out)->toContain('<a href="/health/location" class="locations-filter-reset">Show all locations</a>')
         ->and($out)->not->toContain('No locations found.');
@@ -235,7 +253,7 @@ it('resets to the unfiltered archive root, and blank parameters filter nothing',
     foreach ([[], ['q' => '', 'region' => '', 'type' => '', 'sort' => 'title_asc']] as $get) {
         $out = renderLocationsArchive($get);
         expect(renderedLocationTitles($out))->toHaveCount(4)
-            ->and($out)->toContain('4 locations')
+            ->and($out)->toContain('4 Locations')
             ->and($out)->not->toContain('locations-selections');
     }
 });

@@ -125,15 +125,16 @@ function providerPeopleListingServiceOver(StacheEntryRepository $repository): Pr
  * A related-entry double in the given collection with the given field values.
  *
  * @param  array<string, mixed>  $data
+ * @param  string|null  $id  The linked id the double stands for, where the service reads it back by id
  */
-function providerPeopleRelated(string $collection, array $data): Entry
+function providerPeopleRelated(string $collection, array $data, ?string $id = null): Entry
 {
     $blueprint = Mockery::mock(Blueprint::class);
     $blueprint->shouldReceive('handle')->andReturn('location');
 
     $entry = Mockery::mock(Entry::class);
     $entry->shouldReceive('collectionHandle')->andReturn($collection);
-    $entry->shouldReceive('id')->andReturn(spl_object_hash($entry));
+    $entry->shouldReceive('id')->andReturn($id ?? spl_object_hash($entry));
     $entry->shouldReceive('blueprint')->andReturn($blueprint);
     $entry->shouldReceive('parent')->andReturnNull();
     $entry->shouldReceive('get')->andReturnUsing(fn (string $key, $default = null) => $data[$key] ?? $default);
@@ -160,11 +161,11 @@ it('reads nothing from locations when the entry links none', function (string $m
 it('collects distinct non-empty values from the linked locations, skipping non-entries', function (string $method, string $field) {
     $repository = Mockery::mock(StacheEntryRepository::class);
     $repository->shouldReceive('whereInId')->once()->with(['l1', 'l2', 'l3', 'l4', 'l5'])->andReturn(EntryCollection::make([
-        providerPeopleRelated('clinical_locations', [$field => 'A']),
+        providerPeopleRelated('clinical_locations', [$field => 'A'], 'l1'),
         'not an entry',
-        providerPeopleRelated('clinical_locations', [$field => 'A']),
-        providerPeopleRelated('clinical_locations', []),
-        providerPeopleRelated('clinical_locations', [$field => 'B']),
+        providerPeopleRelated('clinical_locations', [$field => 'A'], 'l3'),
+        providerPeopleRelated('clinical_locations', [], 'l4'),
+        providerPeopleRelated('clinical_locations', [$field => 'B'], 'l5'),
     ]));
 
     expect(providerPeopleListingServiceOver($repository)->{$method}(providerPeopleListingSearchableMockEntry(['clinical_locations' => ['l1', 'l2', 'l3', 'l4', 'l5']])))
@@ -182,7 +183,7 @@ it('takes a contained location region from its facility, not from the stored fie
 
     $repository = Mockery::mock(StacheEntryRepository::class);
     $repository->shouldReceive('whereInId')->once()->with(['contained'])->andReturn(EntryCollection::make([
-        providerPeopleRelated('clinical_locations', ['facility_query' => true, 'facility' => ['fac'], 'regions' => 'STORED-REGION']),
+        providerPeopleRelated('clinical_locations', ['facility_query' => true, 'facility' => ['fac'], 'regions' => 'STORED-REGION'], 'contained'),
     ]));
 
     expect(providerPeopleListingServiceOver($repository)->computeRegions(providerPeopleListingSearchableMockEntry(['clinical_locations' => ['contained']])))

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modifiers;
 
-use App\Support\Statamic\Modifiers\WhitespaceDelimitedWordMetrics;
 use App\Support\Statamic\Modifiers\WordMetricsModifierInput;
 use Statamic\Modifiers\Modifier;
+use UAMSWeb\Aether\Shared\Modifiers\WhitespaceDelimitedWordMetrics;
 
 /**
  * Antlers modifier: word count using whitespace-delimited tokens only.

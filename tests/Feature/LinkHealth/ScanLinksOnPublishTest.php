@@ -169,6 +169,15 @@ it('coalesces repeated saves of one entry into a single scan', function (): void
     Queue::assertPushed(ScanEntryLinks::class, 1);
 });
 
+it('queues the scan for the end of the window, so that it reads the last save', function (): void {
+    // #2596: run at once, the job read the first save and the later ones were dropped.
+    Queue::fake();
+
+    publishSaved(fakeEntry('entry-9'));
+
+    Queue::assertPushed(ScanEntryLinks::class, fn (ScanEntryLinks $job): bool => $job->delay === 300);
+});
+
 it('debounces per entry rather than globally', function (): void {
     // The window is claimed per id, so editing one entry must not silence another's scan.
     // A global flag would pass the test above and fail this one.
@@ -229,6 +238,7 @@ it('dispatches every time when the debounce window is zero', function (): void {
     publishSaved(fakeEntry('entry-7'));
 
     Queue::assertPushed(ScanEntryLinks::class, 2);
+    Queue::assertPushed(ScanEntryLinks::class, fn (ScanEntryLinks $job): bool => $job->delay === null);
 });
 
 it('still debounces at the smallest window that is not zero', function (): void {
@@ -248,6 +258,7 @@ it('still debounces at the smallest window that is not zero', function (): void 
     publishSaved(fakeEntry('entry-8'));
 
     Queue::assertPushed(ScanEntryLinks::class, 1);
+    Queue::assertPushed(ScanEntryLinks::class, fn (ScanEntryLinks $job): bool => $job->delay === 1);
 });
 
 it('holds a one-second window until the next second and no longer', function (): void {
