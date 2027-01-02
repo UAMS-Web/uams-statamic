@@ -4460,7 +4460,7 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 
 **Rejected.** *Adding the opt-out to any campaign whose purpose is fundraising*: the add-on resolves a campaign's footer from its site and template and does not pass the campaign, so it needs a change to the add-on, which #2418 leaves out. *Shipping likely combinations for later review*: they would allow sends nobody approved.
 
-**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** The add-on's approval does not cover the purpose, provenance or authorization basis, so changing one after approval does not void it; the rules run again at the send, but not when a scheduled send is dispatched. Its test email to typed addresses runs no preflight.
+**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** Changing the purpose, provenance or authorization basis after approval voids it since #2446. The rules run again when a scheduled send is due, since the add-on's v0.5 (#2663). The add-on's test email to typed addresses runs no preflight.
 
 ## 2026-12-26: A link that works only through a redirect is reported as `redirected`, never as broken (#172)
 
@@ -4642,6 +4642,16 @@ Access is by site, not by collection. A user who may open a site sees the addres
 
 **Companion.** #2678 (the size limit), #2679 (copying the details) and [`assets-metadata.md`](assets-metadata.md). **Residual.** A PNG or AVIF that states its colors by number is not converted or reduced, an animated AVIF is not cleaned, and the steps run during the upload request.
 
+## 2026-12-30: An imported portrait saves with its unanswered portrait questions and place left open (#2745)
+
+**Decision.** `date_taken`, `studio_query`, `background_query`, `direction_query` and `geographic_location` are required of a portrait uploaded from now on, and of any portrait that already holds the answer, so an answer cannot be cleared. An imported portrait, and a portrait stored before uploads were marked, saves without them. An upload into `portraits` or `portraits_wide` is marked in its data, and `original_wordpress_url` exempts an imported one, which is uploaded too.
+
+**Why.** An import does not answer the questions, and almost no imported portrait has a place, so editing anything else on one, such as its alt text, could not be saved until all were answered.
+
+**Rejected.** *Blocking every save until all are answered*: it invites a guessed date, which is worse than none. *Answering every imported portrait first*: many dates may not be known, and it can still be done later. *Keeping the place required* (editors would guess) and *filling in Little Rock for all* (wrong for portraits taken elsewhere). *Changing the blueprint for each portrait*: a container's assets share one blueprint object, so a change for one reaches the next.
+
+**Companion.** #2557 (the questions stay required) and #2672 (the report of portraits without answers). **Residual.** The form no longer marks these fields as required; their instructions say when an answer is needed. A new file put in the place of an imported portrait, by overwriting it or by replacing it with its details copied, keeps the exemption. The answer about a white background is dropped with a change to "not taken in a studio", since it no longer applies. `digital_source_type` stays required: it does not stop the save of an imported portrait.
+
 ## 2026-12-30: The provider, location and clinical resource pages use their WordPress addresses (#2768)
 
 **Decision.** On the health site the provider directory is `/health/provider`, the location list is `/health/location` and the clinical resource list is `/health/clinical-resource`. Each entry answers below its list, as it does on uamshealth.com, and areas of expertise stay at `/health/expertise`. Only the slugs of the four landing pages set these addresses. This replaces the plural addresses named in earlier entries.
@@ -4731,6 +4741,14 @@ The edit form shows the switch on another title option only while it is on, so a
 **Why.** The ids and classes match the WordPress site. Its primary navigation target is hidden at phone width, where a skip link has to land on a visible control (#2534).
 
 **Rejected.** *One link to `#genesis-nav-primary` at every width*: it lands on nothing at phone width.
+
+## 2027-01-01: The health site's emergency link shows the ambulance, as WordPress does (#2906)
+
+**Decision.** Decided by the project owner on 2027-01-01. On the sites served under `/health/`, the emergency room link shows its stored icon, `fas fa-ambulance`, and the ambulance where none is stored. Other sites keep the hospital symbol and the "ER" label. This replaces, for launch and on the health site only, the glyph chosen on 2026-11-21 (UAMS-Web/uams-statamic-archive#96).
+
+**Why.** The 2026-11-21 choice was made before the rule that the pages match WordPress until launch.
+
+**Rejected.** *Keeping the hospital symbol as an exception*: a clearer emergency symbol can be considered after launch.
 
 ## 2027-01-01: A form's fields are saved beside its settings, in the form definitions repository (#2890)
 

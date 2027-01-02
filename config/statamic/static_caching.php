@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\StaticCaching\TrailingSlashReplacer;
 use Statamic\StaticCaching\Replacers\CsrfTokenReplacer;
 use Statamic\StaticCaching\Replacers\NoCacheReplacer;
 
@@ -151,6 +152,7 @@ return [
     'replacers' => [
         CsrfTokenReplacer::class,
         NoCacheReplacer::class,
+        TrailingSlashReplacer::class,
     ],
 
     /*
