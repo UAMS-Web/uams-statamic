@@ -1,11 +1,11 @@
 {{#
 
 	@name Header account links
-	@desc The account menu. The health site header offers no "Log in" link, as on
-	      WordPress; signing in stays possible at its own address, and a signed-in
-	      member still sees the way out (UAMS-Web/uams-statamic#2862).
+	@desc The account menu, on a site that has front-end accounts
+	      (`front_end_accounts.sites`, UAMS-Web/uams-statamic#2947). Any other site prints
+	      nothing here, whether or not someone is signed in.
 
 #}}
-{{ if logged_in || !{health_header} }}
+{{ if {front_end_accounts} }}
 	{{ partial:aether-frontend-users::account_menu }}
 {{ /if }}
