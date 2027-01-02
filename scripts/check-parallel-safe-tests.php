@@ -93,12 +93,16 @@ declare(strict_types=1);
  * `saveQuietly()`, `delete()` or `deleteQuietly()` on it, or at the end of a chain
  * that starts at one, is the write the rule reports. The scope is one `it()`,
  * `test()`, `beforeEach()` or `afterEach()` closure, and a test chained
- * `->group('serial')` is exempt, since it runs in the serial tail.
+ * `->group('serial')` is exempt, since it runs in the serial tail. A named function
+ * in the file is a scope of its own, read the same way, so a fixture helper that
+ * makes an entry and saves it is reported (UAMS-Web/uams-statamic#2984). Who calls
+ * the helper is not looked at: one that only serial tests use is reported too, and
+ * the file then belongs in the serial group as a whole.
  *
- * What it does not see: a write inside a helper function the test calls, or on
- * an entry the test receives from a dataset, a property or a helper's return
- * value. Those name no facade in the test. Extending the rule to them means
- * resolving calls across functions, which a token lint does not do.
+ * What it does not see: a write on an entry a test or a helper receives from a
+ * dataset, a property, a parameter or another function's return value, or a helper
+ * that lives in another file. Those name no facade beside the write. Extending the
+ * rule to them means resolving calls across functions, which a token lint does not do.
  *
  * The bases it applies to are {@see SHARED_MIRROR_BASES}: the plain `TestCase`,
  * and the bases that build on it while leaving the `entries` and `terms` stores on
@@ -783,6 +787,15 @@ function scanForMirrorWrites(string $contents): array
     for ($i = 0; $i < $count; $i++) {
         $token = $tokens[$i];
 
+        // A fixture helper that makes an entry and saves it writes for whichever test calls it
+        if (is_array($token) && $token[0] === T_FUNCTION) {
+            foreach (entryTermWrites(namedFunctionBody($tokens, $i), $imports) as $line) {
+                $violations[] = mirrorWriteViolation($line, $lines);
+            }
+
+            continue;
+        }
+
         if (! is_array($token) || $token[0] !== T_STRING || ! inListIgnoringCase($token[1], TEST_FUNCTIONS)) {
             continue;
         }
@@ -810,17 +823,75 @@ function scanForMirrorWrites(string $contents): array
         }
 
         foreach (entryTermWrites($callTokens, $imports) as $line) {
-            $violations[] = [
-                'line' => $line,
-                'rule' => 'F (band test writes an entry or term to the shared content mirror)',
-                'snippet' => trim($lines[$line - 1] ?? ''),
-            ];
+            $violations[] = mirrorWriteViolation($line, $lines);
         }
 
         $i = $end;
     }
 
     return $violations;
+}
+
+/**
+ * One Rule F violation.
+ *
+ * @param  int  $line  The line of the write.
+ * @param  list<string>  $lines  The file's lines.
+ * @return array{line: int, rule: string, snippet: string}
+ */
+function mirrorWriteViolation(int $line, array $lines): array
+{
+    return [
+        'line' => $line,
+        'rule' => 'F (band test writes an entry or term to the shared content mirror)',
+        'snippet' => trim($lines[$line - 1] ?? ''),
+    ];
+}
+
+/**
+ * The tokens between the braces of the named function declared at `$index`. Empty for
+ * a closure, whose test call is scanned whole, and for a function with no body.
+ *
+ * @param  list<array{0: int, 1: string, 2: int}|string>  $tokens
+ * @param  int  $index  The `function` keyword.
+ * @return list<array{0: int, 1: string, 2: int}|string>
+ */
+function namedFunctionBody(array $tokens, int $index): array
+{
+    $name = nextMeaningful($tokens, $index + 1);
+
+    // `function &name()` returns by reference; the name follows the ampersand
+    if ($name !== null && tokenText($tokens[$name]) === '&') {
+        $name = nextMeaningful($tokens, $name + 1);
+    }
+
+    if ($name === null || ! is_array($tokens[$name]) || $tokens[$name][0] !== T_STRING) {
+        return [];
+    }
+
+    $body = [];
+    $depth = 0;
+
+    for ($i = $name, $count = count($tokens); $i < $count; $i++) {
+        $text = tokenText($tokens[$i]);
+
+        if ($depth === 0 && $text === ';') {
+            return [];
+        }
+
+        // `{$` and `${` in a string open a brace that a plain `}` closes
+        if ($text === '{' || $text === '${') {
+            $depth++;
+        } elseif ($text === '}' && --$depth === 0) {
+            return $body;
+        }
+
+        if ($depth > 0) {
+            $body[] = $tokens[$i];
+        }
+    }
+
+    return $body;
 }
 
 /**
