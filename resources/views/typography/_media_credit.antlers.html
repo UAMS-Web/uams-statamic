@@ -5,10 +5,14 @@
 	raw HTML from an asset field reaches the DOM. Reads `creator` and `creator_organization` from
 	the current context — call it inside the asset's scope (e.g. an `{{ image }}` loop, where the
 	fields resolve on the asset) or pass them explicitly (`:creator="…"`). Renders nothing when
-	`creator` is empty. Pass `class` to append a modifier class to the span (e.g. an overlay
+	`creator` is empty. A creator that already ends with "/" and the organization, such as
+	"Jane Doe/UAMS", prints as it is, so the organization is not named twice; spaces and letter
+	case do not matter. Pass `class` to append a modifier class to the span (e.g. an overlay
 	text variant).
 	@param creator The photographer / creator name (asset `creator` field).
 	@param creator_organization Optional organization the image was created for.
 	@param class Optional extra CSS classes appended to the `photo-credit` span.
 #}}
-{{ if creator }}<span{{ ['photo-credit', class] | classes | attribute:class }}><span class="sr-only">Credit: </span>{{ creator | strip_tags }}{{ if creator_organization }} / {{ creator_organization | strip_tags }}{{ /if }}</span>{{ /if }}
+{{ credit_ending = creator_organization | strip_tags | replace(' ', '') | ensure_left('/') }}
+{{ names_organization = creator | strip_tags | replace(' ', '') | ends_with(credit_ending) }}
+{{ if creator }}<span{{ ['photo-credit', class] | classes | attribute:class }}><span class="sr-only">Credit: </span>{{ creator | strip_tags }}{{ if creator_organization && !names_organization }} / {{ creator_organization | strip_tags }}{{ /if }}</span>{{ /if }}
