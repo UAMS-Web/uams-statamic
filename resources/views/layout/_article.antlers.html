@@ -11,6 +11,59 @@
 {{ $article_type = collection ?? taxonomy ?? 'page' }}
 {{ $article_type_class = 'type-' + $article_type }}
 
+{{# The sites under /health/ follow the WordPress health sites' article markup and
+	post footer; `health_professions` and the like are not among them
+	(UAMS-Web/uams-statamic#2858, #2870). #}}
+{{ $wp_health = site:url | ensure_right('/') | contains('/health/') }}
+{{ $wp_post = $wp_health && collection == 'posts' && blueprint == 'post' }}
+{{ $wp_classes = '' }}
+{{ $wp_authors = [] }}
+
+{{# WordPress names the type in the singular #}}
+{{ if $wp_health && ( collection == 'pages' || collection == 'posts' ) }}
+	{{ $article_type = collection == 'pages' ? 'page' : 'post' }}
+	{{ $article_type_class = 'type-' + $article_type }}
+	{{ if collection == 'posts' }}
+		{{ $wp_classes = 'format-standard' }}
+	{{ /if }}
+	{{ if featured_image_16_9 }}
+		{{ $wp_classes += ' has-post-thumbnail' }}
+	{{ /if }}
+	{{ if collection == 'posts' && ( post_categories | count ) > 0 }}
+		{{ post_categories }}
+			{{ $wp_classes += ' category-' + slug }}
+		{{ /post_categories }}
+	{{ /if }}
+	{{ if collection == 'posts' && ( post_tags | count ) > 0 }}
+		{{ post_tags }}
+			{{ $wp_classes += ' tag-' + slug }}
+		{{ /post_tags }}
+	{{ /if }}
+{{ /if }}
+
+{{# A post's dates are in its footer on these sites, so nothing is printed under
+	the title #}}
+{{ if $wp_post }}
+	{{ date_modified_enabled = false }}
+	{{ date_published_enabled = false }}
+	{{ reading_time_enabled = false }}
+{{ /if }}
+
+{{# The footer names the writers where they are the only credits. With any other
+	credit, every one stays in the rows under the title, as on other sites. #}}
+{{ if $wp_post }}
+	{{ $wp_other_credits = false }}
+	{{ if hide_creator_query != true }}
+		{{ $wp_other_credits = creator:host || creator:guest || creator:editor || creator:sound_recordist || creator:videographer || creator:audio_editor || creator:video_editor || creator:producer }}
+	{{ /if }}
+	{{ if !$wp_other_credits }}
+		{{ if hide_creator_query != true }}
+			{{ $wp_authors = [] | merge_array(creator:writer) | merge_array(creator:generic_creator) | normalize_list | filter_empty | unique('id') }}
+		{{ /if }}
+		{{ hide_creator_query = true }}
+	{{ /if }}
+{{ /if }}
+
 <article
 	class="{{
 		[
@@ -19,6 +72,7 @@
 			'status-draft' => published == false,
 			'status-publish' => published != false,
 			'entry' => true,
+			$wp_classes,
 			article_class
 		] | classes | collapse_whitespace
 	}}"
@@ -49,6 +103,11 @@
 		:cover_image="cover_image"
 		:cover_image_alt_text_override="cover_image_alt_text_override"
 		:cover_image_caption_override="cover_image_caption_override"
+		:hide_creator_query="hide_creator_query"
+		:wp_health="$wp_health"
 	}}
 	{{ slot }}
+	{{ if $wp_post }}
+		{{ partial:layout/wp-post-footer :authors="$wp_authors" }}
+	{{ /if }}
 </article>

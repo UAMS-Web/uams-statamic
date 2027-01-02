@@ -4732,6 +4732,14 @@ The edit form shows the switch on another title option only while it is on, so a
 
 **Rejected.** *One link to `#genesis-nav-primary` at every width*: it lands on nothing at phone width.
 
+## 2027-01-01: The health site's emergency link shows the ambulance, as WordPress does (#2906)
+
+**Decision.** Decided by the project owner on 2027-01-01. On the sites served under `/health/`, the emergency room link shows its stored icon, `fas fa-ambulance`, and the ambulance where none is stored. Other sites keep the hospital symbol and the "ER" label. This replaces, for launch and on the health site only, the glyph chosen on 2026-11-21 (UAMS-Web/uams-statamic-archive#96).
+
+**Why.** The 2026-11-21 choice was made before the rule that the pages match WordPress until launch.
+
+**Rejected.** *Keeping the hospital symbol as an exception*: a clearer emergency symbol can be considered after launch.
+
 ## 2027-01-01: A form's fields are saved beside its settings, in the form definitions repository (#2890)
 
 **Decision.** The form blueprints move from `resources/blueprints/forms/` to `resources/forms/blueprints/`, inside the private `UAMS-Web/aether-submodule-form-definitions` submodule. The `forms` entry of `blueprints_path` names that directory, and every other blueprint stays in `resources/blueprints/`. This replaces the last sentence of the 2026-10-02 decision (UAMS-Web/uams-statamic-archive#2818), which kept the field definitions in this repository.
