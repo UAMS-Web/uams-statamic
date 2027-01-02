@@ -40,7 +40,7 @@
             "path": "app/Providers/PeopleCollectionServiceProvider.php",
             "marker": "// @pest-mutate-ignore: CoalesceEqualToEqual, ForeachEmptyIterable, RemoveArrayItem, RemoveMethodCall",
             "finding": "removes MORE than one mutant of a named mutator",
-            "detail": "CoalesceEqualToEqual=1, ForeachEmptyIterable=1, RemoveArrayItem=3, RemoveMethodCall=4"
+            "detail": "CoalesceEqualToEqual=1, ForeachEmptyIterable=1, RemoveArrayItem=4, RemoveMethodCall=4"
         },
         {
             "path": "app/Providers/SearchServiceProvider.php",
