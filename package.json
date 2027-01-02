@@ -34,7 +34,7 @@
         "jsdom": "^29.1.1",
         "laravel-vite-plugin": "^3.0.0",
         "mime-db": "^1.54.0",
-        "playwright": "^1.54.1",
+        "playwright": ">=1.54.1 <1.66.0",
         "sass": "^1.97.3",
         "tailwindcss": "^4.0.6",
         "vite": "^8.0.0",
