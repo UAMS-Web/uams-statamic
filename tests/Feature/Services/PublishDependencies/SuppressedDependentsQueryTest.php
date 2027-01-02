@@ -171,6 +171,58 @@ it('hides nothing when no entry names a source', function (): void {
     expect(suppressedIds())->toBe([]);
 });
 
+it('checks the entries after one that names no source or has no source field', function (): void {
+    // The index lists entries by path, so these come before the hidden one
+    saveSuppressionEntry('mission_logs', 'a-untied');
+    saveSuppressionEntry('mission_logs', 'b-emptied', ['publish_depends_on' => []]);
+    saveSuppressionEntry('mission_logs', 'c-no-field', ['publish_depends_on' => ['kirk'], 'blueprint' => 'note']);
+    saveSuppressionEntry('mission_logs', 'd-down', ['publish_depends_on' => ['kirk']]);
+
+    expect(suppressedIds())->toBe(['d-down']);
+});
+
+it('reads the entries of each collection apart when two share a blueprint name', function (): void {
+    saveSuppressionBlueprint('shuttle_logs', 'mission_log');
+    saveSuppressionEntry('mission_logs', 'mission', ['publish_depends_on' => ['kirk'], 'blueprint' => 'mission_log']);
+    saveSuppressionEntry('shuttle_logs', 'shuttle', ['publish_depends_on' => ['kirk'], 'blueprint' => 'mission_log']);
+
+    expect(suppressedIds())->toBe(['mission', 'shuttle']);
+
+    config()->set('publish_dependencies.disabled_collections', ['mission_logs']);
+
+    expect(suppressedIds())->toBe(['shuttle']);
+});
+
+it('asks for no status when no entry names a source', function (): void {
+    saveSuppressionEntry('mission_logs', 'untied');
+    Blink::flush();
+
+    // No other query of this lookup reads the collection the sources live in
+    /** @var EntriesStore $entries */
+    $entries = Stache::store('entries');
+    /** @var SupportCollection<string, CollectionEntriesStore> $stores */
+    $stores = $entries->stores();
+    $read = [];
+    /** @var CollectionEntriesStore $store */
+    $store = $entries->store('crew');
+    $crew = Mockery::mock($store);
+    $crew->shouldReceive('index')->andReturnUsing(function (string $name) use (&$read, $store): mixed {
+        $read[] = $name;
+
+        return $store->index($name);
+    });
+    $stores->put('crew', $crew);
+
+    expect((new PublishDependencyResolver)->suppressedEntryIds())->toBe([])
+        ->and($read)->toBe([]);
+
+    // The control: a named source is looked up there
+    saveSuppressionEntry('mission_logs', 'tied', ['publish_depends_on' => ['kirk']]);
+    Blink::flush();
+    expect((new PublishDependencyResolver)->suppressedEntryIds())->toBe(['tied'])
+        ->and($read)->not->toBe([]);
+});
+
 it('uses the policy of the entry\'s own blueprint', function (): void {
     $sources = ['publish_depends_on' => ['kirk', 'spock']];
     saveSuppressionEntry('mission_logs', 'any-mixed', [...$sources, 'blueprint' => 'urgent']);

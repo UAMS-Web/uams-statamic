@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\AllowWayfindingApp;
+use App\Http\Middleware\NormalizeFormLineBreaks;
+use App\Http\Middleware\PrintTrailingSlashes;
 use App\Http\Middleware\ReportPageCacheMode;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustHosts;
@@ -23,7 +25,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     // Register listeners only through `EventServiceProvider::$listen`, so each
     // runs once and in the order listed there (UAMS-Web/uams-statamic-archive#3225, UAMS-Web/uams-statamic-archive#3240)
     ->withEvents(discover: false)
-    ->withMiddleware(function (Middleware $middleware) {
+    ->withMiddleware(function (Middleware $middleware): void {
         // Refuse a request for an address the site does not serve (UAMS-Web/uams-statamic-archive#3014), with the
         // app's own guard in place of Laravel's so the allowed list includes the
         // published redirect domains and the refusal happens before anything else
@@ -37,6 +39,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // routes, so it also answers a preflight request, which no route takes (#2466)
         $middleware->append(AllowWayfindingApp::class);
 
+        // Print internal addresses with a trailing slash on public responses (#2861). Global
+        // because the sitemap routes are in `web` only, not `statamic.web`.
+        $middleware->append(PrintTrailingSlashes::class);
+
         // The vanity redirect domains' requests (UAMS-Web/uams-statamic-archive#2813) are answered by
         // the `uams-web/aether-redirects` add-on, whose provider pushes its own global
         // middleware after this stack, so they are not registered here (#398).
@@ -48,6 +54,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Report the page cache mode in an `X-Page-Cache` header (#2142). Prepended so it
         // wraps Statamic's cache middleware, which `statamic.web` gains when Statamic boots.
         $middleware->prependToGroup('statamic.web', ReportPageCacheMode::class);
+
+        // Count a line break in a form answer as one character, as the page does (#2894). The
+        // middleware acts only on Statamic's form route, which is in this group.
+        $middleware->appendToGroup('web', NormalizeFormLineBreaks::class);
 
         // The entry access gate is not registered here: `uams-web/aether-publishing` puts its
         // `ProtectEntry` ahead of Statamic's own middleware in `statamic.web`, after the redirects
@@ -64,7 +74,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             '!/kb/articles/*',
         ]);
     })
-    ->withExceptions(function (Exceptions $exceptions) {
+    ->withExceptions(function (Exceptions $exceptions): void {
         // Name a torn test content mirror as the cause when a request fails on a YAML parse
         // error (UAMS-Web/uams-statamic-archive#2762). Outside the test env the mirror is content/ itself, so this never fires.
         $exceptions->map(function (ParseException $exception): Throwable {
