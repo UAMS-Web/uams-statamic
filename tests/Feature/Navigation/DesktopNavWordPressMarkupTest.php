@@ -6,6 +6,7 @@ use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Nav;
+use Statamic\Structures\NavTree;
 use Tests\Support\StacheIsolatedTestCase;
 
 /**
@@ -41,7 +42,7 @@ function desktopNavMarkup(): string
     $nav = Nav::make('primary_navigation');
     $nav->title('DN Manual');
     $nav->save();
-    /** @var Statamic\Structures\NavTree $tree */
+    /** @var NavTree $tree */
     $tree = $nav->makeTree('default', [
         ['entry' => 'dn-leaf'],
         ['entry' => 'dn-parent', 'children' => [['entry' => 'dn-child']]],
