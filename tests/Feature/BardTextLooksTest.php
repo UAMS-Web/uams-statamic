@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 /*
  * The looks an editor, or the WordPress import, gives the text of a Bard field
- * (UAMS-Web/uams-statamic#2962), through the attributes of `config/statamic/bard_texstyle.php`.
+ * (UAMS-Web/uams-statamic#2962, UAMS-Web/uams-statamic#2975), through the attributes of `config/statamic/bard_texstyle.php`.
  *
  * @command php artisan test --compact tests/Feature/BardTextLooksTest.php
  */
@@ -29,6 +29,9 @@ it('prints the class of each look a node has', function (string $type, array $at
     'a centered paragraph' => ['paragraph', ['centered' => 'text-center'], '<p class="text-center">Welcome aboard</p>'],
     'a lead paragraph' => ['paragraph', ['lead' => 'lead'], '<p class="lead">Welcome aboard</p>'],
     'a centered lead paragraph' => ['paragraph', ['centered' => 'text-center', 'lead' => 'lead'], '<p class="text-center lead">Welcome aboard</p>'],
+    'an alert paragraph' => ['paragraph', ['alert' => 'danger'], '<p class="alert alert-danger">Welcome aboard</p>'],
+    'a centered alert paragraph' => ['paragraph', ['centered' => 'text-center', 'alert' => 'danger'], '<p class="text-center alert alert-danger">Welcome aboard</p>'],
+    'an alert of an unknown kind' => ['paragraph', ['alert' => 'btn btn-primary'], '<p>Welcome aboard</p>'],
     'a heading with neither' => ['heading', ['level' => 2, 'centered' => null], '<h2>Welcome aboard</h2>'],
-    'a paragraph with neither' => ['paragraph', ['centered' => null, 'lead' => null], '<p>Welcome aboard</p>'],
+    'a paragraph with none' => ['paragraph', ['centered' => null, 'lead' => null, 'alert' => null], '<p>Welcome aboard</p>'],
 ]);

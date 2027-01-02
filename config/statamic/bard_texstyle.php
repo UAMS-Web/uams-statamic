@@ -234,6 +234,22 @@ return [
                 ],
                 'styles' => $importedOnly,
             ],
+            // The red box around a notice. `classes` maps the stored value to
+            // the printed classes, so any other value prints none
+            // (UAMS-Web/uams-statamic#2975)
+            'alert' => [
+                'type' => 'toggle',
+                'display' => 'Red alert box',
+                'default' => null,
+                'rendered' => 'class',
+                'values' => [
+                    'true' => 'danger',
+                ],
+                'classes' => [
+                    'danger' => 'alert alert-danger',
+                ],
+                'styles' => $importedOnly,
+            ],
             'id' => $idAttribute,
         ],
 
