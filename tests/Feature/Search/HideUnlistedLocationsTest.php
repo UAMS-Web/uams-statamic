@@ -89,5 +89,8 @@ it('leaves the locations index whole, which the Control Panel searches', functio
 });
 
 it('does nothing to a value that is not a query', function (): void {
+    // With no location to leave out, the scope would stop before it reaches the value
+    unlistedLocationHit('clinical_locations', 'brig', ['hidden_query' => true]);
+
     (new HideUnlistedLocations)->apply('sickbay', []);
 })->throwsNoExceptions();
