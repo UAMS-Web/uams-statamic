@@ -28,5 +28,4 @@ jobs:
       - name: Mutate
         run: |
           set -o pipefail
-          vendor/bin/pest tests/Feature/SiteSearchTest.php tests/Feature/Scopes/ExcludeUnsearchableEntriesScopeTest.php tests/Feature/ConditionAndTreatmentPagesTest.php \
-            --mutate --parallel --path=app/Scopes --class='App\Scopes\ExcludeNonSearchableCollections'
+          vendor/bin/pest --mutate --parallel --path=app/Scopes --class='App\Scopes\ExcludeNonSearchableCollections'

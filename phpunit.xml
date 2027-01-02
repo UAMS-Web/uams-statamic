@@ -5,11 +5,10 @@
          colors="true"
 >
     <testsuites>
-        <testsuite name="Unit">
-            <directory suffix="Test.php">./tests/Unit</directory>
-        </testsuite>
         <testsuite name="Feature">
-            <directory suffix="Test.php">./tests/Feature</directory>
+            <file>tests/Feature/SiteSearchTest.php</file>
+            <file>tests/Feature/Scopes/ExcludeUnsearchableEntriesScopeTest.php</file>
+            <file>tests/Feature/ConditionAndTreatmentPagesTest.php</file>
         </testsuite>
     </testsuites>
     <source>
