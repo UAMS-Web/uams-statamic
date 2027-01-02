@@ -17,7 +17,8 @@ uses(TestCase::class);
  * rows ordered board certification, focused practice designation, other
  * certification, then assessment-based certificate, each labeled by kind, a
  * certificate showing only its issued date, and board and other-certification
- * rows identical, white space aside, to the rendering before UAMS-Web/uams-statamic-archive#2973.
+ * rows identical, white space and the date's hidden term aside, to the rendering before
+ * UAMS-Web/uams-statamic-archive#2973.
  *
  * Rows go through the people blueprint's `certifications` replicator, and the
  * computed validity merge, so the template sees augmented values rather than raw
@@ -177,7 +178,11 @@ it('renders board and other-certification rows as before', function () {
     // everything but the amount of white space. `&nbsp;` is text here, so it still counts.
     $collapse = static fn (string $markup): string => trim((string) preg_replace('/\s+/', ' ', $markup));
 
-    expect($collapse($html))->toBe($collapse($before));
+    // The one addition since: a hidden term for the date in each card's footer (UAMS-Web/aether-people#513)
+    $expected = str_replace('<dd class="small"> Issued', '<dt class="sr-only">Date</dt> <dd class="small"> Issued', $collapse($before), $terms);
+
+    expect($terms)->toBe(2)
+        ->and($collapse($html))->toBe($expected);
 });
 
 it('orders certifications by kind on both profiles', function (string $template) {

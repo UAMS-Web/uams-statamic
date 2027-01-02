@@ -3,5 +3,6 @@
 	@desc "Part of" and the parent page, below the title inside the page header's `h1`, as on
 	      Find-a-Doc (UAMS-Web/uams-statamic#2822). A page template hands `layout/article` the
 	      plain text as `heading_parent_name`, and `heading_parent_url` when there is a page to
-	      link to. The parentheses keep it apart from the title for a screen reader.
-#}}<span class="subtitle"><span class="sr-only">(</span>Part of {{ if heading_parent_url }}<a href="{{ heading_parent_url | sanitize }}">{{ heading_parent_name | sanitize }}</a>{{ else }}{{ heading_parent_name | sanitize }}{{ /if }}<span class="sr-only">)</span></span>
+	      link to. The parentheses keep it apart from the title for a screen reader, and the
+	      link names the kind of page it goes to, from `heading_supertitle`, as Find-a-Doc's does.
+#}}<span class="subtitle"><span class="sr-only">(</span>Part of {{ if heading_parent_url }}<a href="{{ heading_parent_url | sanitize }}"{{ if heading_supertitle }} aria-label="Go to {{ heading_supertitle | sanitize }} page for {{ heading_parent_name | sanitize }}"{{ /if }}>{{ heading_parent_name | sanitize }}</a>{{ else }}{{ heading_parent_name | sanitize }}{{ /if }}<span class="sr-only">)</span></span>

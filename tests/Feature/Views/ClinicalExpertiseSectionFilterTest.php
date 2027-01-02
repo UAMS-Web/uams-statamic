@@ -451,7 +451,7 @@ it('emits data-name + data-patient_types + data-gender + data-language on each p
     // AoE's augmented `clinical_providers` — real people entries, so the facet slugs/tokens
     // resolve through Statamic's own augmentation (the false-green trap the ticket flags).
     $template = <<<'ANTLERS'
-    {{ clinical_providers }}<li data-fad-card data-name="{{ title | lower | strip_tags | sanitize }}" data-patient_types="{{ patient_types | pluck:'slug' | join:' ' }}" data-gender="{{ gender | lower | sanitize }}" data-language="{{ language | pluck:'value' | join:' ' | sanitize }}"><a href="{{ url }}">{{ title }}</a></li>{{ /clinical_providers }}
+    {{ clinical_providers }}<li data-fad-card data-name="{{ title | lower | strip_tags | sanitize }}" data-patient_types="{{ patient_types | entry_slugs | join:' ' | sanitize }}" data-gender="{{ gender | lower | sanitize }}" data-language="{{ language | pluck:'value' | join:' ' | sanitize }}"><a href="{{ url }}">{{ title }}</a></li>{{ /clinical_providers }}
     ANTLERS;
 
     /** @var Value $augmentedProviders */
@@ -499,7 +499,7 @@ it('emits data-name + data-location_type on each location list item (real augmen
     $aoe->saveQuietly();
 
     $template = <<<'ANTLERS'
-    {{ clinical_locations }}<li data-fad-card data-name="{{ title | lower | strip_tags | sanitize }}" data-location_type="{{ location_types | pluck:'slug' | join:' ' }}"><a href="{{ url }}">{{ title }}</a></li>{{ /clinical_locations }}
+    {{ clinical_locations }}<li data-fad-card data-name="{{ title | lower | strip_tags | sanitize }}" data-location_type="{{ location_types | entry_slugs | join:' ' | sanitize }}"><a href="{{ url }}">{{ title }}</a></li>{{ /clinical_locations }}
     ANTLERS;
 
     /** @var Value $augmentedLocations */
@@ -522,9 +522,9 @@ it('uses the shipped section template item data-* expressions (guards the heredo
     expect($section)
         // Providers list item (UAMS-Web/uams-statamic-archive#1490 optional facets).
         ->toContain('data-name="{{ title | lower | strip_tags | sanitize }}"')
-        ->toContain("data-patient_types=\"{{ patient_types | pluck:'slug' | join:' ' }}\"")
+        ->toContain("data-patient_types=\"{{ patient_types | entry_slugs | join:' ' | sanitize }}\"")
         ->toContain('data-gender="{{ gender | lower | sanitize }}"')
         ->toContain("data-language=\"{{ language | pluck:'value' | join:' ' | sanitize }}\"")
         // Locations list item.
-        ->toContain("data-location_type=\"{{ location_types | pluck:'slug' | join:' ' }}\"");
+        ->toContain("data-location_type=\"{{ location_types | entry_slugs | join:' ' | sanitize }}\"");
 });
