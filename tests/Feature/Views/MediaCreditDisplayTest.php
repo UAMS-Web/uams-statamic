@@ -117,16 +117,16 @@ it('prints the organization once when the creator already ends with it', functio
 it('prints both parts when the creator does not end with a slash and the organization', function (string $creator): void {
     $out = normalizeMediaCreditHtml((string) Antlers::parse('{{ partial:typography/media_credit }}', [
         'creator' => $creator,
-        'creator_organization' => 'ACME',
+        'creator_organization' => 'ART',
     ], true));
 
-    expect($out)->toBe('<span class="photo-credit"><span class="sr-only">Credit: </span>'.$creator.' / ACME</span>');
+    expect($out)->toBe('<span class="photo-credit"><span class="sr-only">Credit: </span>'.$creator.' / ART</span>');
 })->with([
-    'the letters inside another word' => ['Jane Macmeyer'],
-    'the letters at the end of a word' => ['Jane Placme'],
-    'the letters at the end of a word after a slash' => ['Jane Doe/Placme'],
-    'the organization without a slash' => ['Jane Doe ACME'],
-    'the organization before the slash' => ['ACME/Jane Doe'],
+    'the letters inside another word' => ['Jane Hartley'],
+    'the letters at the end of a word' => ['Jane Stewart'],
+    'the letters at the end of a word after a slash' => ['Jane Doe/Stewart'],
+    'the organization without a slash' => ['Jane Doe ART'],
+    'the organization before the slash' => ['ART/Jane Doe'],
 ]);
 
 it('renders nothing without a creator', function (): void {
