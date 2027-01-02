@@ -29,9 +29,11 @@ function renderProviderResourcesSection(array $scope = []): string
         'title' => 'Leonard McCoy',
         'display_name_full_with_credentials' => ['text' => 'Leonard McCoy, M.D.'],
         'display_name_short_with_prefix' => ['text' => 'Dr. McCoy'],
-        'clinical_resources' => [
-            ['id' => 'guide', 'title' => 'A Guide', 'url' => '/health/clinical-resource/guide'],
-        ],
+        // The link to the full list follows more than the four resources shown.
+        'clinical_resources' => array_map(
+            static fn (int $number): array => ['id' => "guide-{$number}", 'title' => "Guide {$number}", 'url' => "/health/clinical-resource/guide-{$number}"],
+            range(1, 5),
+        ),
     ]);
 }
 
@@ -42,7 +44,21 @@ it('renders the more-resources CTA pointing at the filtered archive', function (
 
     expect($html)->toContain('provider-resources-more')
         ->and($html)->toContain('href="/health/clinical-resource?provider=mccoy"')
-        ->and($html)->toContain('More Resources From Dr. McCoy');
+        ->and($html)->toContain('Want to find more resources related to Dr. McCoy?')
+        ->and($html)->toContain('aria-label="View the full list of clinical resources related to Dr. McCoy">View the Full List</a>');
+});
+
+it('renders no CTA when every resource is already shown', function (): void {
+    $html = renderProviderResourcesSection([
+        'provider_resources_url' => '/health/clinical-resource?provider=mccoy',
+        'clinical_resources' => array_map(
+            static fn (int $number): array => ['id' => "guide-{$number}", 'title' => "Guide {$number}", 'url' => "/health/clinical-resource/guide-{$number}"],
+            range(1, 4),
+        ),
+    ]);
+
+    expect($html)->toContain('profile-resources')
+        ->and($html)->not->toContain('provider-resources-more');
 });
 
 it('renders no CTA when there is no archive to link to', function (): void {

@@ -50,7 +50,9 @@ it('does not rotate the bust generation when an asset is saved', function () {
     expect($jsonLdOutputCache->currentBust())->toBe(0);
 
     // Dispatch AssetSaved through the event bus so any discovered listener runs.
+    // The provider cards' listener reads the asset's path.
     $asset = Mockery::mock(AssetContract::class);
+    $asset->allows('path')->andReturn('portraits/beverly-crusher.jpg');
     AssetSaved::dispatch($asset);
 
     // Confirm the bust generation did not rotate.

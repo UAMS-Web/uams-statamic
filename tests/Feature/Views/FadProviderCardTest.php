@@ -101,7 +101,7 @@ it('renders the name, clinical title, and View Profile CTA', function (): void {
         ->and($out)->toContain('<span class="subtitle">Cardiology</span>')
         ->and($out)->toContain('href="/find-a-doctor/james-kirk"')
         ->and($out)->toContain('>View Profile</a>')
-        ->and($out)->toContain('aria-label="View profile for Dr. Kirk"');
+        ->and($out)->toContain('aria-label="View profile for James Kirk, MD"');
 });
 
 it('shows the regulatory-designation name, not the full credentials name', function (): void {
@@ -132,8 +132,7 @@ it('omits the subtitle entirely when the provider has no clinical title', functi
 
 it('escapes editor- and taxonomy-controlled text in text and attribute contexts (no raw HTML sink)', function (): void {
     $out = renderFadProviderCard(fadProviderCardData([
-        'display_name_full_with_clinical_credentials' => ['text' => '<script>alert(1)</script>'],
-        'display_name_short_with_prefix' => ['text' => '"><script>alert(2)</script>'],
+        'display_name_full_with_clinical_credentials' => ['text' => '"><script>alert(1)</script>'],
         'clinical_title' => '<b>onmouseover</b>',
     ]));
 
@@ -143,8 +142,8 @@ it('escapes editor- and taxonomy-controlled text in text and attribute contexts 
         ->and($out)->not->toContain('<b>onmouseover</b>')
         ->and($out)->toContain('&lt;script&gt;')
         ->and($out)->toContain('&lt;b&gt;onmouseover&lt;/b&gt;')
-        ->and($out)->not->toContain('"><script>alert(2)')
-        ->and($out)->toContain('&quot;&gt;alert(2)');
+        ->and($out)->not->toContain('"><script>alert(1)')
+        ->and($out)->toContain('aria-label="View profile for &quot;&gt;alert(1)"');
 });
 
 it('emits the facet data-* contract on the card root when fad_facet is set (#1242)', function (): void {

@@ -107,7 +107,7 @@ it('renders a "Part of {parent}" subtitle linking to the parent Area', function 
     expect($html)
         ->toContain('card-parent')
         ->toContain('Part of')
-        ->toContain('<a href="/health/expertise/cardiology">Cardiology</a>');
+        ->toContain('<a href="/health/expertise/cardiology" aria-label="Go to Area of Expertise page for Cardiology" data-categorytitle="Parent Name" data-itemtitle="Interventional Cardiology">Cardiology</a>');
 });
 
 it('renders the parent name without a link when the parent URL is unavailable', function (): void {

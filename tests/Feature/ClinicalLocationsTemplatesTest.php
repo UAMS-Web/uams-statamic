@@ -54,7 +54,7 @@ it('shows the generic name on the card when set, in place of the disambiguated t
 
     expect($html)
         ->toContain('>Family Medical Center<')
-        ->toContain('View location: Family Medical Center');
+        ->toContain('View location page for Family Medical Center');
     expect($html)->not->toContain('Cedar & Capitol');
 });
 
@@ -68,7 +68,7 @@ it('falls back to the entry title on the card when the generic name is blank', f
 
     expect($html)
         ->toContain('>UAMS Family Medical Center<')
-        ->toContain('View location: UAMS Family Medical Center');
+        ->toContain('View location page for UAMS Family Medical Center');
 });
 
 it('renders the 16:9 no-image-available fallback when the card has no featured image', function (): void {
@@ -173,6 +173,8 @@ it('renders the appointment phone as a dialable link, preferring the appointment
     $html = renderLocationCard([
         'title' => 'Enterprise Medical Center',
         'url' => '/health/location/enterprise',
+        'appointments_schedule_query' => true,
+        'phone_appointment_query' => true,
         'phone_appointment_new' => '+15016868998',
         'phone' => '+15012964000',
     ]);

@@ -212,6 +212,9 @@ it('omits the related areas block when there are none', function (): void {
 });
 
 it('shows the four newest of more than four resources as cards, with a link to the full list', function (): void {
+    // The full list is the area's own resources page where the site has section pages
+    config()->set('aether-clinical.expertise_section_pages', true);
+
     $out = renderAreaOfExpertisePartial('clinical_expertise/related', 'aoe-cardiology');
 
     expect(substr_count($out, 'itemtype="https://schema.org/CreativeWork"'))->toBe(4)
