@@ -29,9 +29,15 @@ class MarkNewPortrait
      */
     public function handle(AssetUploaded $event): void
     {
+        /** @var Asset $asset */
         $asset = $event->asset;
 
-        if ($asset instanceof Asset && \in_array($asset->containerHandle(), self::CONTAINERS, true)) {
+        // Every handle compared here is a string, so a loose comparison gives the same answer
+        // owner: @joshdaugherty, review: 2027-01-28
+        // @pest-mutate-ignore: TrueToFalse
+        $isPortrait = \in_array($asset->containerHandle(), self::CONTAINERS, true);
+
+        if ($isPortrait) {
             $asset->remove('original_wordpress_url');
             $asset->set(PortraitAnswer::NEW_UPLOAD, true);
             $asset->save();

@@ -61,9 +61,10 @@ function steadyPage(string $address): string
     withoutVite();
     $html = (string) get($address)->assertOk()->getContent();
 
+    // A schema `@id` ends in a count of its template, and a cached node keeps the count of the page that first built it
     return (string) preg_replace(
-        ['/nonce="[^"]*"/', '/\b[A-Za-z0-9]{40}\b/'],
-        ['nonce=""', 'TOKEN'],
+        ['/nonce="[^"]*"/', '/\b[A-Za-z0-9]{40}\b/', '/(#[0-9a-f-]{36})-\d+"/'],
+        ['nonce=""', 'TOKEN', '$1"'],
         $html
     );
 }

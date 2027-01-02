@@ -27,6 +27,10 @@ class PortraitAnswer implements ValidationRule
     /**
      * Run the rule on an empty value too.
      */
+    // A property's default is not a line that runs, so no test counts as covering it.
+    // PortraitAnswerExemptionTest fails when it is false, since the rule then asks nothing.
+    // owner: @joshdaugherty, review: 2027-01-28
+    // @pest-mutate-ignore: TrueToFalse
     public bool $implicit = true;
 
     /**
@@ -92,8 +96,10 @@ class PortraitAnswer implements ValidationRule
     {
         $encoded = request()->route('encoded_asset');
 
-        $asset = \is_string($encoded) ? AssetFacade::find((string) base64_decode($encoded, true)) : null;
+        // Decoded as the Control Panel's own controller decodes it
+        /** @var ?Asset $asset */
+        $asset = \is_string($encoded) ? AssetFacade::find(base64_decode($encoded)) : null;
 
-        return $asset instanceof Asset ? $asset : null;
+        return $asset;
     }
 }

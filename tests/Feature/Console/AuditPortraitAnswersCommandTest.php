@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Console\Commands\AuditPortraitAnswers;
+use App\Models\Asset as AssetRow;
 use App\Statamic\Eloquent\Assets\Asset;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Queue;
@@ -57,7 +58,7 @@ it('lists what each portrait lacks, in both containers', function (): void {
         ->toContain('portraits::imported.jpg: date_taken, studio_query, direction_query')
         ->not->toContain('background_query')
         ->toContain('portraits_wide::wide.jpg: direction_query')
-        ->toContain('2 of 2 portraits are missing answers.');
+        ->toMatch('/^2 of 2 portraits are missing answers\.\R/m');
 });
 
 it('asks the background question only of a studio portrait, and takes "no" for an answer', function (): void {
@@ -73,8 +74,17 @@ it('asks the background question only of a studio portrait, and takes "no" for a
         ->toContain('1 of 3 portraits are missing answers.');
 });
 
+it('asks a studio portrait the other three questions', function (): void {
+    answeredPortrait('portraits', 'studio.jpg', ['studio_query' => true]);
+
+    expect(portraitReport())->toContain('portraits::studio.jpg: date_taken, background_query, direction_query');
+});
+
 it('counts an empty text answer as none, and passes over a file that is not an image', function (): void {
-    answeredPortrait('portraits', 'empty.jpg', ['date_taken' => '', 'studio_query' => false, 'direction_query' => true]);
+    answeredPortrait('portraits', 'empty.jpg', ['date_taken' => '2024-05-01', 'studio_query' => false, 'direction_query' => true]);
+
+    // A save drops an empty text, so write it to the row, as a sync from the metadata files does
+    AssetRow::query()->where('path', 'empty.jpg')->update(['meta->data->date_taken' => '']);
     Storage::disk('portraits')->put('notes.txt', 'x');
 
     expect(portraitReport())
@@ -83,13 +93,17 @@ it('counts an empty text answer as none, and passes over a file that is not an i
         ->toContain('1 of 1 portraits are missing answers.');
 });
 
-it('fails, naming the container, when one does not exist', function (): void {
-    answeredPortrait('portraits', 'imported.jpg', []);
-    $portraits = AssetContainer::find('portraits');
-    AssetContainer::shouldReceive('find')->with('portraits')->andReturn($portraits);
-    AssetContainer::shouldReceive('find')->with('portraits_wide')->andReturnNull();
+it('fails, naming the container, when one does not exist, and still reads the other', function (string $present, string $absent): void {
+    answeredPortrait($present, 'imported.jpg', []);
+    $container = AssetContainer::find($present);
+    AssetContainer::shouldReceive('find')->with($present)->andReturn($container);
+    AssetContainer::shouldReceive('find')->with($absent)->andReturnNull();
 
     expect(portraitReport(1))
-        ->toContain('1 of 1 portraits are missing answers.')
-        ->toContain('portraits_wide');
-});
+        ->toContain($present.'::imported.jpg: date_taken, studio_query, direction_query')
+        ->toMatch('/^1 of 1 portraits are missing answers\.\R/m')
+        ->toContain("the container does not exist: {$absent}.");
+})->with([
+    'the second' => ['portraits', 'portraits_wide'],
+    'the first' => ['portraits_wide', 'portraits'],
+]);
