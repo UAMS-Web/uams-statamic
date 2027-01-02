@@ -1,0 +1,32 @@
+name: Scratch mutation of the search scope (#2996)
+on:
+  push:
+    branches: [scratch/2996-mutate-search-scope]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check out the content, users and forms submodules
+        env:
+          SUBMODULE_TOKEN: ${{ secrets.COMPOSER_AUTH_TOKEN }}
+        run: |
+          git -c "url.https://x-access-token:${SUBMODULE_TOKEN}@github.com/.insteadOf=https://github.com/" \
+              submodule update --init --depth 1 content users resources/forms
+      - uses: ./.github/actions/setup
+        with:
+          coverage: pcov
+      - name: Set the PHP values of the mutation jobs
+        run: printf 'zend.assertions=1\npcre.jit=0\nmemory_limit=3G\n' | sudo tee -a "$(php -r 'echo php_ini_loaded_file();')"
+      - run: 'DB_DATABASE=:memory: APP_ENV=testing php artisan test:seed-stache'
+      - name: Mutate
+        run: |
+          set -o pipefail
+          vendor/bin/pest tests/Feature/SiteSearchTest.php tests/Feature/Scopes/ExcludeUnsearchableEntriesScopeTest.php tests/Feature/ConditionAndTreatmentPagesTest.php \
+            --mutate --parallel --path=app/Scopes --class='App\Scopes\ExcludeNonSearchableCollections'
