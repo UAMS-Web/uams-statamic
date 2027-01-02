@@ -103,10 +103,7 @@ class FormData extends Tags
      */
     public function heading(): string
     {
-        return $this->formProperty(
-            'heading',
-            'No heading property found'
-        );
+        return $this->formProperty('heading');
     }
 
     /**
@@ -116,22 +113,20 @@ class FormData extends Tags
      */
     public function description(): string
     {
-        return $this->formProperty(
-            'description',
-            'No description property found'
-        );
+        return $this->formProperty('description');
     }
 
     /**
      * Read one property of the form the `handle` parameter names.
      *
+     * Templates print whatever comes back, so a property that cannot be read is an empty
+     * string and never a message (UAMS-Web/uams-statamic#2836).
+     *
      * @param  string  $property  The form YAML property to read
-     * @param  string  $fallback  The text returned when the property is missing or not a scalar
-     * @return string The property, the fallback, an error message, or an empty string
+     * @return string The property, or an empty string
      */
     private function formProperty(
-        string $property,
-        string $fallback
+        string $property
     ): string {
         // Narrow the untyped Tags::$params bag to its concrete Collection type
         /** @var Parameters $params */
@@ -145,8 +140,7 @@ class FormData extends Tags
 
         // Check if form handle parameter was provided
         if (empty($handle)) {
-            // Return error message if no handle provided
-            return 'No handle provided';
+            return '';
         }
 
         // Build the form file path, or null when the handle cannot name a form
@@ -166,11 +160,10 @@ class FormData extends Tags
         /** @var array<string, mixed> $formData */
         $formData = YAML::parse(File::get($formPath));
 
-        // Return the property value or the fallback if it doesn't exist
-        $value = $formData[$property] ?? $fallback;
+        $value = $formData[$property] ?? '';
 
         // Narrow the mixed value to the declared string return type
-        return is_scalar($value) ? (string) $value : $fallback;
+        return is_scalar($value) ? (string) $value : '';
     }
 
     /**

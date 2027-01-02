@@ -17,6 +17,7 @@ use App\Listeners\RedirectSuppressedDependents;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
+use App\Listeners\SetPagePunctuation;
 use App\Listeners\ValidateClinicalExpertiseEntry;
 use App\Stache\KeepIndexNames;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider;
@@ -162,6 +163,7 @@ it('maps each event to its listeners in the order they run', function (): void {
         ResponseCreated::class => [
             RedirectOrphanedDescendants::class,
             RedirectSuppressedDependents::class,
+            SetPagePunctuation::class,
         ],
         AssetDeleting::class => [
             DeleteYamlAssetMetadata::class,
