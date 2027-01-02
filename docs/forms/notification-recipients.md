@@ -18,7 +18,7 @@ A form may instead name a **role key** in [`config/forms.php`](../../config/form
 to: '{{ config:forms.recipients.institutional_relations }}'
 ```
 
-`Statamic\Forms\Email::parseConfig()` resolves `config:` and Antlers against Laravel config before sending, so a form that still names a key sends to that key's address. Six of the seven forms in the submodule name a key today; each keeps working until an editor replaces the key with an address. `innovation_video_assessment_upload_form` sends no notification.
+`Statamic\Forms\Email::parseConfig()` resolves `config:` and Antlers against Laravel config before sending, so a form that still names a key sends to that key's address. Six of the seven forms in the submodule name a key today; each keeps working until an editor replaces the key with an address. `innovation_video_assessment_upload_form` holds an address entered on the form.
 
 ## Giving a site its own recipients
 
