@@ -4827,3 +4827,13 @@ The Control Panel's own sign-in is unchanged. Its "send password reset" action m
 **Rejected.** *Keeping the worked-out lists*: they name care a clinic does not give. *The stored list, with the worked-out one where it is empty*: it fills lists that WordPress leaves out, and the page cannot say which kind it shows. *Leaving the structured data and the finder on the worked-out lists*: both would name treatments that the page does not.
 
 **Companion.** UAMS-Web/aether-clinical#643 builds the page and the finder, and #2992 the structured data. UAMS-Web/aether-clinical#644 offers the worked-out names to editors as suggestions after launch.
+
+## 2027-01-02: A person's name is one field again (#3002)
+
+**Decision.** Decided by the project owner on 2027-01-02, on UAMS-Web/aether-people#598. `person_name` holds the nickname, the pronunciation of each part and the display format again. This replaces the part of the 2026-10-21 entry on Workday-managed people fields (UAMS-Web/uams-statamic-archive#3186) that kept them in `nickname`, `name_pronunciation` and `name_display_format`. The add-on's `people:move-name-fields` moves the stored people, and the site's command that split the name is removed, because running it would undo the move. Every printed name and the Find-a-Doc API output are unchanged.
+
+**Why.** The three were kept apart so that a Workday sync could write the legal name without touching them. Workday's name gets a read-only field of its own instead, so the name the website shows can be edited in one place.
+
+**Rejected.** *Keeping the lock with exceptions for people outside Workday*: one field would still do two jobs. *A separate Workday record linked to each person*: more to build and read than two read-only fields need.
+
+**Companion.** UAMS-Web/aether-people#601 builds the field and the move. UAMS-Web/aether-wordpress-importer#1424 makes the importer write the one field.

@@ -250,34 +250,43 @@ it('keeps `specialties` as the specialization slugs, in stored order, now that t
         ->and(mustBeString($response->getContent(), 'the response body'))->toContain('"specialties":["thoracic-surgeon","congenital-heart-surgeon"]');
 });
 
-it('serves the same provider payload, byte for byte, once the name is split into its own fields (#3186)', function (): void {
-    // UAMS-Web/uams-statamic-archive#3186 moves the nickname, the pronunciation of each name part and the display
-    // format out of `person_name` and into fields of their own. The mobile app reads
-    // this payload, so the move must not change a single byte of it.
+it('serves the same provider payload, byte for byte, once the name is one field again (#3002)', function (): void {
+    // A person holds the nickname, the pronunciation of each name part and the display format in fields of
+    // their own until `people:move-name-fields` folds them into `person_name`. The mobile app reads this
+    // payload, so the move must not change a single byte of it.
     $mccoy = fadApiPerson('leonard-mccoy', 'Leonard', 'McCoy', [
         'person_name' => [
-            'first_name' => ['text' => 'Leonard', 'phonetic_text' => 'fu'],
+            'first_name' => ['text' => 'Leonard', 'phonetic_text' => null],
             'no_middle_name' => false,
-            'middle_name' => ['text' => 'Horatio', 'phonetic_text' => 'bɑr'],
-            'no_nickname' => false,
-            'nickname' => ['text' => 'Bones', 'phonetic_text' => 'kʌks'],
-            'last_name' => ['text' => 'McCoy', 'phonetic_text' => 'bæz'],
+            'middle_name' => ['text' => 'Horatio', 'phonetic_text' => null],
+            'no_nickname' => true,
+            'nickname' => ['text' => null, 'phonetic_text' => null],
+            'last_name' => ['text' => 'McCoy', 'phonetic_text' => null],
             'no_generational_suffix' => true,
             'generational_suffix' => null,
-            'display_format' => 'nickname_only@ns',
+            'display_format' => null,
         ],
+        'nickname' => ['text' => 'Bones', 'phonetic_text' => 'kʌks'],
+        'name_pronunciation' => ['first_name' => 'fu', 'middle_name' => 'bɑr', 'last_name' => 'bæz'],
+        'name_display_format' => 'nickname_only@ns',
     ]);
     $url = '/api/v1/find-a-doc/providers/'.mustBeString($mccoy->id(), 'the provider id');
 
     $before = mustBeString(getJson($url)->assertOk()->getContent(), 'the response body');
 
-    pendingArtisan('content:split-person-names')->assertSuccessful();
+    pendingArtisan('people:move-name-fields')->assertSuccessful();
 
-    $split = Entry::find($mccoy->id());
-    expect($split)->toBeInstanceOf(EntryInstance::class);
-    /** @var EntryInstance $split */
-    expect($split->get('nickname'))->toBe(['text' => 'Bones', 'phonetic_text' => 'kʌks'])
-        ->and($split->get('name_display_format'))->toBe('nickname_only@ns');
+    $moved = Entry::find($mccoy->id());
+    expect($moved)->toBeInstanceOf(EntryInstance::class);
+    /** @var EntryInstance $moved */
+    expect($moved->has('nickname'))->toBeFalse()
+        ->and($moved->has('name_pronunciation'))->toBeFalse()
+        ->and($moved->has('name_display_format'))->toBeFalse()
+        ->and($moved->get('person_name'))->toMatchArray([
+            'first_name' => ['text' => 'Leonard', 'phonetic_text' => 'fu'],
+            'nickname' => ['text' => 'Bones', 'phonetic_text' => 'kʌks'],
+            'display_format' => 'nickname_only@ns',
+        ]);
 
     expect(getJson($url)->assertOk()->getContent())->toBe($before)
         ->and($before)->toContain('Bones');
