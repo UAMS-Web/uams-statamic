@@ -75,7 +75,7 @@
         "uams-web/aether-page-builder": ">=0.13.0 <1.0",
         "uams-web/aether-pages": ">=0.3.1 <1.0",
         "uams-web/aether-passcal": ">=0.2.0 <1.0",
-        "uams-web/aether-people": ">=0.34.0 <1.0",
+        "uams-web/aether-people": ">=0.35.0 <1.0",
         "uams-web/aether-posts": ">=0.7.0 <1.0",
         "uams-web/aether-proofreading": ">=0.1.1 <1.0",
         "uams-web/aether-publishing": ">=0.5.1 <1.0",
@@ -87,7 +87,7 @@
         "uams-web/aether-shared": ">=0.15.0 <1.0",
         "uams-web/aether-sso": ">=0.2.0 <1.0",
         "uams-web/aether-tables": ">=0.4.3 <1.0",
-        "uams-web/aether-wordpress-importer": ">=0.62.0 <1.0",
+        "uams-web/aether-wordpress-importer": ">=0.63.0 <1.0",
         "uams-web/aether-wordpress-migration-redirects": ">=0.1.0 <1.0",
         "uams-web/patches-statamic-cms": "^1.6.0"
     },
