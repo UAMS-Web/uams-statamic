@@ -62,7 +62,7 @@ it('models the audio segment like posts/audio (mp3 primary + ogg alternate, over
     /** @var Field $loopField */
     $loopField = $fields->get('loop');
 
-    expect($fileField->get('mime_types'))->toBe(['audio/mp3']);
+    expect($fileField->get('mime_types'))->toBe(['audio/mpeg', 'audio/mp3']);
     expect($fileField->get('validate'))->toContain('required');
     expect($fileAlternateField->get('mime_types'))->toBe(['audio/ogg']);
     expect($preloadField->defaultValue())->toBe('metadata');
