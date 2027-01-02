@@ -110,7 +110,7 @@ it('lists the entries of each clinical collection on the page it is mounted on',
     }
 
     // The list links the entry, and the entry answers there
-    expect(clinicalPageHtml($address))->toContain("{$address}/sickbay\"")
+    expect(clinicalPageHtml($address))->toContain("{$address}/sickbay/\"")
         ->and(clinicalPageHtml("{$address}/sickbay"))->toContain('Sickbay');
 })->with([
     'areas of expertise' => ['clinical_expertise', '/health/expertise'],
@@ -134,9 +134,9 @@ it('lists a provider in the directory, at the address it has in WordPress', func
     // No credential, so no provider profile
     saveClinicalListEntry('people', 'spock', 'Spock', $provider);
 
-    expect(clinicalPageHtml('/health/provider'))->toContain('href="/health/provider/leonard-mccoy"')
-        ->not->toContain('/spock"')
-        ->toContain('<link rel="canonical" href="'.url('/health/provider').'">')
+    expect(clinicalPageHtml('/health/provider'))->toContain('href="/health/provider/leonard-mccoy/"')
+        ->not->toContain('/provider/spock')
+        ->toContain('<link rel="canonical" href="'.url('/health/provider').'/">')
         ->and(clinicalPageHtml('/health/provider/leonard-mccoy'))->toContain('Leonard McCoy');
 });
 
@@ -147,7 +147,7 @@ it('answers for a location inside another one below the list', function (): void
 
     expect(clinicalPageHtml('/health/location/enterprise'))->toContain('Enterprise Clinic')
         ->and(clinicalPageHtml('/health/location/enterprise/sickbay'))
-        ->toContain('<link rel="canonical" href="'.url('/health/location/enterprise/sickbay').'">');
+        ->toContain('<link rel="canonical" href="'.url('/health/location/enterprise/sickbay').'/">');
 });
 
 it('keeps the address of the location list on later pages', function (): void {
@@ -161,11 +161,11 @@ it('keeps the address of the location list on later pages', function (): void {
 
     placeClinicalListEntries('clinical_locations', $branches);
 
-    expect(clinicalPageHtml('/health/location'))->toMatch('#href="/health/location(\?page=2|/page/2)"[^>]*rel="next"#')
+    expect(clinicalPageHtml('/health/location'))->toMatch('#href="/health/location/(\?page=2|page/2/)"[^>]*rel="next"#')
         ->toContain('action="/health/location"')
         ->not->toContain('Deck 13 Clinic')
         ->and(clinicalPageHtml('/health/location?page=2'))->toContain('Deck 13 Clinic')
-        ->toContain('<link rel="canonical" href="'.url('/health/location').'?page=2">');
+        ->toContain('<link rel="canonical" href="'.url('/health/location').'/?page=2">');
 });
 
 it('no longer answers at the earlier addresses', function (): void {

@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PENDING_KEY, PENDING_LIFETIME, trackProviderDirectory } from './fad-directory-events.js';
+import { PENDING_KEY, PENDING_LIFETIME, trackProviderDirectory, UPDATED_EVENT } from './fad-directory-events.js';
 
 /** The address of the list, as the events carry it. */
 const PAGE = `${window.location.origin}/provider`;
@@ -220,5 +220,54 @@ describe('provider directory events (#67, #2788)', () => {
 		field('q').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 
 		expect(window.dataLayer).toEqual([]);
+	});
+	/** Show another view without a page load, as the add-on does, and announce it. */
+	const update = (list, query, count) => {
+		window.history.pushState(null, '', `/provider${query}`);
+		list.querySelector('.providers-result-count').textContent = count;
+		list.dispatchEvent(new CustomEvent(UPDATED_EVENT, { bubbles: true }));
+	};
+
+	it('reports a search and a filter once, when the list shows them in place', () => {
+		const list = open();
+		field('q').value = 'mcc';
+		field('gender[]', 'female').checked = true;
+		send();
+		expect(window.dataLayer).toEqual([]);
+
+		update(list, '?q=mcc&gender%5B%5D=female', '1 Providers');
+		update(list, '?q=mcc&gender%5B%5D=female&sort=name-desc', '1 Providers');
+
+		const values = { page_location: PAGE, fad_filters: 'gender', fad_results: 1 };
+		expect(window.dataLayer).toEqual([{ event: 'fad_search', ...values }, { event: 'fad_filter', ...values }]);
+	});
+
+	it('pushes nothing for a view the reader did not search or filter for, such as a page link', () => {
+		update(open('?gender%5B%5D=female', '12 Providers'), '?gender%5B%5D=female&page=2', '11-12 of 12 Providers');
+
+		expect(window.dataLayer).toEqual([]);
+	});
+
+	it('forgets a search and a filter that another view replaced before they were shown', () => {
+		const list = open('?gender%5B%5D=female', '12 Providers');
+		field('q').value = 'mcc';
+		field('alpha').value = 'M';
+		send();
+
+		// A page link clicked while the list was loading
+		update(list, '?gender%5B%5D=female&page=2', '11-12 of 12 Providers');
+		update(list, '?q=mcc&alpha=M&gender%5B%5D=female', '1 Providers');
+
+		expect(window.dataLayer).toEqual([]);
+	});
+
+	it('gives a result the count, filters and place of the list as now shown', () => {
+		const list = open('', '1-10 of 57 Providers');
+		update(list, '?gender%5B%5D=female&page=2', '11-20 of 31 Providers');
+		list.querySelector('.item-container a').click();
+
+		expect(window.dataLayer).toEqual([
+			{ event: 'fad_result_select', page_location: PAGE, fad_filters: 'gender', fad_results: 31, fad_position: 11 },
+		]);
 	});
 });

@@ -38,6 +38,7 @@ use UAMSWeb\Aether\EmailBuilder\EmailSets;
 use UAMSWeb\Aether\EmailBuilder\Preflight\CampaignPreflight;
 use UAMSWeb\Aether\EmailBuilder\Preflight\Finding;
 use UAMSWeb\Aether\EmailBuilder\Preflight\PreflightRules;
+use UAMSWeb\Aether\EmailBuilder\Sending\ApprovalStatus;
 use UAMSWeb\Aether\EmailBuilder\Sending\CampaignSending;
 use UAMSWeb\Aether\EmailBuilder\Sending\SendRefused;
 use UAMSWeb\Aether\EmailBuilder\Sending\SendStore;
@@ -389,6 +390,40 @@ it('checks an approved campaign again when it is sent', function (): void {
 
     expect(fn () => $sending->send($campaign, 'uhura'))->toThrow(SendRefused::class, 'uams.purpose_and_provenance');
 });
+
+it('voids an approval when a field the policy reads changes to another value the rules allow', function (string $audience, array $campaignChange, array $listChange): void {
+    config(['campaign-email-policy.permitted' => ['public_information' => ['patient_derived', 'business_associate'], 'treatment' => ['patient_derived']]]);
+    $list = ['provenance' => 'patient_derived', 'authorization_basis' => 'Signed form 47'];
+    $fields = ['purpose' => 'public_information', 'audience' => $audience, 'lists' => $audience === 'lists' ? ['crew-list'] : [], 'pasted_provenance' => 'patient_derived', 'pasted_authorization_basis' => 'Signed form 47'];
+    campaignPolicyList($list);
+    $campaign = campaignPolicyCampaign($fields);
+    $sending = app(CampaignSending::class);
+    if ($audience === 'addresses') {
+        $sending->setRecipients($campaign, 'sulu@example.test', 'chekov');
+    }
+
+    $sending->approve($campaign, 'spock');
+
+    // Saving the same values again leaves the approval standing, so only the change can void it
+    campaignPolicyList($list);
+    $same = campaignPolicyCampaign($fields);
+    expect($sending->status($same))->toBe(ApprovalStatus::Approved);
+
+    /** @var array<string, string> $listChange */
+    campaignPolicyList([...$list, ...$listChange]);
+    /** @var array<string, string> $campaignChange */
+    $changed = campaignPolicyCampaign([...$fields, ...$campaignChange]);
+
+    expect(campaignPolicyBlockers($changed))->toBe([])
+        ->and($sending->status($changed))->toBe(ApprovalStatus::Pending)
+        ->and(fn () => $sending->send($changed, 'uhura'))->toThrow(SendRefused::class);
+})->with([
+    'the purpose' => ['lists', ['purpose' => 'treatment'], []],
+    'the provenance of pasted addresses' => ['addresses', ['pasted_provenance' => 'business_associate'], []],
+    'the authorization basis of pasted addresses' => ['addresses', ['pasted_authorization_basis' => 'Signed form 48'], []],
+    'the provenance of a list' => ['lists', [], ['provenance' => 'business_associate']],
+    'the authorization basis of a list' => ['lists', [], ['authorization_basis' => 'Signed form 48']],
+]);
 
 it('requires a provenance of pasted addresses, and never of a campaign to lists', function (string $audience, bool $required): void {
     // The Control Panel leaves out a hidden field, so neither campaign has the pasted one
