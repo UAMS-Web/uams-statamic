@@ -184,11 +184,13 @@ it('closes the classifieds posting pages unless their own site has accounts', fu
     'the classifieds site' => [['inside_classifieds'], 302],
 ]);
 
-it('does not open an account page where accounts are off', /** @param view-string $page */ function (string $page): void {
+it('opens no account page where accounts are off', function (): void {
     Site::setCurrent('health');
 
-    expect(fn (): string => View::make($page)->render())->toThrow(NotFoundHttpException::class);
-})->with(['pages/account_login', 'pages/account_register', 'pages/account_profile', 'pages/account_forgot_password']);
+    foreach (['pages/account_login', 'pages/account_register', 'pages/account_profile', 'pages/account_forgot_password'] as $page) {
+        expect(fn (): string => View::make($page)->render())->toThrow(NotFoundHttpException::class);
+    }
+});
 
 it('shows an account page in live preview, and where accounts are on', function (array $sites, bool $preview): void {
     config(['front_end_accounts.sites' => $sites]);
