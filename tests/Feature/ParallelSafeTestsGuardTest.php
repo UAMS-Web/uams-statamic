@@ -629,6 +629,49 @@ it('flags an entry write in a beforeEach on a shared-mirror base', function () u
     }
 });
 
+/**
+ * A Rule F fixture: a file on `$base` whose test calls the helper `$function`.
+ */
+$mirrorHelperFixture = fn (string $base, string $function, string $chain = ''): string => "use {$base};\n"
+    ."use Statamic\\Facades\\Entry;\n\n"
+    .'uses('.substr((string) strrchr('\\'.$base, '\\'), 1)."::class){$chain};\n\n"
+    ."{$function}\n\n"
+    ."it('writes', function () {\n    helperFixture('page');\n});\n";
+
+$helperSave = "function helperFixture(string \$slug): object\n{\n    \$entry = mustBe(stdClass::class, Entry::make(), \"the {\$slug} entry\");\n    \$entry->slug(\$slug);\n    \$entry->save();\n\n    return \$entry;\n}";
+
+it('flags an entry write in a helper function of the file, naming file and line', function (string $function, int $line) use ($mirrorHelperFixture, $writeFixture, $runGuard, $cleanup) {
+    [$dir, $file] = $writeFixture($mirrorHelperFixture('Tests\\TestCase', $function));
+
+    try {
+        $process = $runGuard($dir);
+
+        expect($process->getExitCode())->toBe(1)
+            ->and($process->getErrorOutput())->toContain(str_replace('\\', '/', $file).':'.$line, 'Rule F');
+    } finally {
+        $cleanup($dir);
+    }
+})->with([
+    'a helper that makes and saves' => [$helperSave, 12],
+    'one that returns by reference' => [str_replace('function ', 'function &', $helperSave), 12],
+    'one after a string with a braced variable' => ["function helperFixture(string \$slug): void\n{\n    \$text = \"\${slug}\";\n    \$entry = Entry::make();\n    \$entry->save();\n}", 12],
+    'one that deletes what it fetched' => ["function helperFixture(string \$slug): void\n{\n    Entry::find(\$slug)->delete();\n}", 10],
+]);
+
+it('passes a helper function that writes nothing to the shared mirror', function (string $base, string $function, string $chain) use ($mirrorHelperFixture, $writeFixture, $runGuard, $cleanup) {
+    [$dir] = $writeFixture($mirrorHelperFixture($base, $function, $chain));
+
+    try {
+        expect($runGuard($dir)->getExitCode())->toBe(0);
+    } finally {
+        $cleanup($dir);
+    }
+})->with([
+    'on a base that isolates entries' => ['Tests\\Support\\EntriesAndTermsIsolatedTestCase', $helperSave, ''],
+    'in a serial file' => ['Tests\\TestCase', $helperSave, "->group('serial')"],
+    'made in one helper, another object saved in the next' => ['Tests\\TestCase', "function helperFixture(string \$slug): void\n{\n    \$entry = Entry::make();\n}\n\nfunction helperSaves(object \$entry): void\n{\n    \$entry->save();\n}", ''],
+]);
+
 it('ignores an entry write that appears only in a comment or a string', function () use ($mirrorFixture, $writeFixture, $runGuard, $cleanup) {
     [$dir] = $writeFixture($mirrorFixture('Tests\\TestCase', "    // \$entry = Entry::make(); \$entry->save();\n    \$text = 'Entry::make()->save()';\n    expect(\$text)->toBeString();"));
 

@@ -820,6 +820,8 @@ This order was reversed on 2026-09-05 (UAMS-Web/uams-statamic-archive#2236). It 
 
 ## 2026-07-09 — Provider/Location ↔ Condition/Service edges are computed/derived, not stored `stillat` sync (UAMS-Web/uams-statamic-archive#1063, UAMS-Web/uams-statamic-archive#1064)
 
+**Replaced in part on 2027-01-02 (#2989):** a location page prints the lists stored on the location, not the worked-out ones.
+
 **Decision.** The Provider (`people`) and Location (`clinical_locations`) relationships to Conditions/Services are **read-time computed**, not stored bidirectional `stillat/relationships` sync:
 - **UAMS-Web/uams-statamic-archive#1063** — a Provider/Location's *implied* services & conditions are computed by flat `expertise` overlap (`implied_services` / `implied_conditions` via `ImpliedOntologyComputedValues` + `ImpliedOntologyCollectionComputedsRegistrar`, Blink-memoized, published-only, empty-specialty → empty set). The direct `clinical_providers` / `clinical_locations` fields on the C/T blueprints are **soft-deprecated** (moved to a `deprecated_soon` tab, relabeled "(Deprecated — Inferred Transitively)", **data preserved** — not prohibited-cleared), so they no longer drive default rendering.
 - **UAMS-Web/uams-statamic-archive#1064** — the Special-Interest *inverse* (the Providers/Locations that flagged a C/T as a special interest) is likewise a **computed** `SpecialInterestInverseComputedsRegistrar`, authored only on the Provider/Location `special_interests` side; the C/T side is derived. The **bidirectional-sync idea is dropped.**
@@ -4825,3 +4827,12 @@ The Control Panel's own sign-in is unchanged. Its "send password reset" action m
 **Rejected.** *A config value beside the route*: two settings can disagree, and each change needs a release. *Unpublishing the entries*: that also takes the names off provider and location pages, and edits about 1,400 entries.
 
 **Companion.** #2996 makes this site follow the route, and UAMS-Web/aether-clinical has the page templates. The `searchable` switch on these entries still says only whether an entry surfaces related items, as on WordPress. It does not hide the entry's own page from search.
+## 2027-01-02: A location page lists the conditions and treatments stored on the location (#2989)
+
+**Decision.** Decided by the project owner on 2027-01-02. A location page prints the location's own `conditions` and `treatments`, as WordPress does, and neither list where a "Remove Medical Ontology" rule matches the location. Its structured data and the campus finder follow the same lists. This replaces the location half of the 2026-07-09 entry on computed edges (UAMS-Web/uams-statamic-archive#1063), which worked the lists out from the shared areas of expertise. The worked-out lists stay available for the structured data of providers.
+
+**Why.** An area of expertise describes a field, not what one clinic does. Over the 168 published locations of the fourth test import, both worked-out lists were the same as WordPress on 21 locations, and the stored lists would be on 132. A breast center listed cesarean section, and a rheumatology clinic without an area listed nothing. Provider profiles already print stored lists.
+
+**Rejected.** *Keeping the worked-out lists*: they name care a clinic does not give. *The stored list, with the worked-out one where it is empty*: it fills lists that WordPress leaves out, and the page cannot say which kind it shows. *Leaving the structured data and the finder on the worked-out lists*: both would name treatments that the page does not.
+
+**Companion.** UAMS-Web/aether-clinical#643 builds the page and the finder, and #2992 the structured data. UAMS-Web/aether-clinical#644 offers the worked-out names to editors as suggestions after launch.

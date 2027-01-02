@@ -2,22 +2,26 @@
 
 declare(strict_types=1);
 
-use App\Support\Redirects\DeletedEntryRedirectCapture;
+use App\Support\ContentRoot;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\File;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Tests\Support\ContentSubmodule;
-use Tests\Support\NullDeletedEntryRedirectCapture;
-use Tests\TestCase;
+use Tests\Support\EntriesTermsAndTreesIsolatedTestCase;
 
 use function Pest\Laravel\get;
 use function Pest\Laravel\withoutVite;
 
-uses(TestCase::class);
+uses(EntriesTermsAndTreesIsolatedTestCase::class);
 
 /**
  * The article markup and post footer of the sites under /health/
  * (UAMS-Web/uams-statamic#2858, #2870).
+ *
+ * The entries and the pages tree are saved into this process's own copy of the content,
+ * which the next test starts afresh, so no case has anything to clean up (#2984).
  *
  * @command php artisan test --compact tests/Feature/Views/HealthPostMarkupTest.php
  */
@@ -44,19 +48,6 @@ function healthPostFixture(string $collection, string $site, string $slug, array
     return $entry;
 }
 
-function healthPostCleanUp(): void
-{
-    foreach (['posts', 'post_categories', 'pages'] as $collection) {
-        foreach (Entry::whereCollection($collection) as $entry) {
-            $entry = mustBe(Statamic\Entries\Entry::class, $entry, 'an entry');
-
-            if (str_starts_with(mustBeString($entry->slug() ?? '', 'a slug'), HEALTH_POST_PREFIX)) {
-                $entry->delete();
-            }
-        }
-    }
-}
-
 /** The page at an address as a guest is served it. */
 function healthPostPage(Statamic\Entries\Entry $entry): string
 {
@@ -69,13 +60,7 @@ beforeEach(function (): void {
     if (Collection::findByHandle('posts') === null) {
         ContentSubmodule::reportMissing('posts collection');
     }
-
-    // Deleting a fixture would record a redirect in a global of the shared content
-    app()->instance(DeletedEntryRedirectCapture::class, new NullDeletedEntryRedirectCapture);
-    healthPostCleanUp();
 });
-
-afterEach(fn () => healthPostCleanUp());
 
 it('prints a health post as WordPress marks it up', function (): void {
     $category = healthPostFixture('post_categories', 'health', 'category', ['title' => 'Test Category']);
@@ -225,4 +210,30 @@ it('does not take the health professions sites for health sites', function (): v
     expect(healthPostArticle([], 'http://uams-statamic.test/health-professions'))
         ->not->toContain('entry-footer')
         ->toContain('<hgroup class="entry-title">');
+})->coversNothing();
+
+it('saves its entries and the pages tree outside the shared content', function (): void {
+    $shared = ContentRoot::path(Config::string('app.env'));
+    $tree = $shared.'/trees/collections/health/pages.yaml';
+    $before = File::exists($tree) ? File::hash($tree) : null;
+
+    $saved = [
+        healthPostFixture('post_categories', 'health', 'category', ['title' => 'Test Category']),
+        healthPostFixture('posts', 'health', 'post', ['title' => 'Test Post', 'blueprint' => 'post'], '2026-01-02-1800'),
+        healthPostFixture('pages', 'health', 'page', ['title' => 'Test Page']),
+    ];
+
+    /** @var EntriesTermsAndTreesIsolatedTestCase $this */
+    $copy = str_replace('\\', '/', $this->isolatedContentRoot);
+
+    foreach ($saved as $entry) {
+        $path = str_replace('\\', '/', mustBeString($entry->path(), 'the saved path'));
+
+        // Saved in the copy, and at the same place in the shared content nothing
+        expect($path)->toStartWith($copy.'/collections/')
+            ->and($path)->toBeFile()
+            ->and($shared.substr($path, strlen($copy)))->not->toBeFile();
+    }
+
+    expect(File::exists($tree) ? File::hash($tree) : null)->toBe($before);
 })->coversNothing();

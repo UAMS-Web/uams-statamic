@@ -30,10 +30,10 @@ it('branches the logo item on an SVG extension', function (): void {
 it('renders the SVG straight from its url with no Glide rendition', function (): void {
     $partial = AntlersSource::withoutComments(base_path('vendor/uams-web/aether-logo-list/resources/views/page_builder/_uamsweb_block_logo_list_item.antlers.html'));
 
-    // The SVG <img> points at the asset url directly (no glide()), keeps the escaped alt,
-    // and takes its width from the layout.
+    // The SVG <img> points at the asset url directly (no glide()), leaves its alternative
+    // text empty because the item's heading names the organization, and takes its width from the layout.
     expect($partial)->toContain(
-        '<img class="item-img-svg" src="{{ logo_list_item:logo_image:url }}" alt="{{ ( logo_list_item:logo_title ?? \'\' ) | sanitize }} logo" width="{{ $logo_list_image_width_lg }}" />'
+        '<img class="item-img-svg" src="{{ logo_list_item:logo_image:url }}" alt="" width="{{ $logo_list_image_width_lg }}" />'
     );
 });
 
