@@ -183,6 +183,9 @@ function loupeSearchAreaOfExpertise(): void
 }
 
 it('renders every page of the results when one lists a section page of an Area of Expertise (#2698)', function (): void {
+    // The section pages are off until after launch (#2945)
+    config()->set('aether-clinical.expertise_section_pages', true);
+
     loupeSearchAreaOfExpertise();
 
     foreach (range(1, 12) as $number) {
