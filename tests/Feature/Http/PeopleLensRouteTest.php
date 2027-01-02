@@ -229,6 +229,8 @@ it('renders the general lens for every publicly renderable person', function ():
         // defaults, resolving the canonical person and rendering the base `people/show`.
         $request = Request::create("/people/{$slug}", 'GET');
         $route = (new Route('GET', 'people/{slug}', []))->defaults('lens', 'general');
+        // The controller puts the person on the route, which only a matched route accepts
+        $route->bind($request);
         $request->setRouteResolver(fn (): Route => $route);
 
         try {
@@ -296,7 +298,7 @@ it('renders an eligible provider through the clinical lens template', function (
         ->and($html)->toContain('</head>')
         ->and($html)->toContain(e(mustBeString($person->get('title'), 'the person title')))
         // Self-canonical: the lens page, not the person's own permalink
-        ->and($html)->toContain('<link rel="canonical" href="'.url("/health/provider/{$slug}").'">');
+        ->and($html)->toContain('<link rel="canonical" href="'.url("/health/provider/{$slug}").'/">');
 });
 
 it('hands a request with no lens on its route to the front end, even for a renderable person', function (): void {

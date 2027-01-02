@@ -434,7 +434,7 @@ return [
         'check_failed' => 'The value failed Luhn algorithm validation.',
     ],
     'naics_code' => 'The value must be a valid North American Industry Classification System code with two to six digits (e.g., \'12\' or \'123456\').',
-    'name' => 'You can only use English letters (including diacritics like \'é\', \'ü\', \'ç\'), spaces, periods (restricted to initials like \'J.R.\'), and other common punctuation found in names like dashes and apostrophes.',
+    'name' => 'Use English letters (including diacritics like \'é\', \'ü\', \'ç\'), spaces, hyphens and apostrophes. A period is allowed only after one or two initials before a name (\'J.R. Smith\') and in \'St.\' at the start of a name (\'St. James\'). Enter any other initial without a period (\'L\', \'Daniel R\'). A nickname may also be two initials with periods (\'J.J.\' or \'J. J.\').',
     'npi' => [
         'format' => 'The value must be 10 digits (e.g., \'1234567890\').',
         'invalid' => 'The provided NPI is not valid.',
@@ -454,9 +454,6 @@ return [
     'rxcui' => 'The value must be a valid RxNorm concept unique identifier consisting of one or more digits (e.g., \'1\', \'123\', \'123456789\').',
     'scopus_author_id' => 'The value must be a valid Scopus Author ID starting with a non-zero digit followed by nine to 11 additional digits, with a total length of 10 to 12 digits (e.g., \'1234567890\' or \'567890123456\').',
     'subfields' => [
-        'any' => [
-            'one_subfield' => 'At least one subfield of :attribute must have a value.',
-        ],
         'list' => [
             'one_of_subfields' => 'At least one of the following subfields of :attribute must have a value: :subfields.',
         ],

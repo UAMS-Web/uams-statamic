@@ -46,7 +46,7 @@ function renderHero(array $slides): string
     ], true);
 }
 
-it('makes a multi-slide hero root focusable so keyboard arrow nav is reachable', function () {
+it('makes a multi-slide hero root focusable so keyboard arrow nav is reachable', function (): void {
     $out = renderHero([heroSlide(1), heroSlide(2)]);
 
     // The carousel root is rendered and reachable by Tab.
@@ -56,7 +56,7 @@ it('makes a multi-slide hero root focusable so keyboard arrow nav is reachable',
     expect($out)->toContain('data-keyboard="true"');
 });
 
-it('does not put a single-slide hero in the tab order', function () {
+it('does not put a single-slide hero in the tab order', function (): void {
     $out = renderHero([heroSlide(1)]);
 
     // Still a hero, but not focusable (no tabindex) and no keyboard handler.
@@ -65,7 +65,7 @@ it('does not put a single-slide hero in the tab order', function () {
     expect($out)->not->toContain('data-keyboard');
 });
 
-it('gives each slide indicator a button with a name', function () {
+it('gives each slide indicator a button with a name', function (): void {
     $out = renderHero([heroSlide(1), heroSlide(2)]);
 
     preg_match_all('/<li>\s*<button\b([^>]*)>\s*<\/button>\s*<\/li>/', $out, $indicators);
@@ -83,7 +83,7 @@ it('gives each slide indicator a button with a name', function () {
         ->not->toContain('class=');
 });
 
-it('renders an empty live region for slide changes only when there are slides to change', function () {
+it('renders an empty live region for slide changes only when there are slides to change', function (): void {
     expect(renderHero([heroSlide(1), heroSlide(2)]))->toMatch('/<p class="sr-only" aria-live="polite" data-carousel-status><\/p>/');
     expect(renderHero([heroSlide(1)]))->not->toContain('data-carousel-status');
 });
@@ -99,7 +99,7 @@ it('requests the first slide image first and lets the later ones wait', function
     }
 });
 
-it('describes each slide image by its own alt text, then by the asset\'s', function (): void {
+it("describes each slide image by its own alt text, then by the asset's", function (): void {
     // The first slide sets the text and the later ones do not, so a value kept
     // from one slide to the next would show here.
     $out = renderHero([
@@ -121,7 +121,7 @@ it('gives a slide image an empty alt when neither the slide nor the asset has a 
     expect(renderHero([$slide]))->toMatch('/<img\b[^>]*\balt=""/');
 });
 
-it('draws a white focus ring on the slide text and the carousel controls', function () {
+it('draws a white focus ring on the slide text and the carousel controls', function (): void {
     $scss = (string) file_get_contents(
         resource_path('scss/bootstrap/uams_2020/uams-supporting/hero.scss')
     );
@@ -131,7 +131,7 @@ it('draws a white focus ring on the slide text and the carousel controls', funct
     expect(substr_count($scss, '--uams-focus-ring: #{$white};'))->toBe(2);
 });
 
-it('defines a dual-tone keyboard focus ring overlay on the hero root', function () {
+it('defines a dual-tone keyboard focus ring overlay on the hero root', function (): void {
     $scss = file_get_contents(
         resource_path('scss/bootstrap/uams_2020/uams-supporting/hero.scss')
     );
@@ -146,3 +146,17 @@ it('defines a dual-tone keyboard focus ring overlay on the hero root', function 
         ->toContain('inset 0 0 0 6px rgba(0, 0, 0, 0.7)')
         ->toContain('pointer-events: none');
 });
+
+it('names a slide button by its visible text, then the description or heading', function (array $fields, string $name): void {
+    $out = renderHero([[...heroSlide(1), ...mustBeStringKeyed($fields, 'the slide fields')]]);
+
+    preg_match('/<a class="btn btn-white"[^>]*aria-label="([^"]*)"/', $out, $label);
+
+    expect($label[1] ?? null)->toBe($name);
+})->with([
+    'no description' => [[], 'Learn more: Slide 1'],
+    'a description' => [['button_link_description' => 'Trusted by athletes'], 'Learn more: Trusted by athletes'],
+    'a description that starts with the text' => [['button_link_description' => 'learn More about care'], 'learn More about care'],
+    'a new window, noted last' => [['button_link_description' => 'Trusted by athletes', 'button_target' => true], 'Learn more: Trusted by athletes, opens in new window'],
+    'a quotation mark' => [['button_link_description' => 'The "best" care'], 'Learn more: The &quot;best&quot; care'],
+]);

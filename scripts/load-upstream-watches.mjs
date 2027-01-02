@@ -26,7 +26,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { isMainModule } from './gate-process.mjs'
 
 const ALLOWED_KEYS = new Set(['tracker', 'repo', 'kind', 'number', 'composer', 'released'])
 
@@ -128,7 +128,7 @@ export function loadWatches(directory) {
 }
 
 // Run only when invoked as a script, so the tests can import the helpers above.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
     const directory = process.argv[2] ?? '.github/upstream-watches'
     const { rows, errors } = loadWatches(directory)
 

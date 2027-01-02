@@ -28,12 +28,17 @@ function widgetRootIsVuePre(string $html): bool
     return preg_match('/^\s*<div\s+v-pre\b/', $html) === 1;
 }
 
-it('keeps the duplicate-people widget\'s entry titles inside a v-pre root', function (): void {
+it("keeps the duplicate-people widget's entry titles inside a v-pre root", function (): void {
     $html = view('widgets.duplicate_people', [
         'title' => 'Potential Duplicate People',
+        'scanned_at' => time() - 60,
+        'not_duplicates_list_url' => '/cp/people/not-duplicates',
         'clusters' => [[
             'confidence' => 'high',
             'signals' => 'npi',
+            'notes' => [],
+            'member_ids' => ['a', 'b'],
+            'not_duplicates_url' => '/cp/people/not-duplicates',
             'members' => [
                 ['title' => WIDGET_TEMPLATE_PAYLOAD, 'edit_url' => '/cp/collections/people/entries/a'],
                 ['title' => 'Second Person', 'edit_url' => '/cp/collections/people/entries/b'],
@@ -49,7 +54,7 @@ it('keeps the duplicate-people widget\'s entry titles inside a v-pre root', func
         ->toContain('Review &amp; merge');
 });
 
-it('keeps the incomplete-entries widget\'s entry titles inside a v-pre root', function (): void {
+it("keeps the incomplete-entries widget's entry titles inside a v-pre root", function (): void {
     $html = view('aether-incomplete-entries::widgets.incomplete_published_entries', [
         'title' => 'Published Entries With Validation Issues',
         'entries' => collect([[
@@ -80,7 +85,7 @@ it('keeps the incomplete-entries widget\'s entry titles inside a v-pre root', fu
         ->toContain('data-incomplete-entries-state="content-changed"');
 });
 
-it('keeps the incomplete-entries widget\'s not-computed state inside the v-pre root', function (): void {
+it("keeps the incomplete-entries widget's not-computed state inside the v-pre root", function (): void {
     $html = view('aether-incomplete-entries::widgets.incomplete_published_entries', [
         'title' => 'Published Entries With Validation Issues',
         'entries' => collect(),
@@ -95,7 +100,7 @@ it('keeps the incomplete-entries widget\'s not-computed state inside the v-pre r
         ->and($html)->toContain('data-incomplete-entries-state="not-computed"');
 });
 
-it('keeps the Google Business Profile category check\'s category names inside a v-pre root', function (): void {
+it("keeps the Google Business Profile category check's category names inside a v-pre root", function (): void {
     $html = view('widgets.google_business_profile_category_check', [
         'title' => 'Google Business Profile categories',
         'latest' => [
@@ -112,7 +117,7 @@ it('keeps the Google Business Profile category check\'s category names inside a 
         ->and($html)->toContain(WIDGET_TEMPLATE_PAYLOAD);
 });
 
-it('keeps the link health widget\'s entry titles inside a v-pre root', function (): void {
+it("keeps the link health widget's entry titles inside a v-pre root", function (): void {
     $html = view('widgets.link_health', [
         'title' => 'Link Health',
         'site' => 'Kirk Health',
@@ -127,9 +132,10 @@ it('keeps the link health widget\'s entry titles inside a v-pre root', function 
         ->and($html)->toContain(WIDGET_TEMPLATE_PAYLOAD);
 });
 
-it('keeps the gender-override widget\'s entry titles inside a v-pre root', function (): void {
+it("keeps the gender-override widget's entry titles inside a v-pre root", function (): void {
     $html = view('widgets.workday_gender_overrides', [
         'title' => 'Gender Overrides to Review',
+        'scanned_at' => time() - 60,
         'rows' => [[
             'id' => 'a',
             'title' => WIDGET_TEMPLATE_PAYLOAD,
@@ -148,7 +154,7 @@ it('keeps the gender-override widget\'s entry titles inside a v-pre root', funct
         ->toContain('name="_token"');
 });
 
-it('keeps the running-version widget\'s tag name inside a v-pre root', function (): void {
+it("keeps the running-version widget's tag name inside a v-pre root", function (): void {
     $html = view('widgets.running_version', [
         'title' => 'Running version',
         'version' => new RunningVersion('abc1234', WIDGET_TEMPLATE_PAYLOAD, 0),

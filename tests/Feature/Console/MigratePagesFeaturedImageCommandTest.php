@@ -109,6 +109,7 @@ it('renames the key in the entry file, leaving every other byte identical', func
 
     pendingArtisan('content:migrate-pages-featured-image')
         ->expectsOutputToContain('Moved 1 entry')
+        ->expectsOutputToContain('Run `php artisan statamic:stache:clear` now.')
         ->assertSuccessful();
 
     $after = migratePagesFiRead('about-uams.md');
@@ -123,6 +124,7 @@ it('writes nothing on a dry run', function (): void {
 
     pendingArtisan('content:migrate-pages-featured-image --dry-run')
         ->expectsOutputToContain('Would move 1 entry')
+        ->doesntExpectOutputToContain('statamic:stache:clear')
         ->assertSuccessful();
 
     expect(migratePagesFiRead('about-uams.md'))->toBe($before);
@@ -135,7 +137,9 @@ it('scopes the query to pages so collections that still define the handle are sa
     $scopedTo = null;
     migratePagesFiFakeQuery([], $scopedTo);
 
-    pendingArtisan('content:migrate-pages-featured-image')->assertSuccessful();
+    pendingArtisan('content:migrate-pages-featured-image')
+        ->doesntExpectOutputToContain('statamic:stache:clear')
+        ->assertSuccessful();
 
     expect($scopedTo)->toBe('pages');
 });
@@ -213,6 +217,18 @@ it('counts a dropped key apart from a moved one, in the singular', function (): 
         ->assertSuccessful();
 
     expect(migratePagesFiRead('uhura.md'))->toBe(migratePagesFiFixture('featured_image_16_9: default/new-uhura.jpg'));
+});
+
+it('says to clear the Stache when it moved as many keys as it dropped', function (): void {
+    migratePagesFiFakeQuery([
+        migratePagesFiEntry('kirk.md', migratePagesFiFixture('featured_image: default/kirk.jpg')),
+        migratePagesFiEntry('uhura.md', migratePagesFiFixture("featured_image: default/old-uhura.jpg\nfeatured_image_16_9: default/new-uhura.jpg")),
+    ]);
+
+    pendingArtisan('content:migrate-pages-featured-image')
+        ->expectsOutput('Moved 1 entry; dropped 1 empty or already-replaced key.')
+        ->expectsOutputToContain('Run `php artisan statamic:stache:clear` now.')
+        ->assertSuccessful();
 });
 
 it('names each entry a dry run would change, and counts dropped keys in the plural', function (): void {

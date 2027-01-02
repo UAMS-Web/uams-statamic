@@ -46,9 +46,16 @@
 			    at every width (#1212). Its accessible name comes from its text alone, the
 			    visible "ER" first and the stored label after it ("ER, Emergency Room"), so it
 			    is set once and starts with what is on screen (WCAG 2.5.3). The glyph is fixed
-			    here rather than read from the stored `icon`, so every site's ER entry looks the
+			    here rather than read from the stored `icon`, so every such ER entry looks the
 			    same. Every other entry stays icon-only, named by its stored label. #}}
 			{{ $is_emergency = ( link_group:link_class ?? '' ) | explode(' ') | contains('emergency-link') }}
+			{{# The health site header shows one icon alone, named by the stored label
+			    (UAMS-Web/uams-statamic#2862). As on WordPress, it is the stored `icon`, with the
+			    ambulance where none is stored, so the link is never empty
+			    (UAMS-Web/uams-statamic#2906). #}}
+			{{ $is_health = {health_header} }}
+			{{ $labels_er = $is_emergency && ! $is_health }}
+			{{ $health_icon = link_group:icon ?: 'fas fa-ambulance' }}
 			<li class="nav-item">
 				<a
 					class="{{
@@ -58,10 +65,10 @@
 						] | classes | collapse_whitespace
 					}}"
 					{{ link_group:link | attribute:href }}
-					{{ if ! $is_emergency }}{{ link_group:link_text | attribute:aria-label }}{{ /if }}
+					{{ if ! $labels_er }}{{ link_group:link_text | attribute:aria-label }}{{ /if }}
 					{{ $target | attribute:target }}
 					{{ $rel | attribute:rel }}
-				>{{ if $is_emergency }}<i class="fas fa-hospital-symbol" aria-hidden="true"></i><span class="resource-nav-label">ER</span><span class="sr-only">, {{ link_group:link_text | entities }}</span>{{ else }}<i {{ link_group:icon | attribute:class }}></i><span class="sr-only">{{ link_group:link_text | entities }}</span>{{ /if }}</a>
+				>{{ if $labels_er }}<i class="fas fa-hospital-symbol" aria-hidden="true"></i><span class="resource-nav-label">ER</span><span class="sr-only">, {{ link_group:link_text | entities }}</span>{{ elseif $is_emergency }}<i{{ $health_icon | attribute:class }} aria-hidden="true"></i><span class="sr-only">{{ link_group:link_text | entities }}</span>{{ else }}<i {{ link_group:icon | attribute:class }}></i><span class="sr-only">{{ link_group:link_text | entities }}</span>{{ /if }}</a>
 			</li>
 			{{ /uams_multisite_settings:global_header_resource_navigation_icon }}
 			{{# Search entry point: a link to the standalone /search page (UAMS-Web/uams-statamic-archive#890 / UAMS-Web/uams-statamic-archive#815).
@@ -69,7 +76,7 @@
 			<li class="nav-item">
 				<a class="search-toggler" href="{{ aether_search:path }}" title="Search">
 					<span class="sr-only label">Search</span>
-					<svg class="fa-search fa-fw" aria-hidden="true" focusable="false" data-prefix="fas" data-icon="search" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" data-fa-i2svg=""><path fill="currentColor" d="M505 442.7L405.3 343c-4.5-4.5-10.6-7-17-7H372c27.6-35.3 44-79.7 44-128C416 93.1 322.9 0 208 0S0 93.1 0 208s93.1 208 208 208c48.3 0 92.7-16.4 128-44v16.3c0 6.4 2.5 12.5 7 17l99.7 99.7c9.4 9.4 24.6 9.4 33.9 0l28.3-28.3c9.4-9.4 9.4-24.6.1-34zM208 336c-70.7 0-128-57.2-128-128 0-70.7 57.2-128 128-128 70.7 0 128 57.2 128 128 0 70.7-57.2 128-128 128z"></path></svg>
+					<i class="fas fa-search fa-fw" aria-hidden="true"></i>
 				</a>
 			</li>
 		</ul>
@@ -80,7 +87,7 @@
 			there separately is drawn underneath it (#1210). They render whatever
 			`hide_resource_nav` says, so a page hiding the resource links keeps a way to log
 			in or out. #}}
-		{{ partial:aether-frontend-users::account_menu }}
+		{{ partial:layout/header/navbar/account }}
 
 		{{# Controls the framework-free mobile primary nav (UAMS-Web/uams-statamic-archive#53,
 			layout/navigation/main/mobile.antlers.html); wired by
@@ -90,20 +97,8 @@
 		{{ unless hide_primary_nav }}
 		<button class="navbar-toggler mobile-menu-toggler" id="mobile-nav-toggler" type="button" aria-controls="mobile-nav-primary" aria-expanded="false" data-mobile-nav-toggler title="Toggle Primary navigation">
 			<span class="sr-only label">Toggle Primary Nav</span>
-			<svg class="" aria-hidden="true" focusable="false" data-prefix="fas" data-icon="bars" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" data-fa-i2svg=""><path fill="currentColor" d="M16 132h416c8.837 0 16-7.163 16-16V76c0-8.837-7.163-16-16-16H16C7.163 60 0 67.163 0 76v40c0 8.837 7.163 16 16 16zm0 160h416c8.837 0 16-7.163 16-16v-40c0-8.837-7.163-16-16-16H16c-8.837 0-16 7.163-16 16v40c0 8.837 7.163 16 16 16zm0 160h416c8.837 0 16-7.163 16-16v-40c0-8.837-7.163-16-16-16H16c-8.837 0-16 7.163-16 16v40c0 8.837 7.163 16 16 16z"></path></svg>
+			<i class="fas fa-bars" aria-hidden="true"></i>
 		</button>
 		{{ /unless }}
-
-		<style nonce="{{ csp_nonce }}">
-			#nav-resource .nav-item .nav-link svg,
-			#nav-resource .nav-item button svg
-			.mobile-menu-toggler svg {
-				display: inline-block;
-				height: 1em;
-				font-size: 1.3333333333em;
-				line-height: .75em;
-				vertical-align: -.0667em;
-			}
-		</style>
 
 	</nav>

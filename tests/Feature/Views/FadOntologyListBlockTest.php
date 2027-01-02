@@ -71,11 +71,12 @@ it('aligns each Find-a-Doc filter to its collection, with no pre-rename short na
     // Each block wrapper passes the collection handle it renders to the filter — realigned
     // from the pre-rename short names (UAMS-Web/uams-statamic-archive#973 / UAMS-Web/uams-statamic-archive#957 / UAMS-Web/uams-statamic-archive#1054).
     // The providers block passes `people` since `uams-web/aether-people` v0.7.1
-    // (UAMS-Web/aether-people#181, UAMS-Web/uams-statamic#1645).
+    // (UAMS-Web/aether-people#181, UAMS-Web/uams-statamic#1645). The clinical resources block
+    // passes it from its list component.
     $wrappers = [
         '_uamsweb_block_fad_providers' => 'people',
         '_uamsweb_block_fad_locations' => 'clinical_locations',
-        '_uamsweb_block_fad_clinical_resources' => 'clinical_resources',
+        'components/_fad_clinical_resource_list' => 'clinical_resources',
     ];
     foreach ($wrappers as $block => $handle) {
         expect(fadOntologyRead($block.'.antlers.html'))->toContain('fad_filter_collection="'.$handle.'"');

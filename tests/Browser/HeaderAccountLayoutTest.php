@@ -138,6 +138,9 @@ function measureHeaderRow(PendingAwaitablePage $page): array
 
 beforeEach(function () use (&$headerFixture): void {
     $headerFixture = public_path('__header_fixture.html');
+
+    // The account links print only on a site with accounts (UAMS-Web/uams-statamic#2947)
+    config(['front_end_accounts.sites' => ['default']]);
 });
 
 afterEach(function () use (&$headerFixture): void {

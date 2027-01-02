@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ShareHomepageCache;
 use App\Services\SharedHomepageRender;
+use App\StaticCaching\SlashlessApplicationCacher;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ use Statamic\Facades\Token;
 use Statamic\Http\Controllers\FrontendController;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\StaticCaching\Cacher;
-use Statamic\StaticCaching\Cachers\ApplicationCacher;
+use Statamic\StaticCaching\Cachers\FileCacher;
 use Statamic\StaticCaching\Cachers\NullCacher;
 use Statamic\StaticCaching\DefaultUrlExcluder;
 use Statamic\StaticCaching\Middleware\Cache as StaticCacheMiddleware;
@@ -48,7 +49,7 @@ beforeEach(function (): void {
         'statamic.static_caching.strategy' => 'half',
     ]);
 
-    $this->app->instance(Cacher::class, new ApplicationCacher(
+    $this->app->instance(Cacher::class, new SlashlessApplicationCacher(
         Cache::store(),
         ['base_url' => 'http://localhost'],
     ));
@@ -196,7 +197,30 @@ it('gives a signed-in visitor a fresh page before and after the guest cache fill
         ->and($after->headers->get('X-Statamic-Uncacheable'))->toBe('true')
         ->and(homepageCacheRequest($render, path: $path)->getContent())->toContain('Log in')->not->toContain('Signed-in member')
         ->and($count)->toBe(3);
-})->with(['/', '/about', '/about/vision-mission-core-values', '/people/cam-patterson']);
+})->with(['/', '/about', '/about/vision-mission-core-values', '/people/cam-patterson', '/news/story', '/news/story/', '/news?page=2']);
+
+it('never stores a signed-in page with the file cache', function (): void {
+    $cacher = Mockery::mock(FileCacher::class)->shouldIgnoreMissing();
+    $cacher->shouldNotReceive('cachePage');
+    $cacher->shouldNotReceive('getCachedPage');
+
+    app()->instance(Cacher::class, $cacher);
+
+    $response = homepageCacheRequest(fn (): Response => new Response('Member'), new GenericUser(['id' => 123]), '/news/story');
+
+    expect($response->getContent())->toBe('Member')
+        ->and($response->headers->get('X-Statamic-Uncacheable'))->toBe('true');
+});
+
+it('leaves a signed-in page alone when static caching is off', function (): void {
+    app()->instance(Cacher::class, new NullCacher);
+
+    $response = homepageCacheRequest(fn (): Response => new Response('Member'), new GenericUser(['id' => 123]), '/news/story');
+
+    expect($response->getContent())->toBe('Member')
+        ->and($response->headers->has('X-Statamic-Uncacheable'))->toBeFalse()
+        ->and($response->headers->hasCacheControlDirective('no-store'))->toBeFalse();
+});
 
 it('leaves cookie-bearing and query-string guests on their own render paths while metadata is pending', function (string $path): void {
     $count = 0;
@@ -359,7 +383,7 @@ it('rejects a cache lock that returns no response', function (): void {
 it('drops both Health home addresses on save and keeps unrelated copies', function (): void {
     $cache = app(Cacher::class);
     config(['app.url' => 'http://localhost']);
-    $paths = ['/health', '/health/', '/health/?view=1', '/health/provider', '/about/'];
+    $paths = ['/health', '/health/', '/health/?view=1', '/health/provider', '/giving/'];
     foreach ($paths as $path) {
         homepageCacheRequest(fn (): Response => new Response('Original'), path: $path);
         expect($cache->hasCachedPage(Request::create('http://localhost'.$path)))->toBeTrue();
@@ -373,7 +397,7 @@ it('drops both Health home addresses on save and keeps unrelated copies', functi
         ->and($cache->hasCachedPage(Request::create('http://localhost/health/')))->toBeFalse()
         ->and($cache->hasCachedPage(Request::create('http://localhost/health/?view=1')))->toBeFalse()
         ->and($cache->hasCachedPage(Request::create('http://localhost/health/provider')))->toBeTrue()
-        ->and($cache->hasCachedPage(Request::create('http://localhost/about/')))->toBeTrue();
+        ->and($cache->hasCachedPage(Request::create('http://localhost/giving/')))->toBeTrue();
 });
 
 it('shares only pending copies of the three public pages and keeps each address separate', function (): void {
@@ -399,7 +423,11 @@ it('shares only pending copies of the three public pages and keeps each address 
     }
 
     expect($counter)->toBe(3);
-    foreach (['/about/team', '/about/', '/people/other', '/health/'] as $outside) {
+    // The slashed address internal links use shares the copy of the unslashed one.
+    expect(homepageCacheRequest($render, path: '/about/')->getContent())->toContain('/about build 1')
+        ->and($counter)->toBe(3);
+
+    foreach (['/about/team', '/people/other', '/health/'] as $outside) {
         $first = homepageCacheRequest($render, path: $outside);
         expect(homepageCacheRequest($render, path: $outside)->getContent())->not->toBe($first->getContent());
     }
@@ -409,4 +437,13 @@ it('shares only pending copies of the three public pages and keeps each address 
         expect(homepageCacheRequest($render, path: $path)->getContent())->toContain('New metadata')
             ->and(app(Cacher::class)->hasCachedPage(Request::create('http://localhost'.$path)))->toBeTrue();
     }
+});
+
+it('shares a page asked for with the slash its links carry', function (): void {
+    $shared = new ReflectionMethod(ShareHomepageCache::class, 'isSharedPage');
+    $middleware = app(ShareHomepageCache::class);
+
+    expect($shared->invoke($middleware, Request::create('http://localhost/about/')))->toBeTrue()
+        ->and($shared->invoke($middleware, Request::create('http://localhost/about')))->toBeTrue()
+        ->and($shared->invoke($middleware, Request::create('http://localhost/about/more/')))->toBeFalse();
 });

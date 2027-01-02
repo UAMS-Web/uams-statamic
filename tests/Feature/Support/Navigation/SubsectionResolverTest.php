@@ -128,7 +128,9 @@ it('skips a stale ancestor id that no longer resolves to an entry', function ():
     expect($resolver->resolveRoot('current'))->toBe($root);
 });
 
-it('treats an Area-of-Expertise entry as its own subsection root without a marker (#1057)', function (): void {
+it('treats an Area-of-Expertise entry as its own subsection root without a marker once switched on (#1057, #2945)', function (): void {
+    config(['navigation.aoe_section_menu' => true]);
+
     // An AoE entry starts a subsection by blueprint — no `subsection` marker set.
     $aoe = Mockery::mock(Entry::class);
     $aoe->shouldReceive('blueprint')->andReturn(mockBlueprintHandle('clinical_expertise'));
@@ -235,6 +237,8 @@ it('starts a subsection only for a marker that is exactly true', function (mixed
 ]);
 
 it('treats an Area-of-Expertise ancestor as the subsection root of its descendants', function (): void {
+    config(['navigation.aoe_section_menu' => true]);
+
     $aoe = subsectionPageMock('clinical_expertise', null);
 
     EntryFacade::shouldReceive('find')->with('child')->andReturn(subsectionPageMock('page', false));
@@ -243,7 +247,25 @@ it('treats an Area-of-Expertise ancestor as the subsection root of its descendan
     expect(subsectionResolverWithAncestors(['aoe'])->resolveRoot('child'))->toBe($aoe);
 });
 
+it('starts no subsection at an Area-of-Expertise while those are off (UAMS-Web/uams-statamic#2945)', function (): void {
+    expect(config('navigation.aoe_section_menu'))->toBeFalse();
+
+    EntryFacade::shouldReceive('find')->with('child')->andReturn(subsectionPageMock('page', false));
+    EntryFacade::shouldReceive('find')->with('aoe')->andReturn(subsectionPageMock('clinical_expertise', null));
+
+    expect(subsectionResolverWithAncestors([])->resolveRoot('aoe'))->toBeNull()
+        ->and(subsectionResolverWithAncestors(['aoe'])->resolveRoot('child'))->toBeNull();
+});
+
+it('keeps an Area-of-Expertise an editor marked as a subsection while those are off', function (): void {
+    $aoe = subsectionPageMock('clinical_expertise', true);
+    EntryFacade::shouldReceive('find')->with('aoe')->andReturn($aoe);
+
+    expect(subsectionResolverWithAncestors([])->resolveRoot('aoe'))->toBe($aoe);
+});
+
 it('does not auto-start a subsection for a blueprint handle that only resembles the Area-of-Expertise one', function (string $handle): void {
+    config(['navigation.aoe_section_menu' => true]);
     EntryFacade::shouldReceive('find')->with('self')->andReturn(subsectionPageMock($handle, false));
 
     expect(subsectionResolverWithAncestors([])->resolveRoot('self'))->toBeNull();

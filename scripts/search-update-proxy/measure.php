@@ -21,10 +21,12 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\Artisan;
+use Scripts\SearchUpdateProxy\ContentDirectory;
 
 $root = dirname(__DIR__, 2);
 
 require $root.'/vendor/autoload.php';
+require __DIR__.'/ContentDirectory.php';
 
 $options = getopt('', ['root:']);
 $proxy = is_string($options['root'] ?? null) ? rtrim($options['root'], '/') : null;
@@ -58,8 +60,10 @@ try {
         foreach ((array) $config->get('statamic.stache.stores', []) as $store => $settings) {
             $directory = is_array($settings) ? ($settings['directory'] ?? null) : null;
 
-            if (is_string($directory) && str_starts_with($directory, $content)) {
-                $config->set("statamic.stache.stores.{$store}.directory", $proxy.'/content'.substr($directory, strlen($content)));
+            $below = is_string($directory) ? ContentDirectory::below($directory, $content) : null;
+
+            if ($below !== null) {
+                $config->set("statamic.stache.stores.{$store}.directory", $proxy.'/content'.$below);
             }
         }
 
@@ -78,7 +82,7 @@ try {
     foreach ((array) config('statamic.stache.stores', []) as $store => $settings) {
         $directory = is_array($settings) ? ($settings['directory'] ?? null) : null;
 
-        if (is_string($directory) && str_starts_with($directory, $root.'/content')) {
+        if (is_string($directory) && ContentDirectory::below($directory, $root.'/content') !== null) {
             fwrite(STDERR, "Store {$store} still reads {$directory}; refusing to run.\n");
             exit(3);
         }

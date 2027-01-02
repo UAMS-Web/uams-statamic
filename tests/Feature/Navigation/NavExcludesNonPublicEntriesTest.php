@@ -202,7 +202,7 @@ it('wires desktop and mobile to query-filter hidden/password and template-guard 
             ->toContain('password_protected:isnt="true"')
             // The per-item guard that closes the manual-nav leak and reveals private
             // to privileged users.
-            ->toContain('can_view_private_entry :id="entry_id"');
+            ->toContain('{nav_item_excluded :id="entry_id"');
 
         // Editors Only is not filtered at the query (it is template-guarded).
         expect($markup)->not->toContain('editors_only:isnt');

@@ -8,7 +8,7 @@ use Statamic\Facades\Antlers;
 use Statamic\Tags\Tags;
 
 /**
- * The "On this page" jump-links nav on the Find-a-Doc profile pages (UAMS-Web/uams-statamic#1575).
+ * The jump-links nav on the Find-a-Doc profile pages (UAMS-Web/uams-statamic#1575).
  *
  * A pair tag around a page's sections. It renders them, collects each `<h2>` that carries a
  * `data-jump-link` attribute, in page order, and shows a nav linking to them when there are
@@ -17,9 +17,11 @@ use Statamic\Tags\Tags;
  *
  * The attribute's value is the link text, falling back to the heading's text when empty. A
  * heading with no `id` gets one derived from that label, made unique within the content, so
- * every link reaches its heading. The nav markup is the shared `partials/jump_links` partial,
- * placed where the content holds the `<!--jump-links-->` marker, or before the content when it
- * holds none.
+ * every link reaches its heading. An `<h3>` carrying `data-jump-link-under="<label>"` is
+ * listed in a submenu of the link with that label, and left out when there is none
+ * (UAMS-Web/uams-statamic#2831). Submenu links do not count toward the threshold. The nav
+ * markup is the shared `partials/jump_links` partial, placed where the content holds the
+ * `<!--jump-links-->` marker, or before the content when it holds none.
  *
  * Usage: `{{ jump_links }} ... <!--jump-links--> ... {{ /jump_links }}`, with an optional
  * `min` parameter for the threshold (default 2).
@@ -57,10 +59,14 @@ class JumpLinks extends Tags
 
         $content = $linked;
 
-        // Render the nav through the shared partial. The cast only names the type: the
-        // concatenations below turn the parser's Stringable result into a string anyway.
+        // Render the nav through the shared partial, with the settings that hold its heading. The
+        // cast only names the type: the concatenations below turn the parser's Stringable result
+        // into a string anyway.
         // @pest-mutate-ignore: RemoveStringCast
-        $nav = (string) Antlers::parse('{{ partial:jump_links :links="links" }}', ['links' => $links]);
+        $nav = (string) Antlers::parse('{{ partial:jump_links :links="links" }}', [
+            'links' => $links,
+            'uams_fad_settings' => $this->context->get('uams_fad_settings'),
+        ]);
 
         // Put the nav at the first marker, or before the content when there is none
         $at = strpos($content, self::MARKER);
@@ -78,8 +84,10 @@ class JumpLinks extends Tags
     /**
      * Find the marked headings, add any missing ids, and list the links.
      *
+     * An `h3` marked with `data-jump-link-under` joins the submenu of the link it names.
+     *
      * @param  string  $content  The rendered sections.
-     * @return array{0: string, 1: list<array{id: string, label: string}>}
+     * @return array{0: string, 1: list<array{id: string, label: string, children: list<array{id: string, label: string}>}>}
      */
     private function collect(string $content): array
     {
@@ -91,15 +99,25 @@ class JumpLinks extends Tags
 
         // Walk each marked heading in page order
         $links = [];
+        $subheadings = [];
         $replaced = preg_replace_callback(
-            '/<h2\b([^>]*\sdata-jump-link="([^"]*)"[^>]*)>(.*?)<\/h2>/is',
-            function (array $match) use (&$links, &$taken): string {
-                // Take the label from the attribute, else from the heading text
-                $label = trim(html_entity_decode($match[2], ENT_QUOTES | ENT_HTML5));
+            '/<(h2)\b([^>]*\sdata-jump-link="([^"]*)"[^>]*)>(.*?)<\/h2>|<(h3)\b([^>]*\sdata-jump-link-under="([^"]+)"[^>]*)>(.*?)<\/h3>/is',
+            function (array $match) use (&$links, &$subheadings, &$taken): string {
+                // An h3 names its parent; an h2 may name its own link. The pattern sets the four
+                // groups of an h3 together, so the next one tells the same.
+                // owner: @joshdaugherty, review: 2027-01-28
+                // @pest-mutate-ignore: IncrementInteger
+                $isSubheading = isset($match[5]);
+                [$tag, $attributes, $named, $text] = $isSubheading
+                    ? [$match[5], $match[6], $match[7], $match[8]]
+                    : [$match[1], $match[2], $match[3], $match[4]];
+
+                // Take the label from the attribute of an h2, else from the heading text
+                $label = $isSubheading ? '' : trim(html_entity_decode($named, ENT_QUOTES | ENT_HTML5));
                 if ($label === '') {
                     // preg_replace() returns null only when PCRE fails, so the cast only narrows the type.
                     // @pest-mutate-ignore: RemoveStringCast
-                    $label = trim((string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($match[3]), ENT_QUOTES | ENT_HTML5)));
+                    $label = trim((string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5)));
                 }
 
                 // A heading with nothing to call it is left out
@@ -108,7 +126,6 @@ class JumpLinks extends Tags
                 }
 
                 // Use the heading's own id, or add a unique one
-                $attributes = $match[1];
                 if (preg_match('/\sid="([^"]+)"/i', $attributes, $id) === 1) {
                     $headingId = $id[1];
                 } else {
@@ -116,9 +133,14 @@ class JumpLinks extends Tags
                     $attributes .= ' id="'.$headingId.'"';
                 }
 
-                $links[] = ['id' => $headingId, 'label' => $label];
+                $link = ['id' => $headingId, 'label' => $label];
+                if ($isSubheading) {
+                    $subheadings[] = [trim(html_entity_decode($named, ENT_QUOTES | ENT_HTML5)), $link];
+                } else {
+                    $links[] = [...$link, 'children' => []];
+                }
 
-                return '<h2'.$attributes.'>'.$match[3].'</h2>';
+                return '<'.$tag.$attributes.'>'.$text.'</'.$tag.'>';
             },
             $content
         );
@@ -127,6 +149,17 @@ class JumpLinks extends Tags
         // does not reach, so the cast only narrows the type.
         // @pest-mutate-ignore: RemoveStringCast
         $content = (string) $replaced;
+
+        // Put each subheading under the link it names
+        foreach ($subheadings as [$parent, $link]) {
+            foreach (array_keys($links) as $index) {
+                if ($links[$index]['label'] === $parent) {
+                    $links[$index]['children'][] = $link;
+
+                    break;
+                }
+            }
+        }
 
         return [$content, $links];
     }

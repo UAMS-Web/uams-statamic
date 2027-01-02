@@ -93,7 +93,7 @@ const CHARACTER_LIMIT_KNOWN_RULE_DROPS = [
     // OPTIONAL ON AN IMAGE. The date comes from the uploaded file when the file has one. A portrait
     // must have a date, but many older images have none that anyone knows, and an inherited
     // `required` would stop an editor from saving any other change to them (UAMS-Web/uams-statamic#2679).
-    'resources/blueprints/assets/images.yaml#date_taken drops `required` from uamsweb_common_portraits.date_taken',
+    'resources/blueprints/assets/images.yaml#date_taken drops `new App\Rules\PortraitAnswer` from uamsweb_common_portraits.date_taken',
 
     // OPTIONAL ON AN AUDIENCE. Both fields reuse the person gender field, whose rule asks for an
     // answer unless `clinical_separated_query` is on. An audience has no such field, so the inherited

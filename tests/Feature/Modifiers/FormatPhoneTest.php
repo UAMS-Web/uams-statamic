@@ -21,6 +21,8 @@ it('formats E.164 phone numbers for display', function (mixed $value, array $par
     'trims an unparseable number before returning it' => [' not a number ', [], 'not a number'],
     'US national explicit' => ['+15016868998', ['national'], '501-686-8998'],
     'US international' => ['+15016868998', ['international'], '+1 501-686-8998'],
+    'US with the area code in parentheses' => ['+15016868998', ['parenthesized'], '(501) 686-8998'],
+    'parentheses leave an unparsed number alone' => ['not a number', ['parenthesized'], 'not a number'],
     'mode is case-insensitive' => ['+15016868998', ['INTERNATIONAL'], '+1 501-686-8998'],
     'unknown mode falls back to national' => ['+15016868998', ['postal'], '501-686-8998'],
     'empty string yields empty' => ['', [], ''],

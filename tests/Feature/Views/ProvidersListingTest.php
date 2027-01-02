@@ -12,6 +12,8 @@ use Statamic\Facades\Collection as CollectionFacade;
 use Statamic\Facades\Entry;
 use Statamic\Facades\Site;
 use Statamic\Facades\Taxonomy;
+use Statamic\Facades\Term;
+use Statamic\Taxonomies\LocalizedTerm;
 use Tests\Support\ClinicalProviderFixtures;
 use Tests\Support\StacheIsolatedTestCase;
 
@@ -45,9 +47,9 @@ beforeEach(function (): void {
     $peopleCollection->sites(['default']);
     $peopleCollection->save();
 
-    // The UAMS-Web/uams-statamic-archive#570 directory filter chrome loops these option-source collections and
-    // taxonomies for its facet <select>s; they must exist (entries optional — an
-    // empty collection just renders the "Any …" default) or the partial errors.
+    // The filter form loops these collections and taxonomies for its options (UAMS-Web/uams-statamic-archive#570);
+    // they must exist (entries optional: an empty collection just renders the
+    // "Any …" default) or the partial errors.
     foreach (['clinical_expertise', 'clinical_conditions', 'clinical_services', 'clinical_locations', 'patient_types'] as $handle) {
         $collection = CollectionFacade::make($handle);
         $collection->title($handle);
@@ -60,9 +62,9 @@ beforeEach(function (): void {
         $taxonomy->title($handle);
         $taxonomy->save();
     }
-    // Every eligible provider links a published location since UAMS-Web/uams-statamic-archive#3123, and the card
-    // plucks those locations. Without an `entries` field declaring them the IDs stay
-    // raw strings that `pluck` cannot read; the real person.yaml declares the field.
+    // Every eligible provider links a published location since UAMS-Web/uams-statamic-archive#3123, and the row
+    // lists those locations. Without an `entries` field declaring them the IDs stay
+    // raw strings the row cannot read; the real person.yaml declares the field.
     $blueprint = Blueprint::make('person');
     $blueprint->setNamespace('collections.people');
     $blueprint->setContents([
@@ -117,6 +119,57 @@ function makeS1070Person(string $slug, string $title, array $fields = []): Entry
     return $entry;
 }
 
+/**
+ * Persist a published entry a provider can relate to, and return its id.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function makeS1070Related(string $collection, string $slug, array $data): string
+{
+    /** @var EntryInstance $entry */
+    $entry = Entry::make();
+    $entry->collection($collection);
+    $entry->id($slug.'-id');
+    $entry->slug($slug);
+    $entry->published(true);
+    $entry->data($data);
+    $entry->saveQuietly();
+
+    return $slug.'-id';
+}
+
+/**
+ * Render the provider list with the given query string.
+ *
+ * @param  array<string, string|list<string>>  $get
+ */
+function renderS1070Listing(array $get = []): string
+{
+    return (string) Antlers::parse('{{ partial:people/provider/listing }}', ['get' => $get, 'url' => '/health/provider'], true);
+}
+
+/**
+ * The provider names in the order the list renders its rows.
+ *
+ * @return list<string>
+ */
+function renderedS1070Names(string $html): array
+{
+    preg_match_all('~<span class="name">([^<]*)</span>~', $html, $matches);
+
+    return $matches[1];
+}
+
+/**
+ * The text of the result count.
+ */
+function renderedS1070Count(string $html): string
+{
+    preg_match('~<span class="result-count providers-result-count">([^<]*)</span>~', $html, $matches);
+
+    return trim($matches[1] ?? '');
+}
+
 it('lists only eligible, searchable providers via the collection conditions', function (): void {
     $mccoy = makeS1070Person('leonard-mccoy', 'Leonard McCoy');
     makeS1070Person('pavel-chekov', 'Pavel Chekov', ['trainee_type' => 'resident']);
@@ -142,34 +195,36 @@ it('lists only eligible, searchable providers via the collection conditions', fu
     expect($mccoy->id())->not->toBeNull();
 });
 
-it('renders one provider card per eligible provider in the listing partial', function (): void {
+it('renders one row per eligible provider in the listing partial', function (): void {
     makeS1070Person('leonard-mccoy', 'Leonard McCoy');
     makeS1070Person('pavel-chekov', 'Pavel Chekov', ['trainee_type' => 'resident']);
 
-    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+    $out = renderS1070Listing();
 
-    // Exactly one provider card renders (the shared card emits one "View Profile"
-    // CTA per provider); the ineligible resident is filtered out, and the empty
-    // state is absent.
-    expect(substr_count($out, 'View Profile'))->toBe(1)
+    // The ineligible resident is filtered out, and the empty state is absent.
+    expect(renderedS1070Names($out))->toBe(['Leonard McCoy'])
+        ->and(substr_count($out, '>Full Profile</a>'))->toBe(2)
         ->and($out)->not->toContain('No clinical providers are available.');
 });
 
 it('shows the empty state when no provider is eligible', function (): void {
     makeS1070Person('pavel-chekov', 'Pavel Chekov', ['trainee_type' => 'resident']);
 
-    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+    $out = renderS1070Listing();
 
+    // An empty list with nothing chosen is not a filter that matched nobody.
     expect($out)->toContain('No clinical providers are available.')
-        ->and(substr_count($out, 'View Profile'))->toBe(0);
+        ->and($out)->not->toContain('No providers match these filters.')
+        ->and(renderedS1070Count($out))->toBe('0 Providers')
+        ->and(renderedS1070Names($out))->toBe([]);
 });
 
 it('loads the Find-a-Doc SCSS for the people/provider/index provider directory', function (): void {
-    // The directory renders the shared `_fad_provider_card` + `.card-list-doctors`
-    // grid, whose styling lives in `uamswp_find_a_doc/app.scss`. `layout.antlers.html`
+    // The directory's filter column and provider rows are styled by the Find-a-Doc
+    // rules, which live in `uamswp_find_a_doc/app.scss`. `layout.antlers.html`
     // gates that bundle on the template being a Find-a-Doc/People template. UAMS-Web/uams-statamic-archive#568
     // dropped `people/index` from the gate when the old stub was inert; UAMS-Web/uams-statamic-archive#1070 revives
-    // it as a real card-rendering template — re-homed to `people/provider/index` by
+    // it as a real provider-listing template, re-homed to `people/provider/index` by
     // UAMS-Web/uams-statamic-archive#571 — so it must be back in the gate or the directory renders unstyled.
     $layout = File::get(resource_path('views/layout.antlers.html'));
     $fadScssGate = Str::of($layout)
@@ -182,88 +237,106 @@ it('loads the Find-a-Doc SCSS for the people/provider/index provider directory',
         ->toContain("'people/show'");
 });
 
-it('wraps the directory in the fadProviderDirectory root and renders the WP-parity filter chrome (#570)', function (): void {
-    makeS1070Person('leonard-mccoy', 'Leonard McCoy');
-
-    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
-
-    // The Alpine root + client-side pagination hook.
-    expect($out)->toContain('x-data="fadProviderDirectory"')
-        ->and($out)->toContain('data-fad-page-size="12"')
-        // Name search + A–Z bar + name sort chrome.
-        ->and($out)->toContain('data-fad-search')
-        ->and($out)->toContain('data-fad-alpha')
-        ->and($out)->toContain('data-fad-alpha-letter="M"')
-        ->and($out)->toContain('data-fad-sort')
-        // Every WP-parity facet select is present (specialty/ratings deliberately absent).
-        ->and($out)->toContain('data-fad-facet="expertise"')
-        ->and($out)->toContain('data-fad-facet="conditions"')
-        ->and($out)->toContain('data-fad-facet="treatments"')
-        ->and($out)->toContain('data-fad-facet="patient_types"')
-        ->and($out)->toContain('data-fad-facet="gender"')
-        ->and($out)->toContain('data-fad-facet="language"')
-        ->and($out)->toContain('data-fad-facet="location"')
-        ->and($out)->toContain('data-fad-facet="region"')
-        ->and($out)->toContain('data-fad-facet="primary_care"')
-        ->and($out)->not->toContain('data-fad-facet="specialty"')
-        // Reset control.
-        ->and($out)->toContain('@click="reset()"');
-});
-
-it('emits the directory facet contract on each provider card, narrowing data the engine reads (#570)', function (): void {
-    // A single eligible provider whose scalar facet fields the card turns into the
-    // data-* slugs the fadProviderDirectory engine narrows on (facet narrowing at the
-    // server-contract level; the client narrowing logic is covered by fad-filter.test.js).
+it('filters through a GET form with a control for every filter (#570)', function (): void {
+    /** @var Statamic\Taxonomies\Term $region */
+    $region = Term::make('central-arkansas');
+    $region->taxonomy('regions');
+    /** @var LocalizedTerm $localizedRegion */
+    $localizedRegion = $region->inDefaultLocale();
+    $localizedRegion->data(['title' => 'Central Arkansas']);
+    $region->saveQuietly();
     makeS1070Person('leonard-mccoy', 'Leonard McCoy', [
-        'gender' => 'Female',
-        // The augmented `{value,label}` select-row shape the card plucks the code from.
-        'language' => [['value' => 'en', 'label' => 'English']],
-        'primary_care_query' => true,
-        'person_name' => [
-            'last_name' => ['text' => 'McCoy'],
-            'first_name' => ['text' => 'Leonard'],
-        ],
+        'patient_types' => [makeS1070Related('patient_types', 'adults', ['title' => 'Adults'])],
+        'language' => ['en'],
     ]);
 
-    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+    $out = renderS1070Listing();
+    preg_match_all('~<(?:input|select)[^>]* name="([^"]*)"~', $out, $matches);
 
-    // The scalar and name-derived facet slugs (the entry-relationship slugs and the
-    // searchable computed `data-name` are covered precisely in FadProviderCardTest).
-    expect($out)->toContain('data-fad-card')
-        ->and($out)->toContain('data-gender="female"')
-        ->and($out)->toContain('data-primary_care="yes"')
-        ->and($out)->toContain('data-language="en"')
-        ->and($out)->toContain('data-alpha="M"')
-        ->and($out)->toContain('data-sort-name="mccoy leonard"');
+    // The server filters, so every control must be named and sit in the form that submits.
+    // Specialty and ratings are deliberately absent.
+    expect($out)->toContain('<form method="get" action="/health/provider" id="providers-filter"')
+        ->and(array_values(array_unique($matches[1])))->toBe([
+            'q', 'alpha', 'primary_care', 'accepting_patients', 'expertise', 'conditions', 'treatments',
+            'patient_types[]', 'gender[]', 'language[]', 'location', 'region[]', 'sort',
+        ])
+        ->and($out)->toContain('name="sort" form="providers-filter"')
+        ->and($out)->toContain('<a href="/health/provider" class="btn btn-outline-primary providers-filter-reset">Reset</a>');
 });
 
-it('renders the result count, client-side empty state, and pager scaffolding (#570)', function (): void {
+it('narrows the list to the providers who match a filter (#570)', function (array $get, string $selection): void {
+    /** @var array<string, string|list<string>> $get */
+    makeS1070Person('leonard-mccoy', 'Leonard McCoy', [
+        'gender' => 'Female',
+        'language' => ['en'],
+        'primary_care_query' => true,
+        'person_name' => ['last_name' => ['text' => 'McCoy'], 'first_name' => ['text' => 'Leonard']],
+        'expertise' => [makeS1070Related('clinical_expertise', 'cardiology', ['title' => 'Cardiology'])],
+        'conditions' => [makeS1070Related('clinical_conditions', 'asthma', ['title' => 'Asthma'])],
+        'treatments' => [makeS1070Related('clinical_services', 'bronchoscopy', ['title' => 'Bronchoscopy'])],
+        'patient_types' => [makeS1070Related('patient_types', 'adults', ['title' => 'Adults'])],
+        'clinical_locations' => [
+            ClinicalProviderFixtures::publishedLocationId(),
+            makeS1070Related('clinical_locations', 'main-campus', ['title' => 'Main Campus']),
+        ],
+    ]);
+    makeS1070Person('hikaru-sulu', 'Hikaru Sulu', [
+        'gender' => 'Male',
+        'language' => ['ja'],
+        'person_name' => ['last_name' => ['text' => 'Sulu'], 'first_name' => ['text' => 'Hikaru']],
+    ]);
+
+    $out = renderS1070Listing($get);
+
+    expect(renderedS1070Names(renderS1070Listing()))->toBe(['Leonard McCoy', 'Hikaru Sulu'])
+        ->and(renderedS1070Names($out))->toBe(['Leonard McCoy'])
+        ->and(renderedS1070Count($out))->toBe('1 Provider')
+        ->and($out)->toContain('aria-label="Remove '.$selection.'"');
+})->with([
+    'a name' => [['q' => 'MCCOY'], 'Search: MCCOY'],
+    'a last name initial' => [['alpha' => 'M'], 'Last name starts with: M'],
+    'primary care' => [['primary_care' => 'yes'], 'Primary care: Yes'],
+    'gender' => [['gender' => ['female']], 'Gender: Female'],
+    'language' => [['language' => ['en']], 'Language: English'],
+    'an area of expertise' => [['expertise' => 'cardiology'], 'Area of Expertise: Cardiology'],
+    'a condition' => [['conditions' => 'asthma'], 'Condition: Asthma'],
+    'a treatment' => [['treatments' => 'bronchoscopy'], 'Treatment/Procedure: Bronchoscopy'],
+    'a patient type' => [['patient_types' => ['adults']], 'Patient type: Adults'],
+    'a location' => [['location' => 'main-campus'], 'Location: Main Campus'],
+]);
+
+it('says when no provider matches the filters and links back to the whole list (#570)', function (): void {
     makeS1070Person('leonard-mccoy', 'Leonard McCoy');
 
-    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+    $out = renderS1070Listing(['q' => 'spock']);
 
-    // Live result count (server total as the no-JS fallback), the filtered-to-zero
-    // empty state, and the pager bound to the engine's page state.
-    expect($out)->toContain('x-text="visibleCount"')
-        ->and($out)->toContain('No providers match the selected filters.')
-        ->and($out)->toContain('x-show="visibleCount === 0"')
-        ->and($out)->toContain('x-show="totalPages > 1"')
-        ->and($out)->toContain('number in pageWindow')
-        // The pre-#570 static 911-friendly grid class and CTA still render.
-        ->and($out)->toContain('card-list-doctors')
-        ->and($out)->toContain('View Profile');
+    expect($out)->toContain('No providers match these filters. <a href="/health/provider" class="providers-filter-reset">Show all providers</a>')
+        ->and(renderedS1070Count($out))->toBe('0 Providers')
+        ->and(renderedS1070Names($out))->toBe([]);
 });
 
-it('keeps the server-side empty state and no filter chrome when no provider is eligible (#570)', function (): void {
-    makeS1070Person('pavel-chekov', 'Pavel Chekov', ['trainee_type' => 'resident']);
+it('lists ten providers to a page (#570)', function (): void {
+    foreach (range('a', 'k') as $letter) {
+        makeS1070Person('crew-'.$letter, 'Crew '.$letter);
+    }
 
-    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+    $out = renderS1070Listing();
 
-    // Zero eligible providers → the original server empty state, and none of the
-    // facet chrome (it lives in the else branch).
-    expect($out)->toContain('No clinical providers are available.')
-        ->and($out)->not->toContain('x-data="fadProviderDirectory"')
-        ->and($out)->not->toContain('data-fad-search');
+    expect(renderedS1070Names($out))->toHaveCount(10)
+        ->and(renderedS1070Count($out))->toBe('1-10 of 11 Providers')
+        ->and($out)->toContain('Page 1 of 2')
+        ->and($out)->toMatch('~href="[^"]*page[=/]2" rel="next"~');
+});
+
+it('escapes a provider name and a search term (no markup breakout)', function (): void {
+    // Antlers is raw by default, and both reach text and attributes.
+    makeS1070Person('evil', '"><img src=x onerror=alert(1)>Evil');
+
+    $out = renderS1070Listing(['q' => '"><img']);
+
+    expect($out)->not->toContain('"><img src=x')
+        ->and($out)->toContain('value="&quot;&gt;&lt;img"')
+        ->and(substr_count($out, '>Full Profile</a>'))->toBe(2);
 });
 
 it('surfaces the default-site providers when the directory renders on the health mount site (#1635)', function (): void {
@@ -280,42 +353,41 @@ it('surfaces the default-site providers when the directory renders on the health
 
     Site::setCurrent('health');
 
-    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+    $out = renderS1070Listing();
 
-    expect(substr_count($out, 'View Profile'))->toBe(1)
-        ->and($out)->toContain('data-sort-name')
+    expect(renderedS1070Names($out))->toBe(['Leonard McCoy'])
         ->and($out)->not->toContain('No clinical providers are available.');
 });
 
-it('points each directory card at the clinical lens URL, not the base people permalink (#571)', function (): void {
-    // The card CTA must lead to `/health/provider/{slug}` — the clinical lens — rather
+it('points each provider row at the clinical lens URL, not the base people permalink (#571)', function (): void {
+    // The row's links must lead to `/health/provider/{slug}`, the clinical lens, rather
     // than the provider's own `/people/{slug}` permalink. The URL comes from the lens
     // registry via `{{ people_lens_url }}`, so the route stays defined in one place.
     makeS1070Person('leonard-mccoy', 'Leonard McCoy');
 
     Site::setCurrent('health');
 
-    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+    $out = renderS1070Listing();
 
     expect($out)->toContain('href="/health/provider/leonard-mccoy"')
         ->and($out)->not->toContain('href="/people/leonard-mccoy"');
 });
 
-it('falls the card back to the entry permalink where the clinical lens is not active', function (): void {
+it('falls the row back to the entry permalink where the clinical lens is not active', function (): void {
     // On the canonical site the clinical lens has no route, so the tag yields nothing
-    // and the card must degrade to the person's own URL rather than emit a dead link.
+    // and the row must degrade to the person's own URL rather than emit a dead link.
     makeS1070Person('leonard-mccoy', 'Leonard McCoy');
 
     Site::setCurrent('default');
 
-    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+    $out = renderS1070Listing();
 
-    // The card still renders its CTA; it just carries the entry's own permalink
+    // The row still renders its button; it just carries the entry's own permalink
     // (empty in this isolated Stache, which configures no route) instead of a lens
     // URL that would 404 on this site.
     expect($out)->not->toContain('/health/provider/leonard-mccoy')
         ->and($out)->not->toContain('/provider/leonard-mccoy')
-        ->and(substr_count($out, 'View Profile'))->toBe(1);
+        ->and(substr_count($out, '>Full Profile</a>'))->toBe(2);
 });
 
 it('drops a provider from the eligible listing when their only location is unpublished (#3123)', function (): void {
@@ -367,20 +439,13 @@ it('adds a provider to the eligible listing when their only location is publishe
 
 it('adds the first alternate name to an area of expertise in the directory filter (#72)', function (array $names, string $label): void {
     /** @var list<string> $names */
-    makeS1070Person('leonard-mccoy', 'Leonard McCoy');
-
-    /** @var EntryInstance $expertise */
-    $expertise = Entry::make();
-    $expertise->collection('clinical_expertise');
-    $expertise->slug('digestive-health');
-    $expertise->published(true);
-    $expertise->data([
+    // An area no listed provider has is not offered, so the provider must have it.
+    makeS1070Person('leonard-mccoy', 'Leonard McCoy', ['expertise' => [makeS1070Related('clinical_expertise', 'digestive-health', [
         'title' => 'Digestive Health',
         'alternate_name' => array_map(fn (string $name): array => ['type' => 'new_set', 'enabled' => true, 'text' => $name], $names),
-    ]);
-    $expertise->saveQuietly();
+    ])]]);
 
-    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+    $out = renderS1070Listing();
 
     expect($out)->toContain('<option value="digestive-health">'.$label.'</option>');
 })->with([
@@ -388,19 +453,16 @@ it('adds the first alternate name to an area of expertise in the directory filte
     'no alternate name' => [[], 'Digestive Health'],
 ]);
 
-it('offers the new patients filter and marks only the providers who accept them (#81)', function (): void {
+it('counts and lists only the providers who accept new patients (#81)', function (): void {
     makeS1070Person('leonard-mccoy', 'Leonard McCoy', ['accepting_patients_query' => true]);
     makeS1070Person('christine-chapel', 'Christine Chapel', ['accepting_patients_query' => false]);
     // No answer stored at all
     makeS1070Person('nyota-uhura', 'Nyota Uhura');
 
-    $out = (string) Antlers::parse('{{ partial:people/provider/listing }}', [], true);
+    $out = renderS1070Listing();
 
-    // The value of the option is the value on the card, which is what the filter compares.
-    // What it hides and shows is covered by `resources/js/fad-filter.test.js`.
-    expect($out)->toContain('data-fad-facet="accepting_patients"')
-        ->toContain('<option value="yes">Accepting new patients</option>')
-        ->and(substr_count($out, 'View Profile'))->toBe(3)
-        ->and(substr_count($out, 'data-accepting_patients="yes"'))->toBe(1)
-        ->and(substr_count($out, 'data-accepting_patients=""'))->toBe(2);
+    expect(renderedS1070Names($out))->toHaveCount(3)
+        ->and($out)->toContain('name="accepting_patients" value="yes">')
+        ->and($out)->toContain('Accepting new patients (1)</label>')
+        ->and(renderedS1070Names(renderS1070Listing(['accepting_patients' => 'yes'])))->toBe(['Leonard McCoy']);
 });
