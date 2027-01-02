@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Tags\SchemaMedicalCodes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -15,14 +14,12 @@ use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
  * service reach each entity node's `code` property as `MedicalCode` values.
  *
  * Builds each entity node for an in-memory entry (no content saved) from the schema_objects
- * templates in `content/`, which set `code` from the `schema_medical_codes` tag. The tag's
- * own cases are in Tags/SchemaMedicalCodesTest.
+ * templates in `content/`, which set `code` from the `schema_medical_codes` tag of
+ * `uams-web/aether-schema`. The tag's own cases are in that add-on.
  *
  * @command php artisan test --compact tests/Feature/SchemaJsonLdClinicalMedicalCodeTest.php
  */
 uses(TestCase::class, MockeryPHPUnitIntegration::class);
-
-covers(SchemaMedicalCodes::class);
 
 beforeEach(function (): void {
     useProductionJsonLdFragmentCacheRegime();
@@ -105,14 +102,14 @@ it('outputs one MedicalCode per code row under code', function (string $collecti
             ],
             ['@type' => 'MedicalCode', 'codingSystem' => 'MeSH', 'codeValue' => 'D003924'],
         ]);
-})->with(clinicalMedicalCodeTargets());
+})->with(clinicalMedicalCodeTargets())->coversNothing();
 
 it('outputs no code property for an entry with no code rows', function (string $collection, string $blueprint, string $nodeId, string $field): void {
     $node = buildMedicalCodeEntityNode($collection, $blueprint, $nodeId, $field, []);
 
     expect($node)->toBeArray()
         ->and($node)->not->toHaveKey('code');
-})->with(clinicalMedicalCodeTargets());
+})->with(clinicalMedicalCodeTargets())->coversNothing();
 
 it('outputs no code property when every code row is empty', function (string $collection, string $blueprint, string $nodeId, string $field): void {
     $node = buildMedicalCodeEntityNode($collection, $blueprint, $nodeId, $field, [
@@ -121,4 +118,4 @@ it('outputs no code property when every code row is empty', function (string $co
 
     expect($node)->toBeArray()
         ->and($node)->not->toHaveKey('code');
-})->with(clinicalMedicalCodeTargets());
+})->with(clinicalMedicalCodeTargets())->coversNothing();
