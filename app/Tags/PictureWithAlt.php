@@ -68,6 +68,9 @@ class PictureWithAlt extends Picture
     {
         // Accept only a whole number of pixels above zero
         $given = $this->params->get('width');
+        // Equivalent when the fallback is -1: a zero and a -1 both fail the guard below.
+        // owner: @joshdaugherty, review: 2027-02-02
+        // @pest-mutate-ignore: DecrementInteger
         $width = is_int($given) || (is_string($given) && ctype_digit($given)) ? (int) $given : 0;
         if ($width < 1) {
             return $html;
