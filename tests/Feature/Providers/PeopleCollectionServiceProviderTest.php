@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Providers\PeopleCollectionServiceProvider;
+use App\Services\People\BlueprintPublishingReadiness;
 use App\Services\PubMed\PubMedEsummaryService;
 use App\Services\Seo\DocumentTitle;
 use App\Support\Collections\CollectionExtensions;
@@ -15,6 +16,7 @@ use UAMSWeb\Aether\People\Contracts\EntryReferenceRepointer as EntryReferenceRep
 use UAMSWeb\Aether\People\Contracts\MergeRedirectWriter;
 use UAMSWeb\Aether\People\Contracts\OrganizationDisplayName;
 use UAMSWeb\Aether\People\Contracts\PublicationCitations;
+use UAMSWeb\Aether\People\Contracts\PublishingReadiness;
 use UAMSWeb\Aether\People\Merge\RedirectsGlobalWriter;
 use UAMSWeb\Aether\People\Organizations\DepartmentHubPeopleRoster;
 use UAMSWeb\Aether\People\Organizations\OrganizationPublicLabelService;
@@ -75,6 +77,7 @@ it('names each add-on contract and the class bound to it', function (): void {
         EntryReferenceRepointerContract::class => EntryReferenceRepointer::class,
         MergeRedirectWriter::class => RedirectsGlobalWriter::class,
         PublicationCitations::class => PubMedEsummaryService::class,
+        PublishingReadiness::class => BlueprintPublishingReadiness::class,
     ]);
 });
 
@@ -88,6 +91,7 @@ it('binds each contract to its implementation, unshared', function (string $cont
     'the reference repointer' => [EntryReferenceRepointerContract::class, EntryReferenceRepointer::class],
     'the merge redirect writer' => [MergeRedirectWriter::class, RedirectsGlobalWriter::class],
     'the publication citations' => [PublicationCitations::class, PubMedEsummaryService::class],
+    'the publishing readiness' => [PublishingReadiness::class, BlueprintPublishingReadiness::class],
     // The add-on binds these two itself (UAMS-Web/aether-people#183)
     'the department hub roster' => [DepartmentHubRoster::class, DepartmentHubPeopleRoster::class],
     'the organization display name' => [OrganizationDisplayName::class, OrganizationPublicLabelService::class],
