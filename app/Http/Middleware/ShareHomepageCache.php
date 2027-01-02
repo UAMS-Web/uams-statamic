@@ -120,9 +120,12 @@ final class ShareHomepageCache extends Cache
 
     private function isSharedPage(Request $request): bool
     {
-        // getPathInfo() returns a string. Every allowed path begins with a slash, so loose comparison gives the same result.
+        // The slashed address is the one internal links use (#2861).
+        $path = '/'.trim($request->getPathInfo(), '/');
+
+        // Both are strings. Every allowed path begins with a slash, so loose comparison gives the same result.
         // @pest-mutate-ignore: TrueToFalse
-        if (! \in_array($request->getPathInfo(), self::SHARED_PATHS, true)) {
+        if (! \in_array($path, self::SHARED_PATHS, true)) {
             return false;
         }
 

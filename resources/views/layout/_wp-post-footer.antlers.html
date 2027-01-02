@@ -1,0 +1,41 @@
+{{#
+
+	@name Post Footer
+	@desc The footer the WordPress sites print under a post: who posted it, when, and the
+	categories and tags it is filed under (UAMS-Web/uams-statamic#2858).
+	Expects: authors (a list of people entries, which may be empty).
+
+#}}
+
+<footer class="entry-footer clearfix content-width">
+	<p class="entry-meta">
+		{{ if ( authors | count ) > 0 }}
+			Posted by
+			{{ authors }}
+				<span class="entry-author" itemprop="https://schema.org/author" itemscope itemtype="https://schema.org/Person">{{ if permalink }}<a href="{{ permalink }}" class="entry-author-link" rel="author" itemprop="url"><span class="entry-author-name" itemprop="name">{{ title | sanitize }}</span></a>{{ else }}<span class="entry-author-name" itemprop="name">{{ title | sanitize }}</span>{{ /if }}</span>{{ unless last }},{{ /unless }}
+			{{ /authors }}
+			on
+		{{ else }}
+			Posted on
+		{{ /if }}
+		<time class="entry-time" itemprop="https://schema.org/datePublished" datetime="{{ date format='c' }}">{{ date format="F j, Y" }}</time>
+	</p>
+	{{ if ( post_categories | count ) > 0 || ( post_tags | count ) > 0 }}
+		<p class="entry-meta">
+			{{ if ( post_categories | count ) > 0 }}
+				<span class="entry-categories">Filed Under:
+					{{ post_categories }}
+						<a href="{{ url }}" rel="category tag">{{ title | sanitize }}</a>{{ unless last }},{{ /unless }}
+					{{ /post_categories }}
+				</span>
+			{{ /if }}
+			{{ if ( post_tags | count ) > 0 }}
+				<span class="entry-tags">Tagged With:
+					{{ post_tags }}
+						<a href="{{ url }}" rel="tag">{{ title | sanitize }}</a>{{ unless last }},{{ /unless }}
+					{{ /post_tags }}
+				</span>
+			{{ /if }}
+		</p>
+	{{ /if }}
+</footer>

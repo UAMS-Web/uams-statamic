@@ -10,11 +10,12 @@
 
 {{# Fetch at most one child to detect whether any children exist #}}
 {{ children limit="1" }}
-	{{# Ensure the child is not the current page (avoids false positive) #}}
-	{{ if id != page:id }}
+	{{# A pair with nothing to loop over still renders once, with the current page's #}}
+	{{# own fields, so `no_results` is checked in every loop here #}}
+	{{ unless no_results || id == page:id }}
 		{{# Mark that this page has at least one child #}}
 		{{ $has_children = true }}
-	{{ /if }}
+	{{ /unless }}
 {{ /children }}
 
 {{# Detect knowledge bases mounted directly under this page (they live in the #}}
@@ -23,7 +24,7 @@
 {{ mounted_knowledge_bases :under="page:id" }}
 	{{# Treat a mounted knowledge base as visible when it is not hidden from the menu
 		and not a non-public ("Editors Only" / password-protected) entry (UAMS-Web/uams-statamic-archive#223) #}}
-	{{ unless hide_from_menu || editors_only || password_protected }}
+	{{ unless no_results || hide_from_menu || editors_only || password_protected }}
 		{{# Mark that at least one mounted knowledge base is visible in the menu #}}
 		{{ $has_mounted_knowledge_bases = true }}
 	{{ /unless }}
@@ -40,7 +41,7 @@
 	{{# Loop over all children to count those visible in the menu #}}
 	{{ children }}
 		{{# Treat child as visible when it is not hidden from the menu #}}
-		{{ unless hide_from_menu || editors_only || password_protected }}
+		{{ unless no_results || hide_from_menu || editors_only || password_protected }}
 			{{# Mark that at least one child is visible in the menu #}}
 			{{ $has_visible_children = true }}
 		{{ /unless }}
@@ -60,7 +61,7 @@
 				extra_class="subpages-navigation"
 			}}
 				{{ children }}
-					{{ unless hide_from_menu || editors_only || password_protected }}
+					{{ unless no_results || hide_from_menu || editors_only || password_protected }}
 
 						{{# Define the Variables #}}
 
@@ -72,7 +73,7 @@
 								partial:page_builder/components/block_link_list_item
 								:url="url"
 								:text="$item_text"
-								:body="excerpt"
+								body=""
 								:data_moduletitle="$block_heading"
 							}}
 
@@ -81,7 +82,7 @@
 
 				{{# Append any knowledge bases mounted directly under this page #}}
 				{{ mounted_knowledge_bases :under="page:id" }}
-					{{ unless hide_from_menu || editors_only || password_protected }}
+					{{ unless no_results || hide_from_menu || editors_only || password_protected }}
 
 						{{# Define the Variables #}}
 
@@ -93,7 +94,7 @@
 								partial:page_builder/components/block_link_list_item
 								:url="url"
 								:text="$item_text"
-								:body="excerpt"
+								body=""
 								:data_moduletitle="$block_heading"
 							}}
 
