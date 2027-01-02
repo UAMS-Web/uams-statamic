@@ -88,7 +88,9 @@ class PictureWithAlt extends Picture
         $height = max(1, (int) round($width * $ratio));
 
         // Replace the first attribute of each kind: the only `<img>` the builders print
-        // preg_replace returns null only when a pattern fails to compile or hits the backtrack limit; both patterns are fixed and have no nesting, so the cast changes no output
+        // Equivalent without the cast: preg_replace returns null only when a pattern fails to
+        // compile or hits the backtrack limit, and both patterns are fixed and small.
+        // owner: @joshdaugherty, review: 2027-02-02
         // @pest-mutate-ignore: RemoveStringCast
         return (string) preg_replace(
             ['/(\n\s*)width="\d+"/', '/(\n\s*)height="\d+"/'],
