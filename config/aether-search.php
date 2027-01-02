@@ -101,7 +101,9 @@ return [
         'broaden_url' => '/search',
     ],
 
-    'always_scope' => 'hide_private_search_results',
+    // Scopes every results listing applies. `App\Search\PrivateEntryVisibility` applies the same
+    // two rules to the type-ahead.
+    'always_scope' => 'hide_private_search_results|hide_unlisted_locations',
 
     // With no `GOOGLE_SEARCH_ENGINE_ID`, /search does not offer "All UAMS websites".
     'external' => [
