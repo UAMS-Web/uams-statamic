@@ -60,10 +60,10 @@ tabs:
             handle: geographic_location
             field: aether-geography::uamsweb_creativework_location.geographic_location
             config:
-              instructions: 'e.g., where a photo was taken'
+              instructions: 'e.g., where a photo was taken. Required for a new upload. An imported portrait can be left without an answer.'
               max_items: 1
               validate:
-                - required
+                - 'new App\Rules\PortraitAnswer'
               localizable: false
       -
         display: 'Portrait Content Origin and Transparency'

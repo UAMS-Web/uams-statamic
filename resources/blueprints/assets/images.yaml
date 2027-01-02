@@ -34,6 +34,7 @@ tabs:
             field: uamsweb_common_portraits.date_taken
             config:
               display: 'When was this image originally taken?'
+              instructions: null
               validate: []
       -
         display: Creator

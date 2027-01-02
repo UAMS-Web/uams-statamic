@@ -17,7 +17,7 @@
 	{{ unless ( $hide_resource_nav && $hide_primary_nav ) }}
 		{{ partial:layout/header/navbar/resource-nav :hide_primary_nav="$hide_primary_nav" :hide_resource_nav="$hide_resource_nav" }}
 	{{ /unless }}
-	{{# The signed-in state and the way out (#206 AC1). Rendered whatever the nav toggles
+	{{# The signed-in state and the way out (#206 AC1), on a site with accounts. Rendered whatever the nav toggles
 		say: a marketing-landing entry hides its navigation, and a member who lands on one
 		must still be able to log out. While the resource-nav bar renders, the account links
 		sit inside it (resource-nav.antlers.html), because below `lg` (1200px) that bar is absolutely

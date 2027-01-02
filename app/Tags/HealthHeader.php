@@ -10,8 +10,7 @@ use Statamic\Tags\Tags;
 
 /**
  * The {{ health_header }} tag: whether the current site carries the health site's
- * header, which has no "Log in" link and no visible "ER" label
- * (UAMS-Web/uams-statamic#2862). Those are the sites served under `/health/`.
+ * header, which has no visible "ER" label (UAMS-Web/uams-statamic#2862). Those are the sites served under `/health/`.
  */
 class HealthHeader extends Tags
 {

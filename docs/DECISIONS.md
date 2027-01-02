@@ -4642,6 +4642,16 @@ Access is by site, not by collection. A user who may open a site sees the addres
 
 **Companion.** #2678 (the size limit), #2679 (copying the details) and [`assets-metadata.md`](assets-metadata.md). **Residual.** A PNG or AVIF that states its colors by number is not converted or reduced, an animated AVIF is not cleaned, and the steps run during the upload request.
 
+## 2026-12-30: An imported portrait saves with its unanswered portrait questions and place left open (#2745)
+
+**Decision.** `date_taken`, `studio_query`, `background_query`, `direction_query` and `geographic_location` are required of a portrait uploaded from now on, and of any portrait that already holds the answer, so an answer cannot be cleared. An imported portrait, and a portrait stored before uploads were marked, saves without them. An upload into `portraits` or `portraits_wide` is marked in its data, and `original_wordpress_url` exempts an imported one, which is uploaded too.
+
+**Why.** An import does not answer the questions, and almost no imported portrait has a place, so editing anything else on one, such as its alt text, could not be saved until all were answered.
+
+**Rejected.** *Blocking every save until all are answered*: it invites a guessed date, which is worse than none. *Answering every imported portrait first*: many dates may not be known, and it can still be done later. *Keeping the place required* (editors would guess) and *filling in Little Rock for all* (wrong for portraits taken elsewhere). *Changing the blueprint for each portrait*: a container's assets share one blueprint object, so a change for one reaches the next.
+
+**Companion.** #2557 (the questions stay required) and #2672 (the report of portraits without answers). **Residual.** The form no longer marks these fields as required; their instructions say when an answer is needed. A new file put in the place of an imported portrait, by overwriting it or by replacing it with its details copied, keeps the exemption. The answer about a white background is dropped with a change to "not taken in a studio", since it no longer applies. `digital_source_type` stays required: it does not stop the save of an imported portrait.
+
 ## 2026-12-30: The provider, location and clinical resource pages use their WordPress addresses (#2768)
 
 **Decision.** On the health site the provider directory is `/health/provider`, the location list is `/health/location` and the clinical resource list is `/health/clinical-resource`. Each entry answers below its list, as it does on uamshealth.com, and areas of expertise stay at `/health/expertise`. Only the slugs of the four landing pages set these addresses. This replaces the plural addresses named in earlier entries.
@@ -4749,3 +4759,23 @@ The edit form shows the switch on another title option only while it is on, so a
 **Rejected.** *Keeping the fields here*: each imported form then needs a check for private text and a pull request of its own.
 
 **Companion.** #2890, UAMS-Web/uams-operations#464 and UAMS-Web/aether-wordpress-importer#1375. **Residual.** In Statamic 6.43.2 `Blueprint::in('forms')` still reads the old directory. Nothing in the Control Panel calls it for forms. The old files stay in this repository's history.
+
+## 2027-01-01: An area of expertise is one page until after launch (#2945)
+
+**Decision.** Decided by the project owner on 2027-01-01. The area of expertise subsection stays in the code and is off until after launch. `navigation.aoe_section_menu` (`AOE_SECTION_MENU`) now switches all of it: the section menu, the area's name under the logo and, through `aether-clinical.expertise_section_pages`, the section pages. A page an editor marked as the start of a subsection still starts one. This extends the 2026-12-31 decision (#2863), which left the sub-brand on.
+
+**Why.** On the WordPress site an area of expertise is a single page with no sub-brand.
+
+**Rejected.** *A second switch for the sub-brand*: the parts belong together, and separate switches can leave half of them on.
+
+**Companion.** UAMS-Web/aether-clinical#590 adds the section page setting.
+
+## 2027-01-01: Front-end accounts are off unless a site is switched on (#2947)
+
+**Decision.** Decided by the project owner on 2027-01-01. A site has front-end accounts only when `front_end_accounts.sites` names it, and no site is named yet. Anywhere else the header prints no account links, signed in or not, and the account pages and the classifieds posting pages answer "not found". While no site is named, Statamic's shared sign-in, registration, profile and password addresses are closed as well. This replaces the part of #2862 that kept the account links for a signed-in member on the health site.
+
+**Why.** The WordPress sites offer no visitor accounts, with very few exceptions.
+
+The Control Panel's own sign-in is unchanged. Its "send password reset" action mails a link to the public reset page, so while accounts are off that link goes on to the Control Panel's reset page.
+
+**Rejected.** *Keeping accounts on and hiding the links*: the pages and addresses would still answer. *Switching the classifieds site on for launch*: the project owner decided on 2027-01-02 to leave it off for now, so people cannot post their own listings there yet.
