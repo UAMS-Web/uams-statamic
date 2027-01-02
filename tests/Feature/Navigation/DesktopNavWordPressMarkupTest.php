@@ -61,7 +61,7 @@ it('gives every item the WordPress menu classes and keeps dropdown on a parent o
     expect($m[1][0])->toBe('menu-item menu-item-type-custom menu-item-object-custom nav-item')
         ->and($m[1][1])->toBe('menu-item menu-item-type-custom menu-item-object-custom nav-item dropdown')
         ->and($m[1][2])->toBe('menu-item menu-item-type-custom menu-item-object-custom nav-item');
-});
+})->coversNothing();
 
 it('wraps each link text in the schema name span', function (): void {
     $html = desktopNavMarkup();
@@ -69,7 +69,7 @@ it('wraps each link text in the schema name span', function (): void {
     foreach (['Leaf', 'Parent', 'Child'] as $title) {
         expect($html)->toContain('<span itemprop="name">'.$title.'</span></a>');
     }
-});
+})->coversNothing();
 
 it('puts an id on a link only when it owns a submenu, and the submenu names it', function (): void {
     $html = desktopNavMarkup();
@@ -78,4 +78,4 @@ it('puts an id on a link only when it owns a submenu, and the submenu names it',
     expect($html)->toContain('aria-labelledby="'.$ids[1][0].'"');
     // The leaf and the child links carry no id.
     expect(preg_match_all('/<a\s[^>]*\bid=/', $html))->toBe(1);
-});
+})->coversNothing();
