@@ -47,8 +47,8 @@ function sharedAuthorEmailsWith(?string $value): mixed
 it('reads the shared WordPress accounts from the environment', function (): void {
     expect(sharedAuthorEmailsWith('office@example.test, desk@example.test'))
         ->toBe('office@example.test, desk@example.test');
-});
+})->coversNothing();
 
 it('names no shared account when the variable is unset', function (): void {
     expect(sharedAuthorEmailsWith(null))->toBe('');
-});
+})->coversNothing();
