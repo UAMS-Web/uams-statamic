@@ -26,8 +26,8 @@ covers(PictureWithAlt::class);
  * SVG / GIF passthrough. Without an override the asset's own alt still renders,
  * and the asset itself is never modified.
  *
- * Mutation: 100% on App\Tags\PictureWithAlt (8 mutants), measured on macOS 26.5 (arm64) on 2026-11-26 with PHP 8.4.28 and Herd's Xdebug 3.5.3, without --covered-only, over this
- * file (UAMS-Web/uams-statamic#812). No mutant is annotated.
+ * Mutation: the full pass over App\Tags\PictureWithAlt runs on GitHub Actions (UAMS-Web/uams-statamic#812, #2978). One mutant is annotated, the `(string)` cast on the
+ * `preg_replace` result, which changes no output.
  *
  * @command  php artisan test --compact tests/Feature/Tags/PictureWithAltTagTest.php
  */
@@ -106,6 +106,35 @@ function pictureAltRender(Asset $asset, array $params = []): string
     $tag->setParameters(['image' => $asset, 'lazy' => true] + $params);
 
     return $tag->index();
+}
+
+/**
+ * Run the width step over hand-written markup, so a case the builders never print can be pinned.
+ *
+ * @param  array<string, mixed>  $params  Tag parameters besides `image`.
+ */
+function pictureAltWidthOver(Asset $asset, array $params, string $html): string
+{
+    $tag = new PictureWithAlt;
+    $tag->setContext([]);
+    $tag->setParameters($params);
+
+    $result = new ReflectionMethod(PictureWithAlt::class, 'withWidth')->invoke($tag, $asset, $html);
+    expect($result)->toBeString();
+
+    return is_string($result) ? $result : '';
+}
+
+/**
+ * An asset that reports the given pixel size, without reading a file.
+ */
+function pictureAltSizedAsset(?int $width, ?int $height): Asset
+{
+    $asset = Mockery::mock(Asset::class);
+    $asset->shouldReceive('width')->andReturn($width);
+    $asset->shouldReceive('height')->andReturn($height);
+
+    return $asset;
 }
 
 it('renders the override as the alt text', function (string $path): void {
@@ -193,3 +222,66 @@ it('prints the picture as before without a usable width', function (string $path
     'unit' => '200px',
     'null' => null,
 ]);
+
+it('prints a width of one pixel', function (): void {
+    $html = pictureAltRender(pictureAltFixtureAsset('photo.jpg'), ['width' => 1]);
+
+    expect($html)->toContain("\n        width=\"1\"")->and($html)->toContain("\n        height=\"1\"");
+});
+
+it('never prints a height below one pixel', function (): void {
+    $html = pictureAltRender(pictureAltFixtureAsset('photo.jpg'), ['width' => 1, 'aspect_ratio' => '10/1']);
+
+    expect($html)->toContain("\n        height=\"1\"");
+});
+
+it('prints the width without its leading zeros', function (): void {
+    $html = pictureAltRender(pictureAltFixtureAsset('photo.jpg'), ['width' => '0200']);
+
+    expect($html)->toContain("\n        width=\"200\"")
+        ->and($html)->toContain("\n        height=\"150\"")
+        ->and($html)->not->toContain('0200');
+});
+
+it('rounds the height to the nearest pixel', function (int $width, string $height): void {
+    $html = pictureAltRender(pictureAltFixtureAsset('photo.jpg'), ['width' => $width]);
+
+    expect($html)->toContain("\n        height=\"{$height}\"");
+})->with([
+    'half rounds up' => [10, '8'],
+    'a quarter rounds down' => [3, '2'],
+]);
+
+it('prints a height too large for a float in its short form as whole digits', function (): void {
+    $html = pictureAltRender(pictureAltFixtureAsset('photo.jpg'), ['width' => '1000000000000000', 'aspect_ratio' => '1/1']);
+
+    expect($html)->toContain("\n        height=\"1000000000000000\"");
+});
+
+it('keeps the markup when the aspect ratio is not above zero', function (string $aspect): void {
+    $html = "<img\n        width=\"40\"\n        height=\"30\"\n>";
+
+    expect(pictureAltWidthOver(pictureAltSizedAsset(40, 30), ['width' => 200, 'aspect_ratio' => $aspect], $html))->toBe($html);
+})->with([
+    'zero' => '16/0',
+    'negative' => '-16/9',
+]);
+
+it('keeps the markup when neither the parameter nor the asset gives proportions', function (?int $width, ?int $height, ?string $aspect): void {
+    $html = "<img\n        width=\"40\"\n        height=\"30\"\n>";
+    $params = ['width' => 200] + ($aspect === null ? [] : ['aspect_ratio' => $aspect]);
+
+    expect(pictureAltWidthOver(pictureAltSizedAsset($width, $height), $params, $html))->toBe($html);
+})->with([
+    'no size' => [null, null, null],
+    'no height' => [40, null, null],
+    'no width' => [null, 30, null],
+    'unreadable aspect ratio' => [null, null, 'wide'],
+]);
+
+it('replaces only the first width and height', function (): void {
+    $html = "<img\n        width=\"40\"\n        height=\"30\"\n><img\n        width=\"41\"\n        height=\"31\"\n>";
+
+    expect(pictureAltWidthOver(pictureAltSizedAsset(40, 30), ['width' => 200], $html))
+        ->toBe("<img\n        width=\"200\"\n        height=\"150\"\n><img\n        width=\"41\"\n        height=\"31\"\n>");
+});

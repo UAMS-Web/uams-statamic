@@ -68,12 +68,10 @@ class PictureWithAlt extends Picture
     {
         // Accept only a whole number of pixels above zero
         $given = $this->params->get('width');
-        $whole = is_int($given) || (is_string($given) && ctype_digit($given));
-        if (! $whole || (int) $given < 1) {
+        $width = is_int($given) || (is_string($given) && ctype_digit($given)) ? (int) $given : 0;
+        if ($width < 1) {
             return $html;
         }
-
-        $width = (int) $given;
 
         // Follow the aspect ratio parameter, then the asset's own proportions
         $aspect = $this->params->get('aspect_ratio');
@@ -90,9 +88,14 @@ class PictureWithAlt extends Picture
         $height = max(1, (int) round($width * $ratio));
 
         // Replace the first attribute of each kind: the only `<img>` the builders print
-        $html = (string) preg_replace('/(\n\s*)width="\d+"/', '${1}width="'.$width.'"', $html, 1);
-
-        return (string) preg_replace('/(\n\s*)height="\d+"/', '${1}height="'.$height.'"', $html, 1);
+        // preg_replace returns null only when a pattern fails to compile or hits the backtrack limit; both patterns are fixed and have no nesting, so the cast changes no output
+        // @pest-mutate-ignore: RemoveStringCast
+        return (string) preg_replace(
+            ['/(\n\s*)width="\d+"/', '/(\n\s*)height="\d+"/'],
+            ['${1}width="'.$width.'"', '${1}height="'.$height.'"'],
+            $html,
+            1,
+        );
     }
 
     /**
