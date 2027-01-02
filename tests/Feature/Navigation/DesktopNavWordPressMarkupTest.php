@@ -44,8 +44,8 @@ function desktopNavMarkup(): string
     $nav->save();
     /** @var NavTree $tree */
     $tree = $nav->makeTree('default', [
-        ['entry' => 'dn-leaf'],
-        ['entry' => 'dn-parent', 'children' => [['entry' => 'dn-child']]],
+        ['id' => 'dn-leaf-item', 'entry' => 'dn-leaf'],
+        ['id' => 'dn-parent-item', 'entry' => 'dn-parent', 'children' => [['id' => 'dn-child-item', 'entry' => 'dn-child']]],
     ]);
     $tree->save();
 
