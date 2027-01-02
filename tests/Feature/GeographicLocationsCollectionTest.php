@@ -294,6 +294,6 @@ it('reads places through linked entries in every schema-object template, never t
         $linked += substr_count($source, 'mode="linked_entries"');
     }
 
-    // The six place references across the four templates that emit them
-    expect($linked)->toBe(6);
+    // The eight place references across the six templates that emit them
+    expect($linked)->toBe(8);
 });

@@ -5,5 +5,7 @@
 	      immediately after the link text, INSIDE a `target="_blank"` anchor.
 	      Convention: the UAMS KB article + UAMS-Web/uams-statamic-archive#701. Not for icon-only links — give
 	      those an `aria-label` ending in "opens in new window" instead.
+      Pass `hide_icon="true"` to print the screen-reader text alone, as the footer does to match
+      the WordPress footer (UAMS-Web/uams-statamic#2949).
 #}}
-<svg class="external-link-icon" width="0.85em" height="0.85em" viewBox="0 0 256 256" fill="currentColor" style="margin-left:0.25em" aria-hidden="true" focusable="false"><path d="M136,40a8,8,0,0,1,8-8h64a8,8,0,0,1,8,8v64a8,8,0,0,1-16,0V59.31l-98.34,98.35a8,8,0,0,1-11.32-11.32L188.69,48H144A8,8,0,0,1,136,40Zm72,80a8,8,0,0,0-8,8v72H48V72h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,72V200a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V128A8,8,0,0,0,208,120Z"></path></svg><span class="sr-only">opens in new window</span>
+{{ unless hide_icon }}<svg class="external-link-icon" width="0.85em" height="0.85em" viewBox="0 0 256 256" fill="currentColor" style="margin-left:0.25em" aria-hidden="true" focusable="false"><path d="M136,40a8,8,0,0,1,8-8h64a8,8,0,0,1,8,8v64a8,8,0,0,1-16,0V59.31l-98.34,98.35a8,8,0,0,1-11.32-11.32L188.69,48H144A8,8,0,0,1,136,40Zm72,80a8,8,0,0,0-8,8v72H48V72h72a8,8,0,0,0,0-16H48A16,16,0,0,0,32,72V200a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V128A8,8,0,0,0,208,120Z"></path></svg>{{ /unless }}<span class="sr-only">opens in new window</span>

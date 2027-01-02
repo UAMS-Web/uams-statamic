@@ -14,7 +14,8 @@ uses(TestCase::class);
  *
  * The FaD Providers block filters via a `{{ collection:people }}` tag condition
  * (mirroring `searchable:is`); the authored `entries` relationships filter via the
- * shared `clinical_provider_eligible` modifier. This centralizes the contract so
+ * shared `clinical_provider_eligible` modifier, and a location's through the
+ * `clinical_location_providers` tag, which applies the same rule. This centralizes the contract so
  * removing the filter from any one call site fails here (the behavior itself is
  * covered by FadProviderEligibilityFilterTest and ClinicalProviderEligibleTest).
  *
@@ -30,8 +31,8 @@ it('wires the eligibility filter at every provider-relationship render site', fu
         'clinical_provider_profile_eligible_query:is="true"',
     ],
     'location profile — providers at this location' => [
-        'views/clinical_locations/show.antlers.html',
-        'physician_locations | clinical_provider_eligible',
+        'views/clinical_locations/_providers.antlers.html',
+        'clinical_location_providers :providers="physician_locations | raw"',
     ],
     'AoE overview — related clinical providers' => [
         'views/clinical_expertise/_related.antlers.html',

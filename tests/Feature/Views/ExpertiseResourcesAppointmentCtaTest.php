@@ -16,9 +16,9 @@ uses(TestCase::class);
  * The appointment call to action on Area of Expertise and clinical resource pages
  * (UAMS-Web/uams-statamic#1584).
  *
- * An Area of Expertise renders its own authored `cta` bar(s) when it has any,
- * otherwise the default "Make an Appointment" band, and nothing at all when
- * `cta_inherit_disabled` is on. A clinical resource always renders the default
+ * An Area of Expertise always renders the default "Make an Appointment" band. Its own
+ * authored `cta` bar(s) render apart from the band, after the page's text
+ * (UAMS-Web/aether-clinical#544). A clinical resource always renders the default
  * band, except a Provider Spotlight, which carries its own call to action.
  *
  * The expertise cases render `clinical_expertise/_appointment` from an entry
@@ -101,7 +101,7 @@ function renderResourceShowForAppointment(string $blueprint, array $data = []): 
 }
 
 it('shows the default appointment band on an area of expertise with no authored call to action', function (): void {
-    $out = renderExpertiseAppointment(['cta' => null, 'cta_inherit_disabled' => false]);
+    $out = renderExpertiseAppointment(['cta' => null]);
 
     expect(substr_count($out, 'id="appointment-info"'))->toBe(1)
         ->and($out)->toContain('Make an Appointment')
@@ -127,34 +127,31 @@ it('renders the clinic wording as plain text when there are no related locations
         ->and($out)->not->toContain('href="#locations"');
 });
 
-it('shows only the authored call to action when the area of expertise has one', function (): void {
-    $out = renderExpertiseAppointment(['cta' => [authoredExpertiseCtaBar()], 'cta_inherit_disabled' => false]);
+it('shows the default band on an area of expertise that has its own call to action too', function (): void {
+    $out = renderExpertiseAppointment(['cta' => [authoredExpertiseCtaBar()]]);
+
+    expect(substr_count($out, 'id="appointment-info"'))->toBe(1)
+        ->and($out)->not->toContain('Call the Cardiology');
+});
+
+it('shows the authored call to action through its own partial', function (): void {
+    $out = (string) Antlers::parse(
+        '{{ partial:clinical_expertise/cta }}',
+        ['cta' => [authoredExpertiseCtaBar()]],
+        true,
+    );
 
     // The heading and body go through `widont`, which joins the last two words with a no-break space.
     expect($out)->toContain('Call the Cardiology&nbsp;Clinic')
         ->and($out)->toContain('Our cardiologists see new patients on&nbsp;weekdays.')
-        ->and($out)->not->toContain('id="appointment-info"')
-        ->and($out)->not->toContain('Make an Appointment');
-});
-
-it('shows no call to action when cta_inherit_disabled is on and none is authored', function (): void {
-    $out = renderExpertiseAppointment(['cta' => null, 'cta_inherit_disabled' => true]);
-
-    expect(trim($out))->toBe('');
-});
-
-it('still shows the authored call to action when cta_inherit_disabled is on', function (): void {
-    // The opt-out suppresses only what the entry would otherwise be given; its own call to action always renders.
-    $out = renderExpertiseAppointment(['cta' => [authoredExpertiseCtaBar()], 'cta_inherit_disabled' => true]);
-
-    expect($out)->toContain('Call the Cardiology&nbsp;Clinic')
         ->and($out)->not->toContain('id="appointment-info"');
 });
 
-it('renders the area of expertise show template through the appointment partial', function (): void {
+it('renders the area of expertise show template through both partials', function (): void {
     $source = (string) file_get_contents(servedResourcePath('views/clinical_expertise/show.antlers.html'));
 
-    expect(substr_count($source, '{{ partial:clinical_expertise/appointment }}'))->toBe(1);
+    expect(substr_count($source, '{{ partial:clinical_expertise/appointment }}'))->toBe(1)
+        ->and(substr_count($source, '{{ partial:clinical_expertise/cta }}'))->toBe(1);
 });
 
 it('gives the related locations section the anchor the default band links to', function (): void {
@@ -162,7 +159,7 @@ it('gives the related locations section the anchor the default band links to', f
         'clinical_locations' => [['title' => 'UAMS Medical Center', 'url' => '/location/uams-medical-center']],
     ], true);
 
-    expect($out)->toContain('<section class="aoe-related-section aoe-related-locations" id="locations">');
+    expect($out)->toContain('<section class="uams-module location-list bg-auto" id="locations"');
 });
 
 it('shows the default appointment band on a clinical resource page', function (): void {
@@ -177,5 +174,5 @@ it('does not add the default band to a provider spotlight resource', function ()
     $out = renderResourceShowForAppointment('provider_spotlight');
 
     expect($out)->not->toContain('id="appointment-info"')
-        ->and($out)->toContain('Provider Spotlight');
+        ->and($out)->toContain('single-clinical-resource');
 });

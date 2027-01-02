@@ -18,7 +18,7 @@ A form may instead name a **role key** in [`config/forms.php`](../../config/form
 to: '{{ config:forms.recipients.institutional_relations }}'
 ```
 
-`Statamic\Forms\Email::parseConfig()` resolves `config:` and Antlers against Laravel config before sending, so a form that still names a key sends to that key's address. Six of the seven forms in the submodule name a key today; each keeps working until an editor replaces the key with an address. `innovation_video_assessment_upload_form` sends no notification.
+`Statamic\Forms\Email::parseConfig()` resolves `config:` and Antlers against Laravel config before sending, so a form that still names a key sends to that key's address. Six of the seven forms in the submodule name a key today; each keeps working until an editor replaces the key with an address. `innovation_video_assessment_upload_form` holds an address entered on the form.
 
 ## Giving a site its own recipients
 
@@ -54,7 +54,7 @@ An unset or empty per-site variable fails the submit as described below for any 
 
 Statamic's Git Automation tracks `resource_path('forms')` in [`config/statamic/git.php`](../../config/statamic/git.php) and commits each tracked path to the repository it sits in, so a form edit is committed to `aether-submodule-form-definitions`, not to this repository. When production commits and pushes is not yet decided ([#253](https://github.com/UAMS-Web/uams-statamic/issues/253)).
 
-The field definitions in `resources/blueprints/forms/` stay in this repository: the same split as collection blueprints here and their entries in the `content` submodule.
+A form's fields (its questions, help text and example text) are saved in the same repository, in [`resources/forms/blueprints/`](../../resources/forms/), so a change to them is committed there too. The `forms` entry of `blueprints_path` in [`config/statamic/system.php`](../../config/statamic/system.php) sets that directory. Every other blueprint stays in this repository ([#2890](https://github.com/UAMS-Web/uams-statamic/issues/2890)).
 
 ## Getting the submodule
 

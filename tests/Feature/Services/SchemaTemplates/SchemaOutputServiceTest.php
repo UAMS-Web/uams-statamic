@@ -6,7 +6,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Fluent;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use Mockery\MockInterface;
-use PHPUnit\Framework\Assert;
 use Statamic\Contracts\Query\Builder as StatamicQueryBuilderContract;
 use Statamic\Contracts\Taxonomies\Term as TermContract;
 use Statamic\Entries\Entry as EntryModel;
@@ -16,6 +15,7 @@ use Statamic\Fields\Field;
 use Statamic\Fields\Fields;
 use Statamic\Fields\Value;
 use Statamic\Taxonomies\LocalizedTerm;
+use Tests\Support\ContentSubmodule;
 use Tests\Support\Doubles\SchemaOutputServiceTitledTerm;
 use Tests\TestCase;
 use UAMSWeb\Aether\Schema\Templates\SchemaOutputService;
@@ -479,7 +479,7 @@ it('hydrates terms-like fields on a real certification fixture', function () {
     $term = TermFacade::find('certifications::american-board-of-orthopaedic-surgery-orthopaedic-surgery');
 
     if ($term === null) {
-        Assert::markTestSkipped('Fixture certification term missing from content.');
+        ContentSubmodule::reportMissing('term certifications::american-board-of-orthopaedic-surgery-orthopaedic-surgery');
     }
 
     $service = schemaMethodOwner(app(SchemaOutputService::class), 'injectSchemaPrimaryRelatedTaxonomyTermFromAntlersOverlay');

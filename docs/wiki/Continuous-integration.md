@@ -1,5 +1,7 @@
 Every pull request to this repository runs the checks in [`ci.yml`](https://github.com/UAMS-Web/uams-statamic/blob/main/.github/workflows/ci.yml). This page covers the one test workflow a person starts by hand: **Package host tests**.
 
+A pull request that changes PHP code under `app` also runs [`mutation.yml`](https://github.com/UAMS-Web/uams-statamic/blob/main/.github/workflows/mutation.yml). It changes that code in small ways and reports each change that no test notices. It can take more than an hour, and a merge does not wait for it.
+
 ## What the workflow runs
 
 The site installs a set of `uams-web/*` packages. Some of their tests need the whole site around them, so they cannot run in the package's own checks. Each package keeps those tests in its `tests/Feature` folder.

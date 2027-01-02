@@ -33,7 +33,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { pathToFileURL } from 'node:url'
+import { isMainModule } from './gate-process.mjs'
 
 export const DEFAULT_REPO = 'UAMS-Web/uams-statamic'
 export const HANDED_BACK = 'handed-back'
@@ -135,7 +135,7 @@ export function postVerdict({ pr, bodyFile, handBack, repo }, run) {
     return { comment, handedBack, labels, warning }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
     try {
         const options = parseArgs(process.argv.slice(2))
         const result = postVerdict(options, (command, args) => execFileSync(command, args, { encoding: 'utf8' }))

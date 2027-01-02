@@ -64,7 +64,7 @@ it('renders a post card with image, title, date, excerpt, and a show-page link',
         ->toContain('itemtype="https://schema.org/Article"')
         ->toContain('Big Health News')
         ->toContain('A short summary of the story.')
-        ->toContain('<img src="/img/hero.jpg"')
+        ->toMatch('#<img\s+src="/img/hero\.jpg"#')
         ->toContain('alt="Hero alt"')
         // The read-more link targets the post's own url, not the image url.
         ->toContain('href="/2026/01/02/big-health-news"')

@@ -22,6 +22,9 @@ use Statamic\Facades\Antlers;
 $mobileMenuFixture = '';
 
 beforeEach(function () use (&$mobileMenuFixture): void {
+    // The area section menu path renders the mobile menu without a navigation.
+    config(['navigation.aoe_section_menu' => true]);
+
     /** @var array<string, array{file: string}> $manifest */
     $manifest = json_decode(File::get(public_path('build/manifest.json')), true);
     $themeCss = '/build/'.($manifest['resources/scss/bootstrap/uams_2020/app.scss']['file'] ?? '');

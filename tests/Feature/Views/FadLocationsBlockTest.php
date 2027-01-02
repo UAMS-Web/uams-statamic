@@ -83,8 +83,8 @@ it('wires the block to the shared list body, filtering on request, with no ontol
         ->and($src)->toContain('partial:clinical_locations/list_body')
         ->and($src)->toContain('fad_facet="true"');
 
-    // The filter UI renders only when the editor turns filtering on.
-    expect($src)->toContain('{{ if enable_filtering }}')
+    // The filter UI renders only when the editor turns filtering on and there is a list to filter.
+    expect($src)->toContain('{{ if enable_filtering && !no_results }}')
         ->and($src)->toContain("x-data=\"fadFilter(['location_type', 'region'], 'location', 'locations')\"");
 
     // It is bespoke now: it no longer delegates to the shared ontology partial.

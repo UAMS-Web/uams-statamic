@@ -14,8 +14,8 @@ uses(TestCase::class);
 /**
  * The related-entity sections and the document list on a `clinical_resources`
  * page (UAMS-Web/uams-statamic#1582), rendered in the layouts the Find-a-Doc
- * clinical resource page uses: provider, location and expertise cards, the
- * provider cutoff, related resources as cards up to four and a list above that,
+ * clinical resource page uses: provider, location and expertise cards, every
+ * provider in one list, related resources as cards up to four and a list above that,
  * and a file-type icon on each document.
  *
  * Rendered hermetically from synthetic data arrays, so no content or Stache is
@@ -115,30 +115,15 @@ function relatedResources(int $count): array
     return $resources;
 }
 
-it('renders every related provider as a card when the list is at the cutoff', function (): void {
-    $html = renderResourceRelated(['clinical_providers' => relatedProviders(18)]);
+it('renders every related provider once, then the button for a long list', function (int $count): void {
+    $html = renderResourceRelated(['clinical_providers' => relatedProviders($count)]);
 
-    expect(substr_count($html, '>View Profile</a>'))->toBe(18)
-        ->and($html)->toContain('card-list card-list-doctors')
-        ->and($html)->toContain('Provider 18')
-        ->and($html)->not->toContain('Load all providers')
+    expect(substr_count($html, '<div class="card provider-card">'))->toBe($count)
+        ->and(substr_count($html, '>View Profile</a>'))->toBe($count)
+        ->and(substr_count($html, '<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">'))->toBe(1)
+        ->and($html)->toContain('<button class="btn btn-lg btn-primary" aria-label="Load all providers">Load All</button>')
         ->and($html)->not->toContain('<details');
-});
-
-it('shows the first 12 providers and puts the rest behind a control above the cutoff', function (): void {
-    $html = renderResourceRelated(['clinical_providers' => relatedProviders(19)]);
-
-    [$visible, $rest] = explode('<details', $html, 2);
-
-    expect(substr_count($visible, '>View Profile</a>'))->toBe(12)
-        ->and($visible)->toContain('Provider 12')
-        ->and($visible)->not->toContain('Provider 13')
-        ->and(substr_count($rest, '>View Profile</a>'))->toBe(7)
-        ->and($rest)->toContain('<summary class="btn btn-primary">Load all providers</summary>')
-        ->and($rest)->toContain('Provider 13')
-        ->and($rest)->toContain('Provider 19')
-        ->and($rest)->not->toContain('Provider 12<');
-});
+})->with([1, 19]);
 
 it('renders related locations and areas of expertise as cards', function (): void {
     $html = renderResourceRelated([
@@ -152,18 +137,19 @@ it('renders related locations and areas of expertise as cards', function (): voi
         ->and($html)->toContain('Areas of Expertise')
         ->and($html)->toContain('class="card expertise-card h-100"')
         ->and($html)->toContain('Cardiology')
-        ->and($html)->not->toContain('clinical-resource-related-list');
+        ->and($html)->not->toContain('link-list-layout-split');
 });
 
-it('renders conditions and treatments as link lists, as Find-a-Doc does', function (): void {
+it('renders conditions and treatments as sections of names, as Find-a-Doc does', function (): void {
     $html = renderResourceRelated([
         'clinical_conditions' => [['title' => 'Heart Failure', 'url' => '/conditions/heart-failure']],
         'clinical_services' => [['title' => 'Bypass Surgery', 'url' => '/treatments/bypass']],
     ]);
 
-    expect(substr_count($html, 'class="clinical-resource-related-list"'))->toBe(2)
-        ->and($html)->toContain('<a href="/conditions/heart-failure">Heart Failure</a>')
-        ->and($html)->toContain('<a href="/treatments/bypass">Bypass Surgery</a>')
+    expect($html)->toContain('id="conditions"')
+        ->and($html)->toContain('id="treatments"')
+        ->and($html)->toContain('Heart Failure')
+        ->and($html)->toContain('Bypass Surgery')
         ->and($html)->not->toContain('card h-100');
 });
 
@@ -173,18 +159,19 @@ it('renders up to four related resources as cards', function (): void {
     expect(substr_count($html, '<div class="card h-100 card-align-left">'))->toBe(4)
         ->and($html)->toContain('Related Resources')
         ->and($html)->toContain('Resource 4')
-        ->and($html)->not->toContain('clinical-resource-related-list');
+        ->and($html)->not->toContain('link-list-layout-split');
 });
 
-it('renders more than four related resources as a link list', function (): void {
+it('renders more than four related resources as a list beside their heading', function (): void {
     $html = renderResourceRelated(['clinical_resources' => relatedResources(5)]);
 
-    expect($html)->toContain('class="clinical-resource-related-list"')
-        ->and($html)->toContain('<a href="/clinical-resource/r-5">Resource 5</a>')
+    expect($html)->toContain('link-list link-list-layout-split')
+        ->and(substr_count($html, '<li class="item">'))->toBe(5)
+        ->and($html)->toContain('<a href="/clinical-resource/r-5" aria-label="View Clinical Resource page for Resource 5">Resource 5</a>')
         ->and($html)->not->toContain('<div class="card h-100 card-align-left">');
 });
 
-it('does not let the page resource\'s own introduction fall through into a related resource card', function (): void {
+it("does not let the page resource's own introduction fall through into a related resource card", function (): void {
     $html = renderResourceRelated([
         'intro' => '<p>The page resource introduction.</p>',
         'clinical_resources' => relatedResources(1),
@@ -194,7 +181,7 @@ it('does not let the page resource\'s own introduction fall through into a relat
         ->and($html)->not->toContain('The page resource introduction.');
 });
 
-it('still shows a related resource\'s own introduction on its card', function (): void {
+it("still shows a related resource's own introduction on its card", function (): void {
     $html = renderResourceRelated([
         'intro' => '<p>The page resource introduction.</p>',
         'clinical_resources' => [
@@ -289,8 +276,8 @@ it('titles each related card one level below its section heading', function (): 
         'clinical_resources' => relatedResources(1),
     ]);
 
-    expect($html)->toContain('<h3 class="card-title h5" itemprop="https://schema.org/name">UAMS Medical Center</h3>')
-        ->and($html)->toContain('<h3 class="card-title h5"><span itemprop="name">Cardiology</span></h3>')
+    expect($html)->toContain('<h3 class="card-title h5"><a href="/location/medical-center" itemprop="https://schema.org/name">UAMS Medical Center</a></h3>')
+        ->and($html)->toContain('<h3 class="card-title h5"><a href="/expertise/cardiology" itemprop="name">Cardiology</a></h3>')
         ->and($html)->toContain('<h3 class="card-title h5" itemprop="https://schema.org/name">Resource 1</h3>')
         ->and($html)->not->toContain('<h2 class="card-title');
 });
@@ -301,21 +288,9 @@ it('keeps an archive card titled h2 when no heading level is passed', function (
     expect($html)->toContain($heading);
 })->with([
     'resource card' => ['clinical_resources/card', 'Resource 1', '<h2 class="card-title h5" itemprop="https://schema.org/name">Resource 1</h2>'],
-    'location card' => ['clinical_locations/card', 'UAMS Medical Center', '<h2 class="card-title h5" itemprop="https://schema.org/name">UAMS Medical Center</h2>'],
-    'expertise card' => ['clinical_expertise/card', 'Cardiology', '<h2 class="card-title h5"><span itemprop="name">Cardiology</span></h2>'],
+    'location card' => ['clinical_locations/card', 'UAMS Medical Center', '<h2 class="card-title h5"><a href="/card" itemprop="https://schema.org/name">UAMS Medical Center</a></h2>'],
+    'expertise card' => ['clinical_expertise/card', 'Cardiology', '<h2 class="card-title h5"><a href="/card" itemprop="name">Cardiology</a></h2>'],
 ]);
-
-it('gives the related provider cards their own item scope', function (): void {
-    $html = renderResourceRelated(['clinical_providers' => relatedProviders(19)]);
-
-    expect(substr_count($html, '<div class="card-list card-list-doctors" itemscope itemtype="https://schema.org/ItemList">'))->toBe(2);
-});
-
-it('marks every related provider card for its own width rule, behind the control too', function (): void {
-    $html = renderResourceRelated(['clinical_providers' => relatedProviders(19)]);
-
-    expect(substr_count($html, '<div class="card provider-card">'))->toBe(19);
-});
 
 it('escapes a related title on the link-list path', function (): void {
     $html = renderResourceRelated([

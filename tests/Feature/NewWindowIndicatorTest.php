@@ -70,3 +70,21 @@ it('carries the cue in the accessible name for icon-only and aria-label links', 
     $hero = File::get(resource_path('views/layout/page-header/_hero-content.antlers.html'));
     expect($hero)->toContain("', opens in new window'");
 });
+
+it('prints the screen-reader text alone when the icon is hidden', function (): void {
+    $html = (string) Antlers::parse('{{ partial:components/new_window_indicator hide_icon="true" }}', []);
+
+    expect($html)
+        ->toContain('<span class="sr-only">opens in new window</span>')
+        ->not->toContain('<svg')
+        ->not->toContain('external-link-icon');
+});
+
+it('hides the icon on every footer link, as the WordPress footer prints none', function (): void {
+    foreach (['layout/footer/navigation/_resource.antlers.html', 'layout/footer/contact/_contact.antlers.html'] as $view) {
+        $markup = File::get(servedResourcePath("views/{$view}"));
+
+        expect(substr_count($markup, 'partial:components/new_window_indicator'))
+            ->toBe(substr_count($markup, 'partial:components/new_window_indicator hide_icon="true"'));
+    }
+});

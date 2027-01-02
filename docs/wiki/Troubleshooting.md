@@ -9,6 +9,7 @@ One entry per symptom, as you meet it.
 - [Pages fail with `no such table: assets_meta`](#pages-fail-with-no-such-table-assets_meta)
 - [New content or asset details do not show after an update](#new-content-or-asset-details-do-not-show-after-an-update)
 - [A scheduled task or a queued job did not run](#a-scheduled-task-or-a-queued-job-did-not-run)
+- [A visitor reports an error page](#a-visitor-reports-an-error-page)
 
 For anything not listed, start with the end of `storage/logs/laravel.log`, where the default `LOG_STACK=single` writes every error.
 
@@ -46,7 +47,7 @@ On Windows, check the response headers for the page in the browser's Network tab
 | --- | --- |
 | `on` | The page cache served this response or the response qualifies for storage. This alone cannot tell whether the page was ready before the visit. |
 | `off` | No page cache strategy is configured. |
-| `bypassed` | The page cache is configured but skipped this response. This can happen for a private page or an editor preview. |
+| `bypassed` | The page cache is configured but skipped this response. This can happen for a private page, an editor preview or a signed-in visitor. |
 
 Under the `full` strategy, a page served directly from disk never reaches the application and carries no such header. For a recently edited page, see [While structured data rebuilds](Page-request-cost.md#while-structured-data-rebuilds).
 
@@ -90,3 +91,23 @@ Under the `full` strategy, a page served directly from disk never reaches the ap
 3. `php artisan queue:failed` lists the jobs that failed, with an id. Fix the cause that `storage/logs/laravel.log` gives, then run `php artisan queue:retry <id>`.
 
 The scheduler does not repeat a run it missed. After an outage, run `php artisan statamic:search:update --all`, because an entry whose date passed in that time can be missing from the search index.
+
+## A visitor reports an error page
+
+**Cause:** the heading on the page says which error it is.
+
+| Heading | Code | What it means |
+| --- | ---: | --- |
+| Access restricted | 403 | The visitor may not see this page. |
+| Page not found | 404 | No page or redirect has this address. |
+| This page is gone | 410 | A redirect rule says the page was removed for good. |
+| This page was open too long | 419 | The form was sent after its session ended. It was not received. |
+| Too many requests | 429 | A limit was reached. Most limits count by network, which many visitors can share. The page says how long to wait. |
+| Unavailable for legal reasons | 451 | A redirect rule says so. |
+| Something went wrong | 500 | An error in the site. `storage/logs/laravel.log` has the details, and the page never shows them. |
+| This site is being updated | 503 | The site is in maintenance mode. |
+| This page is not available right now | 503 | One part of the site is switched off or not answering. |
+
+**Fix:** for a 500, start with the log. A form may already have arrived before the error, so check the submissions before asking the visitor to send it again. For a 503 in maintenance mode, `php artisan up` brings the site back.
+
+The pages are in [`resources/views/errors`](https://github.com/UAMS-Web/uams-statamic/tree/main/resources/views/errors). The 419, 429, 500 and 503 pages use no layout, database or built file, so they still show when one of those is the problem.

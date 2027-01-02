@@ -4,21 +4,23 @@
 	@desc The contact information in the global footer.
 
 #}}
-<div class="schema">
+<div class="schema" itemscope itemtype="https://schema.org/LocalBusiness">
 	{{ partial:layout/footer/contact/logo }}
 
+	{{# The organization's full name, for a screen reader and the business microdata #}}
+	{{ if uams_multisite_settings:copyright_holder }}
+		<span itemprop="name" class="sr-only">{{ uams_multisite_settings:copyright_holder | sanitize }}</span>
+	{{ /if }}
+
+	{{# Several addresses get visible, bold labels #}}
+	{{ $label_tag = uams_multisite_settings:physical_address | count > 1 ? 'strong' : 'span' }}
+
 	{{ uams_multisite_settings:physical_address scope="footer_physical_address"}}
-		<div class="schema-address">
-			{{ if uams_multisite_settings:physical_address|count > 1 }}
-				<strong>{{ footer_physical_address:title }}:</strong>
-			{{ else }}
-				<strong class="sr-only">{{ footer_physical_address:title }}:</strong>
-			{{ /if }}
-			<span>{{ footer_physical_address:address_group:street_address_1 }}{{ if footer_physical_address:address_group:street_address_2 }}, {{ footer_physical_address:address_group:street_address_2 }}{{ /if }}</span>,
-			<span>{{ footer_physical_address:address_group:city }}</span>,
-			{{ footer_physical_address:address_group:state:label }} <span>{{ footer_physical_address:address_group:zip }}</span>{{ if footer_physical_address:address_group:country == 'US' }}<span class="sr-only">, {{ footer_physical_address:address_group:country:label }}</span>{{ else }}, {{ footer_physical_address:address_group:country:label }}{{ /if }}
-			<meta content="{{ footer_physical_address:address_group:state }}" />
-			<meta content="{{ footer_physical_address:address_group:country }}" />
+		<div class="schema-address" itemprop="address" itemscope itemtype="https://schema.org/PostalAddress">
+			<strong{{ if $label_tag == 'span' }} class="sr-only"{{ /if }}>{{ footer_physical_address:title }}:</strong>
+			<span itemprop="streetAddress">{{ footer_physical_address:address_group:street_address_1 }}{{ if footer_physical_address:address_group:street_address_2 }} {{ footer_physical_address:address_group:street_address_2 }}{{ /if }}</span>,
+			<span itemprop="addressLocality">{{ footer_physical_address:address_group:city }}</span>,
+			<span itemprop="addressRegion">{{ footer_physical_address:address_group:state }}</span> <span itemprop="postalCode">{{ footer_physical_address:address_group:zip }}</span>{{ if footer_physical_address:address_group:country != 'US' }}, {{ footer_physical_address:address_group:country:label }}{{ /if }}
 		</div>
 	{{ /uams_multisite_settings:physical_address }}
 
@@ -27,8 +29,8 @@
 
 			{{ if type == 'phone_number' }}
 				<span>
-					<strong><span><span>{{ phone_group:title }}</span>{{ if phone_group:phone_contactpointoption }} ({{ ( phone_group:phone_contactpointoption | pluck('key') | join(', ') ) | replace('TollFree', 'Toll-Free') | replace('HearingImpairedSupported', 'TTY') }}){{ /if }}</span>:</strong>
-					<a href="tel:{{ phone_group:phone }}">{{ phone_group:phone | format_phone }}</a>
+					<{{ $label_tag }}><span><span>{{ phone_group:title }}</span>{{ if phone_group:phone_contactpointoption }} ({{ ( phone_group:phone_contactpointoption | pluck('key') | join(', ') ) | replace('TollFree', 'Toll-Free') | replace('HearingImpairedSupported', 'TTY') }}){{ /if }}</span>:</{{ $label_tag }}>
+					<span itemprop="telephone"><a href="tel:{{ phone_group:phone }}">{{ phone_group:phone | format_phone:parenthesized }}</a></span>
 				</span>
 				<meta content="{{ phone_group:phone }}" />
 				{{ if phone_group:phone_contactpointoption }}
@@ -40,20 +42,20 @@
 
 			{{ elseif type == 'fax_number' }}
 				<span>
-					<strong><span>{{ fax_group:title }}</span>:</strong>
+					<{{ $label_tag }}><span>{{ fax_group:title }}</span>:</{{ $label_tag }}>
 					<span>{{ fax_group:fax }}</span>
 				</span>
 				<meta content="{{ fax_group:fax }}" />
 
 			{{ elseif type == 'email_address' }}
 				<span>
-					<strong><span>{{ email_address_group:title }}</span>:</strong>
+					<{{ $label_tag }}><span>{{ email_address_group:title }}</span>:</{{ $label_tag }}>
 					<a href="mailto:{{ email_address_group:email_address }}">{{ email_address_group:email_address }}</a>
 				</span>
 				<meta content="{{ email_address_group:email_address }}" />
 
 			{{ elseif type == 'text_link' }}
-				<a href="{{ text_link_group:url | sanitize_url }}"{{ text_link_group:new_window ?= ' target="_blank" rel="noopener noreferrer"' }}>{{ text_link_group:text | sanitize }}{{ if text_link_group:new_window }}{{ partial:components/new_window_indicator }}{{ /if }}</a>
+				<a href="{{ text_link_group:url | sanitize_url }}"{{ text_link_group:new_window ?= ' target="_blank" rel="noopener noreferrer"' }}>{{ text_link_group:text | sanitize }}{{ if text_link_group:new_window }}{{ partial:components/new_window_indicator hide_icon="true" }}{{ /if }}</a>
 
 			{{ /if }}
 
@@ -78,7 +80,7 @@
 		accessible name. #}}
 	{{ if uams_multisite_settings:footer_action_link:url && uams_multisite_settings:footer_action_link:text }}
 		<div class="schema-action-link">
-			<a href="{{ uams_multisite_settings:footer_action_link:url | sanitize_url }}"{{ if uams_multisite_settings:footer_action_link:new_window }} target="_blank" rel="noopener noreferrer"{{ /if }}>{{ uams_multisite_settings:footer_action_link:text | sanitize }}{{ if uams_multisite_settings:footer_action_link:new_window }}{{ partial:components/new_window_indicator }}{{ /if }}</a>
+			<a href="{{ uams_multisite_settings:footer_action_link:url | sanitize_url }}"{{ if uams_multisite_settings:footer_action_link:new_window }} target="_blank" rel="noopener noreferrer"{{ /if }}>{{ uams_multisite_settings:footer_action_link:text | sanitize }}{{ if uams_multisite_settings:footer_action_link:new_window }}{{ partial:components/new_window_indicator hide_icon="true" }}{{ /if }}</a>
 		</div>
 	{{ /if }}
 

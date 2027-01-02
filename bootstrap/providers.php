@@ -11,6 +11,7 @@ use App\Providers\CustomEntryServiceProvider;
 use App\Providers\CustomFieldComposerServiceProvider;
 use App\Providers\EmailBuilderServiceProvider;
 use App\Providers\EventServiceProvider;
+use App\Providers\FrontEndAccountsServiceProvider;
 use App\Providers\KnowledgeBaseServiceProvider;
 use App\Providers\ListingsManagementServiceProvider;
 use App\Providers\MapsServiceProvider;
@@ -20,6 +21,7 @@ use App\Providers\SchemaServiceProvider;
 use App\Providers\SearchServiceProvider;
 use App\Providers\SecurityDefaultsServiceProvider;
 use App\Providers\SiteClearGuardServiceProvider;
+use App\Providers\StaticCachingServiceProvider;
 use App\Providers\StillatRelationshipsServiceProvider;
 use App\Providers\ValidationServiceProvider;
 
@@ -32,6 +34,7 @@ return [
     BardMutatorServiceProvider::class,
     BardContentSanitizerServiceProvider::class,
     EventServiceProvider::class,
+    FrontEndAccountsServiceProvider::class,
     CustomEntryServiceProvider::class,
     ListingsManagementServiceProvider::class,
     MapsServiceProvider::class,
@@ -40,6 +43,7 @@ return [
     CustomFieldComposerServiceProvider::class,
     SchemaServiceProvider::class,
     SearchServiceProvider::class,
+    StaticCachingServiceProvider::class,
     StillatRelationshipsServiceProvider::class,
     SecurityDefaultsServiceProvider::class,
     SiteClearGuardServiceProvider::class,

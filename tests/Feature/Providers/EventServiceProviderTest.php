@@ -8,6 +8,7 @@ use App\Listeners\CaptureRedirectOnEntryDelete;
 use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\HashVisibilityPassword;
+use App\Listeners\MarkNewPortrait;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
@@ -17,7 +18,9 @@ use App\Listeners\RedirectSuppressedDependents;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
+use App\Listeners\SetPagePunctuation;
 use App\Listeners\ValidateClinicalExpertiseEntry;
+use App\Stache\KeepIndexNames;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider;
 use Illuminate\Support\Facades\Event;
 use Statamic\Events\AssetDeleting;
@@ -144,6 +147,8 @@ it('maps each event to its listeners in the order they run', function (): void {
     // Each entry is written out so that dropping one, the listener another package also
     // registers included, fails here: the pair check above reads only `App\Listeners`
     expect(new App\Providers\EventServiceProvider(app())->listens())->toBe([
+        'cache:clearing' => [KeepIndexNames::class.'@remember'],
+        'cache:cleared' => [KeepIndexNames::class.'@restore'],
         EntrySaving::class => [
             SetCurrentEntryForTitleFormat::class,
             ValidateClinicalExpertiseEntry::class,
@@ -159,12 +164,14 @@ it('maps each event to its listeners in the order they run', function (): void {
         ResponseCreated::class => [
             RedirectOrphanedDescendants::class,
             RedirectSuppressedDependents::class,
+            SetPagePunctuation::class,
         ],
         AssetDeleting::class => [
             DeleteYamlAssetMetadata::class,
         ],
         AssetUploaded::class => [
             SetAssetMetadataFromUpload::class,
+            MarkNewPortrait::class,
             ProcessImageOnUpload::class,
         ],
         AssetReuploaded::class => [

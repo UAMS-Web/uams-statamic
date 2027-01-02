@@ -28,7 +28,7 @@
 	{{ /if }}
 	<div class="text-container">
 		<div class="graphic-title-heading">
-			<h1>{{ title | widont }}</h1>
+			<h1>{{ if heading_supertitle }}{{ partial:layout/page-header/heading_supertitle }}{{ /if }}{{ title | widont }}{{ if heading_parent_name }} {{ partial:layout/page-header/heading_parent }}{{ /if }}</h1>
 		</div>
 		{{ if header_graphic:body }}
 		<div class="graphic-title-body">
