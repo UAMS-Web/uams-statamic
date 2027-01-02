@@ -15,6 +15,7 @@ use Statamic\Facades\Site;
 use Statamic\Sites\Site as SiteModel;
 use Statamic\StaticCaching\Cacher;
 use Statamic\StaticCaching\Cachers\ApplicationCacher;
+use Statamic\StaticCaching\Cachers\NullCacher;
 use Statamic\StaticCaching\Middleware\Cache;
 use Statamic\StaticCaching\NoCache\Session;
 use Statamic\StaticCaching\Replacer;
@@ -48,11 +49,8 @@ final class ShareHomepageCache extends Cache
         $request,
         Closure $next,
     ): SymfonyResponse {
-        if (! $this->homepageCacher instanceof ApplicationCacher || ! $this->isSharedPage($request)) {
-            return $this->handleNormally($request, $next);
-        }
-
-        if ($request->user() !== null && \in_array(
+        // A signed-in visitor gets a page rendered for them, on every address, and it is never saved.
+        if (! $this->homepageCacher instanceof NullCacher && $request->user() !== null && \in_array(
             $request->method(),
             ['GET', 'HEAD'],
             // Request::method() returns a string. Neither allowed method is numeric, so loose comparison gives the same result.
@@ -75,6 +73,10 @@ final class ShareHomepageCache extends Cache
             $response->headers->set('X-Statamic-Uncacheable', 'true');
 
             return $response;
+        }
+
+        if (! $this->homepageCacher instanceof ApplicationCacher || ! $this->isSharedPage($request)) {
+            return $this->handleNormally($request, $next);
         }
 
         if (! $this->canShare($request)) {
