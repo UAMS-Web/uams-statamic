@@ -10,9 +10,12 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Assert;
 use Statamic\Facades\Antlers;
 use Statamic\Facades\URL;
+use Symfony\Component\HttpFoundation\Response as BaseResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\TestCase;
 
 /**
@@ -139,6 +142,48 @@ it('stores a statically cached page with the slashes', function (): void {
     Assert::assertSame('<a href="/about/">about</a>', $response->getContent());
     Assert::assertContains(TrailingSlashReplacer::class, config()->array('statamic.static_caching.replacers'));
 });
+
+it('stores a cached response without a type as a page, and leaves another type alone', function (?string $type, string $expected): void {
+    $response = new Response('<a href="/about">about</a>', 200, $type === null ? [] : ['Content-Type' => $type]);
+
+    (new TrailingSlashReplacer)->prepareResponseToCache($response, $response);
+
+    Assert::assertSame($expected, $response->getContent());
+})->with([
+    'no type' => [null, '<a href="/about/">about</a>'],
+    'JSON' => ['application/json', '<a href="/about">about</a>'],
+]);
+
+it('leaves a response that is not a page as it was built', function (BaseResponse $response): void {
+    $sent = (new PrintTrailingSlashes)->handle(Request::create('/old'), fn (): BaseResponse => $response);
+
+    Assert::assertSame($response, $sent);
+    Assert::assertSame('<a href="/about">about</a>', $response instanceof StreamedResponse
+        ? TestResponse::fromBaseResponse($response)->streamedContent()
+        : $response->getContent());
+})->with([
+    'no type' => fn (): BaseResponse => new Response('<a href="/about">about</a>'),
+    'JSON' => fn (): BaseResponse => new Response('<a href="/about">about</a>', 200, ['Content-Type' => 'application/json']),
+    'a stream' => fn (): BaseResponse => new StreamedResponse(static function (): void {
+        echo '<a href="/about">about</a>';
+    }, 200, ['Content-Type' => 'text/html']),
+]);
+
+it('puts the slash setting back once the sitemap is answered', function (bool $before): void {
+    URL::enforceTrailingSlashes($before);
+
+    try {
+        $response = (new PrintTrailingSlashes)->handle(
+            Request::create('/health/sitemap.xml'),
+            fn (): BaseResponse => new Response(URL::isEnforcingTrailingSlashes() ? 'on' : 'off'),
+        );
+
+        Assert::assertSame('on', $response->getContent());
+        Assert::assertSame($before, URL::isEnforcingTrailingSlashes());
+    } finally {
+        URL::enforceTrailingSlashes(false);
+    }
+})->with(['off before' => false, 'on before' => true]);
 
 it('sends a redirect to the slash form and leaves files and other sites alone', function (string $to, string $expected): void {
     $response = (new PrintTrailingSlashes)->handle(Request::create('/old'), fn (): RedirectResponse => redirect()->to($to));

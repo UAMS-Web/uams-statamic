@@ -26,9 +26,10 @@ final class SlashlessApplicationCacher extends ApplicationCacher
             $request = $request->duplicate(server: array_merge($request->server->all(), ['REQUEST_URI' => $trimmed]));
         }
 
+        /** @var string $url */
         $url = parent::getUrl($request);
 
-        return \is_string($url) ? $url : '';
+        return $url;
     }
 
     /**
@@ -47,7 +48,7 @@ final class SlashlessApplicationCacher extends ApplicationCacher
      */
     public function invalidateUrls($urls): void
     {
-        parent::invalidateUrls(array_map(self::withoutSlash(...), array_values(collect($urls)->all())));
+        parent::invalidateUrls(array_map(self::withoutSlash(...), collect($urls)->all()));
     }
 
     /** The address with no slash at the end of its path. A home page keeps its own. */
@@ -55,7 +56,7 @@ final class SlashlessApplicationCacher extends ApplicationCacher
     {
         $head = substr($url, 0, strcspn($url, '?#'));
 
-        if (! str_ends_with($head, '/') || (string) parse_url($head, PHP_URL_PATH) === '/') {
+        if (! str_ends_with($head, '/') || parse_url($head, PHP_URL_PATH) === '/') {
             return $url;
         }
 

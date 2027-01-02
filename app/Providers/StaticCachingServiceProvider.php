@@ -17,8 +17,8 @@ class StaticCachingServiceProvider extends ServiceProvider
         // trailing slash its visitors use (#2861).
         $staticCache = $this->app->make(StaticCacheManager::class);
         $staticCache->extend('application', function ($app, array $config) use ($staticCache): SlashlessApplicationCacher {
+            /** @var CacheRepository $store */
             $store = $staticCache->cacheStore();
-            \assert($store instanceof CacheRepository);
 
             return new SlashlessApplicationCacher($store, $config);
         });
