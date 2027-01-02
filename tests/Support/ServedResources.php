@@ -36,7 +36,10 @@ final class ServedResources
     private const string ADDON_PREFIX = 'vendor/uams-web/aether-';
 
     /**
-     * The site's blueprint directory and every blueprint namespace an add-on registers.
+     * The site's blueprint directories and every blueprint namespace an add-on registers.
+     *
+     * The fields of the site's forms are in the private forms submodule (#2890), so their
+     * directory is listed only where that submodule is checked out.
      *
      * @return array<string, string> Path relative to the project root => absolute directory.
      */
@@ -44,6 +47,13 @@ final class ServedResources
     {
         // The site's own blueprints come first
         $directories = [self::label(resource_path('blueprints')) => self::normalize(resource_path('blueprints'))];
+
+        // Then the fields of its forms
+        $formFields = resource_path('forms/blueprints');
+
+        if (is_dir($formFields)) {
+            $directories[self::label($formFields)] = self::normalize($formFields);
+        }
 
         // Then each directory an add-on registered, in the order it registered them
         foreach (Blueprint::getAdditionalNamespaces() as $directory) {

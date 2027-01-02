@@ -4460,7 +4460,7 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 
 **Rejected.** *Adding the opt-out to any campaign whose purpose is fundraising*: the add-on resolves a campaign's footer from its site and template and does not pass the campaign, so it needs a change to the add-on, which #2418 leaves out. *Shipping likely combinations for later review*: they would allow sends nobody approved.
 
-**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** The add-on's approval does not cover the purpose, provenance or authorization basis, so changing one after approval does not void it; the rules run again at the send, but not when a scheduled send is dispatched. Its test email to typed addresses runs no preflight.
+**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** Changing the purpose, provenance or authorization basis after approval voids it since #2446. The rules run again when a scheduled send is due, since the add-on's v0.5 (#2663). The add-on's test email to typed addresses runs no preflight.
 
 ## 2026-12-26: A link that works only through a redirect is reported as `redirected`, never as broken (#172)
 
@@ -4642,6 +4642,16 @@ Access is by site, not by collection. A user who may open a site sees the addres
 
 **Companion.** #2678 (the size limit), #2679 (copying the details) and [`assets-metadata.md`](assets-metadata.md). **Residual.** A PNG or AVIF that states its colors by number is not converted or reduced, an animated AVIF is not cleaned, and the steps run during the upload request.
 
+## 2026-12-30: An imported portrait saves with its unanswered portrait questions and place left open (#2745)
+
+**Decision.** `date_taken`, `studio_query`, `background_query`, `direction_query` and `geographic_location` are required of a portrait uploaded from now on, and of any portrait that already holds the answer, so an answer cannot be cleared. An imported portrait, and a portrait stored before uploads were marked, saves without them. An upload into `portraits` or `portraits_wide` is marked in its data, and `original_wordpress_url` exempts an imported one, which is uploaded too.
+
+**Why.** An import does not answer the questions, and almost no imported portrait has a place, so editing anything else on one, such as its alt text, could not be saved until all were answered.
+
+**Rejected.** *Blocking every save until all are answered*: it invites a guessed date, which is worse than none. *Answering every imported portrait first*: many dates may not be known, and it can still be done later. *Keeping the place required* (editors would guess) and *filling in Little Rock for all* (wrong for portraits taken elsewhere). *Changing the blueprint for each portrait*: a container's assets share one blueprint object, so a change for one reaches the next.
+
+**Companion.** #2557 (the questions stay required) and #2672 (the report of portraits without answers). **Residual.** The form no longer marks these fields as required; their instructions say when an answer is needed. A new file put in the place of an imported portrait, by overwriting it or by replacing it with its details copied, keeps the exemption. The answer about a white background is dropped with a change to "not taken in a studio", since it no longer applies. `digital_source_type` stays required: it does not stop the save of an imported portrait.
+
 ## 2026-12-30: The provider, location and clinical resource pages use their WordPress addresses (#2768)
 
 **Decision.** On the health site the provider directory is `/health/provider`, the location list is `/health/location` and the clinical resource list is `/health/clinical-resource`. Each entry answers below its list, as it does on uamshealth.com, and areas of expertise stay at `/health/expertise`. Only the slugs of the four landing pages set these addresses. This replaces the plural addresses named in earlier entries.
@@ -4681,3 +4691,91 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Selecting by degree or specialization code*: the type covers other practitioners. *`Physician`, as WordPress prints*: it describes a practice. *`Person` alone*: `hospitalAffiliation` is not defined for it.
 
 **Companion.** #2749 and #2670. The people and schema add-ons supply the page's lens, its address and the type parameter.
+
+## 2026-12-31: A hand-listed menu item prints though its page is hidden from menus (#2850)
+
+**Decision.** `hide_from_menu` keeps a page out of automatic lists (the page-tree navigation) only. An entry an editor places in `primary_navigation` prints, as WordPress prints a custom menu item. Password-protected and editors-only entries are left out of both, as before. The flags are read from the item's own entry (`{{ nav_item_excluded }}`), so a typed URL no longer takes the viewed page's values (#2849).
+
+**Why.** The health site is to match WordPress, whose menu shows "Appointments" for a page hidden from automatic lists.
+
+**Rejected.** *Keeping the UAMS-Web/uams-statamic-archive#1151 exclusion for manual navigations*: this reverses that part only, on the parity direction. *Clearing `hide_from_menu` on the page*: it would also add the page to automatic lists.
+
+## 2026-12-31: Area of expertise pages show the main menu until launch (#2863)
+
+**Decision.** `navigation.aoe_section_menu` (`AOE_SECTION_MENU`) is off: an area of expertise page prints the main site menu. Switched on, it prints the area's section menu, the UAMS-Web/uams-statamic-archive#1057 behavior. The header sub-brand and breadcrumbs are unchanged.
+
+**Why.** The health site is to match WordPress at launch. The section menu returns afterwards (#2864).
+
+**Rejected.** *Removing the section menu code*: it is wanted after launch. *A toggle in the multisite settings*: that blueprint belongs to an add-on, and a temporary switch does not warrant a release of it.
+
+## 2026-12-31: The health site header drops "Log in" and the visible "ER" label (#2862)
+
+**Decision.** On every site served under `/health/`, the header offers a guest no "Log in" link and the emergency room link shows its glyph alone, named "Emergency Room" by its stored label. The search link stays, a signed-in member still sees the account links, and other sites are unchanged.
+
+**Why.** The health site is to match WordPress, whose header shows neither.
+
+**Rejected.** *A multisite setting*: its blueprint belongs to an add-on. *Removing them everywhere*: UAMS-Web/uams-statamic-archive#96 and #1222 still hold on other sites.
+
+## 2026-12-31: `hide_primary_nav` applies under any title option and drops the breadcrumbs (#2851)
+
+**Decision.** A page with `hide_primary_nav` set prints no primary navigation, skip link to it or breadcrumbs, whatever its title option. `hide_resource_nav` stays a marketing-landing setting, and `hide_child_menu` still controls the child page list.
+
+The edit form shows the switch on another title option only while it is on, so an imported or left-over value can be seen and changed (#2866).
+
+**Why.** The WordPress marketing template removes all of them, and not every page that uses it has the marketing landing title.
+
+**Rejected.** *Keeping the UAMS-Web/uams-statamic-archive#1173 title-option gate for the primary nav*: those pages would keep a menu WordPress does not show.
+
+## 2026-12-31: The header brand is named by the site, and a root site has no sub-brand (#2855)
+
+**Decision.** The logo link is named by the brand's site name, not the logo asset's computed `alt`. A site whose subject is `root` shows the logo with no site-name line, whatever `global_header_site_name` says, and a subsection there shows its own title alone.
+
+**Why.** The WordPress header does both. The computed text reads "Logo of UAMS Health".
+
+**Rejected.** *Changing the computed `alt` format*: it also names logos outside the header. *Turning the toggle off in each root site's content*: a new root site would repeat the name again.
+
+## 2026-12-31: Skip links and content wrappers use the WordPress ids, with one more link for phones (#2856)
+
+**Decision.** The skip list is `genesis-skip-link`, its targets are `#genesis-nav-primary` and `#genesis-content`, and the entry content wrapper has `itemprop="text"` and no `id`. Below the `sm` width the primary navigation link still targets the menu button, as a second list item.
+
+**Why.** The ids and classes match the WordPress site. Its primary navigation target is hidden at phone width, where a skip link has to land on a visible control (#2534).
+
+**Rejected.** *One link to `#genesis-nav-primary` at every width*: it lands on nothing at phone width.
+
+## 2027-01-01: The health site's emergency link shows the ambulance, as WordPress does (#2906)
+
+**Decision.** Decided by the project owner on 2027-01-01. On the sites served under `/health/`, the emergency room link shows its stored icon, `fas fa-ambulance`, and the ambulance where none is stored. Other sites keep the hospital symbol and the "ER" label. This replaces, for launch and on the health site only, the glyph chosen on 2026-11-21 (UAMS-Web/uams-statamic-archive#96).
+
+**Why.** The 2026-11-21 choice was made before the rule that the pages match WordPress until launch.
+
+**Rejected.** *Keeping the hospital symbol as an exception*: a clearer emergency symbol can be considered after launch.
+
+## 2027-01-01: A form's fields are saved beside its settings, in the form definitions repository (#2890)
+
+**Decision.** The form blueprints move from `resources/blueprints/forms/` to `resources/forms/blueprints/`, inside the private `UAMS-Web/aether-submodule-form-definitions` submodule. The `forms` entry of `blueprints_path` names that directory, and every other blueprint stays in `resources/blueprints/`. This replaces the last sentence of the 2026-10-02 decision (UAMS-Web/uams-statamic-archive#2818), which kept the field definitions in this repository.
+
+**Why.** Both halves of a form are then saved together, and a Control Panel edit to either is committed to one repository. An imported form reaches a server with its run's branch, and its help text and example text, which can name a person, are not published.
+
+**Rejected.** *Keeping the fields here*: each imported form then needs a check for private text and a pull request of its own.
+
+**Companion.** #2890, UAMS-Web/uams-operations#464 and UAMS-Web/aether-wordpress-importer#1375. **Residual.** In Statamic 6.43.2 `Blueprint::in('forms')` still reads the old directory. Nothing in the Control Panel calls it for forms. The old files stay in this repository's history.
+
+## 2027-01-01: An area of expertise is one page until after launch (#2945)
+
+**Decision.** Decided by the project owner on 2027-01-01. The area of expertise subsection stays in the code and is off until after launch. `navigation.aoe_section_menu` (`AOE_SECTION_MENU`) now switches all of it: the section menu, the area's name under the logo and, through `aether-clinical.expertise_section_pages`, the section pages. A page an editor marked as the start of a subsection still starts one. This extends the 2026-12-31 decision (#2863), which left the sub-brand on.
+
+**Why.** On the WordPress site an area of expertise is a single page with no sub-brand.
+
+**Rejected.** *A second switch for the sub-brand*: the parts belong together, and separate switches can leave half of them on.
+
+**Companion.** UAMS-Web/aether-clinical#590 adds the section page setting.
+
+## 2027-01-01: Front-end accounts are off unless a site is switched on (#2947)
+
+**Decision.** Decided by the project owner on 2027-01-01. A site has front-end accounts only when `front_end_accounts.sites` names it, and no site is named yet. Anywhere else the header prints no account links, signed in or not, and the account pages and the classifieds posting pages answer "not found". While no site is named, Statamic's shared sign-in, registration, profile and password addresses are closed as well. This replaces the part of #2862 that kept the account links for a signed-in member on the health site.
+
+**Why.** The WordPress sites offer no visitor accounts, with very few exceptions.
+
+The Control Panel's own sign-in is unchanged. Its "send password reset" action mails a link to the public reset page, so while accounts are off that link goes on to the Control Panel's reset page.
+
+**Rejected.** *Keeping accounts on and hiding the links*: the pages and addresses would still answer. *Switching the classifieds site on for launch*: the project owner decided on 2027-01-02 to leave it off for now, so people cannot post their own listings there yet.

@@ -325,3 +325,75 @@ it('passes a commit staging a composer.json that composer validate accepts', fun
         $cleanup($dir);
     }
 });
+
+/**
+ * Leave the repo mid-merge of `main` into `topic`, where `main` changed only the
+ * named mirrored file (UAMS-Web/uams-statamic#2840).
+ */
+$mergingOneSided = function (string $dir, bool $withCheck) use ($git, $root): void {
+    mkdir($dir.'/scripts');
+    mkdir($dir.'/.github/workflows', recursive: true);
+    file_put_contents($dir.'/.github/workflows/ci.yml', "jobs:\n");
+    file_put_contents($dir.'/scripts/ci-job.mjs', "// base\n");
+
+    if ($withCheck) {
+        copy($root.'/scripts/check-ci-parity.mjs', $dir.'/scripts/check-ci-parity.mjs');
+        copy($root.'/scripts/gate-process.mjs', $dir.'/scripts/gate-process.mjs');
+    }
+
+    $git($dir, 'git', 'add', '.');
+    $git($dir, 'git', 'commit', '-m', 'mirrored files');
+    $git($dir, 'git', 'branch', 'topic');
+    file_put_contents($dir.'/scripts/ci-job.mjs', "// changed on main alone\n");
+    $git($dir, 'git', 'commit', '-am', 'one-sided change');
+    $git($dir, 'git', 'checkout', 'topic');
+    file_put_contents($dir.'/topic.txt', "topic\n");
+    $git($dir, 'git', 'add', 'topic.txt');
+    $git($dir, 'git', 'commit', '-m', 'topic');
+    $git($dir, 'git', 'merge', '--no-commit', '--no-ff', 'main');
+};
+
+dataset('parity check present or missing', [true, false]);
+
+it('passes a merge that brings a one-sided change unchanged', function (bool $withCheck) use ($newRepo, $mergingOneSided, $runHook, $cleanup): void {
+    $dir = $newRepo();
+
+    try {
+        $mergingOneSided($dir, $withCheck);
+
+        expect($runHook($dir)[0])->toBe(0);
+    } finally {
+        $cleanup($dir);
+    }
+})->with('parity check present or missing');
+
+it('refuses a merge whose resolution changes one side of the mirrored files', function (bool $withCheck) use ($newRepo, $mergingOneSided, $runHook, $git, $cleanup): void {
+    $dir = $newRepo();
+
+    try {
+        $mergingOneSided($dir, $withCheck);
+        file_put_contents($dir.'/scripts/ci-job.mjs', "// changed in the resolution\n");
+        $git($dir, 'git', 'add', 'scripts/ci-job.mjs');
+
+        [$exitCode, $output] = $runHook($dir);
+
+        expect($exitCode)->toBe(1)
+            ->and($output)->toContain('ci-job.mjs');
+    } finally {
+        $cleanup($dir);
+    }
+})->with('parity check present or missing');
+
+it('refuses an ordinary commit with a one-sided change', function () use ($newRepo, $runHook, $git, $cleanup): void {
+    $dir = $newRepo();
+
+    try {
+        mkdir($dir.'/scripts');
+        file_put_contents($dir.'/scripts/ci-job.mjs', "// one side\n");
+        $git($dir, 'git', 'add', '.');
+
+        expect($runHook($dir)[0])->toBe(1);
+    } finally {
+        $cleanup($dir);
+    }
+});

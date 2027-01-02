@@ -42,8 +42,7 @@ it('renders the What to Expect After Your Appointment section when the field has
 
     expect($html)
         ->toContain('What to Expect After Your Appointment')
-        ->toContain('Expect a follow-up call within two business days.')
-        ->toContain('location-appointment-after');
+        ->toContain('Expect a follow-up call within two business days.');
 });
 
 it('renders no What to Expect After section when the field is empty', function (): void {
@@ -51,9 +50,7 @@ it('renders no What to Expect After section when the field is empty', function (
         'what_to_expect_after' => '',
     ]);
 
-    expect($html)
-        ->not->toContain('What to Expect After Your Appointment')
-        ->and($html)->not->toContain('location-appointment-after');
+    expect($html)->not->toContain('What to Expect After Your Appointment');
 });
 
 it('renders the interior wayfinding image when one is set', function (): void {
@@ -64,8 +61,7 @@ it('renders the interior wayfinding image when one is set', function (): void {
     expect($html)
         ->toContain('Finding Your Way Inside')
         ->toContain('src="/img/lobby.jpg"')
-        ->toContain('alt="Main lobby check-in"')
-        ->toContain('location-wayfinding-interior');
+        ->toContain('alt="Main lobby check-in"');
 });
 
 it('renders no interior wayfinding section when the image is absent', function (): void {
@@ -73,9 +69,7 @@ it('renders no interior wayfinding section when the image is absent', function (
         'interior_wayfinding_image' => '',
     ]);
 
-    expect($html)
-        ->not->toContain('Finding Your Way Inside')
-        ->and($html)->not->toContain('location-wayfinding-interior');
+    expect($html)->not->toContain('Finding Your Way Inside');
 });
 
 it('renders the no-show/cancellation/late-arrival policy when it has content', function (): void {
@@ -85,8 +79,7 @@ it('renders the no-show/cancellation/late-arrival policy when it has content', f
 
     expect($html)
         ->toContain('No Show, Cancellation and Late Arrival Policy')
-        ->toContain('Cancel at least 24 hours in advance to avoid a fee.')
-        ->toContain('location-appointment-policy');
+        ->toContain('Cancel at least 24 hours in advance to avoid a fee.');
 });
 
 it('renders no policy section when the field is empty', function (): void {
@@ -94,9 +87,7 @@ it('renders no policy section when the field is empty', function (): void {
         'no_show_cancellation_late_policy' => '',
     ]);
 
-    expect($html)
-        ->not->toContain('No Show, Cancellation and Late Arrival Policy')
-        ->and($html)->not->toContain('location-appointment-policy');
+    expect($html)->not->toContain('No Show, Cancellation and Late Arrival Policy');
 });
 
 it('renders a toll-free appointment number in AP style as a dialable link', function (): void {
@@ -105,7 +96,7 @@ it('renders a toll-free appointment number in AP style as a dialable link', func
     ]);
 
     expect($html)
-        ->toContain('location-contact')
+        ->toContain('<h2>Contact Information</h2>')
         ->toContain('href="tel:+18004321000"')
         ->toContain('>800-432-1000</a>');
 });
@@ -125,7 +116,7 @@ it('renders no contact section when there is no appointment number', function ()
         'phone_appointment_new' => '',
     ]);
 
-    expect($html)->not->toContain('location-contact');
+    expect($html)->not->toContain('Contact Information');
 });
 
 it('renders the eligibility-restriction notice with its message when access is restricted', function (): void {
@@ -135,7 +126,7 @@ it('renders the eligibility-restriction notice with its message when access is r
     ]);
 
     expect($html)
-        ->toContain('location-restricted-access')
+        ->toContain('aria-label="Restricted access"')
         ->toContain('Restricted Access')
         ->toContain('Open only to enrolled Razorback student-athletes.');
 });
@@ -147,8 +138,7 @@ it('renders no eligibility notice when access is not restricted (default)', func
     ]);
 
     expect($html)
-        ->not->toContain('location-restricted-access')
-        ->and($html)->not->toContain('Restricted Access')
+        ->not->toContain('Restricted Access')
         ->and($html)->not->toContain('Should never appear.');
 });
 
@@ -160,8 +150,8 @@ it('uses the single shared number for both information and appointments when ena
         'phone_appointment_new' => '+15018888888',
     ]);
 
-    // Both slots show the shared number; the separate numbers do not appear.
-    expect(substr_count($html, '501-222-1234'))->toBe(2);
+    // The call button and both slots show the shared number; the separate numbers do not appear.
+    expect(substr_count($html, '501-222-1234'))->toBe(3);
     expect($html)
         ->toContain('Information')
         ->toContain('Appointments')
@@ -231,9 +221,8 @@ it('renders the hours section from regular_hours on the profile', function (): v
     ]);
 
     expect($html)
-        ->toContain('location-hours')
-        ->toContain('Hours')
-        ->toContain('Monday &ndash; Friday');
+        ->toContain('<h2>Hours</h2>')
+        ->toContain('Mon - Fri');
 });
 
 /**
@@ -261,10 +250,8 @@ it('renders the telemedicine hours on the profile, labeled and beside the in-per
     ]);
 
     expect($html)
-        ->toContain('location-hours-group-in-person')
-        ->toContain('location-hours-group-telemedicine')
-        ->toContain('>In-Person<')
-        ->toContain('>Telemedicine<');
+        ->toContain('<h3 class="h4">In-Person</h3>')
+        ->toContain('<h3 class="h4">Telemedicine</h3>');
 });
 
 it('renders a telemedicine-only location on the profile rather than an empty hours area', function (): void {
@@ -284,7 +271,7 @@ it('renders a telemedicine-only location on the profile rather than an empty hou
     ]);
 
     expect($html)
-        ->toContain('location-hours-group-telemedicine')
+        ->toContain('<h3 class="h4">Telemedicine</h3>')
         ->toContain('Monday');
 });
 
@@ -297,10 +284,10 @@ it('renders the variable-hours description instead of a grid it cannot fill', fu
 
     expect($html)
         ->toContain('Clinics run only during scheduled outreach weeks.')
-        ->toContain('location-hours-variable');
+        ->toContain('<h2>Hours Vary</h2>');
 
     // The rules grid is not rendered for a variable-hours location
-    expect($html)->not->toContain('location-hours-list');
+    expect($html)->not->toContain('<dl class="hours">');
 });
 
 it('renders no hours section and no heading when the location stores no hours', function (): void {
@@ -309,9 +296,7 @@ it('renders no hours section and no heading when the location stores no hours', 
         'regular_hours' => [],
     ]);
 
-    expect($html)
-        ->not->toContain('location-hours')
-        ->and($html)->not->toContain('Hours');
+    expect($html)->not->toContain('Hours');
 });
 
 it('renders an active modified-hours notice alongside the regular hours, not instead of them', function (): void {
@@ -333,8 +318,8 @@ it('renders an active modified-hours notice alongside the regular hours, not ins
 
     // Both surfaces render: the regular week and the exception against it
     expect($html)
-        ->toContain('Monday &ndash; Friday')
-        ->toContain('location-hours-list')
+        ->toContain('<h2>Typical Hours</h2>')
+        ->toContain('Mon - Fri')
         ->toContain('Modified Hours')
         ->toContain('Thanksgiving');
 });

@@ -17,7 +17,7 @@ The sending site shows the latest sent copy at `/email-archive/{campaign}`. Edit
 
 ## Accounts and editing
 
-The account menu and password reset form come from `aether-frontend-users`. Single sign-on is separate. The `aether-sso` add-on leaves it off by default. When enabled, sign-in starts at `/sso/login`. See [the example settings](https://github.com/UAMS-Web/uams-statamic/blob/main/.env.example) for `AETHER_SSO_ENABLED` and the other settings. Leave unused settings commented out so they keep their defaults.
+Visitors have no accounts on a site unless [the account settings](https://github.com/UAMS-Web/uams-statamic/blob/main/config/front_end_accounts.php) name that site, and none is named yet. Anywhere else the header has no "Log in" link, and the account pages and the classifieds posting pages answer "not found". Signing in to the Control Panel is separate and always available. Where accounts are on, the account menu and password reset form come from `aether-frontend-users`. Single sign-on is separate. The `aether-sso` add-on leaves it off by default. When enabled, sign-in starts at `/sso/login`. See [the example settings](https://github.com/UAMS-Web/uams-statamic/blob/main/.env.example) for `AETHER_SSO_ENABLED` and the other settings. Leave unused settings commented out so they keep their defaults.
 
 The [admin bar](https://github.com/UAMS-Web/uams-statamic/blob/main/config/statamic/admin-bar.php) defaults to the full menu. The layout places it with `{{ admin_bar }}`, so automatic placement is off. See [Roles](Roles.md) for the permissions behind the menus.
 
@@ -43,6 +43,8 @@ The health site has four lists. Three of them moved to the addresses they have o
 | Areas of expertise | `/health/expertise` |
 
 `aether-clinical` supplies the templates. The server does the searching, filtering and paging, so a list works without JavaScript. What a visitor chose is in the address, such as `?q=` for a search, so a filtered list can be linked to.
+
+An area of expertise is one page, without a menu, a header name or section pages of its own. `AOE_SECTION_MENU` in [the example settings](https://github.com/UAMS-Web/uams-statamic/blob/main/.env.example) switches those on together. It stays off until after launch.
 
 An import does not redirect the old addresses by itself. Run the redirect commands afterward, in the order given in [`docs/input_redirects.md`](https://github.com/UAMS-Web/uams-statamic/blob/main/docs/input_redirects.md).
 

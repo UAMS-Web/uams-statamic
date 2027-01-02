@@ -156,6 +156,9 @@ import { registerTocEngine } from './toc-engine.js';
 // carries in `data-*` attributes — no request, degrades to the static list without JS.
 import { registerFadFilter } from './fad-filter.js';
 
+// "Load All" under a long related provider list (#2833).
+import { initFadLoadMore } from './fad-load-more.js';
+
 // Provider directory analytics (#67, #2788): Tag Manager events for the list the server filters.
 import { trackProviderDirectory } from './fad-directory-events.js';
 
@@ -195,6 +198,9 @@ registerTocEngine();
 
 // Start Alpine.js
 Alpine.start();
+
+// After Alpine, so a remembered region has already hidden its cards
+initFadLoadMore();
 
 // This bundle is a module, so the page is parsed by now; other pages have no such list
 trackProviderDirectory();

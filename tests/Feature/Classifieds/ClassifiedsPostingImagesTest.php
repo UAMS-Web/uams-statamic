@@ -169,6 +169,9 @@ beforeEach(function (): void {
 
     Carbon::setTestNow(Carbon::parse('2026-06-15 17:00:00', 'UTC'));
     Site::setCurrent('inside_classifieds');
+
+    // Posting needs a site with accounts (UAMS-Web/uams-statamic#2947)
+    config(['front_end_accounts.sites' => ['inside_classifieds']]);
     Storage::fake('images');
     tearDownImagesFixtures();
 });

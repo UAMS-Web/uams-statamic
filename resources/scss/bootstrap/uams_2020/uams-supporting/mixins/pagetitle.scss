@@ -41,6 +41,14 @@
         }
     }
 
+    // The title element itself, where it sits in the header without a wrapper
+    &:is(h1) {
+        font-family: $page-title-font-family;
+        @include font-size($page-title-font-size);
+        font-weight: $page-title-font-weight;
+        line-height: $page-title-line-height;
+    }
+
     .entry-summary {
         @include font-size($page-title-font-size * 0.5);
         font-weight: $font-weight-medium;

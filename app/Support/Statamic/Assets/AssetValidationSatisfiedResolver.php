@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Statamic\Assets;
 
+use App\Rules\PortraitAnswer;
 use Illuminate\Support\Collection;
 use Statamic\Assets\Asset as StatamicAsset;
 use Statamic\Fields\Field;
@@ -54,7 +55,7 @@ final class AssetValidationSatisfiedResolver
         $validator = $statamicValidator->validator();
 
         // Resolve whether validation passes for current metadata
-        $isValid = ! $validator->fails();
+        $isValid = PortraitAnswer::validating($asset, static fn (): bool => ! $validator->fails());
 
         // Unset local variables to free memory
         unset(

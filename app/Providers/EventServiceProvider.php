@@ -10,6 +10,7 @@ use App\Listeners\CaptureRedirectOnEntryDelete;
 use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\HashVisibilityPassword;
+use App\Listeners\MarkNewPortrait;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
@@ -19,6 +20,7 @@ use App\Listeners\RedirectSuppressedDependents;
 use App\Listeners\ScanLinksOnPublish;
 use App\Listeners\SetAssetMetadataFromUpload;
 use App\Listeners\SetCurrentEntryForTitleFormat;
+use App\Listeners\SetPagePunctuation;
 use App\Listeners\ValidateClinicalExpertiseEntry;
 use App\Stache\KeepIndexNames;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as BaseServiceProvider;
@@ -107,6 +109,7 @@ class EventServiceProvider extends BaseServiceProvider
             ResponseCreated::class => [
                 RedirectOrphanedDescendants::class,
                 RedirectSuppressedDependents::class,
+                SetPagePunctuation::class,
             ],
 
             // Delete asset metadata YAML file when asset is being deleted
@@ -118,6 +121,7 @@ class EventServiceProvider extends BaseServiceProvider
             // process the image, since that removes most of the metadata from the file
             AssetUploaded::class => [
                 SetAssetMetadataFromUpload::class,
+                MarkNewPortrait::class,
                 ProcessImageOnUpload::class,
             ],
             AssetReuploaded::class => [

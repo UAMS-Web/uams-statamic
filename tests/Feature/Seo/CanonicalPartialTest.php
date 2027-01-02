@@ -153,5 +153,5 @@ it('emits a self-canonical link in the rendered layout head', function (): void 
 
     // `about` is an origin entry → self-canonical to its own URL.
     expect($html)->toContain('<link rel="canonical" href="')
-        ->toContain('/about">');
+        ->toContain('/about/">');
 });

@@ -52,11 +52,15 @@ return [
     | Blueprints Path
     |--------------------------------------------------------------------------
     |
-    | Where your blueprint YAML files are stored.
+    | Where your blueprint YAML files are stored. A form's fields are kept beside its settings,
+    | in the private form definitions submodule (#2890). Every other blueprint uses the default.
     |
     */
 
-    'blueprints_path' => resource_path('blueprints'),
+    'blueprints_path' => [
+        'default' => resource_path('blueprints'),
+        'forms' => resource_path('forms/blueprints'),
+    ],
 
     /*
     |--------------------------------------------------------------------------
