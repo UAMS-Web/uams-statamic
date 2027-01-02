@@ -9,6 +9,7 @@ use App\Search\Loupe\SiteFilteredLoupeQuery;
 use Daun\StatamicLoupe\Loupe\Query as AddonLoupeQuery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Statamic\Assets\AssetContainer as StatamicAssetContainer;
 use Statamic\Entries\Entry as StatamicEntry;
@@ -245,17 +246,82 @@ it('returns every match on a site when every match across all sites fits under t
         ->and(loupeListedTitles('default', 'vulcan', 'second'))->toEqualCanonicalizing($cadets);
 });
 
-it('loses a site\'s matches that fall past the cap across all sites, even with the site handed to Loupe', function (): void {
-    // Today's behavior, not the goal: Loupe limits each search word's matches before it applies
-    // the site filter, so the five on `second` are cut with the rest (#511, #646)
+it('returns every match on a site when other sites\' matches fill the cap (#967)', function (): void {
     $index = loupeCappedVulcanIndex(25);
 
     $addonQuery = new AddonLoupeQuery($index);
     $addonQuery->query('vulcan');
 
     expect(loupeRawHits($index->search('vulcan')))->toHaveCount(20)
-        ->and(loupeRawHits($index->search('vulcan'), ['second']))->toBeEmpty()
+        ->and(loupeRawHits($index->search('vulcan'), ['second']))->toHaveCount(5)
+        ->and(loupeListedTitles('default', 'vulcan', 'second'))->toEqualCanonicalizing(['cadet-1', 'cadet-2', 'cadet-3', 'cadet-4', 'cadet-5'])
+        // The add-on's own query hands no site to Loupe, so the cap still cuts the site's matches
         ->and(loupeRawHits($addonQuery, ['second']))->toBeEmpty();
+});
+
+it('counts only a site\'s own matches toward the cap in short and long searches (#967)', function (string $query): void {
+    config()->set('statamic.search.indexes.default.max_total_hits', 5);
+
+    foreach (['default' => 8, 'second' => 7] as $site => $people) {
+        foreach (range(1, $people) as $number) {
+            loupeSearchPerson($site, $site.'-'.$number, 'Vulcan science academy exchange officer');
+        }
+    }
+
+    $index = builtLoupeSearchIndex('default');
+
+    // The cap still holds: the site has seven matches and gets five of them
+    expect(loupeRawHits($index->search($query), ['second']))->toHaveCount(5)
+        ->and(loupeRawHits($index->search($query)))->toHaveCount(5);
+})->with([
+    'one word' => 'vulcan',
+    'two words' => 'vulcan academy',
+    'a phrase' => '"science academy"',
+    'five words, which Loupe searches another way' => 'vulcan science academy exchange officer',
+]);
+
+it('never returns an entry with an excluded word, however many entries hold that word (#967)', function (string $query): void {
+    config()->set('statamic.search.indexes.default.max_total_hits', 2);
+
+    foreach (range(1, 3) as $number) {
+        loupeSearchPerson('second', 'admiral-'.$number, 'Admiral');
+    }
+
+    loupeSearchPerson('second', 'defector', 'Vulcan science academy exchange officer Admiral');
+    loupeSearchPerson('second', 'officer', 'Vulcan science academy exchange officer');
+
+    $index = builtLoupeSearchIndex('default');
+
+    expect(loupeRawHits($index->search($query), ['second']))->toHaveCount(1)
+        ->and(loupeRawHits($index->search($query)))->toHaveCount(1);
+})->with([
+    'a short search' => 'vulcan -admiral',
+    'a long search' => 'vulcan science academy exchange officer -admiral',
+]);
+
+/**
+ * A Loupe release that limits matches in a new place would bring the loss of #967 back there, as
+ * 1.1.10 did when it split one limit into two. Read each new place before changing this list.
+ */
+it('limits matches in Loupe only where the patch counts the filtered documents (#967)', function (): void {
+    $uses = [];
+
+    foreach (File::allFiles(base_path('vendor/loupe/loupe/src/Internal/Search')) as $file) {
+        $count = substr_count($file->getContents(), 'getMaxTotalHits(');
+
+        if ($count > 0) {
+            $uses[$file->getFilename()] = $count;
+        }
+    }
+
+    ksort($uses);
+
+    // `Searcher` limits the combined result, after the filter
+    expect($uses)->toBe(['LongQuery.php' => 1, 'Searcher.php' => 3, 'ShortQuery.php' => 1]);
+
+    foreach (['LongQuery.php', 'ShortQuery.php'] as $patched) {
+        expect(File::get(base_path('vendor/loupe/loupe/src/Internal/Search/'.$patched)))->toContain('filteredDocumentsCondition(');
+    }
 });
 
 it('returns for a misspelled query the entries its correct spelling returns', function (): void {

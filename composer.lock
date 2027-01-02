@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "67c7d7aee2d67ee9b211380d84b5930f",
+    "content-hash": "a68895bc77e3cff6cc3e709529d6bdf1",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -15278,6 +15278,48 @@
             },
             "time": "2026-12-25T00:43:45+00:00",
             "published-time": "2026-12-25T00:48:16+00:00"
+        },
+        {
+            "name": "uams-web/patches-loupe-php-loupe",
+            "version": "v1.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/patches-loupe-php-loupe.git",
+                "reference": "8390b34ba00d0f4e6e58442e1c73aad9a1839ed1"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/patches-loupe-php-loupe/zipball/8390b34ba00d0f4e6e58442e1c73aad9a1839ed1",
+                "reference": "8390b34ba00d0f4e6e58442e1c73aad9a1839ed1",
+                "shasum": ""
+            },
+            "require": {
+                "loupe/loupe": "1.1.10"
+            },
+            "type": "library",
+            "extra": {
+                "patches": {
+                    "loupe/loupe": {
+                        "Count only the documents a filter allows toward the hit limit (temporary; see UAMS-Web/patches-loupe-php-loupe#5)": "vendor/uams-web/patches-loupe-php-loupe/patches/loupe-count-filtered-documents.patch"
+                    }
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Patches UAMS-Web repositories apply to loupe/loupe",
+            "keywords": [
+                "composer",
+                "loupe",
+                "patches"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/patches-loupe-php-loupe/issues",
+                "source": "https://github.com/UAMS-Web/patches-loupe-php-loupe"
+            },
+            "time": "2027-01-02T19:43:40+00:00",
+            "published-time": "2027-01-02T19:44:41+00:00"
         },
         {
             "name": "uams-web/patches-statamic-cms",

@@ -12,8 +12,8 @@ use Illuminate\Support\Collection;
  *
  * Statamic applies a query's `where` clauses to the hits the driver returns. This builder reads
  * the clauses on `site` and passes the sites they allow to {@see SiteFilteredLoupeIndex} as a
- * Loupe filter. Loupe applies that filter after it limits each search word's matches to
- * `max_total_hits`, so it does not recover a site's matches the cap has already cut (#511).
+ * Loupe filter. With the patch in `uams-web/patches-loupe-php-loupe`, only documents the filter
+ * allows count toward `max_total_hits`, so other sites' matches do not use up the limit (#967).
  * The clauses also stay on the query, so Statamic still applies them afterwards and the result
  * is the same whether or not they were handed down.
  *
