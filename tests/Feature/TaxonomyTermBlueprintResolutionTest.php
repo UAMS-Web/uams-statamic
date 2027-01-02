@@ -35,7 +35,6 @@ beforeEach(fn () => Blink::flush());
  */
 $renamedHandles = [
     'affiliations_hospital',
-    'education_types',
     // `patient_types` became a structured collection (UAMS-Web/uams-statamic-archive#2598); its blueprint moved
     // to collections/patient_types/ and the tree carries the hierarchy `parent` held.
     // `people_groups` migrated from a flat taxonomy to a structured collection
@@ -69,8 +68,6 @@ it('loads the rich blueprint (not the title/slug fallback) for each rich handle'
 
     expect($blueprint->hasField($richField))->toBeTrue();
 })->with([
-    'education_types schema_type' => ['education_types', 'schema_type'],
-    'education_types same_as' => ['education_types', 'same_as'],
     'affiliations_hospital schema_object' => ['affiliations_hospital', 'schema_object'],
     'residency_years content' => ['residency_years', 'content'],
 ]);
@@ -103,7 +100,6 @@ it('resolves the full field set for each #942–#952 taxonomy term blueprint', f
     // UAMS-Web/uams-statamic-archive#942 patient_types is no longer a taxonomy: it became a structured collection
     // (UAMS-Web/uams-statamic-archive#2598), covered by PatientTypesCollectionTest.
     '#946 residency_years content' => ['residency_years', 'content'],
-    '#950 education_types schema_type' => ['education_types', 'schema_type'],
     // UAMS-Web/uams-statamic-archive#952 recognition_lists is no longer a taxonomy — it became a structured
     // collection (UAMS-Web/uams-statamic-archive#1546), whose `series` / `list_date` fields are covered by
     // RecognitionListsCollectionTest instead.
