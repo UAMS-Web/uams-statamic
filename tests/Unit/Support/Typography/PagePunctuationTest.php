@@ -41,9 +41,31 @@ it('sets only the text of the places in its list', function (string $html, strin
     'an id that is only a class' => ["<div class=\"news\"><h3>It's</h3></div>", "<div class=\"news\"><h3>It's</h3></div>"],
     'an id in the name of another attribute' => ["<div data-id=\"news\"><h3>It's</h3></div>", "<div data-id=\"news\"><h3>It's</h3></div>"],
     'an element with no end tag' => ["<div class=\"body\">It's<br>it's<img src=\"a\" alt=\"It's\"> it's</div>it's", "<div class=\"body\">It’s<br>it’s<img src=\"a\" alt=\"It's\"> it’s</div>it's"],
+    'an element inside a place that it is also a part of' => ["<div class=\"block rich\"><p class=\"block\">It's</p></div>", "<div class=\"block rich\"><p class=\"block\">It's</p></div>"],
+    'a drawing that is a place itself' => ["<svg class=\"body\"><g></g></svg>It's", "<svg class=\"body\"><g></g></svg>It's"],
     'an end tag left out' => ["<div class=\"body\"><p>It's</div>it's", "<div class=\"body\"><p>It’s</div>it's"],
     'an end tag with no start' => ["<div class=\"body\"></p>It's</div>", '<div class="body"></p>It’s</div>'],
 ]);
+
+it('does not wait for the end of an element that has no end tag', function (string $tag): void {
+    $page = "<{$tag} class=\"body\">It's";
+
+    expect(new PagePunctuation(['.body' => true])->set($page))->toBe($page);
+})->with(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
+
+it('leaves a page it cannot read as it is', function (): void {
+    $limits = ['pcre.jit' => ini_set('pcre.jit', '0'), 'pcre.backtrack_limit' => ini_set('pcre.backtrack_limit', '1')];
+
+    try {
+        $page = new PagePunctuation(['.body' => true])->set("<div class=\"body\">It's</div>");
+    } finally {
+        foreach ($limits as $name => $limit) {
+            ini_set($name, (string) $limit);
+        }
+    }
+
+    expect($page)->toBe("<div class=\"body\">It's</div>");
+});
 
 it('leaves what is not page text', function (string $inside): void {
     $quotes = new PagePunctuation(['.body' => true]);

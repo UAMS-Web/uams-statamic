@@ -24,9 +24,9 @@ class SetPagePunctuation
     {
         $response = $event->response;
         $content = $response->getContent();
-        $type = (string) $response->headers->get('Content-Type', 'text/html');
+        $type = $response->headers->get('Content-Type') ?? 'text/html';
 
-        if (! is_string($content) || $content === '' || ! str_starts_with($type, 'text/html')) {
+        if (! is_string($content) || ! str_starts_with($type, 'text/html')) {
             return;
         }
 
