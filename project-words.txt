@@ -2543,6 +2543,7 @@ Cacapon
 Cacataibo
 Cacgia
 cacheinfo
+cachers
 Cacua
 Caddo
 Cadogan
@@ -12170,6 +12171,7 @@ Nueces
 Nuenonne
 Nuer
 Nuevo
+nuff
 Nugunu
 Nuiqsut
 Nukak
@@ -15367,6 +15369,7 @@ Skykomish
 Skytop
 Slade
 Slanesville
+slashless
 Slatedale
 Slatersville
 Slaterville
@@ -17047,6 +17050,7 @@ TWD
 Twendi
 Twents
 Twentynine
+twere
 Twiggs
 Twinsburg
 Twisp
@@ -17267,6 +17271,7 @@ unserialized
 unserializes
 unsets
 unslash
+unslashed
 unstarted
 unstored
 unstub
@@ -18382,6 +18387,7 @@ wpnonce
 wppusher
 wpseo
 wptests
+wptexturize
 WRAPPABLE
 Wray
 Wrenshall

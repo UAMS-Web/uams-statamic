@@ -4460,7 +4460,7 @@ The builder's lookup lists are this site's content and live in `UAMS-Web/uams-st
 
 **Rejected.** *Adding the opt-out to any campaign whose purpose is fundraising*: the add-on resolves a campaign's footer from its site and template and does not pass the campaign, so it needs a change to the add-on, which #2418 leaves out. *Shipping likely combinations for later review*: they would allow sends nobody approved.
 
-**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** The add-on's approval does not cover the purpose, provenance or authorization basis, so changing one after approval does not void it; the rules run again at the send, but not when a scheduled send is dispatched. Its test email to typed addresses runs no preflight.
+**Companion.** #2418; the campaign email decision of 2026-07-30 (#177). **Residual.** Changing the purpose, provenance or authorization basis after approval voids it since #2446. The rules run again when a scheduled send is due, since the add-on's v0.5 (#2663). The add-on's test email to typed addresses runs no preflight.
 
 ## 2026-12-26: A link that works only through a redirect is reported as `redirected`, never as broken (#172)
 
@@ -4691,3 +4691,71 @@ Access is by site, not by collection. A user who may open a site sees the addres
 **Rejected.** *Selecting by degree or specialization code*: the type covers other practitioners. *`Physician`, as WordPress prints*: it describes a practice. *`Person` alone*: `hospitalAffiliation` is not defined for it.
 
 **Companion.** #2749 and #2670. The people and schema add-ons supply the page's lens, its address and the type parameter.
+
+## 2026-12-31: A hand-listed menu item prints though its page is hidden from menus (#2850)
+
+**Decision.** `hide_from_menu` keeps a page out of automatic lists (the page-tree navigation) only. An entry an editor places in `primary_navigation` prints, as WordPress prints a custom menu item. Password-protected and editors-only entries are left out of both, as before. The flags are read from the item's own entry (`{{ nav_item_excluded }}`), so a typed URL no longer takes the viewed page's values (#2849).
+
+**Why.** The health site is to match WordPress, whose menu shows "Appointments" for a page hidden from automatic lists.
+
+**Rejected.** *Keeping the UAMS-Web/uams-statamic-archive#1151 exclusion for manual navigations*: this reverses that part only, on the parity direction. *Clearing `hide_from_menu` on the page*: it would also add the page to automatic lists.
+
+## 2026-12-31: Area of expertise pages show the main menu until launch (#2863)
+
+**Decision.** `navigation.aoe_section_menu` (`AOE_SECTION_MENU`) is off: an area of expertise page prints the main site menu. Switched on, it prints the area's section menu, the UAMS-Web/uams-statamic-archive#1057 behavior. The header sub-brand and breadcrumbs are unchanged.
+
+**Why.** The health site is to match WordPress at launch. The section menu returns afterwards (#2864).
+
+**Rejected.** *Removing the section menu code*: it is wanted after launch. *A toggle in the multisite settings*: that blueprint belongs to an add-on, and a temporary switch does not warrant a release of it.
+
+## 2026-12-31: The health site header drops "Log in" and the visible "ER" label (#2862)
+
+**Decision.** On every site served under `/health/`, the header offers a guest no "Log in" link and the emergency room link shows its glyph alone, named "Emergency Room" by its stored label. The search link stays, a signed-in member still sees the account links, and other sites are unchanged.
+
+**Why.** The health site is to match WordPress, whose header shows neither.
+
+**Rejected.** *A multisite setting*: its blueprint belongs to an add-on. *Removing them everywhere*: UAMS-Web/uams-statamic-archive#96 and #1222 still hold on other sites.
+
+## 2026-12-31: `hide_primary_nav` applies under any title option and drops the breadcrumbs (#2851)
+
+**Decision.** A page with `hide_primary_nav` set prints no primary navigation, skip link to it or breadcrumbs, whatever its title option. `hide_resource_nav` stays a marketing-landing setting, and `hide_child_menu` still controls the child page list.
+
+The edit form shows the switch on another title option only while it is on, so an imported or left-over value can be seen and changed (#2866).
+
+**Why.** The WordPress marketing template removes all of them, and not every page that uses it has the marketing landing title.
+
+**Rejected.** *Keeping the UAMS-Web/uams-statamic-archive#1173 title-option gate for the primary nav*: those pages would keep a menu WordPress does not show.
+
+## 2026-12-31: The header brand is named by the site, and a root site has no sub-brand (#2855)
+
+**Decision.** The logo link is named by the brand's site name, not the logo asset's computed `alt`. A site whose subject is `root` shows the logo with no site-name line, whatever `global_header_site_name` says, and a subsection there shows its own title alone.
+
+**Why.** The WordPress header does both. The computed text reads "Logo of UAMS Health".
+
+**Rejected.** *Changing the computed `alt` format*: it also names logos outside the header. *Turning the toggle off in each root site's content*: a new root site would repeat the name again.
+
+## 2026-12-31: Skip links and content wrappers use the WordPress ids, with one more link for phones (#2856)
+
+**Decision.** The skip list is `genesis-skip-link`, its targets are `#genesis-nav-primary` and `#genesis-content`, and the entry content wrapper has `itemprop="text"` and no `id`. Below the `sm` width the primary navigation link still targets the menu button, as a second list item.
+
+**Why.** The ids and classes match the WordPress site. Its primary navigation target is hidden at phone width, where a skip link has to land on a visible control (#2534).
+
+**Rejected.** *One link to `#genesis-nav-primary` at every width*: it lands on nothing at phone width.
+
+## 2027-01-01: The health site's emergency link shows the ambulance, as WordPress does (#2906)
+
+**Decision.** Decided by the project owner on 2027-01-01. On the sites served under `/health/`, the emergency room link shows its stored icon, `fas fa-ambulance`, and the ambulance where none is stored. Other sites keep the hospital symbol and the "ER" label. This replaces, for launch and on the health site only, the glyph chosen on 2026-11-21 (UAMS-Web/uams-statamic-archive#96).
+
+**Why.** The 2026-11-21 choice was made before the rule that the pages match WordPress until launch.
+
+**Rejected.** *Keeping the hospital symbol as an exception*: a clearer emergency symbol can be considered after launch.
+
+## 2027-01-01: A form's fields are saved beside its settings, in the form definitions repository (#2890)
+
+**Decision.** The form blueprints move from `resources/blueprints/forms/` to `resources/forms/blueprints/`, inside the private `UAMS-Web/aether-submodule-form-definitions` submodule. The `forms` entry of `blueprints_path` names that directory, and every other blueprint stays in `resources/blueprints/`. This replaces the last sentence of the 2026-10-02 decision (UAMS-Web/uams-statamic-archive#2818), which kept the field definitions in this repository.
+
+**Why.** Both halves of a form are then saved together, and a Control Panel edit to either is committed to one repository. An imported form reaches a server with its run's branch, and its help text and example text, which can name a person, are not published.
+
+**Rejected.** *Keeping the fields here*: each imported form then needs a check for private text and a pull request of its own.
+
+**Companion.** #2890, UAMS-Web/uams-operations#464 and UAMS-Web/aether-wordpress-importer#1375. **Residual.** In Statamic 6.43.2 `Blueprint::in('forms')` still reads the old directory. Nothing in the Control Panel calls it for forms. The old files stay in this repository's history.

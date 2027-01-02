@@ -255,7 +255,7 @@ it('serves the search page under a sub-site prefix, as that site', function (): 
     $html = $test->get('/health/search?q=kirk')->assertOk()->getContent();
 
     expect(scopeLinks($html))->toHaveKey('This site')
-        ->and($html)->toContain('href="/health/search" title="Search"')
+        ->and($html)->toContain('href="/health/search/" title="Search"')
         ->and($html)->toContain('action="/health/search"');
 });
 

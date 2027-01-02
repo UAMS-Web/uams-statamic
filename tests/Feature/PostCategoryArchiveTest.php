@@ -170,7 +170,7 @@ it('wires the archive to the collection sources and the hierarchical surface', f
     $show = AntlersSource::withoutComments(servedResourcePath('views/post_categories/show.antlers.html'));
 
     expect($show)
-        ->toContain('partial:taxonomies/term_archive')       // #1145 shell + descriptive heading + empty state
+        ->toContain('partial:post_categories/category_entries') // the WordPress category layout (UAMS-Web/aether-posts#253)
         ->toContain('query_scope="posts_in_post_category"')  // posts via the entries reference
         ->toContain('sort="date:desc"')                      // category posts newest-first
         ->toContain('paginate="10"')                         // 10 posts per page

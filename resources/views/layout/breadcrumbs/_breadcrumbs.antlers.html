@@ -8,6 +8,7 @@
 	{{ $breadcrumbs_is_root_homepage = is_homepage && $breadcrumbs_is_root_site }}{{# Current page is the homepage of the root site of the domain #}}
 	{{ $breadcrumbs_is_high_level_site = [ 'root', 'major_entity' ] | in_array( $breadcrumbs_current_site_subject ) }}
 	{{ $breadcrumbs_is_high_level_homepage = is_homepage && $breadcrumbs_is_high_level_site }}{{# Current page is the homepage of a root or major_entity site #}}
+	{{ $breadcrumbs_posts_page = collection:handle == 'posts' ? uams_multisite_settings:department_hub_page : null }}{{# The site's news page, on a post only #}}
 	{{# Current page is one of the routeless error pages. `404` was the only one
 	    until UAMS-Web/uams-statamic-archive#1942 gave `403`, `410` and `451` their own views; all four are equally
 	    routeless — no entry, no nav-tree node — so `nav:breadcrumbs` below yields
@@ -27,7 +28,7 @@
 {{ if !$breadcrumbs_hide_query && !$breadcrumbs_is_high_level_homepage }}
 
 	<nav aria-label="breadcrumb">
-		<ol class="breadcrumb" itemprop="https://schema.org/breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+		<ol class="breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
 			{{# Ancestor Sites #}}
 				{{ if $breadcrumbs_ancestor_sites }}
 					{{ $breadcrumbs_ancestor_sites }}
@@ -57,19 +58,27 @@
 					</li>
 				{{# End Error Leaf #}}
 			{{ else }}
-				{{# Primary-category crumb (UAMS-Web/uams-statamic-archive#1612 / UAMS-Web/uams-statamic-archive#1609): a post's chain carries the
+				{{# Posts-page crumb (UAMS-Web/uams-statamic#2847): on a site that names its news
+					page, a post's chain carries that page, as WordPress does on a site whose
+					Reading settings name a posts page. Every other site keeps the category.
+
+					Primary-category crumb (UAMS-Web/uams-statamic-archive#1612 / UAMS-Web/uams-statamic-archive#1609): a post's chain carries the
 					FIRST-selected `post_categories` entry — the same primary category its
 					listing cards render — between the site home and the post itself. The
 					field exists only on `posts`, so this is inert on every other page, and
 					the shared item partial owns the url/title escaping (UAMS-Web/uams-statamic-archive#1485 / UAMS-Web/uams-statamic-archive#1500). #}}
-					{{ if post_categories }}
+					{{ if $breadcrumbs_posts_page }}
+						{{ $breadcrumbs_posts_page }}
+							{{ partial:layout/breadcrumbs/item url="{ url }" title="{ title }" }}
+						{{ /$breadcrumbs_posts_page }}
+					{{ elseif post_categories }}
 						{{ post_categories }}
 							{{ if first }}
 								{{ partial:layout/breadcrumbs/item url="{ url }" title="{ title }" }}
 							{{ /if }}
 						{{ /post_categories }}
 					{{ /if }}
-				{{# End Primary Category #}}
+				{{# End Posts Page or Primary Category #}}
 
 				{{# Current Site Page Hierarchy #}}
 					{{ nav:breadcrumbs include_home="false" }}

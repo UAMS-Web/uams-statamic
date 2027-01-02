@@ -10,6 +10,9 @@
  * runs it as the `pint` job (#296).
  */
 
+// Intended difference from the shared chain (#2840): this gate also checks uncommitted and
+// untracked files. A fresh checkout in CI has none.
+
 import process from 'node:process'
 import { capture, captureResult, isMainModule, phpRunner, resolveGit, resolvePhp, red, runCli, step } from './gate-process.mjs'
 
