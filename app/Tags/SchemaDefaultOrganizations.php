@@ -66,6 +66,10 @@ class SchemaDefaultOrganizations extends Tags
     public function index(): string
     {
         $setting = $this->params->get('setting');
+        // Read no setting without a name. No setting is stored under the bare prefix or under
+        // any other unknown name, so every fallback text finds nothing.
+        // owner: @joshdaugherty, review: 2027-01-28
+        // @pest-mutate-ignore: EmptyStringToNotEmpty
         $setting = \is_string($setting) ? $setting : '';
 
         // Collect one node per organization, in the order chosen
@@ -192,6 +196,10 @@ class SchemaDefaultOrganizations extends Tags
         $id = Arr::first(Arr::wrap($organization->value('schema_object')));
         $schemaObject = \is_string($id) ? Entry::find($id) : null;
 
+        // Narrow the type. Entry::find() gives an entry of this class or null, so a check that
+        // always passes returns the same.
+        // owner: @joshdaugherty, review: 2027-01-28
+        // @pest-mutate-ignore: InstanceOfToTrue
         return $schemaObject instanceof EntryInstance ? $schemaObject : null;
     }
 }

@@ -379,6 +379,41 @@ it('falls back when an organization builds no node', function (): void {
     expect(defaultOrgLdTag('{{ schema_default_organizations setting="credit" }}'))->toBe('');
 });
 
+it('reads only the type names as places', function (string|array $type, bool $isPlace): void {
+    defaultOrgLdSchemaObject('outpost', ['type' => $type]);
+    defaultOrgLdEntry('organizations', 'outpost-crew', ['title' => 'Crew', 'schema_object' => ['outpost']]);
+    defaultOrgLdSettings(['locationcreated' => ['outpost-crew'], 'credit' => ['outpost-crew']]);
+
+    // Its node builds either way, so only the place check can leave it out
+    expect(defaultOrgLdTag('{{ schema_default_organizations setting="credit" }}'))->toContain('"@type"');
+    expect(defaultOrgLdTag('{{ schema_default_organizations setting="locationcreated" }}') !== '')->toBe($isPlace);
+})->with([
+    'the Place type itself' => ['Place', true],
+    'a type that is no place' => ['Organization', false],
+    'a stored value that is not a name' => [['Organization', true], false],
+]);
+
+it('prints slashes and accented letters as they are', function (): void {
+    defaultOrgLdEntry('organizations', 'joint-clinic', ['title' => 'Joint', 'name' => 'Voyager Café/Kitchen']);
+    defaultOrgLdSettings(['credit' => ['joint-clinic']]);
+
+    expect(defaultOrgLdTag('{{ schema_default_organizations setting="credit" }}'))->toContain('Voyager Café/Kitchen');
+});
+
+it('prints the content of the tag pair when a node is empty or cannot be encoded', function (string $organization): void {
+    $service = Mockery::mock(SchemaOutputService::class);
+    $service->allows('buildSchemaTemplateNodeJsonForTag')->andReturn('[]');
+    $service->allows('buildStandaloneSchemaObjectNode')->andReturn(['name' => "\xB1"]);
+    app()->instance(SchemaOutputService::class, $service);
+
+    defaultOrgLdSettings(['credit' => [$organization]]);
+
+    expect(defaultOrgLdTag('{{ schema_default_organizations setting="credit" }}own{{ /schema_default_organizations }}'))->toBe('own');
+})->with([
+    'an empty node from a schema object' => 'uams',
+    'a node that is not valid UTF-8' => 'starfleet-medical',
+]);
+
 it('reads a place type that the schema object takes from its parent', function (): void {
     defaultOrgLdSchemaObject('outpost', ['type' => 'Hospital']);
     defaultOrgLdSchemaObject('outpost-ward', ['type' => null], parent: 'outpost');

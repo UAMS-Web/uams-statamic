@@ -348,6 +348,13 @@ export function evaluate({
 
 const git = (args) => execFileSync('git', args, { encoding: 'utf8' });
 
+const isMerging = () => {
+    try {
+        execFileSync('git', ['rev-parse', '-q', '--verify', 'MERGE_HEAD'], { stdio: 'ignore' });
+        return true;
+    } catch { return false; }
+};
+
 /**
  * Read the staged state and report. Returns an exit code rather than calling
  * `process.exit`, so a test can import this without ending its own run.
@@ -362,7 +369,14 @@ const git = (args) => execFileSync('git', args, { encoding: 'utf8' });
  * earlier commit reproduces.
  */
 export function main() {
-    const staged = git(['diff', '--cached', '--name-only']).split('\n');
+    const namesAgainst = (...base) => git(['diff', '--cached', '--name-only', '--no-renames', ...base]).split('\n');
+    let staged = namesAgainst();
+    // In a merge, a file left as it is on the merged branch was accepted there, so it
+    // is not judged (UAMS-Web/uams-statamic#2840). One the resolution changed still is.
+    if (isMerging()) {
+        const differs = new Set(namesAgainst('MERGE_HEAD'));
+        staged = staged.filter((f) => differs.has(f));
+    }
     const ciStaged = staged.includes(CI_FILE);
     const stagedMirrors = MIRROR_FILES.filter((f) => staged.includes(f));
     const stagedSteps = GATE_STEP_FILES.filter((f) => staged.includes(f));
