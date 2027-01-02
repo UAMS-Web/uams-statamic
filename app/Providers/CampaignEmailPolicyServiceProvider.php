@@ -44,9 +44,13 @@ class CampaignEmailPolicyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Check every campaign against the site's rules as well as the add-on's
+        // Check every campaign against the site's rules as well as the add-on's, and make an approval
+        // cover the fields those rules read, so that changing one afterwards voids it (#2446)
         $this->callAfterResolving(PreflightRules::class, function (PreflightRules $rules): void {
-            $rules->add($this->app->make(HealthPrivacyRules::class));
+            $rules->add($this->app->make(HealthPrivacyRules::class))->covers(
+                campaign: [PolicyFields::PURPOSE, PolicyFields::PASTED_PROVENANCE, PolicyFields::PASTED_AUTHORIZATION_BASIS],
+                lists: [PolicyFields::PROVENANCE, PolicyFields::AUTHORIZATION_BASIS],
+            );
         });
 
         // Add the fields the rules read to the add-on's blueprints

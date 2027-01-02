@@ -8,10 +8,11 @@
  * - `fad_filter`: the reader changed a filter, and at least one is on.
  * - `fad_result_select`: the reader followed a link to a provider's profile.
  *
- * The server filters the list, so a search or a filter opens a new page. Those two events are pushed
- * there, not when the form is sent: the page being left may be gone before a tag has sent anything,
- * and only the new page knows how many providers were found. What carries over in the tab's session
- * storage is which of the two happened, and when.
+ * The server filters the list, so a search or a filter is answered by a new view of it: the list
+ * updated in place, or a new page where that is not possible. Those two events are pushed once the
+ * view is shown, not when the form is sent: only it knows how many providers were found, and a page
+ * being left may be gone before a tag has sent anything. What waits in the tab's session storage is
+ * which of the two happened, and when.
  *
  * The events name the filters that are on, never what was chosen in them, and never the text
  * typed. A chosen condition or treatment says something about the reader's health, and the
@@ -117,6 +118,16 @@ function filtersIn(query) {
 }
 
 /**
+ * What was searched for and filtered in an address, to tell whether a view is the one a form or link asked for.
+ *
+ * It holds the choices and the typed text, so it stays in the page's memory and is never stored.
+ *
+ * @param {string} query  The query string.
+ * @returns {string}
+ */
+const viewOf = (query) => JSON.stringify([new URLSearchParams(query).get('q')?.trim() ?? '', filtersIn(query)]);
+
+/**
  * The range and the total the list prints, such as `11-20 of 57 Providers` or `7 Providers`.
  *
  * @param {Document|HTMLElement} page  Where to look.
@@ -161,6 +172,9 @@ function takePending() {
 	}
 }
 
+/** The add-on's event for a list that now shows another address without a page load. */
+export const UPDATED_EVENT = 'aether-clinical:list-updated';
+
 /**
  * Report what a reader does in the provider directory, when the page has one.
  *
@@ -173,18 +187,33 @@ export function trackProviderDirectory(page = document) {
 		return;
 	}
 
-	const query = new URLSearchParams(window.location.search);
-	const { first, total } = shownResults(list);
-	const results = { fad_filters: activeFilterNames(form, query), fad_results: total };
+	// Read when they are used: the list can change without a page load
+	const shown = () => {
+		const { first, total } = shownResults(list);
 
-	// Report the search or the filter that opened this page
-	const opened = takePending();
-	if (opened.includes('fad_search') && query.get('q')?.trim()) {
-		pushEvent('fad_search', results);
-	}
-	if (opened.includes('fad_filter') && results.fad_filters) {
-		pushEvent('fad_filter', results);
-	}
+		return { first, results: { fad_filters: activeFilterNames(form, new URLSearchParams(window.location.search)), fad_results: total } };
+	};
+
+	// The view the last search or filter asked for, while this page waits for it
+	let asked = null;
+
+	// Report the search or the filter that led to the view now shown
+	const report = () => {
+		// A page link, a sort or Back can replace a view before it is shown, which then is never reported
+		const replaced = asked !== null && asked !== viewOf(window.location.search);
+		asked = null;
+		const pending = takePending();
+		const opened = replaced ? [] : pending;
+		const { results } = shown();
+		if (opened.includes('fad_search') && new URLSearchParams(window.location.search).get('q')?.trim()) {
+			pushEvent('fad_search', results);
+		}
+		if (opened.includes('fad_filter') && results.fad_filters) {
+			pushEvent('fad_filter', results);
+		}
+	};
+	report();
+	list.addEventListener(UPDATED_EVENT, report);
 
 	form.addEventListener('focusin', (event) => {
 		if (event.target.name === 'q') {
@@ -203,6 +232,10 @@ export function trackProviderDirectory(page = document) {
 			events.push('fad_filter');
 		}
 
+		if (events.length) {
+			asked = viewOf(new URLSearchParams(new FormData(form)).toString());
+		}
+
 		// Without storage, push now: how many were found is not known yet
 		if (events.length && ! keepPending(events)) {
 			events.forEach((event) => pushEvent(event, { fad_filters: names }));
@@ -216,15 +249,20 @@ export function trackProviderDirectory(page = document) {
 		if (link?.closest('.providers-selections') && ! (event.ctrlKey || event.metaKey || event.shiftKey)) {
 			const target = new URL(link.href).searchParams;
 			const names = activeFilterNames(form, target);
-			if (names && filtersIn(target.toString()) !== filtersIn(window.location.search) && ! keepPending(['fad_filter'])) {
-				pushEvent('fad_filter', { fad_filters: names });
+			if (names && filtersIn(target.toString()) !== filtersIn(window.location.search)) {
+				asked = viewOf(target.toString());
+				if (! keepPending(['fad_filter'])) {
+					pushEvent('fad_filter', { fad_filters: names });
+				}
 			}
 		}
 
-		// The Enter key on a link arrives as a click too. A row also links the provider's locations, in `.secondary`
+		// The Enter key on a link arrives as a click too. A row also links the provider's locations, in `.secondary`,
+		// beside a second button to the profile.
 		const row = link?.closest('.item-container');
-		if (row && ! link.closest('.secondary')) {
+		if (row && (! link.closest('.secondary') || link.matches('.btn'))) {
 			const rows = Array.from(list.querySelectorAll('.item-container'));
+			const { first, results } = shown();
 			pushEvent('fad_result_select', { ...results, fad_position: first + rows.indexOf(row) });
 		}
 	});

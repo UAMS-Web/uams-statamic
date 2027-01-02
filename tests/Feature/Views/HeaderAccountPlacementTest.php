@@ -72,6 +72,11 @@ function renderHeaderAccountSources(bool $hideResourceNav, bool $hidePrimaryNav,
     return ['bar' => $bar, 'standalone' => $standalone];
 }
 
+// The account links print only on a site with accounts (UAMS-Web/uams-statamic#2947)
+beforeEach(function (): void {
+    config(['front_end_accounts.sites' => ['default']]);
+});
+
 dataset('nav toggle states', [
     'full chrome' => [false, false],
     'resource links hidden' => [true, false],

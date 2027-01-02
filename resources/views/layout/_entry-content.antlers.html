@@ -27,10 +27,10 @@
 			entry_content_class
 		] | classes | collapse_whitespace
 	}}"
-	{{ ( itemprop ?? null ) | attribute:itemprop }}
+	{{ ( itemprop ?? 'text' ) | attribute:itemprop }}
 	{{ ( itemscope ?? null ) | attribute:itemscope }}
 	{{ ( itemtype ?? null ) | attribute:itemtype }}
-	{{ ( entry_content_id ?? 'entry-content' ) | attribute:id }}
+	{{ ( entry_content_id ?? null ) | attribute:id }}
 >
 	{{ slot }}
 </div>

@@ -46,8 +46,10 @@ it('redirects guests to the configured login and remembers the complete requeste
     config()->set('statamic.protect.schemes.logged_in.login_url', $loginUrl);
 
     // Require a real redirect rather than letting the protected response escape.
+    // The slash is added to every page request's redirect (UAMS-Web/uams-statamic#2861),
+    // and a relative expectation would have it trimmed.
     $this->get('/__coverage/guest-login?category=furniture&page=3')
-        ->assertRedirect($expected)
+        ->assertRedirect(url($expected).'/')
         ->assertSessionHas('url.intended', url('/__coverage/guest-login').'?category=furniture&page=3');
 })->with([
     'custom login' => ['/sign-in', '/sign-in'],
@@ -63,7 +65,7 @@ it('uses the default destination when the login configuration key is missing', f
     config()->set('statamic.protect.schemes.logged_in', []);
 
     $this->get('/__coverage/guest-login')
-        ->assertRedirect('/login')
+        ->assertRedirect(url('/login').'/')
         ->assertSessionHas('url.intended', url('/__coverage/guest-login'));
 });
 

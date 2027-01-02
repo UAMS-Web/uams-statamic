@@ -69,6 +69,15 @@ function persistBrowserSmokeArtifacts(): string
     $blueprint->setNamespace('collections.'.BROWSER_ISOLATION_HANDLE);
     $blueprint->save();
 
+    // A form's fields have a directory of their own, in the forms submodule (#2890)
+    /** @var Statamic\Fields\Blueprint $formFields */
+    $formFields = Blueprint::makeFromFields([
+        'probe_field' => ['type' => 'text', 'display' => 'Probe Field'],
+    ]);
+    $formFields->setHandle(BROWSER_ISOLATION_HANDLE);
+    $formFields->setNamespace('forms');
+    $formFields->save();
+
     $email = 'zz-isolation-probe-'.uniqid().'@example.test';
 
     /** @var Statamic\Auth\User $user */
@@ -121,12 +130,13 @@ function trackedBrowserSmokePaths(string $email): array
 {
     return [
         'blueprint' => base_path('resources/blueprints/collections/'.BROWSER_ISOLATION_HANDLE),
+        "form's fields" => base_path('resources/forms/blueprints/'.BROWSER_ISOLATION_HANDLE.'.yaml'),
         'collection' => base_path('content/collections/'.BROWSER_ISOLATION_HANDLE.'.yaml'),
         'user' => base_path('users/'.$email.'.yaml'),
     ];
 }
 
-it('keeps a smoke\'s collection, blueprint and user out of every tracked tree', function (): void {
+it("keeps a smoke's collection, blueprint and user out of every tracked tree", function (): void {
     BrowserWriteIsolation::begin();
 
     try {
@@ -143,6 +153,7 @@ it('keeps a smoke\'s collection, blueprint and user out of every tracked tree', 
         $throwaway = browserIsolationRoot();
 
         expect(File::exists($throwaway.'/blueprints/collections/'.BROWSER_ISOLATION_HANDLE))->toBeTrue()
+            ->and(File::exists($throwaway.'/blueprints/forms/'.BROWSER_ISOLATION_HANDLE.'.yaml'))->toBeTrue()
             ->and(File::exists($throwaway.'/collections/'.BROWSER_ISOLATION_HANDLE.'.yaml'))->toBeTrue()
             ->and(File::exists($throwaway.'/users/'.$email.'.yaml'))->toBeTrue();
     } finally {
@@ -157,6 +168,10 @@ it('still resolves real collections and blueprints while isolated', function ():
     // seeded copies are what make the isolation invisible to the smokes.
     $realCollections = Collection::handles()->all();
     $realBlueprintCount = \count(File::allFiles(base_path('resources/blueprints')));
+
+    // The fields of the site's forms are in the forms submodule, which a public clone lacks (#2890)
+    $formFields = base_path('resources/forms/blueprints');
+    $realBlueprintCount += File::isDirectory($formFields) ? \count(File::allFiles($formFields)) : 0;
 
     expect($realCollections)->not->toBeEmpty()
         ->and($realBlueprintCount)->toBeGreaterThan(0);

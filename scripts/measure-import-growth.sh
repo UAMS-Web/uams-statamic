@@ -4,8 +4,8 @@
 # WordPress importer run.
 #
 # The importer writes into git submodules (content, public/assets,
-# app/private/assets, users) plus a handful of top-level YAML files
-# (resources/forms, resources/blueprints/forms). Because the submodule
+# app/private/assets, users, and resources/forms, which holds each form's
+# settings and, in blueprints/, its fields). Because the submodule
 # *contents* are not visible to a top-level `git diff` (only the submodule
 # pointer is), this script measures growth inside each submodule by comparing
 # its working tree against its own HEAD:
@@ -14,8 +14,7 @@
 #   - modified tracked files              -> counted as (working size - HEAD size)
 #   - deleted tracked files               -> counted as -(HEAD size)
 #
-# It also tallies any new top-level untracked files (the importer's form /
-# blueprint YAML). Run it AFTER an import but BEFORE committing the result,
+# It also tallies any new top-level untracked files. Run it AFTER an import but BEFORE committing the result,
 # while the output is still uncommitted in the working trees.
 #
 # If you have already committed the import inside the submodules, change the
@@ -30,7 +29,7 @@
 set -euo pipefail
 
 # Submodules the importer writes into.
-SUBMODULES=(content public/assets app/private/assets users)
+SUBMODULES=(content public/assets app/private/assets users resources/forms)
 
 # Submodules considered "assets" (large binary media), reported separately so
 # you can see growth with and without them.
@@ -78,7 +77,7 @@ measure_submodule() {
   )
 }
 
-# Bytes added by new top-level untracked files (importer form/blueprint YAML).
+# Bytes added by new top-level untracked files.
 measure_toplevel() {
   git ls-files --others --exclude-standard \
     | while IFS= read -r f; do stat -f%z "$f"; done \
