@@ -97,7 +97,7 @@ it('prints a health post as WordPress marks it up', function (): void {
         ->toContain('Posted on')
         ->toContain('January 2, 2026</time>')
         ->toMatch('/Filed Under:\s*<a href="[^"]*'.HEALTH_POST_PREFIX.'category\/" rel="category tag">Test Category<\/a>/');
-});
+})->coversNothing();
 
 it('keeps the layout of a post on a site outside /health/', function (): void {
     $person = null;
@@ -129,7 +129,7 @@ it('keeps the layout of a post on a site outside /health/', function (): void {
         ->toContain('Published:')
         ->toContain('Writer:')
         ->not->toContain('entry-footer');
-});
+})->coversNothing();
 
 // Rendered directly: a person is held on the main site only, and the shared writer
 // field drops them from a post of another site (UAMS-Web/aether-shared).
@@ -139,7 +139,7 @@ it('names the authors it is given in the post footer', function (): void {
             ['title' => 'First Writer', 'permalink' => '/people/first-writer'],
             ['title' => 'Second Writer', 'permalink' => null],
         ],
-        'date' => now()->setDate(2026, 1, 2),
+        'date' => now()->setDate(2026, 1, 2)->setTime(18, 0),
     ], true);
 
     expect($html)->toMatch('/Posted by\s*<span class="entry-author" itemprop="https:\/\/schema.org\/author"/')
@@ -147,7 +147,7 @@ it('names the authors it is given in the post footer', function (): void {
         ->toContain('<span class="entry-author-name" itemprop="name">Second Writer</span></span>')
         ->toContain('January 2, 2026</time>')
         ->not->toContain('Filed Under');
-});
+})->coversNothing();
 
 it('marks a health page up as a WordPress page', function (): void {
     $page = healthPostFixture('pages', 'health', 'page', ['title' => 'Test Page']);
@@ -157,7 +157,7 @@ it('marks a health page up as a WordPress page', function (): void {
     expect($html)->toMatch('/<article\s+class="[^"]*\bpage type-page status-publish entry\b/')
         ->toMatch('/<h1 class="entry-title" itemprop="https:\/\/schema.org\/headline">/')
         ->not->toContain('entry-footer');
-});
+})->coversNothing();
 
 /**
  * The article of a post with the given credits, rendered directly: a credit cannot
@@ -182,7 +182,7 @@ function healthPostArticle(array $credits, string $siteUrl = 'http://uams-statam
         'blueprint' => 'post',
         'title_options' => 'normal',
         'title' => 'Test Post',
-        'date' => now()->setDate(2026, 1, 2),
+        'date' => now()->setDate(2026, 1, 2)->setTime(18, 0),
         'hide_creator_query' => false,
         'creator' => $creator,
     ], true);
@@ -200,13 +200,13 @@ it('names the writers of a health post in the footer only', function (): void {
     expect($text)->toContain('Posted by Ada Writer on January 2, 2026')
         ->not->toContain('Writer:')
         ->and(substr_count($text, 'Ada Writer'))->toBe(1);
-});
+})->coversNothing();
 
 it('names a person credited twice once', function (): void {
     $text = healthPostText(healthPostArticle(['writer' => ['Ada Writer'], 'generic_creator' => ['Ada Writer']]));
 
     expect(substr_count($text, 'Ada Writer'))->toBe(1);
-});
+})->coversNothing();
 
 it('leaves every credit under the title where a post has more than writers', function (array $credits): void {
     /** @var array<string, list<string>> $credits */
@@ -216,7 +216,7 @@ it('leaves every credit under the title where a post has more than writers', fun
         ->toContain('Eve Editor')
         ->and(substr_count($text, 'Ada Writer'))->toBe(1)
         ->and(substr_count($text, 'Eve Editor'))->toBe(1);
-})->with([
+})->coversNothing()->with([
     'a writer and an editor' => [['writer' => ['Ada Writer'], 'editor' => ['Eve Editor']]],
     'a generic creator as well' => [['writer' => ['Ada Writer'], 'editor' => ['Eve Editor'], 'generic_creator' => ['Gus Creator']]],
 ]);
@@ -225,4 +225,4 @@ it('does not take the health professions sites for health sites', function (): v
     expect(healthPostArticle([], 'http://uams-statamic.test/health-professions'))
         ->not->toContain('entry-footer')
         ->toContain('<hgroup class="entry-title">');
-});
+})->coversNothing();

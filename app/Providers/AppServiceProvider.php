@@ -10,11 +10,9 @@ use App\Services\EmailBuilder\SiteBrandResolver;
 use App\Services\LinkHealth\Dismissals\DismissalStore;
 use App\Services\LinkHealth\LinkClassifier;
 use App\Services\Seo\PaginatedCanonical;
-use App\StaticCaching\SlashlessApplicationCacher;
 use App\Support\Forms\MultisiteSubmissionSite;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Authenticatable; // Added by studio1902/statamic-peak
-use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Collection;
@@ -29,7 +27,6 @@ use Statamic\Policies\UserPolicy;
 use Statamic\Sites\Site;
 use Statamic\Stache\Query\EntryQueryBuilder;
 use Statamic\Statamic;
-use Statamic\StaticCaching\StaticCacheManager;
 use UAMSWeb\Aether\EmailBuilder\Brand\BrandResolver;
 use UAMSWeb\Aether\Forms\Settings\Contracts\SubmissionSite;
 use UAMSWeb\Aether\Publishing\ScheduledPublishingCollections;
@@ -136,16 +133,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // The application cacher, with the address of a page named without the
-        // trailing slash its visitors use (#2861).
-        $staticCache = $this->app->make(StaticCacheManager::class);
-        $staticCache->extend('application', function ($app, array $config) use ($staticCache): SlashlessApplicationCacher {
-            $store = $staticCache->cacheStore();
-            \assert($store instanceof CacheRepository);
-
-            return new SlashlessApplicationCacher($store, $config);
-        });
-
         // Register CP Vite bundle (fieldtypes) with hot file and build directory
         Statamic::vite(
             'app',

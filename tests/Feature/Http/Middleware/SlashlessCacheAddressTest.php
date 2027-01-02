@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Providers\StaticCachingServiceProvider;
 use App\StaticCaching\SlashlessApplicationCacher;
 use App\Support\TrailingSlash;
 use Illuminate\Http\Request;
@@ -11,6 +12,8 @@ use Statamic\StaticCaching\StaticCacheManager;
 use Tests\TestCase;
 
 uses(TestCase::class);
+
+covers(SlashlessApplicationCacher::class, StaticCachingServiceProvider::class);
 
 function slashlessCacher(): SlashlessApplicationCacher
 {

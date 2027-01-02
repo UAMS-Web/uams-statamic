@@ -20,6 +20,7 @@ use App\Providers\SchemaServiceProvider;
 use App\Providers\SearchServiceProvider;
 use App\Providers\SecurityDefaultsServiceProvider;
 use App\Providers\SiteClearGuardServiceProvider;
+use App\Providers\StaticCachingServiceProvider;
 use App\Providers\StillatRelationshipsServiceProvider;
 use App\Providers\ValidationServiceProvider;
 
@@ -40,6 +41,7 @@ return [
     CustomFieldComposerServiceProvider::class,
     SchemaServiceProvider::class,
     SearchServiceProvider::class,
+    StaticCachingServiceProvider::class,
     StillatRelationshipsServiceProvider::class,
     SecurityDefaultsServiceProvider::class,
     SiteClearGuardServiceProvider::class,

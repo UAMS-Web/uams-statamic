@@ -23,6 +23,8 @@ use Tests\TestCase;
  */
 uses(TestCase::class);
 
+covers(PrintTrailingSlashes::class, TrailingSlashReplacer::class, TrailingSlash::class);
+
 it('serves both forms of an address and names the slash form canonical', function (): void {
     /** @var TestCase $test */
     $test = $this->withoutVite();

@@ -130,7 +130,7 @@ it('shows no list on a page with no child pages', function (): void {
     $leaf = mustBe(Statamic\Entries\Entry::class, $leaf, 'a page without child pages');
 
     expect(subpagesSection(mustBeString($leaf->url(), 'its address')))->toBeNull();
-});
+})->coversNothing();
 
 it('lists the child pages by title, and not the page itself', function (): void {
     $parent = collect(subpagesCandidates())
@@ -147,7 +147,7 @@ it('lists the child pages by title, and not the page itself', function (): void 
     expect($section)->not->toBeNull()
         ->and(subpagesLinks((string) $section))->toBe(subpagesVisibleChildren($parent))
         ->and($section)->not->toContain('<p>');
-});
+})->coversNothing();
 
 it('lists a knowledge base mounted under a page', function (): void {
     $leaf = collect(subpagesCandidates())
@@ -172,4 +172,4 @@ it('lists a knowledge base mounted under a page', function (): void {
     $leaf = mustBe(Statamic\Entries\Entry::class, $leaf, 'a page without child pages');
 
     expect(subpagesLinks((string) subpagesSection(mustBeString($leaf->url(), 'its address'))))->toBe(['/mounted-guide']);
-});
+})->coversNothing();

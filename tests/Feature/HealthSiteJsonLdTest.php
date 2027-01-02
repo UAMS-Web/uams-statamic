@@ -61,7 +61,7 @@ it('gives every site under /health/ defaults with real entries, off until a page
             Assert::assertNotNull(EntryFacade::find($defaults[$handle][$slot] ?? ''), "{$handle} {$slot} is not an entry.");
         }
     }
-});
+})->coversNothing();
 
 it('describes UAMS Health and the website on the health home page', function (): void {
     $home = EntryFacade::find(HEALTH_HOME_ENTRY_ID);
@@ -99,7 +99,7 @@ it('describes UAMS Health and the website on the health home page', function ():
 
     // The breadcrumb list stays with the breadcrumb template's microdata
     Assert::assertStringNotContainsString('BreadcrumbList', $jsonLd);
-});
+})->coversNothing();
 
 it('prints no structured data on a health page that is not a front page', function (): void {
     // The Clinical Locations page
@@ -112,4 +112,4 @@ it('prints no structured data on a health page that is not a front page', functi
 
     Assert::assertStringNotContainsString('"MedicalOrganization"', $html);
     Assert::assertStringNotContainsString('"WebSite"', $html);
-});
+})->coversNothing();
