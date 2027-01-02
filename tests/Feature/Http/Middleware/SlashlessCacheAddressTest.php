@@ -56,6 +56,35 @@ it('clears a page that was asked for with a slash', function (string $cleared, b
     'in a batch, by the requested address' => ['http://localhost/about/', true],
 ]);
 
+it('clears the home page by its own address', function (bool $batch): void {
+    $cacher = slashlessCacher();
+    $visit = Request::create('http://localhost/');
+    $cacher->cachePage($visit, '<h1>Home</h1>');
+    event(new ResponsePrepared($visit, new Response('<h1>Home</h1>')));
+    expect($cacher->hasCachedPage($visit))->toBeTrue();
+
+    $batch ? $cacher->invalidateUrls(['http://localhost/']) : $cacher->invalidateUrl('/', 'http://localhost');
+
+    expect($cacher->hasCachedPage($visit))->toBeFalse();
+})->with(['alone' => false, 'in a batch' => true]);
+
+it('clears only the query string that was named', function (): void {
+    $cacher = slashlessCacher();
+    [$second, $third] = array_map(static function (int $page) use ($cacher): Request {
+        $visit = Request::create("http://localhost/news/?page={$page}");
+        $cacher->cachePage($visit, "<h1>Page {$page}</h1>");
+        event(new ResponsePrepared($visit, new Response("<h1>Page {$page}</h1>")));
+        expect($cacher->hasCachedPage($visit))->toBeTrue();
+
+        return $visit;
+    }, [2, 3]);
+
+    $cacher->invalidateUrl('http://localhost/news/?page=2');
+
+    expect($cacher->hasCachedPage($second))->toBeFalse()
+        ->and($cacher->hasCachedPage($third))->toBeTrue();
+});
+
 it("keeps a breadcrumb's identifier with its address", function (): void {
     expect(TrailingSlash::page('<a href="/about" itemid="/about">About</a>'))
         ->toBe('<a href="/about/" itemid="/about/">About</a>')

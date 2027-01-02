@@ -63,6 +63,6 @@ class FormatPhone extends Modifier
             return $display;
         }
 
-        return (string) \preg_replace('/^(\d{3})-(?=\d{3}-\d{4})/', '($1) ', $display);
+        return \preg_replace('/^(\d{3})-(?=\d{3}-\d{4})/', '($1) ', $display) ?? $display;
     }
 }

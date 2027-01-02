@@ -43,7 +43,7 @@ final class PrintTrailingSlashes
         } elseif ($response instanceof Response && str_contains((string) $response->headers->get('Content-Type'), 'text/html')) {
             // Setting the content would drop the view the response was made from.
             $original = $response->original;
-            $response->setContent(TrailingSlash::page((string) $response->getContent()));
+            $response->setContent(TrailingSlash::page($response->content()));
             $response->original = $original;
         }
 
