@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7f7584118310c50a836182a1d9e4e82c",
+    "content-hash": "b9b811674f075acad7da6674ae4a3d27",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -12135,16 +12135,16 @@
         },
         {
             "name": "uams-web/aether-clinical",
-            "version": "v0.24.0",
+            "version": "v0.25.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-clinical.git",
-                "reference": "73a8ffdcc8b50c711218aeb23c302d22bd25b3c0"
+                "reference": "2c42f8ad7cefcaa084f1c8011aa66776a9588e82"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/73a8ffdcc8b50c711218aeb23c302d22bd25b3c0",
-                "reference": "73a8ffdcc8b50c711218aeb23c302d22bd25b3c0",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-clinical/zipball/2c42f8ad7cefcaa084f1c8011aa66776a9588e82",
+                "reference": "2c42f8ad7cefcaa084f1c8011aa66776a9588e82",
                 "shasum": ""
             },
             "require": {
@@ -12217,7 +12217,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-clinical/issues",
                 "source": "https://github.com/UAMS-Web/aether-clinical"
             },
-            "time": "2027-01-01T14:17:45+00:00"
+            "time": "2027-01-01T23:47:13+00:00",
+            "published-time": "2027-01-01T23:53:02+00:00"
         },
         {
             "name": "uams-web/aether-clinical-apis",
@@ -13541,16 +13542,16 @@
         },
         {
             "name": "uams-web/aether-page-builder",
-            "version": "v0.12.2",
+            "version": "v0.13.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-page-builder.git",
-                "reference": "6f71df2f9c4051b5f0b0d4e39240c9e52ef87383"
+                "reference": "90aae875d1e6731945af61cf77b5ad4609efd4a7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/6f71df2f9c4051b5f0b0d4e39240c9e52ef87383",
-                "reference": "6f71df2f9c4051b5f0b0d4e39240c9e52ef87383",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-page-builder/zipball/90aae875d1e6731945af61cf77b5ad4609efd4a7",
+                "reference": "90aae875d1e6731945af61cf77b5ad4609efd4a7",
                 "shasum": ""
             },
             "require": {
@@ -13613,7 +13614,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-page-builder/issues",
                 "source": "https://github.com/UAMS-Web/aether-page-builder"
             },
-            "time": "2027-01-01T15:48:49+00:00"
+            "time": "2027-01-01T19:05:57+00:00",
+            "published-time": "2027-01-01T19:11:56+00:00"
         },
         {
             "name": "uams-web/aether-pages",
@@ -22056,5 +22058,5 @@
     "platform-overrides": {
         "php": "8.4.27"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
