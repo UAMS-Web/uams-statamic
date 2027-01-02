@@ -85,6 +85,33 @@ it('leaves a response that is not a page', function (string $type): void {
     expect(pageAfterListeners($feed, ['Content-Type' => $type]))->toBe($feed);
 })->with(['application/json', 'application/rss+xml', 'text/plain']);
 
+it('leaves a page whose text cannot be read', function (): void {
+    $response = new class('', 200, ['Content-Type' => 'text/html']) extends Response
+    {
+        public int $written = 0;
+
+        #[Override]
+        public function getContent(): string|false
+        {
+            return false;
+        }
+
+        #[Override]
+        public function setContent(mixed $content): static
+        {
+            $this->written++;
+
+            return parent::setContent($content);
+        }
+    };
+
+    $before = $response->written;
+
+    new SetPagePunctuation()->handle(new ResponseCreated($response, null));
+
+    expect($response->written)->toBe($before);
+});
+
 it('leaves an empty response empty', function (): void {
     expect(pageAfterListeners(''))->toBe('');
 });

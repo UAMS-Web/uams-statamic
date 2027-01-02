@@ -250,6 +250,16 @@ it('logs a missing form file from heading and description with its handle and pa
     'integer handle' => [5, '5'],
 ]);
 
+it('reads and logs nothing when no form is named', function (): void {
+    Event::fake([MessageLogged::class]);
+
+    $tag = formDataTag([]);
+
+    expect($tag->heading())->toBe('')
+        ->and($tag->description())->toBe('');
+    Event::assertNotDispatched(MessageLogged::class);
+});
+
 it('finds no form for a handle that is not a scalar, even when a nameless form file exists', function (): void {
     // Before #805 a non-scalar handle narrowed to '' and read `<forms>/.yaml`.
     File::put(formDataTagFormsDir().'/.yaml', "heading: Nameless\n");
