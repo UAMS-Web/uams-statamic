@@ -298,7 +298,7 @@ it('renders an eligible provider through the clinical lens template', function (
         ->and($html)->toContain('</head>')
         ->and($html)->toContain(e(mustBeString($person->get('title'), 'the person title')))
         // Self-canonical: the lens page, not the person's own permalink
-        ->and($html)->toContain('<link rel="canonical" href="'.url("/health/provider/{$slug}").'">');
+        ->and($html)->toContain('<link rel="canonical" href="'.url("/health/provider/{$slug}").'/">');
 });
 
 it('hands a request with no lens on its route to the front end, even for a renderable person', function (): void {
