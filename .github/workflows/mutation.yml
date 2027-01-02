@@ -42,7 +42,7 @@ jobs:
     name: Changed files
     # Budget kill-switch (see the RUN_REMOTE_CI note in ci.yml).
     if: vars.RUN_REMOTE_CI != 'false'
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/mutate.yml@v0.39.6
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/mutate.yml@v0.41.0
     with:
       mutate-paths: app
       mutate-advisory: true
