@@ -8,6 +8,7 @@ use App\Listeners\CaptureRedirectOnEntryDelete;
 use App\Listeners\DeleteYamlAssetMetadata;
 use App\Listeners\DisambiguateEntryTitle;
 use App\Listeners\HashVisibilityPassword;
+use App\Listeners\MarkNewPortrait;
 use App\Listeners\PreserveGoogleBusinessProfileCategoryGcid;
 use App\Listeners\PreventDeletingMounts;
 use App\Listeners\PreventMountingToTreeRoot;
@@ -170,6 +171,7 @@ it('maps each event to its listeners in the order they run', function (): void {
         ],
         AssetUploaded::class => [
             SetAssetMetadataFromUpload::class,
+            MarkNewPortrait::class,
             ProcessImageOnUpload::class,
         ],
         AssetReuploaded::class => [

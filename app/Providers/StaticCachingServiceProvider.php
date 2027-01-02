@@ -18,8 +18,8 @@ class StaticCachingServiceProvider extends ServiceProvider
         // because other providers ask it for the cacher while they boot.
         $this->app->resolving(StaticCacheManager::class, function (StaticCacheManager $staticCache): void {
             $staticCache->extend('application', function ($app, array $config) use ($staticCache): SlashlessApplicationCacher {
+                /** @var CacheRepository $store */
                 $store = $staticCache->cacheStore();
-                \assert($store instanceof CacheRepository);
 
                 return new SlashlessApplicationCacher($store, $config);
             });
